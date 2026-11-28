@@ -161,7 +161,8 @@ jobs:
 
   e2e:
     name: Playwright e2e
-    runs-on: ubuntu-latest
+    # The locked Playwright release has browser builds for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     needs: build
 
     services:
@@ -207,12 +208,13 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Native modules may depend on the runner image they were built on.
       - name: Cache node_modules
         id: npm-cache
         uses: actions/cache@v4
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+          key: node-modules-ubuntu24-node22-${{ hashFiles('package-lock.json') }}
 
       - name: Install dependencies
         if: steps.npm-cache.outputs.cache-hit != 'true'
@@ -251,7 +253,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-cfw
+          key: playwright-ubuntu24-${{ hashFiles('package-lock.json') }}-cfw
 
       # First run: download all three browsers AND their system deps.
       # No browser argument installs chromium + firefox + webkit, which
