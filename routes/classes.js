@@ -22,7 +22,7 @@ const { recordAudit, auditFromReq } = require("../lib/audit");
 const { priceCharge } = require("../lib/fee-pricing");
 const ledger = require("../lib/payout-ledger");
 const { toAlpha2 } = require("../lib/stripe");
-const { retirePendingPayment, retireBlocked, resumeOrRetireCheckout } = require("../lib/payment-lifecycle");
+const { attachCheckoutSession, retirePendingPayment, retireBlocked, resumeOrRetireCheckout } = require("../lib/payment-lifecycle");
 
 const APP_BASE_URL =
   process.env.APP_BASE_URL || process.env.CORS_ORIGIN || "http://localhost:5173";
@@ -1035,10 +1035,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
           successUrl: `${APP_BASE_URL}/payments/return?status=paid&flow=class`,
           cancelUrl: `${APP_BASE_URL}/payments/return?status=canceled&flow=class`,
         });
-        await pool.query(
-          "UPDATE payments SET stripe_checkout_session = $1 WHERE id = $2",
-          [session.id, paymentId],
-        );
+        await attachCheckoutSession({ pool, payments, logger: log }, paymentId, session.id);
         return res.json({ url: session.url, payment_id: paymentId });
       } catch (err) {
         // Stripe failed after the row was inserted, release the one-live

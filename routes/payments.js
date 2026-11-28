@@ -30,7 +30,7 @@ const { CLUB_SEAT_SQL } = require("../lib/middleware");
 const { uuidParams } = require("../lib/uuid-params");
 const { fromStripeAmount, toAlpha2 } = require("../lib/stripe");
 const {
-  canReconcile, retirePendingPayment, retireBlocked, resumeOrRetireCheckout, applyFullRefundSideEffects,
+  canReconcile, attachCheckoutSession, retirePendingPayment, retireBlocked, resumeOrRetireCheckout, applyFullRefundSideEffects,
 } = require("../lib/payment-lifecycle");
 
 const APP_BASE_URL =
@@ -479,12 +479,12 @@ module.exports = function createPaymentsRouter({
         successUrl: successUrl || `${APP_BASE_URL}/payments/return?status=paid&flow=${flow}`,
         cancelUrl: cancelUrl || `${APP_BASE_URL}/payments/return?status=canceled&flow=${flow}`,
       });
-      await pool.query("UPDATE payments SET stripe_checkout_session = $1 WHERE id = $2", [session.id, paymentId]);
+      await attachCheckoutSession({ pool, payments, logger }, paymentId, session.id);
       if (afterStamp) await afterStamp();
       return { url: session.url, paymentId };
     } catch (err) {
       // Stripe failed after we inserted the row, so release the slot.
-      await pool.query("UPDATE payments SET status = 'failed' WHERE id = $1", [paymentId]);
+      await pool.query("UPDATE payments SET status = 'failed' WHERE id = $1 AND status = 'pending'", [paymentId]);
       throw err;
     }
   }
@@ -533,7 +533,7 @@ module.exports = function createPaymentsRouter({
     // pending checkout they'd opened for a sibling.
     if (surchargeCents > 0 && subjectType === "event_entry") {
       const stale = (await pool.query(
-        `SELECT id, stripe_checkout_session, amount_cents FROM payments
+        `SELECT id, status, stripe_checkout_session, amount_cents FROM payments
           WHERE event_id = $1 AND COALESCE(subject_user_id, payer_user_id) = $2
             AND fee_definition_id = $3
             AND subject_type = 'event_entry' AND status = 'pending'
@@ -541,16 +541,13 @@ module.exports = function createPaymentsRouter({
         [eventId, beneficiaryId, fee.id],
       )).rows[0];
       if (stale && stale.amount_cents < chargeAmountCents) {
-        if (stale.stripe_checkout_session) {
-          try {
-            await payments.expireCheckoutSession({
-              sessionId: stale.stripe_checkout_session,
-            });
-          } catch (e) {
-            logger.warn({ err: e.message }, "[payments] could not expire stale checkout session");
-          }
+        const outcome = await retirePendingPayment({ pool, payments, logger }, stale);
+        if (outcome === "paid") {
+          throw Object.assign(new Error("This entry has already been paid for."), { status: 409 });
         }
-        await pool.query("UPDATE payments SET status = 'failed' WHERE id = $1 AND status = 'pending'", [stale.id]);
+        if (outcome === "unavailable") {
+          throw Object.assign(new Error("Couldn't check the existing payment attempt with Stripe — please try again."), { status: 503 });
+        }
       }
     }
 
