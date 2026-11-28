@@ -41,7 +41,7 @@ more, 5 s apart, before the run counts it as failed. Then it runs these rules:
 
 | Rule | Fires when | Then |
 |---|---|---|
-| **DOWN** | `/api/health` isn't a 200 with `ok: true` (or times out) on 2 runs in a row (or for `DOWN_ALERT_AFTER_MIN` minutes when that's set; DB too) | Reminder hourly while down, one "back up after N min" note when it passes again |
+| **DOWN** | `/api/health` isn't a 200 with `ok: true` (or times out) on 2 runs in a row | Reminder hourly while down, one "back up after N min" note when it passes again |
 | **DB** | `/api/ops/status` says `ok: false` on 2 runs in a row | Same as DOWN |
 | **BACKUP** | `backup.last_ok` is false, or `last_success_at` is older than 26 h | At most every 12 h, a "backups OK again" note once a good one lands |
 | **OFFSITE** | `backup.offsite` is `failed` | At most every 12 h, a note when it's `ok` again |
@@ -62,6 +62,10 @@ A few behaviours worth knowing:
   never retried, bad news included (`/api/health`'s 503 when the database
   is down, a 200 that says `ok: false`): retrying the 503 would triple the
   watcher's own share of the app's 5xx count and set off ERRORS.
+* **DOWN and DB can wait longer before the first alert.** With
+  `DOWN_ALERT_AFTER_MIN` set, a failing check sends the first alert only
+  once that many minutes have elapsed since the first failure. The delay
+  is capped at 24 hours, and it still takes two failures to confirm it.
 * **Retries hide a sagging line from DOWN, so FLAKY watches for it.** A
   connection losing a fifth of its requests would mostly get through on a
   retry and never string two failed runs together, while visitors keep

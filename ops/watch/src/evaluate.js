@@ -72,8 +72,7 @@ export const STATE_VERSION = 1;
 
 export const LIMITS = Object.freeze({
   DEBOUNCE_RUNS: 2,
-  // A day of runs, the most DOWN_ALERT_AFTER_MIN can hold an alert back.
-  MAX_DEBOUNCE_RUNS: 720,
+  MAX_ALERT_DELAY_MS: DAY,
   DOWN_REMIND_MS: 60 * MINUTE,
   DB_REMIND_MS: 60 * MINUTE,
   BACKUP_MAX_AGE_MS: 26 * HOUR,
@@ -186,10 +185,8 @@ export function normalizeState(prev) {
     if (!isObj(src)) continue;
     for (const key of Object.keys(s[name])) s[name][key] = coerce(s[name][key], src[key]);
   }
-  // The streak can be longer than two runs when DOWN_ALERT_AFTER_MIN asks
-  // for it, so only clamp junk, not the setting.
-  s.down.fails = Math.min(s.down.fails, LIMITS.MAX_DEBOUNCE_RUNS);
-  s.db.fails = Math.min(s.db.fails, LIMITS.MAX_DEBOUNCE_RUNS);
+  s.down.fails = Math.min(s.down.fails, LIMITS.DEBOUNCE_RUNS);
+  s.db.fails = Math.min(s.db.fails, LIMITS.DEBOUNCE_RUNS);
   s.outbox = normalizeOutbox(prev.outbox);
   s.flaky = normalizeFlaky(prev.flaky);
   return s;
@@ -315,30 +312,34 @@ function fire(ctx, id, tag, title, lines) {
 function streakRule(sec, failing, ctx, remindMs, text) {
   if (failing === null) return;
   const now = ctx.now;
+  let since = toMs(sec.since);
   if (failing) {
-    if (sec.fails === 0 || toMs(sec.since) === null) sec.since = toIso(now);
-    sec.fails = Math.min(sec.fails + 1, ctx.debounceRuns);
-    if (sec.fails < ctx.debounceRuns) return;
-    if (!sec.alerted) {
-      text.first();
-      sec.alerted = true;
-      sec.lastAlertAt = toIso(now);
-    } else if (isDue(sec.lastAlertAt, remindMs, now)) {
-      text.reminder(now - toMs(sec.since));
-      sec.lastAlertAt = toIso(now);
+    if (sec.fails === 0 || since === null || since - now > LIMITS.FUTURE_SKEW_MS) {
+      since = now;
+      sec.since = toIso(now);
     }
+    sec.fails = Math.min(sec.fails + 1, LIMITS.DEBOUNCE_RUNS);
+    const duration = now - since;
+    if (!sec.alerted) {
+      if (sec.fails < LIMITS.DEBOUNCE_RUNS || (ctx.alertAfterMs > 0 && duration < ctx.alertAfterMs)) return;
+      text.first(duration);
+      sec.alerted = true;
+    } else {
+      if (!isDue(sec.lastAlertAt, remindMs, now)) return;
+      text.reminder(duration);
+    }
+    sec.lastAlertAt = toIso(now);
     return;
   }
-  if (sec.alerted) text.recovered(now - toMs(sec.since));
+  if (sec.alerted) text.recovered(now - (since ?? now));
   sec.fails = 0;
   sec.since = null;
   sec.alerted = false;
   sec.lastAlertAt = null;
 }
 
-function checksInARow(ctx) {
-  const n = ctx.debounceRuns;
-  return n === 2 ? "two checks in a row" : `${n} checks in a row (about ${n * 2} minutes)`;
+function firstAlertSpan(ctx, duration) {
+  return ctx.alertAfterMs > 0 ? `checks spanning ${formatDuration(duration)}` : "two checks in a row";
 }
 
 function downDiagnosis(health, st) {
@@ -359,9 +360,9 @@ function downDiagnosis(health, st) {
 function checkDown(s, health, st, ctx) {
   const url = `${ctx.target}/api/health`;
   streakRule(s.down, !health.ok, ctx, LIMITS.DOWN_REMIND_MS, {
-    first: () =>
+    first: (dur) =>
       fire(ctx, "down", "DOWN", "DivingHQ is down", [
-        `${url} failed on ${checksInARow(ctx)} (latest: ${health.detail}).`,
+        `${url} has failed ${firstAlertSpan(ctx, dur)} (latest: ${health.detail}).`,
         `First failed check: ${ctx.when(toMs(s.down.since))}. Checks run every 2 minutes, so it went down shortly before that.`,
         ...downDiagnosis(health, st),
         BOX_CHECKS,
@@ -387,9 +388,9 @@ function checkDb(s, st, ctx) {
   const whatToCheck =
     "On the box: systemctl status postgresql, journalctl -u postgresql --since '-1 hour', df -h, and pm2 logs dive-recorder for connection errors.";
   streakRule(s.db, failing, ctx, LIMITS.DB_REMIND_MS, {
-    first: () =>
+    first: (dur) =>
       fire(ctx, "db", "database down", "The database check is failing", [
-        `/api/ops/status has said ok: false on ${checksInARow(ctx)}, which means the app couldn't run a trivial query.`,
+        `/api/ops/status has said ok: false on ${firstAlertSpan(ctx, dur)}, which means the app couldn't run a trivial query.`,
         `First failing check: ${ctx.when(toMs(s.db.since))}.`,
         whatToCheck,
         "You'll get a reminder every hour while it stays down, and a note when it's back.",
@@ -708,8 +709,8 @@ function checkBlind(s, health, st, ctx) {
  * @param {any} prevState          whatever was in KV (null on the first run)
  * @param {Observations} observations
  * @param {number|Date|string} now
- * @param {{timeZone?: string, target?: string, debounceRuns?: number}} [options]
- *   debounceRuns: failed runs in a row before DOWN / DB alert (default 2)
+ * @param {{timeZone?: string, target?: string, alertAfterMs?: number}} [options]
+ *   alertAfterMs: minimum elapsed time since the first failed check
  * @returns {{state: object, alerts: Alert[]}}
  */
 export function evaluate(prevState, observations, now, options = {}) {
@@ -720,11 +721,12 @@ export function evaluate(prevState, observations, now, options = {}) {
   const s = normalizeState(prevState);
   const health = readHealth(obs.health);
   const st = readStatus(obs.status);
+  const delay = Number.isFinite(options.alertAfterMs) ? options.alertAfterMs : 0;
   const ctx = {
     now: t,
     target: String(options.target || "https://divinghq.app").replace(/\/+$/, ""),
     alerts: [],
-    debounceRuns: Math.min(LIMITS.MAX_DEBOUNCE_RUNS, Math.max(LIMITS.DEBOUNCE_RUNS, Math.floor(options.debounceRuns) || 0)),
+    alertAfterMs: Math.max(0, Math.min(delay, LIMITS.MAX_ALERT_DELAY_MS)),
     when: (ms) => formatWhen(ms, tz),
     ago: (ms) => formatAgo(ms, t, tz),
   };

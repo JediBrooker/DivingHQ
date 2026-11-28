@@ -590,19 +590,36 @@ describe("ntfy", () => {
 describe("DOWN_ALERT_AFTER_MIN", () => {
   test("a short outage sends nothing; one past the limit sends DOWN, then back up", async () => {
     const e = env({ DOWN_ALERT_AFTER_MIN: "15" });
-    // 8 runs is 16 minutes. 7 failed runs then a pass: no email at all.
-    for (let i = 0; i < 7; i++) await watch.runCheck(e, deps(site("down"), T0 + i * 2 * MIN));
-    await watch.runCheck(e, deps(site("up", T0 + 14 * MIN), T0 + 14 * MIN));
+    // Eight failing checks span only 14 minutes from first to last.
+    for (let i = 0; i < 8; i++) await watch.runCheck(e, deps(site("down"), T0 + i * 2 * MIN));
+    await watch.runCheck(e, deps(site("up", T0 + 15 * MIN), T0 + 15 * MIN));
     assert.equal(e.ALERT_EMAIL.sent.length, 0);
 
     const t1 = T0 + 60 * MIN;
-    for (let i = 0; i < 8; i++) await watch.runCheck(e, deps(site("down"), t1 + i * 2 * MIN));
+    for (let i = 0; i <= 8; i++) await watch.runCheck(e, deps(site("down"), t1 + i * 2 * MIN));
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
     assert.match(e.ALERT_EMAIL.sent[0].raw, /Subject: \[DivingHQ\] DOWN\r\n/);
-    assert.match(e.ALERT_EMAIL.sent[0].raw.replace(/\r\n /g, " "), /8 checks in a row \(about 16 minutes\)/);
+    assert.match(e.ALERT_EMAIL.sent[0].raw.replace(/\r\n /g, " "), /has failed checks spanning 16 min/);
     await watch.runCheck(e, deps(site("up", t1 + 20 * MIN), t1 + 20 * MIN));
     assert.equal(e.ALERT_EMAIL.sent.length, 2);
     assert.match(e.ALERT_EMAIL.sent[1].raw, /Subject: \[DivingHQ\] back up after/);
+  });
+
+  test("a day-long outage alerts at 24 hours even if cron runs were missed", async () => {
+    const e = env({ DOWN_ALERT_AFTER_MIN: "1440" });
+    const databaseDown = (now) => async (url) => url.endsWith("/api/health")
+      ? jsonRes(503, { ok: false })
+      : jsonRes(200, { ...okStatus(now), ok: false });
+    const deadline = T0 + 1440 * MIN;
+
+    for (const now of [T0, T0 + 2 * MIN, T0 + 4 * MIN, deadline - 1]) {
+      const r = await watch.runCheck(e, deps(databaseDown(now), now));
+      assert.deepEqual(r.alerts, []);
+    }
+    assert.equal(e.WATCH_STATE.writes, 3, "a steady outage only updates KV on the heartbeat");
+    const r = await watch.runCheck(e, deps(databaseDown(deadline), deadline));
+    assert.deepEqual(r.alerts.map((alert) => alert.id), ["down", "db"]);
+    assert.equal(e.ALERT_EMAIL.sent.length, 1);
   });
 
   test("unset or junk keeps two checks in a row", async () => {
