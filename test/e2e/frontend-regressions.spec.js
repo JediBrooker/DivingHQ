@@ -546,6 +546,48 @@ test("A6-15 a member's view of a meet isn't cached under the anonymous key", asy
   });
 });
 
+// The anonymous cache moved from 'anon:' to 'anon-v2:' and the old entries
+// were left behind on every device that never signs in. Opening the cache
+// drops them now, and only them.
+test("entries under the old anonymous cache key are dropped when the cache opens", async ({ page }) => {
+  await quiet(page);
+  await page.goto("/login");
+  const kept = ["anon-v2:/api/kept-anonymous", "5d0c6a4e-1111-4222-8333-:/api/kept-member"];
+  await page.evaluate((keep) => new Promise((resolve, reject) => {
+    const req = indexedDB.open("dive-recorder-cache", 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains("api")) req.result.createObjectStore("api");
+    };
+    req.onsuccess = () => {
+      const tx = req.result.transaction("api", "readwrite");
+      const store = tx.objectStore("api");
+      for (const key of ["anon:/api/archive", "anon:/api/scoreboard/old", ...keep]) store.put({ data: [], ts: Date.now() }, key);
+      tx.oncomplete = () => { req.result.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+    req.onerror = () => reject(req.error);
+  }), kept);
+
+  const keys = () => page.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open("dive-recorder-cache", 1);
+    req.onsuccess = () => {
+      const all = req.result.transaction("api", "readonly").objectStore("api").getAllKeys();
+      all.onsuccess = () => resolve(all.result.map(String));
+      all.onerror = () => resolve([]);
+    };
+    req.onerror = () => resolve([]);
+  }));
+  expect((await keys()).filter((k) => k.startsWith("anon:"))).toHaveLength(2);
+
+  // The scoreboard list reads through the cache, which opens it.
+  await page.goto("/scoreboard");
+  await expect.poll(async () => (await keys()).filter((k) => k.startsWith("anon:"))).toEqual([]);
+  const after = await keys();
+  for (const key of kept) expect(after).toContain(key);
+  // And the page's own anonymous read went in under the new key.
+  await expect.poll(async () => (await keys()).some((k) => k === "anon-v2:/api/archive")).toBe(true);
+});
+
 // ---------------------------------------------------------------------
 // A6-16 + A6-17: sysadmin screens.
 // ---------------------------------------------------------------------

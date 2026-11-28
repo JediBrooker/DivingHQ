@@ -36,8 +36,24 @@ const STORE   = 'api'
 const VERSION = 1
 // Older builds put signed-in scoreboard reads in the anonymous cache.
 const ANONYMOUS_FINGERPRINT = 'anon-v2'
+// What that cache was keyed on. Nothing reads 'anon:<url>' any more, and
+// nothing clears it either unless somebody signs in or out on the device,
+// so a spectator's phone would carry the old entries around for good.
+// These bounds take in every key with the old prefix and stop short of
+// 'anon-v2:' ('-' sorts before ':') and of the per-user keys.
+export const LEGACY_ANONYMOUS_KEYS = Object.freeze(['anon:', 'anon:\uffff'])
 
 let dbPromise = null
+
+// Once per page load, when the database opens. One ranged delete, which
+// costs next to nothing when there's nothing in range, so there's no flag
+// to remember that it already ran.
+function dropLegacyAnonymousEntries(db) {
+  try {
+    db.transaction(STORE, 'readwrite').objectStore(STORE)
+      .delete(IDBKeyRange.bound(LEGACY_ANONYMOUS_KEYS[0], LEGACY_ANONYMOUS_KEYS[1]))
+  } catch { /* the cache still works with them left behind */ }
+}
 
 function openDb() {
   if (dbPromise) return dbPromise
@@ -52,7 +68,10 @@ function openDb() {
         db.createObjectStore(STORE)
       }
     }
-    req.onsuccess = () => resolve(req.result)
+    req.onsuccess = () => {
+      dropLegacyAnonymousEntries(req.result)
+      resolve(req.result)
+    }
     req.onerror   = () => resolve(null)   // never reject, caller falls back
   })
   return dbPromise

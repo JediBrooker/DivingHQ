@@ -12,11 +12,27 @@ const assert = require('node:assert/strict')
 
 let isCacheExpired
 let isEventScoresUrl
+let LEGACY_ANONYMOUS_KEYS
 
 before(async () => {
   const mod = await import('../src/lib/idbCache.js')
   isCacheExpired = mod.isCacheExpired
   isEventScoresUrl = mod.isEventScoresUrl
+  LEGACY_ANONYMOUS_KEYS = mod.LEGACY_ANONYMOUS_KEYS
+})
+
+// IndexedDB orders string keys the way JS compares strings, so the range
+// the prune deletes can be checked without a database.
+test('LEGACY_ANONYMOUS_KEYS: takes the old anonymous keys and nothing that is still read', () => {
+  const [lower, upper] = LEGACY_ANONYMOUS_KEYS
+  const inRange = (key) => key >= lower && key <= upper
+  assert.equal(inRange('anon:/api/archive'), true)
+  assert.equal(inRange('anon:/api/scoreboard/5d0c6a4e-1111-4222-8333-444455556666/leaderboard'), true)
+  // Today's anonymous keyspace, and a signed-in user's (the first 24
+  // characters of their id).
+  assert.equal(inRange('anon-v2:/api/archive'), false)
+  assert.equal(inRange('5d0c6a4e-1111-4222-8333-:/api/archive'), false)
+  assert.equal(inRange('anonymous:/api/archive'), false)
 })
 
 test('isCacheExpired: null/undefined cached entry is treated as expired', () => {
