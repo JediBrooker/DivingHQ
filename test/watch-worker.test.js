@@ -199,6 +199,21 @@ describe("runCheck", () => {
     assert.deepEqual(ids, ["down.recovered"]);
   });
 
+  test("an expired outage alert isn't sent with a fresh recovery", async () => {
+    const e = env();
+    await watch.runCheck(e, deps(site("down"), T0));
+    e.ALERT_EMAIL.fail = "smtp said no";
+    await assert.rejects(watch.runCheck(e, deps(site("down"), T0 + 2 * MIN)), /smtp said no/);
+
+    const now = T0 + 7 * 60 * MIN;
+    e.ALERT_EMAIL.fail = null;
+    const r = await watch.runCheck(e, deps(site("up", now), now));
+    assert.deepEqual(r.alerts.map((alert) => alert.id), ["down.recovered"]);
+    assert.equal(e.ALERT_EMAIL.sent.length, 1);
+    assert.match(r.subject, /^\[DivingHQ\] back up after/);
+    assert.deepEqual(e.WATCH_STATE.state.outbox, []);
+  });
+
   test("a missing recipient or binding is a failed send, not a crash that loses state", async () => {
     for (const broken of [{ ALERT_TO: undefined }, { ALERT_EMAIL: undefined }]) {
       const e = env(broken);

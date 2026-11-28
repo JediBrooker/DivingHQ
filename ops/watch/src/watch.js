@@ -145,12 +145,6 @@ export function shouldWrite(prevRaw, next, now) {
   return last === null || now - last >= HEARTBEAT_MS;
 }
 
-// Keep unsent alerts for the next run, dropping ones old enough that a
-// reminder or recovery note has taken over.
-function keepForRetry(alerts, now) {
-  return normalizeOutbox(alerts).filter((a) => now - toMs(a.at) < LIMITS.OUTBOX_MAX_AGE_MS);
-}
-
 // Returns the subject (or push title), for the logs and /test-alert.
 async function sendAlerts(env, io, cfg, alerts, now) {
   if (cfg.channel !== "ntfy") return sendEmail(env, io.EmailMessage, cfg, alerts, now);
@@ -224,7 +218,12 @@ export async function runCheck(env, deps = {}) {
     alertAfterMs: cfg.alertAfterMs,
   });
 
-  const pending = [...state.outbox, ...alerts];
+  // Drop expired alerts before sending so stale failures don't go out
+  // alongside a newer reminder or recovery.
+  const pending = normalizeOutbox([
+    ...state.outbox.filter((alert) => now - toMs(alert.at) < LIMITS.OUTBOX_MAX_AGE_MS),
+    ...alerts,
+  ]);
   state.outbox = [];
   let sendError = null;
   let subject = null;
@@ -234,7 +233,7 @@ export async function runCheck(env, deps = {}) {
       console.log(`divinghq-watch: sent "${subject}" by ${cfg.channel}`);
     } catch (err) {
       sendError = err;
-      state.outbox = keepForRetry(pending, now);
+      state.outbox = pending;
       console.error(`divinghq-watch: ${cfg.channel} failed, will retry next run`, err && (err.code || ""), err && err.message);
     }
   }
