@@ -145,13 +145,13 @@ export function shouldWrite(prevRaw, next, now) {
   return last === null || now - last >= HEARTBEAT_MS;
 }
 
-// Returns the subject (or push title), for the logs and /test-alert.
+// Report the channel that delivered the alert, including email fallback.
 async function sendAlerts(env, io, cfg, alerts, now) {
   if (cfg.channel !== "ntfy") return sendEmail(env, io.EmailMessage, cfg, alerts, now);
   const push = composePush(alerts, { now, timeZone: cfg.timeZone, target: cfg.target });
   try {
     await sendPush(cfg, push, io.fetch);
-    return push.title;
+    return { subject: push.title, channel: "ntfy" };
   } catch (err) {
     // A watcher that can't reach anyone is worse than an email. ntfy.sh
     // counts anonymous posts per IP and Workers share their egress IPs, so
@@ -176,7 +176,7 @@ async function sendEmail(env, EmailMessage, cfg, alerts, now) {
   const { subject, text } = composeEmail(alerts, { now, timeZone: cfg.timeZone, target: cfg.target });
   const raw = buildMime({ from: cfg.from, fromName: cfg.fromName, to: cfg.to, subject, text, date: new Date(now) });
   await env.ALERT_EMAIL.send(new EmailMessage(cfg.from, cfg.to, raw));
-  return subject;
+  return { subject, channel: "email" };
 }
 
 /**
@@ -229,8 +229,9 @@ export async function runCheck(env, deps = {}) {
   let subject = null;
   if (pending.length) {
     try {
-      subject = await sendAlerts(env, { EmailMessage: deps.EmailMessage, fetch: fetchImpl }, cfg, pending, now);
-      console.log(`divinghq-watch: sent "${subject}" by ${cfg.channel}`);
+      const delivery = await sendAlerts(env, { EmailMessage: deps.EmailMessage, fetch: fetchImpl }, cfg, pending, now);
+      subject = delivery.subject;
+      console.log(`divinghq-watch: sent "${subject}" by ${delivery.channel}`);
     } catch (err) {
       sendError = err;
       state.outbox = pending;
@@ -309,7 +310,7 @@ export async function handleFetch(request, env, deps = {}) {
     try {
       const fetchImpl = deps.fetch ?? ((u, init) => fetch(u, init));
       const io = { EmailMessage: deps.EmailMessage, fetch: fetchImpl };
-      const subject = await sendAlerts(env, io, cfg, [testAlert(now, cfg.target)], now);
+      const { subject } = await sendAlerts(env, io, cfg, [testAlert(now, cfg.target)], now);
       return json({ sent: true, subject });
     } catch (err) {
       return json({ sent: false, error: String((err && err.message) || err).slice(0, 200) }, 502);

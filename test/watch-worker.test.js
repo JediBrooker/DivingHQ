@@ -563,6 +563,9 @@ describe("ntfy", () => {
     assert.equal(f.pushes.length, 1, "tried ntfy first");
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
     assert.equal(r.subject, "[DivingHQ] DOWN");
+    assert.deepEqual(console.log.mock.calls.map((call) => call.arguments), [
+      ['divinghq-watch: sent "[DivingHQ] DOWN" by email'],
+    ]);
     assert.deepEqual(e.WATCH_STATE.state.outbox, []);
   });
 
