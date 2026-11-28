@@ -347,10 +347,6 @@ function streakRule(sec, failing, ctx, remindMs, text) {
   sec.lastAlertAt = null;
 }
 
-function firstAlertSpan(ctx, duration) {
-  return ctx.alertAfterMs > 0 ? `checks spanning ${formatDuration(duration)}` : "two checks in a row";
-}
-
 function downDiagnosis(health, st) {
   const lines = [];
   if (health.httpStatus && HTTP_HINTS[health.httpStatus]) lines.push(HTTP_HINTS[health.httpStatus]);
@@ -371,7 +367,10 @@ function checkDown(s, health, st, ctx) {
   streakRule(s.down, !health.ok, ctx, LIMITS.DOWN_REMIND_MS, {
     first: (dur) =>
       fire(ctx, "down", "DOWN", "DivingHQ is down", [
-        `${url} has failed ${firstAlertSpan(ctx, dur)} (latest: ${health.detail}).`,
+        // Held back by DOWN_ALERT_AFTER_MIN, the news is how long it's been.
+        ctx.alertAfterMs > 0
+          ? `${url} has been failing for ${formatDuration(dur)} (latest: ${health.detail}).`
+          : `${url} failed on two checks in a row (latest: ${health.detail}).`,
         `First failed check: ${ctx.when(toMs(s.down.since))}. Checks run every 2 minutes, so it went down shortly before that.`,
         ...downDiagnosis(health, st),
         BOX_CHECKS,
@@ -399,7 +398,7 @@ function checkDb(s, st, ctx) {
   streakRule(s.db, failing, ctx, LIMITS.DB_REMIND_MS, {
     first: (dur) =>
       fire(ctx, "db", "database down", "The database check is failing", [
-        `/api/ops/status has said ok: false on ${firstAlertSpan(ctx, dur)}, which means the app couldn't run a trivial query.`,
+        `/api/ops/status has said ok: false ${ctx.alertAfterMs > 0 ? `for ${formatDuration(dur)}` : "on two checks in a row"}, which means the app couldn't run a trivial query.`,
         `First failing check: ${ctx.when(toMs(s.db.since))}.`,
         whatToCheck,
         "You'll get a reminder every hour while it stays down, and a note when it's back.",

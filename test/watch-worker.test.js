@@ -627,7 +627,7 @@ describe("DOWN_ALERT_AFTER_MIN", () => {
     for (let i = 0; i <= 8; i++) await watch.runCheck(e, deps(site("down"), t1 + i * 2 * MIN));
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
     assert.match(e.ALERT_EMAIL.sent[0].raw, /Subject: \[DivingHQ\] DOWN\r\n/);
-    assert.match(e.ALERT_EMAIL.sent[0].raw.replace(/\r\n /g, " "), /has failed checks spanning 16 min/);
+    assert.match(e.ALERT_EMAIL.sent[0].raw.replace(/\r\n /g, " "), /api\/health has been failing for 16 min \(latest: HTTP 530 /);
     await watch.runCheck(e, deps(site("up", t1 + 20 * MIN), t1 + 20 * MIN));
     assert.equal(e.ALERT_EMAIL.sent.length, 2);
     assert.match(e.ALERT_EMAIL.sent[1].raw, /Subject: \[DivingHQ\] back up after/);
@@ -648,6 +648,9 @@ describe("DOWN_ALERT_AFTER_MIN", () => {
     const r = await watch.runCheck(e, deps(databaseDown(deadline), deadline));
     assert.deepEqual(r.alerts.map((alert) => alert.id), ["down", "db"]);
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
+    const text = e.ALERT_EMAIL.sent[0].raw.replace(/\r\n /g, " ");
+    assert.match(text, /api\/health has been failing for 24 h \(latest: HTTP 503\)/);
+    assert.match(text, /api\/ops\/status has said ok: false for 24 h, which means/);
   });
 
   test("GET / shows the delay in force", async () => {
@@ -666,6 +669,9 @@ describe("DOWN_ALERT_AFTER_MIN", () => {
       await watch.runCheck(e, deps(site("down"), T0));
       await watch.runCheck(e, deps(site("down"), T0 + 2 * MIN));
       assert.equal(e.ALERT_EMAIL.sent.length, 1, String(v));
+      // "1" is a real delay, just one the two checks already outlast, so
+      // its email talks in minutes like any other.
+      if (v !== "1") assert.match(e.ALERT_EMAIL.sent[0].raw, /api\/health failed on two checks in a row/, String(v));
     }
   });
 });
