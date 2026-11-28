@@ -1541,7 +1541,7 @@ module.exports = function createSessionsRouter({
   // -------------------------------------------------------------
   // POST /api/blocks/reflow                 (Phase 4, auth)
   //
-  // Body: { meet_id, delta_seconds, block_ids: [...], reason? }
+  // Body: { meet_id, delta_seconds, block_ids: [...], expected_times?, reason? }
   //
   // Confirms the operator-driven live re-flow described in
   // docs/session-scheduler.md §6: shift the listed blocks forward
@@ -1596,9 +1596,27 @@ module.exports = function createSessionsRouter({
           .status(400)
           .json({ error: "block_ids entries must be UUIDs" });
       }
-      if (!seen.has(id)) {
-        seen.add(id);
-        blockIds.push(id);
+      const blockId = id.toLowerCase();
+      if (!seen.has(blockId)) {
+        seen.add(blockId);
+        blockIds.push(blockId);
+      }
+    }
+
+    const expectedTimes = new Map();
+    if (body.expected_times !== undefined) {
+      if (!Array.isArray(body.expected_times) || body.expected_times.length !== blockIds.length) {
+        return res.status(400).json({ error: "expected_times must describe every selected block" });
+      }
+      for (const row of body.expected_times) {
+        const blockId = typeof row?.block_id === "string" ? row.block_id.toLowerCase() : "";
+        const starts = typeof row?.starts_at === "string" ? Date.parse(row.starts_at) : NaN;
+        const ends = typeof row?.ends_at === "string" ? Date.parse(row.ends_at) : NaN;
+        if (!seen.has(blockId) || expectedTimes.has(blockId)
+          || !Number.isFinite(starts) || !Number.isFinite(ends) || ends <= starts) {
+          return res.status(400).json({ error: "expected_times contains an invalid block or time window" });
+        }
+        expectedTimes.set(blockId, { starts, ends });
       }
     }
 
@@ -1624,6 +1642,7 @@ module.exports = function createSessionsRouter({
            FROM schedule_blocks b
            JOIN sessions s ON s.id = b.session_id
           WHERE b.id = ANY($1::uuid[])
+          ORDER BY b.id
             FOR UPDATE OF b`,
         [blockIds],
       );
@@ -1655,12 +1674,20 @@ module.exports = function createSessionsRouter({
           conflicting_block_id: startedAlready.id,
         });
       }
+      const stale = lockedRes.rows.find((row) => {
+        const expected = expectedTimes.get(row.id);
+        return expected && (expected.starts !== new Date(row.starts_at).getTime()
+          || expected.ends !== new Date(row.ends_at).getTime());
+      });
+      if (stale) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({
+          error: "The schedule changed while this proposal was open. Refetch the schedule and retry.",
+          conflicting_block_id: stale.id,
+        });
+      }
 
-      // Apply the shift + append the ledger row per block. We do
-      // them in the lock order from the SELECT (id ASC isn't
-      // guaranteed but it doesn't matter, every row is locked, no
-      // deadlock window). One ledger row per block per shift event;
-      // shifted_at uses the txn clock so all rows share a timestamp.
+      // Apply the shift and give every ledger row the same timestamp.
       const shiftedAt = new Date();
       const shiftedBy = req.user?.id || null;
       const shiftedBlockIds = [];

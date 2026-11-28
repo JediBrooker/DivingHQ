@@ -161,19 +161,27 @@ test("session scheduler scopes editor writes and detects synchro participant con
     );
     expect(audit.rows[0]?.note).toBe("Known staggered deck movement");
 
-    const reflow = await request.post("/api/blocks/reflow", {
+    const shiftRequest = {
       headers: auth(orgA.adminToken),
       data: {
         meet_id: meet.id,
         delta_seconds: 600,
         block_ids: [warmupBlock.id],
+        expected_times: [{ block_id: warmupBlock.id, starts_at: warmupBlock.starts_at, ends_at: warmupBlock.ends_at }],
         reason: "Late shuttle arrival",
       },
-    });
+    };
+    const reflow = await request.post("/api/blocks/reflow", shiftRequest);
     expect(reflow.status()).toBe(200);
     const shifted = await reflow.json();
     expect(shifted.delta_seconds).toBe(600);
     expect(shifted.shifted.map((b) => b.id)).toContain(warmupBlock.id);
+
+    const replay = await request.post("/api/blocks/reflow", shiftRequest);
+    expect(replay.status()).toBe(409);
+    expect((await replay.json()).conflicting_block_id).toBe(warmupBlock.id);
+    const shifts = await setup.pool.query("SELECT count(*)::int AS count FROM schedule_block_shifts WHERE block_id = $1", [warmupBlock.id]);
+    expect(shifts.rows[0].count).toBe(1);
 
     const shiftAudit = await setup.pool.query(
       `SELECT action, note, metadata

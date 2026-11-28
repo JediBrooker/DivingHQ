@@ -376,8 +376,9 @@ enum). On stamp:
 4. Render a "Reschedule downstream" modal: list of candidates with
    their old start time, proposed new start time (old + delta), and
    a per-row checkbox. Default: all checked.
-5. On confirm, update `starts_at` and `ends_at` for the checked
-   rows by delta, append rows to `schedule_block_shifts`, and emit
+5. On confirm, compare the checked blocks' current times with the proposal.
+   If a block has moved or started, refuse the batch. Otherwise shift the
+   checked blocks by delta, append rows to `schedule_block_shifts`, and emit
    `schedule:shifted` over the socket so public-schedule clients
    refresh.
 
@@ -408,10 +409,12 @@ GET    /api/meets/:meetId/conflicts
          conflicts drawer; includes judge/diver/referee labels and is
          not exposed to anonymous public schedule viewers.
 
-POST   /api/blocks/:id/reflow
-       — triggered when an event completes. Body: {delta_seconds,
-         block_ids: [...]}. Atomically shifts the listed blocks and
-         appends to the shifts ledger.
+POST   /api/blocks/reflow
+       — confirms a shift proposal. Body includes meet_id, delta_seconds,
+         block_ids and optional reason. The Control Room also sends
+         expected_times with block_id, starts_at and ends_at for each
+         selected block. A changed window returns 409 before any shift
+         is applied. Successful shifts are recorded in the ledger.
 
 POST   /api/conflicts/dismiss
        — body: {block_a_id, block_b_id, resource_kind, reason?}.

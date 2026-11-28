@@ -117,11 +117,11 @@ function formatTime(d) {
 
 async function onConfirm() {
   if (!props.proposal) return
-  const blockIds = Array.from(selected.value)
+  const selectedBlocks = candidates.value.filter((block) => selected.value.has(block.block_id))
   // Skip has its own button, but if the operator unchecks every
   // row and hits Confirm anyway, just treat it as a skip. Saves a
   // confused round-trip.
-  if (!blockIds.length) {
+  if (!selectedBlocks.length) {
     emit('close')
     return
   }
@@ -133,11 +133,16 @@ async function onConfirm() {
       body: JSON.stringify({
         meet_id: props.proposal.meet_id,
         delta_seconds: props.proposal.delta_seconds,
-        block_ids: blockIds,
+        block_ids: selectedBlocks.map((block) => block.block_id),
+        expected_times: selectedBlocks.map((block) => ({
+          block_id: block.block_id,
+          starts_at: block.old_starts_at,
+          ends_at: block.old_ends_at,
+        })),
         reason: reason.value.trim() || undefined,
       }),
     })
-    emit('saved', { ...result, count: blockIds.length })
+    emit('saved', { ...result, count: selectedBlocks.length })
   } catch (err) {
     // Endpoint returns a 409 with conflicting_block_id when a
     // candidate already started while the modal was sitting open.
