@@ -199,7 +199,9 @@ npx wrangler@4 secret put NTFY_TOKEN
 Secrets take effect straight away. `NTFY_SERVER` in `wrangler.toml` is
 `https://ntfy.sh`; point it at your own server if you run one (that one
 needs a deploy). `GET /` says which channel is live (`"channel": "ntfy"`)
-without showing the topic, and `/test-alert` sends a test push.
+without showing the topic, and `/test-alert` sends a test push. Its answer
+names the channel that delivered it, so `"channel": "email"` there means
+ntfy turned the push down and the fallback below took over.
 
 Priorities, so only an outage really buzzes:
 

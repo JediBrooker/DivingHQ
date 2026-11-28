@@ -475,7 +475,7 @@ describe("fetch handler", () => {
     assert.equal(e.ALERT_EMAIL.sent.length, 0);
     const res = await get(worker(), e, "/test-alert?key=correct%20horse%20battery%20staple");
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { sent: true, subject: "[DivingHQ] test alert" });
+    assert.deepEqual(await res.json(), { sent: true, subject: "[DivingHQ] test alert", channel: "email" });
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
     assert.match(e.ALERT_EMAIL.sent[0].raw, /Subject: \[DivingHQ\] test alert\r\n/);
   });
@@ -594,7 +594,7 @@ describe("ntfy", () => {
     const f = siteAndNtfy("up", T0);
     const w = watch.createWorker({ EmailMessage: FakeEmailMessage, fetch: f });
     const res = await w.fetch(new Request("https://w.example/test-alert?key=k"), e);
-    assert.deepEqual(await res.json(), { sent: true, subject: "DivingHQ: test alert" });
+    assert.deepEqual(await res.json(), { sent: true, subject: "DivingHQ: test alert", channel: "ntfy" });
     assert.equal(f.pushes.length, 1);
     assert.equal(e.ALERT_EMAIL.sent.length, 0);
     const state = await (await w.fetch(new Request("https://w.example/"), e)).json();
@@ -602,6 +602,16 @@ describe("ntfy", () => {
     assert.equal(JSON.stringify(state).includes("dhq-watch-Abc123"), false, "GET / never shows the topic");
     const plain = await (await w.fetch(new Request("https://w.example/"), env())).json();
     assert.equal(plain.channel, "email");
+  });
+
+  test("/test-alert owns up to a push that went out by email", async () => {
+    const e = ntfyEnv({ TEST_KEY: "k" });
+    const f = siteAndNtfy("up", T0, { ntfyStatus: 429 });
+    const w = watch.createWorker({ EmailMessage: FakeEmailMessage, fetch: f });
+    const res = await w.fetch(new Request("https://w.example/test-alert?key=k"), e);
+    assert.deepEqual(await res.json(), { sent: true, subject: "[DivingHQ] test alert", channel: "email" });
+    assert.equal(f.pushes.length, 1, "tried ntfy first");
+    assert.equal(e.ALERT_EMAIL.sent.length, 1);
   });
 });
 

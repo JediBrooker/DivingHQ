@@ -313,8 +313,10 @@ export async function handleFetch(request, env, deps = {}) {
     try {
       const fetchImpl = deps.fetch ?? ((u, init) => fetch(u, init));
       const io = { EmailMessage: deps.EmailMessage, fetch: fetchImpl };
-      const { subject } = await sendAlerts(env, io, cfg, [testAlert(now, cfg.target)], now);
-      return json({ sent: true, subject });
+      // channel is whichever one delivered it, so a test push that ntfy
+      // refused and email picked up doesn't pass for a working push.
+      const { subject, channel } = await sendAlerts(env, io, cfg, [testAlert(now, cfg.target)], now);
+      return json({ sent: true, subject, channel });
     } catch (err) {
       return json({ sent: false, error: String((err && err.message) || err).slice(0, 200) }, 502);
     }
