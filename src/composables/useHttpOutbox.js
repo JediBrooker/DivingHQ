@@ -19,12 +19,8 @@ import { getOutbox } from './useOutbox'
 import { showWarning } from './useNotify'
 import i18n from '@/i18n'
 
-let drainScheduled = false
-let retryTimer = null
+let activeDrain = null
 let obsoleteProgressionNotified = false
-
-// Sockets that already carry the connect→drain hook.
-const drainHookSockets = new WeakSet()
 
 // Releases before exclusive event control persisted these operations. The
 // app-wide drain can run on any screen before Control Room mounts, so the
@@ -55,7 +51,7 @@ function refuseQueuedProgression(entry, notify = false) {
 
 // --- HTTP send ---------------------------------------------------
 
-async function httpSend(auth, entry) {
+async function httpSend(entry) {
   const { method, url, body } = entry.payload
   const headers = {
     'Content-Type': 'application/json',
@@ -101,8 +97,6 @@ async function httpSend(auth, entry) {
 
 // --- Socket send -------------------------------------------------
 
-let _socket = null
-
 // JudgeView predates the 'socket:' prefix and pushes plain 'submit_score'
 // entries, and they drain through here like everything else (it had its
 // own copy of socketSend once). Routing one to httpSend would fire
@@ -132,8 +126,7 @@ function isFinalRefusal(eventName, reason) {
   return !!FINAL_REFUSALS[eventName]?.has(reason)
 }
 
-function socketSend(entry) {
-  const s = _socket
+function socketSend(s, entry) {
   if (!s || !s.connected) {
     const offline = new Error('socket disconnected')
     offline.offline = true
@@ -174,37 +167,57 @@ function socketSend(entry) {
 
 // --- Unified send ------------------------------------------------
 
-function unifiedSend(auth, entry) {
+function unifiedSend(drain, entry) {
+  // IndexedDB and the previous send can both yield. Recheck before each
+  // transport call so a stopped drain can leave this action queued.
+  if (!isCurrentDrain(drain)) {
+    throw Object.assign(new Error('Outbox session ended'), { offline: true })
+  }
   refuseQueuedProgression(entry, true)
   if (isSocketAction(entry.action_type)) {
-    return socketSend(entry)
+    return socketSend(drain.socket, entry)
   }
-  return httpSend(auth, entry)
+  return httpSend(entry)
 }
 
 // --- Drain scheduling --------------------------------------------
 
-function scheduleDrain(auth) {
+function isCurrentDrain(drain) {
+  return drain && activeDrain === drain && drain.auth.user?.id === drain.userId
+}
+
+function scheduleDrain(drain = activeDrain) {
+  if (!isCurrentDrain(drain)) return
+  if (drain.running) {
+    drain.requested = true
+    return
+  }
   const outbox = getOutbox()
-  if (drainScheduled || !outbox) return
-  drainScheduled = true
+  drain.running = true
   Promise.resolve().then(async () => {
-    drainScheduled = false
+    drain.requested = false
+    clearTimeout(drain.retryTimer)
+    drain.retryTimer = null
     try {
-      const result = await outbox.drain({ send: (e) => unifiedSend(auth, e) })
+      if (!isCurrentDrain(drain)) return
+      const result = await outbox.drain({ send: (entry) => unifiedSend(drain, entry) })
       // The outbox says when a retry is due (backoff after a failure, or
       // an entry another tab left inflight going stale). Without this a
       // retry only happened on the next reconnect or the next tap.
-      if (result?.retryInMs != null) {
-        clearTimeout(retryTimer)
-        retryTimer = setTimeout(() => {
-          retryTimer = null
-          scheduleDrain(auth)
+      if (isCurrentDrain(drain) && result?.retryInMs != null) {
+        clearTimeout(drain.retryTimer)
+        drain.retryTimer = setTimeout(() => {
+          drain.retryTimer = null
+          scheduleDrain(drain)
         }, result.retryInMs)
       }
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[outbox] drain failed:', err.message)
+    } finally {
+      drain.running = false
+      // A new entry can arrive after drain() has already read the queue.
+      if (drain.requested) scheduleDrain(drain)
     }
   })
 }
@@ -213,19 +226,20 @@ function scheduleDrain(auth) {
 // itself instead of through queueAction (the judge keypad). Same sender,
 // same lock and the same retry timer as every other drain.
 export function drainOutboxNow() {
-  scheduleDrain(useAuthStore())
+  scheduleDrain()
 }
 
 // Manual retry for entries that ran out of attempts (the offline
 // banner's Retry button). Requeues them and drains straight away.
 export async function retryFailedActions() {
+  const drain = activeDrain
+  if (!isCurrentDrain(drain)) return 0
   const outbox = getOutbox()
-  if (!outbox) return 0
   // Nothing past the retention window gets resent: the server has
   // forgotten its idempotency key by then, so a replay could land twice.
   await outbox.gc().catch(() => {})
   const n = await outbox.retryFailed()
-  if (n) scheduleDrain(useAuthStore())
+  if (n) scheduleDrain(drain)
   return n
 }
 
@@ -243,11 +257,13 @@ export async function retryFailedActions() {
 // Room was on screen, and a judge or operator who refreshed mid-meet
 // could sit reconnected on some other route with unsent scores in IDB.
 export function armOutboxDrain(auth, socket) {
-  _socket = socket
-  if (drainHookSockets.has(socket)) return
-  drainHookSockets.add(socket)
-  socket.on('connect', () => scheduleDrain(auth))
-  if (socket.connected) scheduleDrain(auth)
+  const userId = auth.user?.id
+  if (!userId || (activeDrain?.socket === socket && activeDrain.userId === userId)) return
+  disarmOutboxDrain()
+  const drain = { auth, userId, socket, running: false, requested: false, retryTimer: null, onConnect: () => scheduleDrain(drain) }
+  activeDrain = drain
+  socket.on('connect', drain.onConnect)
+  if (socket.connected) scheduleDrain(drain)
 }
 
 // Wait for one queued entry to settle. Resolves 'synced' once the server
@@ -286,13 +302,14 @@ export function waitForOutboxEntry(key, { timeoutMs = 8000 } = {}) {
   })
 }
 
-// Signed out: stop sending through the old user's socket. Entries stay
-// in IndexedDB under their fingerprint for when that person is back.
+// Entries stay in IndexedDB under their fingerprint when a session ends.
 export function disarmOutboxDrain() {
-  _socket = null
+  const drain = activeDrain
+  activeDrain = null
   obsoleteProgressionNotified = false
-  clearTimeout(retryTimer)
-  retryTimer = null
+  if (!drain) return
+  drain.socket.off('connect', drain.onConnect)
+  clearTimeout(drain.retryTimer)
 }
 
 // --- Public composable -------------------------------------------
@@ -304,26 +321,21 @@ export function useHttpOutbox() {
 
   async function queueAction({ method, url, body, actionType }) {
     refuseQueuedProgression({ action_type: actionType, payload: { method, url, body } })
+    const drain = activeDrain
     const ob = getOutbox()
     const key = await ob.push(actionType, { method, url, body })
-    scheduleDrain(auth)
+    scheduleDrain(drain)
     return key
   }
 
   async function queueSocketAction(eventName, payload) {
     refuseQueuedProgression({ action_type: `socket:${eventName}`, payload })
+    const drain = activeDrain
     const ob = getOutbox()
     const key = await ob.push(`socket:${eventName}`, payload)
-    scheduleDrain(auth)
+    scheduleDrain(drain)
     return key
   }
 
   return { queueAction, queueSocketAction, outbox: getOutbox() }
-}
-
-export function _resetHttpOutboxForTests() {
-  drainScheduled = false
-  obsoleteProgressionNotified = false
-  clearTimeout(retryTimer)
-  retryTimer = null
 }

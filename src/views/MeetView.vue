@@ -9,7 +9,6 @@ import { ref, computed, watch } from 'vue'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { fmtDate } from '@/lib/format'
-import { cachedFetch } from '@/lib/idbCache'
 import { MEET_METADATA_TTL_MS } from '@/lib/cache-policy'
 import { groupScoreboardEvents } from '@/composables/useProgressionGroups'
 import MeetEventGrid from '@/components/scoreboard/MeetEventGrid.vue'
@@ -21,6 +20,7 @@ import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 // Registration, ticket and bundle prices are for sale only with payments
 // on. With them off a price and a "coming soon" button is just noise on
 // the public page.
@@ -100,17 +100,9 @@ async function load(id) {
     // Cached read: opens of the same meet within MEET_METADATA_TTL_MS
     // (1h) hit IDB instantly while a network revalidation runs.
     // Returns null on error; we fall through to the catch.
-    const result = await cachedFetch(
-      `/api/meets/${id}`,
-      { credentials: 'same-origin' },
-      {
+    const result = await auth.cachedApiFetch(`/api/meets/${id}`, {
+      cache: {
         maxAgeMs: MEET_METADATA_TTL_MS,
-        // The response depends on who's asking: org members also get the
-        // meet's private Upcoming events. Without this it was cached under
-        // the shared 'anon' key, and IndexedDB outlives a session that ends
-        // by cookie expiry or closing the browser, so the next anonymous
-        // visitor on that device was served the member's event list.
-        fingerprint: useAuthStore().fingerprint,
         onUpdate: (fresh) => {
           if (!fresh) return
           meet.value = fresh.meet
@@ -119,7 +111,7 @@ async function load(id) {
             ? fresh.participating_orgs : []
         },
       },
-    )
+    })
     if (!result.data) {
       // Network failed and we have no cache. Surface to UX.
       throw new Error('Failed to load meet')

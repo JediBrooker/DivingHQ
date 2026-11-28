@@ -5,7 +5,29 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { retireBlocked } = require("../lib/payment-lifecycle");
+const { retireBlocked, retirePendingPayment } = require("../lib/payment-lifecycle");
+
+test("only a confirmed expired Stripe session releases its payment slot after a failed expire", async () => {
+  const payment = { id: "payment", status: "pending", stripe_checkout_session: "cs_test" };
+  for (const [status, expected] of [["open", "unavailable"], [null, "unavailable"], ["complete", "paid"], ["expired", "retired"]]) {
+    const writes = [];
+    const pool = { query: async (...args) => { writes.push(args); return { rowCount: 1 }; } };
+    const payments = {
+      configured: true,
+      enabled: false,
+      expireCheckoutSession: async () => { throw new Error("could not expire"); },
+      retrieveCheckoutSession: async () => ({ status }),
+    };
+    assert.equal(await retirePendingPayment({ pool, payments }, payment), expected, String(status));
+    assert.equal(writes.length, expected === "retired" ? 1 : 0, String(status));
+  }
+});
+
+test("an existing Stripe checkout stays pending when Stripe is unconfigured", async () => {
+  const pool = { query: () => assert.fail("the pending payment must stay in place") };
+  const payment = { id: "payment", status: "pending", stripe_checkout_session: "cs_test" };
+  assert.equal(await retirePendingPayment({ pool, payments: { configured: false } }, payment), "unavailable");
+});
 
 function fakeRes() {
   const res = { statusCode: null, body: null };

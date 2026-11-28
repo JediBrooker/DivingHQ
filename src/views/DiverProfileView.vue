@@ -3,7 +3,6 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { cachedFetch } from '@/lib/idbCache'
 import { isValidPassword } from '@/lib/passwordPolicy'
 import { showSuccess } from '@/composables/useNotify'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
@@ -406,24 +405,14 @@ async function load() {
     // call updates it underneath. Critical for diver phones on
     // poolside wifi: the app stays usable when the network
     // momentarily drops.
-    const result = await cachedFetch(
-      url,
-      {
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',  // sends the httpOnly session cookie
-      },
-      {
-        // Scope the cache to the signed-in identity so an owner's
-        // private profile fields never get served to the next viewer
-        // on a shared device (the fingerprint used to come off the
-        // Authorization header, which the cookie replaced).
-        fingerprint: auth.fingerprint,
+    const result = await auth.cachedApiFetch(url, {
+      cache: {
         onUpdate(fresh) {
           profile.value = fresh
           fromCache.value = false
         },
       },
-    )
+    })
     if (result.data) {
       profile.value = result.data
       fromCache.value = result.fromCache
@@ -441,17 +430,9 @@ async function loadAnalytics() {
   if (!targetId.value) return
   analyticsLoading.value = true
   try {
-    const result = await cachedFetch(
-      `/api/divers/${targetId.value}/analytics${dateQS()}`,
-      {
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',  // sends the httpOnly session cookie
-      },
-      {
-        fingerprint: auth.fingerprint,
-        onUpdate(fresh) { analytics.value = fresh },
-      },
-    )
+    const result = await auth.cachedApiFetch(`/api/divers/${targetId.value}/analytics${dateQS()}`, {
+      cache: { onUpdate(fresh) { analytics.value = fresh } },
+    })
     if (result.data) analytics.value = result.data
   } finally {
     analyticsLoading.value = false

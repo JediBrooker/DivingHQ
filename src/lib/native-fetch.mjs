@@ -3,32 +3,48 @@
 import { nativeApiUrl, safeResponseHeaders } from './native-boundary.mjs'
 
 export function createNativeFetch({ apiOrigin, localBase, fallbackFetch, httpRequest, clearCookies }) {
-  const browserFetch = fallbackFetch
-  const localOrigin = localBase
   const pending = new Set()
-  let signingOut = Promise.resolve()
+  let signingOut = null
+  let cookiesNeedClearing = false
   let sessionGeneration = 0
+
+  function clearSessionCookies() {
+    if (!signingOut) {
+      // Requests already on the wire can set a cookie. Let them finish
+      // before clearing, and retry cleanup if the bridge failed last time.
+      signingOut = (async () => {
+        try {
+          await Promise.allSettled([...pending])
+          await clearCookies()
+          cookiesNeedClearing = false
+        } finally {
+          signingOut = null
+        }
+      })()
+    }
+    return signingOut
+  }
+
+  function requireCurrentSession(generation) {
+    if (generation !== sessionGeneration) throw new Error('Session changed while the request was in progress')
+  }
 
   return async (input, options = {}) => {
     const request = new Request(input instanceof Request ? input : new URL(input, localBase), options)
-    const target = nativeApiUrl(request.url, localOrigin, apiOrigin)
+    const target = nativeApiUrl(request.url, localBase, apiOrigin)
     if (!target) {
       if (request.headers.has('authorization')) throw new Error('Credentials may only be sent to the configured API')
-      return browserFetch(request, { credentials: 'omit' })
+      return fallbackFetch(request, { credentials: 'omit' })
     }
     if (new URL(target).pathname === '/api/auth/logout') {
       sessionGeneration += 1
-      // The session cookie may survive a failed network logout. Drain requests
-      // that can refresh it, then clear the app-owned native jar even offline.
-      signingOut = signingOut.then(async () => {
-        await Promise.allSettled([...pending])
-        await clearCookies()
-      })
-      await signingOut
+      cookiesNeedClearing = true
+      await clearSessionCookies()
       return new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } })
     }
     const generation = sessionGeneration
-    await signingOut
+    if (cookiesNeedClearing) await clearSessionCookies()
+    requireCurrentSession(generation)
     if (request.signal.aborted) throw request.signal.reason || new DOMException('Request aborted', 'AbortError')
     const task = (async () => {
       const headers = Object.fromEntries(request.headers.entries())
@@ -37,6 +53,7 @@ export function createNativeFetch({ apiOrigin, localBase, fallbackFetch, httpReq
         throw new Error('File uploads are not yet supported in the native preview; use the website')
       }
       const data = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text()
+      requireCurrentSession(generation)
       const result = await httpRequest({
         url: target, method: request.method, headers, data,
         responseType: 'arraybuffer', disableRedirects: true,
@@ -45,7 +62,7 @@ export function createNativeFetch({ apiOrigin, localBase, fallbackFetch, httpReq
       // A login that was already on the wire at logout may still set a cookie.
       // Logout drains it before clearing the jar; never deliver its old identity
       // to a caller that could then saveSession after sign-out.
-      if (generation !== sessionGeneration) throw new Error('Session changed while the request was in progress')
+      requireCurrentSession(generation)
       // Never follow API redirects with ambient native cookies. Browser-based
       // checkout/navigation has a separate integration milestone.
       if (result.status >= 300 && result.status < 400) throw new Error('API redirects are not supported in the native app')

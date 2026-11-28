@@ -36,6 +36,7 @@ let lastRefundArgs = null;
 let lastExpireArgs = null;
 let lastCheckoutArgs = null;
 let failNextCheckout = false;
+let beforeCreateCheckout = null;
 let retrieveCheckoutSessionImpl = async (args) => ({ id: args.sessionId, status: "open", url: "https://stripe.test/resume" });
 let expireCheckoutSessionImpl = async (args) => { lastExpireArgs = args; return { status: "expired" }; };
 
@@ -57,6 +58,7 @@ const fakePayments = {
       failNextCheckout = false;
       throw new Error("Stripe is having a moment");
     }
+    if (beforeCreateCheckout) await beforeCreateCheckout(args);
     return {
       id: ("cs_test_" + crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "")).slice(0, 66),
       url: "https://stripe.test/pay",
@@ -415,6 +417,17 @@ test("once entries close, a re-checkout retires the stale base session and charg
   const fee = (await res.json()).fee;
   assert.equal(fee.late_fee.applies, true);
   assert.equal(fee.total_cents, 7500);
+
+  const expire = expireCheckoutSessionImpl;
+  expireCheckoutSessionImpl = async () => { throw new Error("temporary Stripe failure"); };
+  try {
+    res = await api("POST", `/api/events/${lateEventId}/checkout`, {});
+    assert.equal(res.status, 503);
+    const previous = await pool.query("SELECT status FROM payments WHERE id = $1", [earlyPaymentId]);
+    assert.equal(previous.rows[0].status, "pending");
+  } finally {
+    expireCheckoutSessionImpl = expire;
+  }
 
   lastExpireArgs = null;
   res = await api("POST", `/api/events/${lateEventId}/checkout`, {});
@@ -1458,6 +1471,45 @@ test("an abandoned (expired) checkout is retired and retried instead of 409ing f
   }
   assert.equal((await pool.query("SELECT status FROM payments WHERE id = $1", [firstId])).rows[0].status, "failed",
     "the dead attempt was retired");
+});
+
+test("overlapping checkout starts never publish a link for the attempt that got retired", async (t) => {
+  if (!ready) return t.skip();
+  const fineId = (await pool.query(
+    `INSERT INTO fines (org_id, liable_user_id, issued_by, amount_cents, currency, reason, status)
+     VALUES ($1, $2, $2, 3000, 'GBP', 'overlapping checkout test', 'owed') RETURNING id`,
+    [orgId, userId],
+  )).rows[0].id;
+  const starting = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  beforeCreateCheckout = (args) => {
+    beforeCreateCheckout = null;
+    starting.resolve(args.clientReferenceId);
+    return release.promise;
+  };
+  const first = api("POST", `/api/fines/${fineId}/checkout`, {});
+  try {
+    const firstId = await Promise.race([
+      starting.promise,
+      first.then((res) => { throw new Error(`First checkout ended before contacting Stripe (${res.status})`); }),
+    ]);
+    const second = await api("POST", `/api/fines/${fineId}/checkout`, {});
+    assert.equal(second.status, 200);
+    assert.notEqual((await second.json()).payment_id, firstId);
+    lastExpireArgs = null;
+    release.resolve();
+
+    const obsolete = await first;
+    assert.equal(obsolete.status, 409);
+    assert.equal((await obsolete.json()).url, undefined);
+    assert.ok(lastExpireArgs?.sessionId, "the unused Stripe session is expired");
+    const row = (await pool.query("SELECT status, stripe_checkout_session FROM payments WHERE id = $1", [firstId])).rows[0];
+    assert.deepEqual(row, { status: "failed", stripe_checkout_session: null });
+  } finally {
+    beforeCreateCheckout = null;
+    release.resolve();
+    await first;
+  }
 });
 
 test("waiving a fine whose payment settles DURING the retire round-trip is refused (409), not silently waived", async (t) => {

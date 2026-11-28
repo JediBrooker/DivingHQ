@@ -179,6 +179,8 @@ test("buildReflowProposal: delta within noise threshold (±60s) → null, no shi
   const at = new Date(BASE + 30 * 60_000 + 30_000); // +30s past plan
   const out = await buildReflowProposal(client, "event-1", at);
   assert.equal(out, null, "30-second delta is noise — no proposal");
+  const stamp = client.calls.find(({ sql }) => /SET actual_end_at/.test(sql));
+  assert.match(stamp.sql, /AND actual_end_at IS NULL/);
 });
 
 test("buildReflowProposal: event ran SHORT (negative delta) → null (never pull warmups forward)", async () => {

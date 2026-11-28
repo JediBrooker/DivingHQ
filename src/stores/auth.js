@@ -166,8 +166,10 @@ export const useAuthStore = defineStore('auth', () => {
   // Now a switch made while signed in is saved to the account.
   async function saveLocale(code) {
     if (!user.value || !code) return
+    const generation = sessionGeneration
     try {
       await apiFetch('/api/users/me/locale', { method: 'POST', body: JSON.stringify({ locale: code }) })
+      requireCurrentSession(generation)
       user.value = { ...user.value, locale: code }
       cacheIdentity(user.value)
     } catch { /* best effort, the UI has already switched */ }
@@ -353,13 +355,17 @@ export const useAuthStore = defineStore('auth', () => {
   // Per-user cache fingerprint gets passed in explicitly now that the
   // token isn't readable from the Authorization header.
   async function cachedApiFetch(url, opts = {}) {
+    const generation = sessionGeneration
     const { cache = {}, ...fetchInit } = opts
-    const result = await cachedFetch(url, {
+    return cachedFetch(url, {
       ...fetchInit,
       credentials: 'same-origin',
       headers: { ...getHeaders(), ...(fetchInit.headers ?? {}) },
-    }, { ...cache, fingerprint: fingerprint.value })
-    return result
+    }, {
+      ...cache,
+      fingerprint: fingerprint.value,
+      isCurrent: () => generation === sessionGeneration,
+    })
   }
 
   // "Referee", "Club Admin", "Org Admin · Diver": what this person does

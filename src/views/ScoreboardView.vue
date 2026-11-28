@@ -20,7 +20,7 @@ import { livePanel, heldAward } from '@/composables/useScoreTrim'
 import { sharedRanks, placeOf } from '@/lib/standings'
 import { divesLeft, scoreToClose } from '@/lib/catchUp'
 import { normaliseActiveDiver } from '@/lib/activeDiver'
-import { cachedFetch, invalidateEventScores } from '@/lib/idbCache'
+import { invalidateEventScores } from '@/lib/idbCache'
 import { SCOREBOARD_LIVE_TTL_MS, SCOREBOARD_ARCHIVE_TTL_MS } from '@/lib/cache-policy'
 import { resolveOverlay, overlayClasses } from '@/lib/overlayParts'
 import { indexRecordMarks, marksForDive, isChipMark, withoutBook } from '@/lib/recordMarks'
@@ -100,8 +100,8 @@ const meetsFromCache = ref(false)
 // arriving at the list later (breadcrumb, Back from a deep link).
 let listDataRequested = false
 function fetchClubs() {
-  return cachedFetch('/api/archive/clubs', { credentials: 'same-origin' }, {
-    onUpdate(fresh) { if (Array.isArray(fresh)) clubsList.value = fresh },
+  return auth.cachedApiFetch('/api/archive/clubs', {
+    cache: { onUpdate(fresh) { if (Array.isArray(fresh)) clubsList.value = fresh } },
   })
 }
 // Headline count of the DiveRecorder results archive for the
@@ -726,9 +726,8 @@ async function refreshData({ fresh = false } = {}) {
   try {
     if (fresh) await invalidateEventScores(eventId)
     if (!current()) return
-    const get = (url, maxAgeMs, apply) => cachedFetch(url, { credentials: 'same-origin' }, {
-      maxAgeMs,
-      onUpdate: (data) => { if (current()) apply(data, true) },
+    const get = (url, maxAgeMs, apply) => auth.cachedApiFetch(url, {
+      cache: { maxAgeMs, onUpdate: (data) => { if (current()) apply(data, true) } },
     })
     if (isCompleted.value) {
       // Completed events: 24h cache, the standings hardly ever move once
@@ -1248,10 +1247,10 @@ onMounted(async () => {
     // state stays unavailable. Detail mode needs this list too, it's
     // where currentEvent resolves from.
     const [evs, cls] = await Promise.all([
-      cachedFetch('/api/archive', { credentials: 'same-origin' }, {
-        onUpdate(fresh) {
+      auth.cachedApiFetch('/api/archive', {
+        cache: { onUpdate(fresh) {
           if (Array.isArray(fresh)) { events.value = fresh; meetsFromCache.value = false }
-        },
+        } },
       }),
       listMode ? fetchClubs() : null,
     ])

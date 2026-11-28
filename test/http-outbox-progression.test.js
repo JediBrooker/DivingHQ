@@ -15,6 +15,7 @@ async function harness({ connected = true } = {}) {
   const socket = {
     connected,
     on(name, callback) { listeners.set(name, callback); },
+    off(name) { listeners.delete(name); },
     emit(name, payload, ack) { sent.push({ transport: 'socket', name, payload }); ack({ ok: true }); },
   };
   const auth = { user: { id: 'operator-a' } };
@@ -95,6 +96,59 @@ test('reconnect rejects obsolete entries before an offline socket can park them 
   await h.connect();
   assert.equal(h.sent.length, 0);
   assert.equal(h.warnings.length, 1);
+  h.stop();
+});
+
+test('sign-out during a queue read leaves its pending work for the same account to resume', async () => {
+  const h = await harness();
+  const key = await h.outbox.push('note', { method: 'POST', url: '/api/example', body: {} });
+  const list = h.backend.list;
+  const reading = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  h.backend.list = async (filter) => {
+    if (filter.status === 'pending') {
+      reading.resolve();
+      await resume.promise;
+    }
+    return list(filter);
+  };
+  const start = h.start();
+  await reading.promise;
+  h.auth.user = null;
+  h.stop();
+  resume.resolve();
+  await start;
+  assert.deepEqual(h.sent, []);
+  const row = await h.outbox.getEntry(key);
+  assert.equal(row.status, 'pending');
+  assert.equal(row.attempts, 0);
+});
+
+test('new work queued during a drain gets a second pass', async () => {
+  const h = await harness();
+  await h.outbox.push('note', { method: 'POST', url: '/api/example/first', body: {} });
+  const list = h.backend.list;
+  const reading = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  h.backend.list = async (filter) => {
+    const rows = await list(filter);
+    if (filter.status === 'pending') {
+      reading.resolve();
+      await resume.promise;
+    }
+    return rows;
+  };
+
+  const started = h.start();
+  await reading.promise;
+  const next = await h.outbox.push('note', { method: 'POST', url: '/api/example/second', body: {} });
+  h.module.drainOutboxNow();
+  await h.flush();
+  resume.resolve();
+  await started;
+  await h.flush();
+  assert.deepEqual(h.sent.map((send) => send.url), ['/api/example/first', '/api/example/second']);
+  assert.equal((await h.outbox.getEntry(next)).status, 'synced');
   h.stop();
 });
 

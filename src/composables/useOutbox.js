@@ -37,8 +37,10 @@ const offlineSince = ref(null)        // Date | null, set on disconnect, cleared
 const lastSyncedAt = ref(null)        // Date | null, most recent successful drain
 
 async function refresh() {
-  if (!instance) return
-  const all = await instance.list({})
+  const current = instance
+  if (!current) return
+  const all = await current.list({})
+  if (current !== instance) return
   const next = { pending: 0, inflight: 0, synced: 0, conflict: 0, failed: 0 }
   let latest = null
   for (const e of all) {

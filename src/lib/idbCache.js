@@ -34,6 +34,8 @@
 const DB_NAME = 'dive-recorder-cache'
 const STORE   = 'api'
 const VERSION = 1
+// Older builds put signed-in scoreboard reads in the anonymous cache.
+const ANONYMOUS_FINGERPRINT = 'anon-v2'
 
 let dbPromise = null
 
@@ -126,18 +128,19 @@ export function isCacheExpired(cached, maxAgeMs, now = Date.now()) {
 // older than maxAgeMs are NOT served, we await the network instead.
 // Use for reads where serving very stale data would mislead (active
 // scoreboard, judge panel state).
-export async function cachedFetch(url, fetchOptions = {}, { onUpdate, maxAgeMs, fingerprint } = {}) {
+export async function cachedFetch(url, fetchOptions = {}, { onUpdate, maxAgeMs, fingerprint, isCurrent = () => true } = {}) {
   // Per-user cache key so user A's cached responses are invisible to
   // user B. Signed-in reads pass the identity fingerprint (the auth
   // store's cachedApiFetch does it for you); anything else is a public
-  // read and shares the 'anon' keyspace. There used to be a fallback
+  // read and shares the anonymous keyspace. There used to be a fallback
   // that sliced one out of an Authorization: Bearer header, but since
   // the cookie migration nothing in the SPA sends one.
-  const key = `${fingerprint ?? 'anon'}:${url}`
+  const owner = fingerprint && fingerprint !== 'anon' ? fingerprint : ANONYMOUS_FINGERPRINT
+  const key = `${owner}:${url}`
   const cached = await idbGet(key)
-  const expired = isCacheExpired(cached, maxAgeMs)
-  let returned = false
-  let returnValue
+  const empty = { data: null, fromCache: false, age: 0 }
+  // The session cookie may have changed while IndexedDB was answering.
+  if (!isCurrent()) return empty
 
   // Kick off the network revalidation regardless. If we have a
   // cache entry, return it now and let the network update on the
@@ -145,15 +148,17 @@ export async function cachedFetch(url, fetchOptions = {}, { onUpdate, maxAgeMs, 
   const network = (async () => {
     try {
       const r = await fetch(url, fetchOptions)
+      if (!isCurrent()) return null
       // Auth failures invalidate the cache: never serve a stale
       // response after the user has lost access.
       if (r.status === 401 || r.status === 403) {
-        idbDelete(key)
+        idbDelete(key).catch(() => {})
         return null
       }
       if (!r.ok) return null
       const body = await r.json()
-      idbSet(key, body)            // fire and forget
+      if (!isCurrent()) return null
+      idbSet(key, body).catch(() => {})
       return body
     } catch {
       return null
@@ -163,30 +168,17 @@ export async function cachedFetch(url, fetchOptions = {}, { onUpdate, maxAgeMs, 
   // SWR path: serve the cached value immediately, refresh in
   // background. Only fires when we have a cached entry AND it's
   // within its TTL (or no TTL is set).
-  if (cached && !expired) {
-    returned = true
-    returnValue = { data: cached.data, fromCache: true, age: Date.now() - cached.ts }
-    network.then((fresh) => {
-      if (fresh && onUpdate) onUpdate(fresh)
-    })
-  }
-
-  if (!returned) {
-    const fresh = await network
-    if (fresh) returnValue = { data: fresh, fromCache: false, age: 0 }
-    else if (cached && !expired) {
-      // Network failed but we have a non-expired cached entry.
-      // Should be rare since the SWR path above already caught
-      // the happy case, this is just a safety net for the race
-      // where the cache shape changed between the initial read
-      // and now.
-      returnValue = { data: cached.data, fromCache: true, age: Date.now() - cached.ts }
-    } else {
-      returnValue = { data: null, fromCache: false, age: 0 }
+  if (!isCacheExpired(cached, maxAgeMs)) {
+    if (onUpdate) {
+      network.then((fresh) => {
+        if (fresh !== null && isCurrent()) onUpdate(fresh)
+      }).catch(() => {})
     }
+    return { data: cached.data, fromCache: true, age: Date.now() - cached.ts }
   }
 
-  return returnValue
+  const fresh = await network
+  return isCurrent() ? { data: fresh, fromCache: false, age: 0 } : empty
 }
 
 // Invalidate cache entries whose URL matches a predicate. Walks

@@ -52,6 +52,27 @@ function signedInStore() {
   return auth;
 }
 
+test("a cached API request stops before fetching when the session changes during the cache lookup", { skip: !hooked }, async () => {
+  stubFetch({ "GET /api/example": () => jsonResponse(200, { value: "example" }) });
+  const auth = signedInStore();
+  const pending = auth.cachedApiFetch("/api/example");
+  auth.saveSession({ ...SIGNED_IN, id: "99999999-2222-3333-4444-555555555555", locale: "en" });
+  assert.deepEqual(await pending, { data: null, fromCache: false, age: 0 });
+  assert.deepEqual(calls, []);
+});
+
+test("a cached API response is discarded when the session changes before it arrives", { skip: !hooked }, async () => {
+  const started = Promise.withResolvers();
+  const response = Promise.withResolvers();
+  stubFetch({ "GET /api/example": () => { started.resolve(); return response.promise; } });
+  const auth = signedInStore();
+  const pending = auth.cachedApiFetch("/api/example");
+  await started.promise;
+  auth.saveSession({ ...SIGNED_IN, id: "99999999-2222-3333-4444-555555555555", locale: "en" });
+  response.resolve(jsonResponse(200, { value: "example" }));
+  assert.deepEqual(await pending, { data: null, fromCache: false, age: 0 });
+});
+
 test("a wrong-credential 401 on a live session keeps the user signed in", { skip: !hooked }, async () => {
   stubFetch({
     "PUT /api/users/me/password": () => jsonResponse(401, { error: "Current password is incorrect" }),
