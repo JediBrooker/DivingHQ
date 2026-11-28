@@ -17,7 +17,9 @@
 // single-threaded with a configurable delay (--delay ms, default
 // 800), an identifying UA, backoff on 429/5xx, and an on-disk HTML
 // cache under scripts/.dr-cache so re-runs/resumes don't hammer the
-// server again.
+// server again. Result sheets stay cached for good; the meet and event
+// lists are fetched again once the copy is 12 hours old, so a --new run
+// the next day sees what was published since. --no-cache skips the lot.
 //
 // Connection: same env as scripts/migrate.js, DATABASE_URL or the
 // standard libpq vars.
