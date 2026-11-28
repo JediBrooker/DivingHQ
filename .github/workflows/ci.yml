@@ -132,6 +132,14 @@ jobs:
         if: steps.npm-cache.outputs.cache-hit != 'true'
         run: npm ci
 
+      # Restore tests load dumps back into the PostgreSQL 15 service.
+      # Newer client tools can emit SQL the older server cannot run.
+      - name: Install PostgreSQL 15 client tools
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-15
+          echo /usr/lib/postgresql/15/bin >> "$GITHUB_PATH"
+
       - name: Apply schema (init.sql)
         run: psql -v ON_ERROR_STOP=1 -h localhost -U diver -d divinghq_test -f init.sql
 
