@@ -67,6 +67,9 @@ A few behaviours worth knowing:
   `DOWN_ALERT_AFTER_MIN` set, a failing check sends the first alert only
   once that many minutes have elapsed since the first failure. The delay
   is capped at 24 hours, and it still takes two failures to confirm it.
+  `GET /` shows the delay in force as `down_alert_after_min` (0 when
+  there's none), which is the quick way to see what the live Worker was
+  last deployed with.
 * **Retries hide a sagging line from DOWN, so FLAKY watches for it.** A
   connection losing a fifth of its requests would mostly get through on a
   retry and never string two failed runs together, while visitors keep

@@ -640,6 +640,16 @@ describe("DOWN_ALERT_AFTER_MIN", () => {
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
   });
 
+  test("GET / shows the delay in force", async () => {
+    const w = watch.createWorker({ EmailMessage: FakeEmailMessage });
+    const shown = async (v) => (await (await w.fetch(new Request("https://w.example/"), env({ DOWN_ALERT_AFTER_MIN: v }))).json()).down_alert_after_min;
+    assert.equal(await shown("15"), 15);
+    assert.equal(await shown("1440"), 1440);
+    // Past the cap it's a day, and that's what the rules use too.
+    assert.equal(await shown("5000"), 1440);
+    for (const v of [undefined, "", "soon", "-5"]) assert.equal(await shown(v), 0, String(v));
+  });
+
   test("unset or junk keeps two checks in a row", async () => {
     for (const v of [undefined, "", "soon", "1"]) {
       const e = env({ DOWN_ALERT_AFTER_MIN: v });

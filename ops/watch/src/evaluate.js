@@ -235,6 +235,15 @@ function lostOnTheWay(obs) {
   return retried(obs.health) || (retried(obs.status) && !worthRetrying(obs.status));
 }
 
+// How long DOWN / DB hold their first alert back, from whatever the config
+// held: 0 (no hold, just the two checks) for junk, a day at the most. The
+// one place this is decided, so GET / on the Worker reports the same number
+// the rules use.
+export function alertDelayMs(ms) {
+  if (!Number.isFinite(ms)) return 0;
+  return Math.max(0, Math.min(ms, LIMITS.MAX_ALERT_DELAY_MS));
+}
+
 // Has at least `interval` passed since `last`? Never-sent is due. A `last`
 // from well in the future is treated as never, see FUTURE_SKEW_MS.
 export function isDue(last, interval, now) {
@@ -721,12 +730,11 @@ export function evaluate(prevState, observations, now, options = {}) {
   const s = normalizeState(prevState);
   const health = readHealth(obs.health);
   const st = readStatus(obs.status);
-  const delay = Number.isFinite(options.alertAfterMs) ? options.alertAfterMs : 0;
   const ctx = {
     now: t,
     target: String(options.target || "https://divinghq.app").replace(/\/+$/, ""),
     alerts: [],
-    alertAfterMs: Math.max(0, Math.min(delay, LIMITS.MAX_ALERT_DELAY_MS)),
+    alertAfterMs: alertDelayMs(options.alertAfterMs),
     when: (ms) => formatWhen(ms, tz),
     ago: (ms) => formatAgo(ms, t, tz),
   };
