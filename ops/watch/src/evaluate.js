@@ -235,6 +235,15 @@ function lostOnTheWay(obs) {
   return retried(obs.health) || (retried(obs.status) && !worthRetrying(obs.status));
 }
 
+// How long DOWN / DB hold their first alert back, from whatever the config
+// held: 0 (no hold, just the two checks) for junk, a day at the most. The
+// one place this is decided, so GET / on the Worker reports the same number
+// the rules use.
+export function alertDelayMs(ms) {
+  if (!Number.isFinite(ms)) return 0;
+  return Math.max(0, Math.min(ms, LIMITS.MAX_ALERT_DELAY_MS));
+}
+
 // Has at least `interval` passed since `last`? Never-sent is due. A `last`
 // from well in the future is treated as never, see FUTURE_SKEW_MS.
 export function isDue(last, interval, now) {
@@ -338,10 +347,6 @@ function streakRule(sec, failing, ctx, remindMs, text) {
   sec.lastAlertAt = null;
 }
 
-function firstAlertSpan(ctx, duration) {
-  return ctx.alertAfterMs > 0 ? `checks spanning ${formatDuration(duration)}` : "two checks in a row";
-}
-
 function downDiagnosis(health, st) {
   const lines = [];
   if (health.httpStatus && HTTP_HINTS[health.httpStatus]) lines.push(HTTP_HINTS[health.httpStatus]);
@@ -362,7 +367,10 @@ function checkDown(s, health, st, ctx) {
   streakRule(s.down, !health.ok, ctx, LIMITS.DOWN_REMIND_MS, {
     first: (dur) =>
       fire(ctx, "down", "DOWN", "DivingHQ is down", [
-        `${url} has failed ${firstAlertSpan(ctx, dur)} (latest: ${health.detail}).`,
+        // Held back by DOWN_ALERT_AFTER_MIN, the news is how long it's been.
+        ctx.alertAfterMs > 0
+          ? `${url} has been failing for ${formatDuration(dur)} (latest: ${health.detail}).`
+          : `${url} failed on two checks in a row (latest: ${health.detail}).`,
         `First failed check: ${ctx.when(toMs(s.down.since))}. Checks run every 2 minutes, so it went down shortly before that.`,
         ...downDiagnosis(health, st),
         BOX_CHECKS,
@@ -390,7 +398,7 @@ function checkDb(s, st, ctx) {
   streakRule(s.db, failing, ctx, LIMITS.DB_REMIND_MS, {
     first: (dur) =>
       fire(ctx, "db", "database down", "The database check is failing", [
-        `/api/ops/status has said ok: false on ${firstAlertSpan(ctx, dur)}, which means the app couldn't run a trivial query.`,
+        `/api/ops/status has said ok: false ${ctx.alertAfterMs > 0 ? `for ${formatDuration(dur)}` : "on two checks in a row"}, which means the app couldn't run a trivial query.`,
         `First failing check: ${ctx.when(toMs(s.db.since))}.`,
         whatToCheck,
         "You'll get a reminder every hour while it stays down, and a note when it's back.",
@@ -721,12 +729,11 @@ export function evaluate(prevState, observations, now, options = {}) {
   const s = normalizeState(prevState);
   const health = readHealth(obs.health);
   const st = readStatus(obs.status);
-  const delay = Number.isFinite(options.alertAfterMs) ? options.alertAfterMs : 0;
   const ctx = {
     now: t,
     target: String(options.target || "https://divinghq.app").replace(/\/+$/, ""),
     alerts: [],
-    alertAfterMs: Math.max(0, Math.min(delay, LIMITS.MAX_ALERT_DELAY_MS)),
+    alertAfterMs: alertDelayMs(options.alertAfterMs),
     when: (ms) => formatWhen(ms, tz),
     ago: (ms) => formatAgo(ms, t, tz),
   };

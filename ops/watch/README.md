@@ -8,13 +8,14 @@ and emails you when something needs a person (or pushes to ntfy, see
 121 on the Proxmox host, `/opt/monitoring/gatus/config.yaml`) checks
 `/api/health` and `/api/ops/status` every minute through Cloudflare and
 pushes to ntfy after 3 failures, posting from the home IP where ntfy.sh's
-quota is fine. So this Worker runs with `DOWN_ALERT_AFTER_MIN = "15"`: a
-blip is Gatus's to report, and the Worker only emails about DOWN or the
-database once an outage passes 15 minutes. That's also the case Gatus can't
-handle, the home line itself being down. Backups, deploys, errors and the
-rest are the Worker's alone and email straight away, as before. It lives off the box on
-purpose. A box that's down, out of disk or wedged can't report on
-itself, and a backup job that silently stopped running never says a word.
+quota is fine. The home line itself going down, which Gatus can't report,
+is healthchecks.io's: it pushes to the same ntfy topic. So this Worker runs
+with `DOWN_ALERT_AFTER_MIN = "1440"` (the maximum) and only emails about
+DOWN or the database once an outage passes a day. Backups, deploys, errors
+and the rest are the Worker's alone and email straight away, as before. It
+lives off the box on purpose. A box that's down, out of disk or wedged
+can't report on itself, and a backup job that silently stopped running
+never says a word.
 
 Nothing in here runs until someone deploys it (steps below). The Worker
 has no npm dependencies: `src/` is plain ESM that wrangler bundles as is.
@@ -66,6 +67,9 @@ A few behaviours worth knowing:
   `DOWN_ALERT_AFTER_MIN` set, a failing check sends the first alert only
   once that many minutes have elapsed since the first failure. The delay
   is capped at 24 hours, and it still takes two failures to confirm it.
+  `GET /` shows the delay in force as `down_alert_after_min` (0 when
+  there's none), which is the quick way to see what the live Worker was
+  last deployed with.
 * **Retries hide a sagging line from DOWN, so FLAKY watches for it.** A
   connection losing a fifth of its requests would mostly get through on a
   retry and never string two failed runs together, while visitors keep
@@ -195,7 +199,9 @@ npx wrangler@4 secret put NTFY_TOKEN
 Secrets take effect straight away. `NTFY_SERVER` in `wrangler.toml` is
 `https://ntfy.sh`; point it at your own server if you run one (that one
 needs a deploy). `GET /` says which channel is live (`"channel": "ntfy"`)
-without showing the topic, and `/test-alert` sends a test push.
+without showing the topic, and `/test-alert` sends a test push. Its answer
+names the channel that delivered it, so `"channel": "email"` there means
+ntfy turned the push down and the fallback below took over.
 
 Priorities, so only an outage really buzzes:
 

@@ -240,7 +240,12 @@ test('a live notice sent between the initial inbox read and socket connection is
     // Hold this page's initial polling handshake until the HTTP inbox read
     // has finished. The alert then genuinely happens while nobody listens.
     await page.route('**/socket.io/**', async route => { await handshakeGate; await route.continue(); });
-    const firstInbox = page.waitForResponse(r => r.url().includes('/api/notifications/me?'));
+    // Only the judge page's own read counts. signIn() comes back as soon as
+    // the URL says /dashboard, with that page's inbox read often still out,
+    // and taking its answer for this one let the event go Live before the
+    // judge page had read anything, so the page found the notice by itself.
+    const firstInbox = page.waitForResponse(r =>
+      r.url().includes('/api/notifications/me?') && r.frame().url().includes('/judge'));
     await page.goto(`/judge?event=${X.event.id}`);
     await firstInbox;
     await setup.setEventStatus(request, { adminToken, eventId: X.event.id, status: "Live" });

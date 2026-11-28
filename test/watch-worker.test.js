@@ -475,7 +475,7 @@ describe("fetch handler", () => {
     assert.equal(e.ALERT_EMAIL.sent.length, 0);
     const res = await get(worker(), e, "/test-alert?key=correct%20horse%20battery%20staple");
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { sent: true, subject: "[DivingHQ] test alert" });
+    assert.deepEqual(await res.json(), { sent: true, subject: "[DivingHQ] test alert", channel: "email" });
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
     assert.match(e.ALERT_EMAIL.sent[0].raw, /Subject: \[DivingHQ\] test alert\r\n/);
   });
@@ -594,7 +594,7 @@ describe("ntfy", () => {
     const f = siteAndNtfy("up", T0);
     const w = watch.createWorker({ EmailMessage: FakeEmailMessage, fetch: f });
     const res = await w.fetch(new Request("https://w.example/test-alert?key=k"), e);
-    assert.deepEqual(await res.json(), { sent: true, subject: "DivingHQ: test alert" });
+    assert.deepEqual(await res.json(), { sent: true, subject: "DivingHQ: test alert", channel: "ntfy" });
     assert.equal(f.pushes.length, 1);
     assert.equal(e.ALERT_EMAIL.sent.length, 0);
     const state = await (await w.fetch(new Request("https://w.example/"), e)).json();
@@ -602,6 +602,16 @@ describe("ntfy", () => {
     assert.equal(JSON.stringify(state).includes("dhq-watch-Abc123"), false, "GET / never shows the topic");
     const plain = await (await w.fetch(new Request("https://w.example/"), env())).json();
     assert.equal(plain.channel, "email");
+  });
+
+  test("/test-alert owns up to a push that went out by email", async () => {
+    const e = ntfyEnv({ TEST_KEY: "k" });
+    const f = siteAndNtfy("up", T0, { ntfyStatus: 429 });
+    const w = watch.createWorker({ EmailMessage: FakeEmailMessage, fetch: f });
+    const res = await w.fetch(new Request("https://w.example/test-alert?key=k"), e);
+    assert.deepEqual(await res.json(), { sent: true, subject: "[DivingHQ] test alert", channel: "email" });
+    assert.equal(f.pushes.length, 1, "tried ntfy first");
+    assert.equal(e.ALERT_EMAIL.sent.length, 1);
   });
 });
 
@@ -617,7 +627,7 @@ describe("DOWN_ALERT_AFTER_MIN", () => {
     for (let i = 0; i <= 8; i++) await watch.runCheck(e, deps(site("down"), t1 + i * 2 * MIN));
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
     assert.match(e.ALERT_EMAIL.sent[0].raw, /Subject: \[DivingHQ\] DOWN\r\n/);
-    assert.match(e.ALERT_EMAIL.sent[0].raw.replace(/\r\n /g, " "), /has failed checks spanning 16 min/);
+    assert.match(e.ALERT_EMAIL.sent[0].raw.replace(/\r\n /g, " "), /api\/health has been failing for 16 min \(latest: HTTP 530 /);
     await watch.runCheck(e, deps(site("up", t1 + 20 * MIN), t1 + 20 * MIN));
     assert.equal(e.ALERT_EMAIL.sent.length, 2);
     assert.match(e.ALERT_EMAIL.sent[1].raw, /Subject: \[DivingHQ\] back up after/);
@@ -638,6 +648,19 @@ describe("DOWN_ALERT_AFTER_MIN", () => {
     const r = await watch.runCheck(e, deps(databaseDown(deadline), deadline));
     assert.deepEqual(r.alerts.map((alert) => alert.id), ["down", "db"]);
     assert.equal(e.ALERT_EMAIL.sent.length, 1);
+    const text = e.ALERT_EMAIL.sent[0].raw.replace(/\r\n /g, " ");
+    assert.match(text, /api\/health has been failing for 24 h \(latest: HTTP 503\)/);
+    assert.match(text, /api\/ops\/status has said ok: false for 24 h, which means/);
+  });
+
+  test("GET / shows the delay in force", async () => {
+    const w = watch.createWorker({ EmailMessage: FakeEmailMessage });
+    const shown = async (v) => (await (await w.fetch(new Request("https://w.example/"), env({ DOWN_ALERT_AFTER_MIN: v }))).json()).down_alert_after_min;
+    assert.equal(await shown("15"), 15);
+    assert.equal(await shown("1440"), 1440);
+    // Past the cap it's a day, and that's what the rules use too.
+    assert.equal(await shown("5000"), 1440);
+    for (const v of [undefined, "", "soon", "-5"]) assert.equal(await shown(v), 0, String(v));
   });
 
   test("unset or junk keeps two checks in a row", async () => {
@@ -646,6 +669,9 @@ describe("DOWN_ALERT_AFTER_MIN", () => {
       await watch.runCheck(e, deps(site("down"), T0));
       await watch.runCheck(e, deps(site("down"), T0 + 2 * MIN));
       assert.equal(e.ALERT_EMAIL.sent.length, 1, String(v));
+      // "1" is a real delay, just one the two checks already outlast, so
+      // its email talks in minutes like any other.
+      if (v !== "1") assert.match(e.ALERT_EMAIL.sent[0].raw, /api\/health failed on two checks in a row/, String(v));
     }
   });
 });

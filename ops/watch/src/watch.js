@@ -6,7 +6,7 @@
 // EmailMessage in through createWorker(), so the tests can drive the whole
 // thing from Node with a fake KV, a fake fetch and a fake mail binding.
 
-import { evaluate, normalizeState, normalizeOutbox, significant, composeEmail, testAlert, worthRetrying, LIMITS } from "./evaluate.js";
+import { evaluate, normalizeState, normalizeOutbox, significant, composeEmail, testAlert, worthRetrying, alertDelayMs, LIMITS } from "./evaluate.js";
 import { buildMime } from "./mime.js";
 import { composePush, sendPush, DEFAULT_NTFY_SERVER } from "./ntfy.js";
 import { MINUTE, toMs } from "./format.js";
@@ -44,8 +44,8 @@ export function config(env = {}) {
     ntfyToken: env.NTFY_TOKEN || null,
     channel: env.NTFY_TOPIC ? "ntfy" : "email",
     // Gatus already pushes short outages, so this Worker can wait to
-    // send the first DOWN or DB alert.
-    alertAfterMs: Number(env.DOWN_ALERT_AFTER_MIN) * MINUTE,
+    // send the first DOWN or DB alert. Unset or junk comes out as 0.
+    alertAfterMs: alertDelayMs(Number(env.DOWN_ALERT_AFTER_MIN) * MINUTE),
   };
 }
 
@@ -293,6 +293,9 @@ export async function handleFetch(request, env, deps = {}) {
     return json({
       target: cfg.target,
       channel: cfg.channel,
+      // The DOWN / DB hold actually in force, 0 when there isn't one. The
+      // Worker is deployed by hand, so this is how you tell what's live.
+      down_alert_after_min: cfg.alertAfterMs / MINUTE,
       now: new Date(deps.now ?? Date.now()).toISOString(),
       state: raw ? normalizeState(raw) : null,
     });
@@ -310,8 +313,10 @@ export async function handleFetch(request, env, deps = {}) {
     try {
       const fetchImpl = deps.fetch ?? ((u, init) => fetch(u, init));
       const io = { EmailMessage: deps.EmailMessage, fetch: fetchImpl };
-      const { subject } = await sendAlerts(env, io, cfg, [testAlert(now, cfg.target)], now);
-      return json({ sent: true, subject });
+      // channel is whichever one delivered it, so a test push that ntfy
+      // refused and email picked up doesn't pass for a working push.
+      const { subject, channel } = await sendAlerts(env, io, cfg, [testAlert(now, cfg.target)], now);
+      return json({ sent: true, subject, channel });
     } catch (err) {
       return json({ sent: false, error: String((err && err.message) || err).slice(0, 200) }, 502);
     }
