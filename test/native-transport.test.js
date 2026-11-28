@@ -110,3 +110,29 @@ test('offline native logout drains previously admitted refreshes, clears cookies
   await Promise.all([refused, logout, login]);
   assert.deepEqual(order, ['refresh', 'clear', 'login']);
 });
+
+test('native login retries failed cookie cleanup before sending an API request', async () => {
+  let clearAttempts = 0;
+  const { fetch, calls } = await adapter({
+    clearCookies: async () => {
+      if (++clearAttempts === 1) throw new Error('Cookie cleanup failed');
+    },
+  });
+  await assert.rejects(fetch('/api/auth/logout', { method: 'POST' }), /Cookie cleanup failed/);
+  assert.equal(calls.length, 0);
+  const login = await fetch('/api/auth/login', { method: 'POST' });
+  assert.equal(login.ok, true);
+  assert.equal(clearAttempts, 2);
+  assert.equal(calls.length, 1);
+});
+
+test('a second native logout stops a waiting request before it reaches the API', async () => {
+  const cleanup = Promise.withResolvers();
+  const { fetch, calls } = await adapter({ clearCookies: () => cleanup.promise });
+  const first = fetch('/api/auth/logout', { method: 'POST' });
+  const waiting = assert.rejects(fetch('/api/example'), /Session changed/);
+  const second = fetch('/api/auth/logout', { method: 'POST' });
+  cleanup.resolve();
+  await Promise.all([first, waiting, second]);
+  assert.deepEqual(calls, []);
+});
