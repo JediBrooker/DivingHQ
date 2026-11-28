@@ -43,11 +43,9 @@ export function config(env = {}) {
     ntfyTopic: env.NTFY_TOPIC || null,
     ntfyToken: env.NTFY_TOKEN || null,
     channel: env.NTFY_TOPIC ? "ntfy" : "email",
-    // How long DOWN / DB wait before alerting. Gatus on the home network
-    // pushes the short outages to ntfy, so this one can hold off and be
-    // the backstop: a long outage, or the home line itself being down
-    // (when Gatus can't tell anyone). One run is 2 minutes.
-    debounceRuns: Math.ceil((Number(env.DOWN_ALERT_AFTER_MIN) || 0) / 2),
+    // Gatus already pushes short outages, so this Worker can wait to
+    // send the first DOWN or DB alert.
+    alertAfterMs: Number(env.DOWN_ALERT_AFTER_MIN) * MINUTE,
   };
 }
 
@@ -147,19 +145,13 @@ export function shouldWrite(prevRaw, next, now) {
   return last === null || now - last >= HEARTBEAT_MS;
 }
 
-// Keep unsent alerts for the next run, dropping ones old enough that a
-// reminder or recovery note has taken over.
-function keepForRetry(alerts, now) {
-  return normalizeOutbox(alerts).filter((a) => now - toMs(a.at) < LIMITS.OUTBOX_MAX_AGE_MS);
-}
-
-// Returns the subject (or push title), for the logs and /test-alert.
+// Report the channel that delivered the alert, including email fallback.
 async function sendAlerts(env, io, cfg, alerts, now) {
   if (cfg.channel !== "ntfy") return sendEmail(env, io.EmailMessage, cfg, alerts, now);
   const push = composePush(alerts, { now, timeZone: cfg.timeZone, target: cfg.target });
   try {
     await sendPush(cfg, push, io.fetch);
-    return push.title;
+    return { subject: push.title, channel: "ntfy" };
   } catch (err) {
     // A watcher that can't reach anyone is worse than an email. ntfy.sh
     // counts anonymous posts per IP and Workers share their egress IPs, so
@@ -184,7 +176,7 @@ async function sendEmail(env, EmailMessage, cfg, alerts, now) {
   const { subject, text } = composeEmail(alerts, { now, timeZone: cfg.timeZone, target: cfg.target });
   const raw = buildMime({ from: cfg.from, fromName: cfg.fromName, to: cfg.to, subject, text, date: new Date(now) });
   await env.ALERT_EMAIL.send(new EmailMessage(cfg.from, cfg.to, raw));
-  return subject;
+  return { subject, channel: "email" };
 }
 
 /**
@@ -223,20 +215,26 @@ export async function runCheck(env, deps = {}) {
   const { state, alerts } = evaluate(prevRaw, { health, status }, now, {
     timeZone: cfg.timeZone,
     target: cfg.target,
-    debounceRuns: cfg.debounceRuns,
+    alertAfterMs: cfg.alertAfterMs,
   });
 
-  const pending = [...state.outbox, ...alerts];
+  // Drop expired alerts before sending so stale failures don't go out
+  // alongside a newer reminder or recovery.
+  const pending = normalizeOutbox([
+    ...state.outbox.filter((alert) => now - toMs(alert.at) < LIMITS.OUTBOX_MAX_AGE_MS),
+    ...alerts,
+  ]);
   state.outbox = [];
   let sendError = null;
   let subject = null;
   if (pending.length) {
     try {
-      subject = await sendAlerts(env, { EmailMessage: deps.EmailMessage, fetch: fetchImpl }, cfg, pending, now);
-      console.log(`divinghq-watch: sent "${subject}" by ${cfg.channel}`);
+      const delivery = await sendAlerts(env, { EmailMessage: deps.EmailMessage, fetch: fetchImpl }, cfg, pending, now);
+      subject = delivery.subject;
+      console.log(`divinghq-watch: sent "${subject}" by ${delivery.channel}`);
     } catch (err) {
       sendError = err;
-      state.outbox = keepForRetry(pending, now);
+      state.outbox = pending;
       console.error(`divinghq-watch: ${cfg.channel} failed, will retry next run`, err && (err.code || ""), err && err.message);
     }
   }
@@ -312,7 +310,7 @@ export async function handleFetch(request, env, deps = {}) {
     try {
       const fetchImpl = deps.fetch ?? ((u, init) => fetch(u, init));
       const io = { EmailMessage: deps.EmailMessage, fetch: fetchImpl };
-      const subject = await sendAlerts(env, io, cfg, [testAlert(now, cfg.target)], now);
+      const { subject } = await sendAlerts(env, io, cfg, [testAlert(now, cfg.target)], now);
       return json({ sent: true, subject });
     } catch (err) {
       return json({ sent: false, error: String((err && err.message) || err).slice(0, 200) }, 502);
