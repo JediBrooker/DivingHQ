@@ -2,6 +2,8 @@
 
 The Control Room (`/control`) is the operator's cockpit during a live meet. It's where the meet manager picks the active diver, advances rounds, fires referee actions, holds and resumes the meet for video review, and corrects scores after the fact — and it now drives **two or more events at once from a single window**, so a venue running 3 m and 10 m concurrently (or both stages of a Super Final) no longer needs a separate browser window per pool.
 
+[Try the Control Room without signing in](/#demo-meet). Take control of the 3 m event and collect five simulated marks. Try a hold, a referee call or a correction from Dive history. Choose **1 m** to check in divers, draw the order, simulate referee sign-off and run two rounds alongside the 3 m event. The demo uses fictional divers and resets on reload.
+
 This page covers the full eight-hour day. If you're new, do the [Quick Start](/guide/quick-start) first to set up an event, then come back here.
 
 With one event live, the Control Room is the familiar three-column board:

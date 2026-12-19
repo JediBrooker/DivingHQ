@@ -37,7 +37,7 @@ export function useAutoAdvance({ isSignaling = () => false, canRun = () => true,
   const setI = (scheduler && scheduler.setInterval) || ((fn, ms) => setInterval(fn, ms))
   const clearI = (scheduler && scheduler.clearInterval) || ((id) => clearInterval(id))
 
-  const store = typeof localStorage !== 'undefined' ? localStorage : null
+  const store = storageKey && typeof localStorage !== 'undefined' ? localStorage : null
   const autoAdvanceSeconds = ref(readAutoAdvanceSeconds(store, storageKey))
   const autoAdvanceCountdown = ref(0) // remaining seconds; 0 = idle
   let timer = null

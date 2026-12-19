@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Dive history",
+      "check-in": "Check in divers",
+      "random": "Draw start order",
+      "sign-off": "Referee sign-off",
+      "start": "Start event",
+      "undo": "Undo finalisation",
+      "skip": "Skip this dive?",
+      "hint": "Take control and collect five simulated scores. Select a scored dive here to correct a mark.",
       "try": "Try a demo meet",
       "intro": "Score three sample dives or run the meet. No signup needed.",
       "yours": "Your score",

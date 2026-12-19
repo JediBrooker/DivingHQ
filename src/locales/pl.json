@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Historia skoków",
+      "check-in": "Potwierdź obecność zawodników",
+      "random": "Wylosuj kolejność startu",
+      "sign-off": "Zatwierdzenie przez sędziego",
+      "start": "Rozpocznij wydarzenie",
+      "undo": "Cofnij zakończenie",
+      "skip": "Pominąć ten skok?",
+      "hint": "Przejmij sterowanie i zbierz pięć symulowanych ocen. Wybierz tutaj oceniony skok, aby poprawić ocenę.",
       "try": "Wypróbuj zawody pokazowe",
       "intro": "Oceń trzy przykładowe skoki lub poprowadź zawody. Bez rejestracji.",
       "yours": "Twoja ocena",

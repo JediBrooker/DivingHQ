@@ -16,18 +16,17 @@
  * prompt, mostly fetched the old scores back.
  */
 import { ref, computed } from 'vue'
-import { useHttpOutbox } from '@/composables/useHttpOutbox'
 import { correctionPreview } from '@/composables/useScoreTrim'
 import BaseModal from '@/components/BaseModal.vue'
 import ModalHeader from '@/components/control/ModalHeader.vue'
 
 const props = defineProps({
   card:  { type: Object, required: true },  // historyCard the operator clicked
+  saveScore: { type: Function, required: true },
+  reasonLabel: { type: String, default: 'Reason (logged in audit trail)' },
   event: { type: Object, default: null },
 })
 const emit = defineEmits(['close', 'saved'])
-
-const { queueAction } = useHttpOutbox()
 
 const correctJudgeIdx = ref(0)
 const correctNewScore = ref(props.card.scores?.[0]?.toFixed?.(1) || '')
@@ -77,17 +76,7 @@ async function submitCorrection() {
   }
   correctBusy.value = true
   try {
-    // Route through the outbox so a network blip during the
-    // correction doesn't lose the operator's edit. Server-side
-    // idempotency (P4-2) makes a retry safe, and the new schema
-    // columns (P4-1 + migration 054) record both clocks. Worth
-    // double-checking these two line up if you touch either one.
-    const key = await queueAction({
-      method: 'PUT',
-      url: `/api/scores/${props.card.score_ids[correctJudgeIdx.value]}`,
-      body: { score: newVal, reason: correctReason.value || null },
-      actionType: 'score_correction',
-    })
+    const key = await props.saveScore(props.card.score_ids[correctJudgeIdx.value], newVal, correctReason.value || null)
     emit('close')
     emit('saved', key)
   } catch (err) {
@@ -158,7 +147,7 @@ async function submitCorrection() {
       </div>
 
       <div class="field">
-        <label class="label">Reason (logged in audit trail)</label>
+        <label class="label">{{ reasonLabel }}</label>
         <input class="input" type="text" v-model="correctReason"
                placeholder='e.g. "Judge typo — verified with video"'>
       </div>

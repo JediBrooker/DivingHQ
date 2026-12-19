@@ -99,6 +99,123 @@ test.describe("home page", () => {
     await expect(page.getByTestId("footer-federation")).toHaveText("For federations & state bodies");
   });
 
+  test("demo meet Control Room uses live scoring, amendments and referee calls locally", async ({ page }) => {
+    const writes = [];
+    page.on("request", req => {
+      if (req.method() !== "GET" && req.url().includes("/api/")) writes.push(req.url());
+    });
+    page.on("websocket", ws => ws.on("framesent", ({ payload }) => {
+      if (/meet_hold|referee_|submit_score|set_active_diver|claim_event_control|announce_score/.test(String(payload))) writes.push("socket");
+    }));
+    await page.goto("/#demo-meet");
+    const demo = page.locator("#demo-meet");
+    const card = demo.locator(".cv2-pool");
+    const board = demo.getByRole("table");
+    await expect(card.locator(".cv2-primary")).toBeDisabled();
+    await card.getByRole("button", { name: "Take control", exact: true }).click();
+    await expect(card.locator(".cv2-shotclock")).toHaveText(/\d+s/);
+    await card.getByText("Collect scores").click();
+    await expect(card.locator(".cv2-blocker-partial")).toBeVisible();
+    await card.locator(".cv2-pool-hold").click();
+    await expect(card.locator(".cv2-pool-heldbar")).toBeVisible();
+    await expect(card.locator(".cv2-primary")).toBeDisabled();
+    await card.locator(".cv2-pool-hold").click();
+    await expect(board).toContainText("54.00");
+    await demo.locator(".demo-history button").first().click();
+    const modal = page.getByRole("dialog");
+    await modal.locator("select").selectOption({ index: 2 });
+    await modal.locator('input[type="number"]').fill("6");
+    await modal.locator('input[type="text"]').fill("Check with judge");
+    await expect(modal.locator(".preview-points")).toContainText("51.60");
+    await modal.getByText("Save correction").click();
+    await expect(board).toContainText("51.60");
+    await card.getByText("Cap 2.0").click();
+    await expect(board).toContainText("14.40");
+    await card.getByText("Re-dive").click();
+    await expect(board).not.toContainText("14.40");
+    await expect(card.locator(".cv2-tile.scored")).toHaveCount(0);
+    await card.getByText("Failed", { exact: true }).click();
+    await expect(board).toContainText("0.00");
+    await card.locator(".cv2-primary").click();
+    await card.getByText("Skip", { exact: true }).click();
+    await modal.getByText("Confirm").click();
+    await expect(card).toContainText("Ava Chen");
+    await card.getByText("Collect scores").click();
+    await card.locator(".cv2-primary.is-finalise").click();
+    await modal.getByText("Confirm").click();
+    await expect(demo.getByRole("heading", { name: /Final standings/ })).toBeVisible();
+    await expect(board.locator("tbody tr").first()).toContainText("57.40");
+    await demo.getByText("Undo finalisation").click();
+    await expect(card.locator(".cv2-primary.is-finalise")).toBeVisible();
+    await demo.getByText("Replay meet").click();
+    await expect(board).not.toContainText("57.40");
+    expect(writes).toEqual([]);
+    expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes("auto_advance")))).toEqual([]);
+  });
+
+  test("demo meet starts a second event and keeps holds, rounds and totals separate", async ({ page }) => {
+    await page.goto("/#demo-meet");
+    const demo = page.locator("#demo-meet");
+    const first = demo.locator('[data-event-id="demo-3"]');
+    const second = demo.locator('[data-event-id="demo-1"]');
+    await first.getByRole("button", { name: "Take control", exact: true }).click();
+    await first.locator(".cv2-pool-hold").click();
+    await demo.getByRole("button", { name: /1 m.*Set up/ }).click();
+    await expect(demo.getByRole("button", { name: "Start event", exact: true })).toBeDisabled();
+    for (const name of ["Check in divers", "Draw start order", "Referee sign-off", "Start event"]) {
+      await demo.getByRole("button", { name, exact: true }).click();
+    }
+    await second.getByRole("button", { name: "Take control", exact: true }).click();
+    await expect(first.locator(".cv2-pool-heldbar")).toBeVisible();
+    await expect(second.locator(".cv2-pool-heldbar")).toHaveCount(0);
+    await second.locator(".cv2-split-aside").click();
+    await second.getByText("5 seconds", { exact: true }).click();
+    await second.getByText("J3 · Signal Referee").click();
+    await second.getByText("Collect scores").click();
+    await expect(second.locator(".cv2-tile.scored")).toHaveCount(5);
+    await expect(second.locator(".cv2-blocker-signal")).toBeVisible();
+    await expect(second.locator(".cv2-autopill")).toHaveCount(0);
+    await second.getByText("J3 · Clear").click();
+    await expect(second.locator(".cv2-autopill")).toBeVisible();
+    await second.locator(".cv2-pool-hold").click();
+    await expect(second.locator(".cv2-autopill")).toHaveCount(0);
+    await second.locator(".cv2-pool-hold").click();
+    await second.locator(".cv2-primary").click();
+    for (let i = 0; i < 2; i++) {
+      await second.getByText("Collect scores").click();
+      await second.locator(".cv2-primary").click();
+    }
+    await expect(second).toContainText("Round 2 / 2");
+    await expect(demo.locator(".demo-history button")).toHaveCount(3);
+    await expect(first).toContainText("Mia Park");
+    await first.locator(".cv2-pool-title").click();
+    await expect(demo.locator(".demo-history button")).toHaveCount(0);
+    expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes("auto_advance")))).toEqual([]);
+  });
+
+  test("demo meet check-in sets both rounds and keeps the first round in the total", async ({ page }) => {
+    await page.goto("/#demo-meet");
+    const demo = page.locator("#demo-meet");
+    await demo.getByRole("button", { name: /1 m.*Set up/ }).click();
+    await demo.getByRole("checkbox", { name: /Luis Lima/ }).uncheck();
+    await demo.getByRole("checkbox", { name: /Noah Tan/ }).uncheck();
+    for (const name of ["Check in divers", "Draw start order", "Referee sign-off", "Start event"]) {
+      await demo.getByRole("button", { name, exact: true }).click();
+    }
+    const card = demo.locator('[data-event-id="demo-1"]');
+    await card.getByRole("button", { name: "Take control" }).click();
+    await card.getByText("Collect scores").click();
+    await card.locator(".cv2-primary").click();
+    await expect(card).toContainText("Round 2 / 2");
+    await expect(card).toContainText("Kai Reed");
+    await card.getByText("Collect scores").click();
+    await expect(demo.getByRole("table")).toContainText("87.50");
+    await expect(demo.getByRole("table")).not.toContainText("Luis Lima");
+    await demo.getByRole("button", { name: "Replay meet" }).click();
+    await expect(demo.locator(".cv2-pool")).toHaveCount(1);
+    await expect(demo.getByRole("button", { name: "Take control" })).toBeVisible();
+  });
+
   test("demo meet shares standings between judge and operator without sending scores", async ({ page }) => {
     const writes = [];
     page.on("request", request => {
@@ -110,6 +227,7 @@ test.describe("home page", () => {
     const button = name => demo.getByRole("button", { name, exact: true });
     const board = demo.getByRole("table");
     await expect(demo).toBeInViewport();
+    await button("Judge").click();
     await expect(button("Submit Score")).toBeDisabled();
     await button("7").click();
     await button("½").click();
@@ -119,13 +237,16 @@ test.describe("home page", () => {
     await button("Next Diver").click();
 
     await button("Control Room").click();
+    await button("Take control").click();
     await button("Collect scores").click();
     await expect(board).toContainText("54.00");
     await expect(board).not.toContainText("55.00");
     await expect(button("Judge")).toBeDisabled();
-    await button("Publish result").click();
     await expect(board.locator("tbody tr").first()).toContainText("55.00");
-    await button("Next Diver").click();
+    await button("Publish result").click();
+    await expect(page.getByRole("dialog")).toContainText("55.00");
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    await demo.locator(".cv2-primary").click();
     await button("Judge").click();
     await button("0").click();
     await button("Submit Score").click();
@@ -146,6 +267,7 @@ test.describe("home page", () => {
     const button = name => demo.getByRole("button", { name, exact: true });
     await expect(demo).toBeInViewport();
     await expect(page.locator(".nav .locale-select")).toBeInViewport({ ratio: 1 });
+    await button("Judge").click();
     await button("½").click();
     await button("10").click();
     await expect(button("½")).toBeDisabled();
@@ -154,9 +276,11 @@ test.describe("home page", () => {
     await expect(demo.getByRole("table")).toContainText("56.40");
     await button("Next Diver").click();
     await button("Control Room").click();
+    await button("Take control").click();
     await button("Collect scores").click();
     expect(await demo.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.reload();
+    await button("Judge").click();
     await expect(button("Submit Score")).toBeDisabled();
     await expect(demo.getByRole("table")).not.toContainText("56.40");
   });

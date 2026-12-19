@@ -17,13 +17,14 @@ import { deriveStatus, nextQueueIndex } from '@/composables/useLivePools'
 import { useShotClock } from '@/composables/useShotClock'
 import { useAutoAdvance, AUTO_ADVANCE_KEY } from '@/composables/useAutoAdvance'
 import { useMeetHold, MEET_HOLD_STORE } from '@/composables/useMeetHold'
-import { useHttpOutbox } from '@/composables/useHttpOutbox'
 
 const props = defineProps({
   event: { type: Object, required: true },
   pool: { type: Object, required: true },
   focused: { type: Boolean, default: false },
   totalJudges: { type: Number, default: 0 },
+  queueSocketAction: { type: Function, required: true },
+  persistAutoAdvance: { type: Boolean, default: true },
   socket: { type: Object, required: true },
   // Lease: another operator/window is also driving this event (or null)
   conflict: { type: String, default: null },
@@ -43,9 +44,9 @@ const { autoAdvanceSeconds, autoAdvanceCountdown, startAutoAdvance, cancelAutoAd
   isSignaling: () => signaling.value,
   canRun: () => props.canProgress && props.socket.connected && document.visibilityState !== 'hidden',
   // Per-event key so each pool keeps its own cadence, no cross-clobber.
-  storageKey: `${AUTO_ADVANCE_KEY}:${props.event.id}`,
+  storageKey: props.persistAutoAdvance ? `${AUTO_ADVANCE_KEY}:${props.event.id}` : null,
 })
-const { queueSocketAction: qsa } = useHttpOutbox()
+const qsa = props.queueSocketAction
 // The Control Room's shared per-event hold store, so this card, the
 // focused banner and the 'h' hotkey read the same hold.
 const { isHeld, holdReason, resumeMeet, confirmHold } = useMeetHold({
@@ -228,7 +229,7 @@ function toggleHold() {
 // The Control Room's hotkeys for the focused pool come through here, so
 // the keyboard and the buttons share one path: a referee key cancels this
 // card's auto-next countdown first, exactly like the button does.
-defineExpose({ refAction, toggleHold })
+defineExpose({ refAction, toggleHold, cancelAutoAdvance })
 </script>
 
 <template>
@@ -249,7 +250,7 @@ defineExpose({ refAction, toggleHold })
         class="cv2-pool-hold"
         :class="{ 'is-held': isHeld }"
         :aria-pressed="isHeld"
-        v-tip="isHeld ? 'Resume this event' : 'Hold this event (pause the clock + judges)'"
+        v-tip.fixed="isHeld ? 'Resume this event' : 'Hold this event (pause the clock + judges)'"
         @click.stop="toggleHold"
       >{{ isHeld ? '▶ Resume' : '⏸ Hold' }}</button>
     </header>
@@ -288,6 +289,7 @@ defineExpose({ refAction, toggleHold })
         <span v-if="info.dd"> · {{ info.dd }}</span>
         <span v-if="info.desc"> · {{ info.desc }}</span>
       </p>
+      <slot name="panel" />
       <div class="cv2-tiles" aria-label="Judge scores">
         <div
           v-for="tile in tiles"
@@ -305,9 +307,9 @@ defineExpose({ refAction, toggleHold })
         >{{ b.label }}</span>
       </div>
       <div v-if="pool.currentActive && !isHeld" class="cv2-ref" aria-label="Referee actions">
-        <button type="button" class="cv2-ref-btn cv2-ref-failed" v-tip="'Referee: failed dive (scores → 0)'" @click.stop="refAction('failed')">Failed</button>
-        <button type="button" class="cv2-ref-btn" v-tip="'Referee: cap each judge score at 2.0'" @click.stop="refAction('cap')">Cap 2.0</button>
-        <button type="button" class="cv2-ref-btn" v-tip="'Referee: re-dive (clear scores, dive again)'" @click.stop="refAction('redive')">Re-dive</button>
+        <button type="button" class="cv2-ref-btn cv2-ref-failed" v-tip.fixed="'Referee: failed dive (scores → 0)'" @click.stop="refAction('failed')">Failed</button>
+        <button type="button" class="cv2-ref-btn" v-tip.fixed="'Referee: cap each judge score at 2.0'" @click.stop="refAction('cap')">Cap 2.0</button>
+        <button type="button" class="cv2-ref-btn" v-tip.fixed="'Referee: re-dive (clear scores, dive again)'" @click.stop="refAction('redive')">Re-dive</button>
         <!-- Next stays disabled until the whole panel is in, so without
              this a no-show could only be skipped from the keyboard. -->
         <button
@@ -315,7 +317,7 @@ defineExpose({ refAction, toggleHold })
           type="button"
           class="cv2-skip"
           :disabled="!canProgress"
-          v-tip="'Move past this diver without a full panel (asks first)'"
+          v-tip.fixed="'Move past this diver without a full panel (asks first)'"
           @click.stop="onSkip"
         >Skip</button>
       </div>
@@ -326,7 +328,7 @@ defineExpose({ refAction, toggleHold })
             class="cv2-primary"
             :class="{ 'is-finalise': nextBtnComplete, 'is-counting': autoAdvanceCountdown > 0 }"
             :disabled="nextBtnDisabled"
-            v-tip="nextBtnTitle"
+            v-tip.fixed="nextBtnTitle"
             @click.stop="onPrimary"
           >
             {{ nextBtnText }}
@@ -337,7 +339,7 @@ defineExpose({ refAction, toggleHold })
             class="cv2-split-aside"
             :class="{ 'is-finalise': nextBtnComplete }"
             :aria-expanded="autoNextMenuOpen"
-            v-tip="`Auto-next: ${autoAdvanceSeconds === 0 ? 'Manual' : autoAdvanceSeconds + 's'}`"
+            v-tip.fixed="`Auto-next: ${autoAdvanceSeconds === 0 ? 'Manual' : autoAdvanceSeconds + 's'}`"
             @click.stop="autoNextMenuOpen = !autoNextMenuOpen"
           >▾</button>
           <div v-if="autoNextMenuOpen" class="cv2-autonext-menu" role="menu">

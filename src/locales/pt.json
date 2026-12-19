@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Histórico de saltos",
+      "check-in": "Confirmar presenças",
+      "random": "Sortear ordem de partida",
+      "sign-off": "Aprovação do árbitro",
+      "start": "Iniciar evento",
+      "undo": "Anular finalização",
+      "skip": "Saltar esta tentativa?",
+      "hint": "Assuma o controlo e recolha cinco notas simuladas. Selecione aqui um salto pontuado para corrigir uma nota.",
       "try": "Experimentar uma competição de demonstração",
       "intro": "Avalia três saltos de exemplo ou dirige a competição. Sem registo.",
       "yours": "A tua nota",

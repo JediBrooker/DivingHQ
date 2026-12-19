@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Sprungverlauf",
+      "check-in": "Springer einchecken",
+      "random": "Startreihenfolge auslosen",
+      "sign-off": "Freigabe durch den Schiedsrichter",
+      "start": "Event starten",
+      "undo": "Abschluss rückgängig machen",
+      "skip": "Diesen Sprung überspringen?",
+      "hint": "Übernimm die Steuerung und rufe fünf simulierte Noten ab. Wähle hier einen bewerteten Sprung aus, um eine Note zu korrigieren.",
       "try": "Demowettkampf ausprobieren",
       "intro": "Bewerte drei Beispielsprünge oder leite den Wettkampf. Ohne Anmeldung.",
       "yours": "Deine Note",

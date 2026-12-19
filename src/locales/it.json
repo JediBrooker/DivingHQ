@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Cronologia dei tuffi",
+      "check-in": "Conferma le presenze",
+      "random": "Sorteggia l’ordine di partenza",
+      "sign-off": "Approvazione dell’arbitro",
+      "start": "Avvia evento",
+      "undo": "Annulla chiusura",
+      "skip": "Saltare questo tuffo?",
+      "hint": "Prendi il controllo e raccogli cinque voti simulati. Seleziona qui un tuffo valutato per correggere un voto.",
       "try": "Prova una gara dimostrativa",
       "intro": "Valuta tre tuffi di esempio o gestisci la gara. Senza registrazione.",
       "yours": "Il tuo voto",

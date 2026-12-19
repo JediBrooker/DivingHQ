@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Hopphistorik",
+      "check-in": "Checka in hoppare",
+      "random": "Lotta startordning",
+      "sign-off": "Överdomarens godkännande",
+      "start": "Starta grenen",
+      "undo": "Ångra avslut",
+      "skip": "Hoppa över det här hoppet?",
+      "hint": "Ta kontroll och hämta fem simulerade poäng. Välj ett bedömt hopp här för att korrigera en poäng.",
       "try": "Prova en demotävling",
       "intro": "Bedöm tre exempelhopp eller led tävlingen. Ingen registrering krävs.",
       "yours": "Din poäng",
