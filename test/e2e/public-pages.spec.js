@@ -161,6 +161,15 @@ test.describe("home page", () => {
     await expect(demo.getByRole("table")).not.toContainText("56.40");
   });
 
+  test("the guide keeps the translated demo meet link inside a narrow screen", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 650 });
+    await page.addInitScript(() => localStorage.setItem("locale", "pt"));
+    await page.goto("/guide");
+    const link = page.getByRole("link", { name: "Experimentar uma competição de demonstração" });
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toBeInViewport({ ratio: 1 });
+  });
+
   // The strip's pill used to pulse red on every visit. Pin both states by
   // answering the live-events query ourselves, so what the shared test DB
   // happens to have running doesn't matter.

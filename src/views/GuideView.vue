@@ -574,6 +574,11 @@ onBeforeUnmount(() => observer?.disconnect())
    home-page hero (DIVING white, HQ cyan). */
 .guide-title-brand { color: var(--text); }
 .guide-title-brand span { color: var(--cyan); }
+.guide-hero .btn {
+  margin-top: 1rem;
+  max-width: 100%;
+  white-space: normal;
+}
 .guide-lede {
   font-family: var(--font-sans);
   font-size: 15px; line-height: 1.6;
