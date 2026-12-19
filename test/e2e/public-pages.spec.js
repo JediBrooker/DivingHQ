@@ -99,6 +99,68 @@ test.describe("home page", () => {
     await expect(page.getByTestId("footer-federation")).toHaveText("For federations & state bodies");
   });
 
+  test("demo meet shares standings between judge and operator without sending scores", async ({ page }) => {
+    const writes = [];
+    page.on("request", request => {
+      if (request.method() !== "GET" && request.url().includes("/api/")) writes.push(request.url());
+    });
+    await page.goto("/");
+    await page.getByRole("link", { name: "Try a demo meet" }).click();
+    const demo = page.locator("#demo-meet");
+    const button = name => demo.getByRole("button", { name, exact: true });
+    const board = demo.getByRole("table");
+    await expect(demo).toBeInViewport();
+    await expect(button("Submit Score")).toBeDisabled();
+    await button("7").click();
+    await button("½").click();
+    await button("Submit Score").click();
+    await expect(board).toContainText("54.00");
+    await expect(demo.locator("s")).toHaveText(["6.5", "8.5"]);
+    await button("Next Diver").click();
+
+    await button("Control Room").click();
+    await button("Collect scores").click();
+    await expect(board).toContainText("54.00");
+    await expect(board).not.toContainText("55.00");
+    await expect(button("Judge")).toBeDisabled();
+    await button("Publish result").click();
+    await expect(board.locator("tbody tr").first()).toContainText("55.00");
+    await button("Next Diver").click();
+    await button("Judge").click();
+    await button("0").click();
+    await button("Submit Score").click();
+    await expect(board).toContainText("54.00");
+    await expect(board).toContainText("55.00");
+    await expect(demo.getByRole("link", { name: "Start your club" })).toHaveAttribute("href", "/register");
+    await button("Replay meet").click();
+    await expect(board).not.toContainText("54.00");
+    await expect(button("Submit Score")).toBeDisabled();
+    expect(writes).toEqual([]);
+  });
+
+  test("demo meet works on a small phone and caps a half mark at ten", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 650 });
+    await page.goto("/guide");
+    await page.getByRole("link", { name: "Try a demo meet" }).click();
+    const demo = page.locator("#demo-meet");
+    const button = name => demo.getByRole("button", { name, exact: true });
+    await expect(demo).toBeInViewport();
+    await expect(page.locator(".nav .locale-select")).toBeInViewport({ ratio: 1 });
+    await button("½").click();
+    await button("10").click();
+    await expect(button("½")).toBeDisabled();
+    await button("Submit Score").click();
+    await expect(demo.locator("s")).toHaveText(["6.5", "10.0"]);
+    await expect(demo.getByRole("table")).toContainText("56.40");
+    await button("Next Diver").click();
+    await button("Control Room").click();
+    await button("Collect scores").click();
+    expect(await demo.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.reload();
+    await expect(button("Submit Score")).toBeDisabled();
+    await expect(demo.getByRole("table")).not.toContainText("56.40");
+  });
+
   // The strip's pill used to pulse red on every visit. Pin both states by
   // answering the live-events query ourselves, so what the shared test DB
   // happens to have running doesn't matter.

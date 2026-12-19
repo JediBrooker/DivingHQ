@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Próbálj ki egy bemutatóversenyt",
+      "intro": "Pontozz három mintaugrást vagy vezesd a versenyt. Regisztráció nélkül.",
+      "yours": "Pontod",
+      "collect": "Pontok bekérése",
+      "publish": "Eredmény közzététele",
+      "replay": "Verseny újrajátszása",
+      "final": "Végeredmény",
+      "clean": "Tiszta elugrás, kevés fröccsenés a vízbe érkezéskor.",
+      "vertical": "Kiváló magasság, majdnem függőleges vízbe érkezés.",
+      "splash": "Jó magasság, kissé elmarad a függőlegestől, nagy csobbanás."
+    },
     "hero": {
       "mark": "Versenykezelő platform",
       "tagline": "Rendezze meg klubja műugróversenyeit már ma: ugráslisták, élő pontozás telefonról, nyilvános eredménytábla és eredmények. Az induláshoz nincs szükség szövetségre, és amikor a szövetsége vagy regionális szövetsége csatlakozik, a klub története megmarad.",

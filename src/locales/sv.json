@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Prova en demotävling",
+      "intro": "Bedöm tre exempelhopp eller led tävlingen. Ingen registrering krävs.",
+      "yours": "Din poäng",
+      "collect": "Hämta poäng",
+      "publish": "Publicera resultat",
+      "replay": "Kör tävlingen igen",
+      "final": "Slutställning",
+      "clean": "Rent avstamp, lite stänk vid nedslaget.",
+      "vertical": "Utmärkt höjd, nästan lodrätt nedslag.",
+      "splash": "Bra höjd, något kort om lodlinjen och mycket stänk."
+    },
     "hero": {
       "mark": "Plattform för tävlingshantering",
       "tagline": "Arrangera klubbens simhopptävlingar redan i dag: hopplistor, livebedömning i mobilen, en offentlig resultattavla och resultat. Du behöver inget förbund för att komma igång, och när ditt förbund eller distriktsförbund ansluter följer klubbens historik med.",

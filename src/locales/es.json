@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Prueba una competición de demostración",
+      "intro": "Puntúa tres saltos de ejemplo o dirige la competición. Sin registro.",
+      "yours": "Tu nota",
+      "collect": "Recibir notas",
+      "publish": "Publicar resultado",
+      "replay": "Volver a empezar",
+      "final": "Clasificación final",
+      "clean": "Despegue limpio y poca salpicadura al entrar.",
+      "vertical": "Excelente altura y entrada casi vertical.",
+      "splash": "Buena altura, entrada algo inclinada y mucha salpicadura."
+    },
     "hero": {
       "mark": "Plataforma de gestión de competiciones",
       "tagline": "Organiza hoy mismo las competiciones de saltos de tu club: listas de saltos, puntuación en directo desde el móvil, un marcador público y resultados. No necesitas una federación para empezar, y cuando tu federación o tu federación autonómica se sume, la historia de tu club viene contigo.",

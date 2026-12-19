@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Deneme yarışmasını başlat",
+      "intro": "Üç örnek atlayışı puanlayın veya yarışmayı yönetin. Kayıt gerekmez.",
+      "yours": "Puanınız",
+      "collect": "Puanları topla",
+      "publish": "Sonucu yayımla",
+      "replay": "Yarışmayı tekrarla",
+      "final": "Son sıralama",
+      "clean": "Temiz sıçrayış, suya girişte az sıçrama.",
+      "vertical": "Mükemmel yükseklik, neredeyse dik giriş.",
+      "splash": "İyi yükseklik, dik açıya biraz kala giriş ve çok fazla su sıçraması."
+    },
     "hero": {
       "mark": "Yarışma Yönetim Platformu",
       "tagline": "Kulübünüzün atlama yarışmalarını bugünden itibaren yönetin: atlama listeleri, telefonlardan canlı hakemlik, herkese açık skor tablosu ve sonuçlar. Başlamak için federasyona gerek yok; federasyonunuz ya da bölge kuruluşunuz katıldığında kulübünüzün geçmişi de sizinle gelir.",

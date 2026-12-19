@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Cuba simulasi pertandingan",
+      "intro": "Beri markah kepada tiga contoh terjunan atau kendalikan pertandingan. Tanpa pendaftaran.",
+      "yours": "Markah anda",
+      "collect": "Kumpul markah",
+      "publish": "Umumkan keputusan",
+      "replay": "Ulang pertandingan",
+      "final": "Kedudukan akhir",
+      "clean": "Lonjakan kemas, sedikit percikan ketika masuk ke air.",
+      "vertical": "Ketinggian cemerlang, kemasukan hampir menegak.",
+      "splash": "Ketinggian baik, sedikit kurang menegak dengan banyak percikan."
+    },
     "hero": {
       "mark": "Platform Pengurusan Pertandingan",
       "tagline": "Jalankan pertandingan terjun kelab anda hari ini: senarai terjunan, penjurian langsung melalui telefon, papan markah awam dan keputusan. Tidak perlu persekutuan untuk bermula, dan apabila persekutuan atau badan negeri anda menyertai, sejarah kelab anda kekal bersama anda.",

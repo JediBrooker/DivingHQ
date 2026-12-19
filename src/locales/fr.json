@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Essayer une compétition fictive",
+      "intro": "Notez trois plongeons ou dirigez la compétition. Sans inscription.",
+      "yours": "Votre note",
+      "collect": "Recueillir les notes",
+      "publish": "Publier le résultat",
+      "replay": "Rejouer la compétition",
+      "final": "Classement final",
+      "clean": "Impulsion nette, peu d’éclaboussures à l’entrée.",
+      "vertical": "Excellente hauteur, entrée presque verticale.",
+      "splash": "Bonne hauteur, entrée légèrement inclinée avec beaucoup d’éclaboussures."
+    },
     "hero": {
       "mark": "Plateforme de gestion de compétitions",
       "tagline": "Organisez dès aujourd'hui les compétitions de plongeon de votre club : listes de plongeons, notation en direct sur téléphone, tableau des scores public et résultats. Pas besoin de fédération pour commencer, et quand votre fédération ou votre ligue régionale arrive, l'historique de votre club vous suit.",

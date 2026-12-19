@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Prova una gara dimostrativa",
+      "intro": "Valuta tre tuffi di esempio o gestisci la gara. Senza registrazione.",
+      "yours": "Il tuo voto",
+      "collect": "Raccogli voti",
+      "publish": "Pubblica risultato",
+      "replay": "Ripeti gara",
+      "final": "Classifica finale",
+      "clean": "Stacco pulito, pochi spruzzi in entrata.",
+      "vertical": "Ottima altezza, entrata quasi verticale.",
+      "splash": "Buona altezza, entrata leggermente corta con molti spruzzi."
+    },
     "hero": {
       "mark": "Piattaforma di gestione gare",
       "tagline": "Organizza oggi stesso le gare di tuffi del tuo club: liste dei tuffi, giudizio in diretta dal telefono, un tabellone pubblico e i risultati. Non serve una federazione per iniziare, e quando la tua federazione o il tuo comitato regionale arriva, la storia del tuo club viene con te.",

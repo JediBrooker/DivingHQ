@@ -42,11 +42,13 @@ import { RouterLink } from 'vue-router'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import FlagAU from '@/components/FlagAU.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
 import { Waves, Gavel, GraduationCap, MonitorPlay, Building2, Globe, Users, Map, Baby } from '@lucide/vue'
 import { useSupportEmail, DEFAULT_SUPPORT_EMAIL } from '@/composables/useSupportEmail'
 import { PLAY_STORE_URL, APP_STORE_URL } from '@/lib/storeLinks'
 
+const auth = useAuthStore()
 const supportEmail = useSupportEmail()
 // The FAQ answers print the address inline. Until /api/public-config has
 // answered, show the hosted one rather than a hole in the sentence.
@@ -177,6 +179,9 @@ onBeforeUnmount(() => observer?.disconnect())
         <span class="guide-title-brand brand-wordmark">Diving<span>HQ</span></span>
       </h1>
       <p class="guide-lede">{{ $t('guide.hero_lede') }}</p>
+      <RouterLink v-if="!auth.isLoggedIn" to="/#demo-meet" class="btn btn-ghost">
+        {{ $t('home.demo.try') }}
+      </RouterLink>
     </section>
 
     <!-- Two-column layout: sticky TOC (desktop) + content. On

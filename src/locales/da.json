@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Prøv en demokonkurrence",
+      "intro": "Bedøm tre eksempelspring eller styr konkurrencen. Ingen tilmelding nødvendig.",
+      "yours": "Din karakter",
+      "collect": "Hent karakterer",
+      "publish": "Offentliggør resultat",
+      "replay": "Prøv igen",
+      "final": "Slutstilling",
+      "clean": "Rent afsæt, få sprøjt ved nedslaget.",
+      "vertical": "Fremragende højde, næsten lodret nedslag.",
+      "splash": "God højde, lidt fra lodret med meget sprøjt."
+    },
     "hero": {
       "mark": "Platform til stævnehåndtering",
       "tagline": "Afvikl din klubs udspringsstævner allerede i dag: springlister, live-bedømmelse på telefoner, en offentlig resultattavle og resultater. Du behøver ikke et forbund for at komme i gang, og når dit forbund eller regionale forbund kommer med, følger klubbens historie med.",

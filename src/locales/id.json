@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Coba simulasi lomba",
+      "intro": "Nilai tiga contoh loncatan atau jalankan lomba. Tanpa perlu mendaftar.",
+      "yours": "Nilai Anda",
+      "collect": "Kumpulkan nilai",
+      "publish": "Umumkan hasil",
+      "replay": "Ulangi lomba",
+      "final": "Peringkat akhir",
+      "clean": "Tolakan bersih, sedikit percikan saat masuk air.",
+      "vertical": "Ketinggian sangat baik, masuk air hampir tegak lurus.",
+      "splash": "Ketinggian baik, sedikit kurang vertikal dengan banyak percikan."
+    },
     "hero": {
       "mark": "Platform Pengelolaan Kompetisi",
       "tagline": "Selenggarakan kompetisi loncat indah klub Anda mulai hari ini: daftar loncatan, penjurian langsung lewat ponsel, papan skor publik, dan hasil. Tidak perlu federasi untuk memulai, dan ketika federasi atau badan provinsi Anda bergabung, riwayat klub Anda ikut bersama Anda.",

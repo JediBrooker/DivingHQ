@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Vyzkoušet ukázkový závod",
+      "intro": "Ohodnoťte tři ukázkové skoky nebo řiďte závod. Bez registrace.",
+      "yours": "Vaše známka",
+      "collect": "Získat známky",
+      "publish": "Zveřejnit výsledek",
+      "replay": "Zopakovat závod",
+      "final": "Konečné pořadí",
+      "clean": "Čistý odraz, malý rozstřik při vstupu do vody.",
+      "vertical": "Výborná výška, téměř svislý vstup do vody.",
+      "splash": "Dobrá výška, vstup mírně před svislicí s velkým rozstřikem."
+    },
     "hero": {
       "mark": "Platforma pro řízení závodů",
       "tagline": "Pořádejte skokanské závody svého klubu už dnes: seznamy skoků, živé hodnocení na telefonech, veřejná výsledková tabule a výsledky. K začátku nepotřebujete federaci, a až se přidá vaše federace nebo krajský svaz, historie vašeho klubu zůstane s vámi.",
