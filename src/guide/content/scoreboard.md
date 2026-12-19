@@ -328,6 +328,8 @@ Because the source data is already public and carries no accounts, every endpoin
 
 ## Record books (`/records`)
 
+![National records grouped by board height, with the dive, points, holder and meet](/guide-screenshots/records.png)
+
 The **Records** page (in the sidebar's Competition menu, and public like the scoreboard) shows the best dive points for every dive, position and board height, set at meets run on DivingHQ. Pick a country, then a book:
 
 - **National**, **State** (or Province, Region… whatever the country calls them, only when it has them), **Club** and **Continental**.

@@ -319,6 +319,13 @@
       "browse": "Se resultater →"
     },
     "features": {
+      "explore": "Utforsk DivingHQ",
+      "archive": "Resultatarkiv",
+      "archive_desc": "Finn tidligere stevner, gå gjennom hvert stup og last ned resultatene som PDF eller CSV.",
+      "readiness": "Kontroller påmeldinger, stuplister og funksjonærer før første stup.",
+      "signoff": "Godkjenn startrekkefølgen på overdommerens enhet eller med en sekssifret kode.",
+      "languages": "Velg mellom 26 språk, deriblant arabisk som skrives fra høyre mot venstre.",
+      "conflicts": "Oppdag dobbeltbookinger av brett, stupere og funksjonærer før stevnet.",
       "section_label": "Bygget for hver rolle ved bassengkanten",
       "diver_portal_title": "Stuperens portal",
       "diver_portal_desc": "Send inn stuplisten din før stevnet. Vanskelighetsgrad-krav valideres automatisk mot det offisielle registeret.",

@@ -319,6 +319,13 @@
       "browse": "Eredmények böngészése →"
     },
     "features": {
+      "explore": "Fedezze fel a DivingHQ-t",
+      "archive": "Eredményarchívum",
+      "archive_desc": "Keressen korábbi versenyeket, nézze át az ugrásokat, és töltse le az eredményeket PDF vagy CSV formátumban.",
+      "readiness": "Az első ugrás előtt ellenőrizze a nevezéseket, az ugráslistákat és a versenybírókat.",
+      "signoff": "Hagyja jóvá a rajtsorrendet a vezetőbíró eszközén vagy hatjegyű kóddal.",
+      "languages": "Válasszon 26 nyelv közül, köztük a jobbról balra írt arab nyelvet is.",
+      "conflicts": "Még a verseny előtt észlelje az ugródeszkák, a versenyzők és a bírók időbeosztásának ütközéseit.",
       "section_label": "Minden szerephez a medence partján",
       "diver_portal_title": "Műugró portál",
       "diver_portal_desc": "Add le az ugráslistádat a verseny előtt. A nehézségi együttható (DD) követelményeit a hivatalos jegyzék alapján automatikusan ellenőrizzük.",

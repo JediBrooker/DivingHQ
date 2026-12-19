@@ -319,6 +319,13 @@
       "browse": "Pregledaj rezultate →"
     },
     "features": {
+      "explore": "Istražite DivingHQ",
+      "archive": "Arhiva rezultata",
+      "archive_desc": "Pronađite prošla natjecanja, pregledajte svaki skok i preuzmite rezultate u PDF ili CSV formatu.",
+      "readiness": "Prije prvog skoka provjerite prijave, liste skokova i službene osobe.",
+      "signoff": "Potvrdite redoslijed nastupa na uređaju glavnog suca ili šesteroznamenkastim kodom.",
+      "languages": "Odaberite jedan od 26 jezika, uključujući arapski koji se piše zdesna nalijevo.",
+      "conflicts": "Prije natjecanja otkrijte preklapanja u rasporedu dasaka, skakača i službenih osoba.",
       "section_label": "Stvoreno za svaku ulogu na bazenu",
       "diver_portal_title": "Skakačev portal",
       "diver_portal_desc": "Predajte svoju listu skokova prije natjecanja. Zahtjevi DD-a automatski se provjeravaju prema službenom registru.",

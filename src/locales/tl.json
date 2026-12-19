@@ -319,6 +319,13 @@
       "browse": "Tingnan ang mga resulta →"
     },
     "features": {
+      "explore": "Tuklasin ang DivingHQ",
+      "archive": "Mga nakaraang resulta",
+      "archive_desc": "Hanapin ang mga nakaraang paligsahan, suriin ang bawat dive at i-download ang mga resulta bilang PDF o CSV.",
+      "readiness": "Suriin ang mga kalahok, listahan ng dive at opisyal bago ang unang dive.",
+      "signoff": "Aprubahan ang pagkakasunod-sunod sa device ng referee o gamit ang anim na digit na code.",
+      "languages": "Pumili sa 26 na wika, kabilang ang Arabic na isinusulat mula kanan pakaliwa.",
+      "conflicts": "Tukuyin ang mga salungatan sa iskedyul ng mga board, diver at opisyal bago ang paligsahan.",
       "section_label": "Ginawa para sa bawat tungkulin sa pool",
       "diver_portal_title": "Portal ng diver",
       "diver_portal_desc": "Isumite ang iyong dive list bago ang kumpetensya. Awtomatikong sine-validate ang DD requirements laban sa opisyal na direktoryo.",

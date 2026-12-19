@@ -99,6 +99,56 @@ test.describe("home page", () => {
     await expect(page.getByTestId("footer-federation")).toHaveText("For federations & state bodies");
   });
 
+  test("public feature gallery follows How a meet runs and previews screenshots without signing in", async ({ page }) => {
+    await page.goto("/");
+    const gallery = page.locator(".how + #features");
+    await expect(gallery.getByRole("heading", { name: "Explore DivingHQ" })).toBeVisible();
+    const images = gallery.locator("img");
+    const total = await images.count();
+    expect(total).toBeGreaterThanOrEqual(24);
+    await expect(gallery.getByRole("link", { name: "Features by role" })).toHaveAttribute("href", "/guide/features");
+    await images.evaluateAll(all => Promise.all(all.map(img => {
+      img.loading = "eager";
+      return img.decode();
+    })));
+    await gallery.getByRole("button", { name: "Meet day", exact: true }).first().click();
+    await expect(gallery.locator("img[src$='/control-room-simultaneous.png']")).toBeVisible();
+    await expect(gallery.locator("img[src$='/coach.png']")).toHaveCount(0);
+    const open = gallery.getByRole("button", { name: "Control Room", exact: true });
+    await open.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Control Room" })).toBeVisible();
+    await expect(dialog.locator("img")).toHaveAttribute("src", "/guide-screenshots/control-room-simultaneous.png");
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.locator("img")).not.toHaveAttribute("src", "/guide-screenshots/control-room-simultaneous.png");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await gallery.getByRole("button", { name: "All", exact: true }).click();
+    await expect(images).toHaveCount(total);
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("public feature gallery respects feature flags and fits a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 690 });
+    for (const enabled of [false, true]) {
+      await page.route("**/api/features", route => route.fulfill({ json: { payments: enabled, classes: enabled, signups: true } }));
+      if (enabled) await page.reload();
+      else await page.goto("/#features");
+      const gallery = page.locator("#features");
+      await expect(gallery).toBeInViewport();
+      for (const name of ["payments-admin-overview", "classes-manage"]) {
+        await expect(gallery.locator(`img[src$="/${name}.png"]`)).toHaveCount(enabled ? 1 : 0);
+      }
+      expect(await gallery.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await gallery.getByRole("button", { name: "Records", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.locator("img")).toBeVisible();
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+  });
+
   test("demo meet Control Room uses live scoring, amendments and referee calls locally", async ({ page }) => {
     const writes = [];
     page.on("request", req => {

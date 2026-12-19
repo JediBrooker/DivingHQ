@@ -319,6 +319,13 @@
       "browse": "Parcourir les résultats →"
     },
     "features": {
+      "explore": "Découvrir DivingHQ",
+      "archive": "Archives des résultats",
+      "archive_desc": "Retrouvez les compétitions passées, examinez chaque plongeon et téléchargez les résultats en PDF ou CSV.",
+      "readiness": "Vérifiez les inscriptions, les listes de plongeons et les officiels avant le premier plongeon.",
+      "signoff": "Validez l’ordre de passage sur l’appareil de l’arbitre ou avec un code à six chiffres.",
+      "languages": "Choisissez parmi 26 langues, dont l’arabe qui se lit de droite à gauche.",
+      "conflicts": "Repérez les doubles réservations de tremplins, de plongeurs et d’officiels avant la compétition.",
       "section_label": "Conçu pour chaque rôle au bord du bassin",
       "diver_portal_title": "Portail du plongeur",
       "diver_portal_desc": "Soumettez votre liste de plongeons avant la compétition. Les exigences de coefficient sont validées automatiquement avec le répertoire officiel.",

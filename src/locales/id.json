@@ -319,6 +319,13 @@
       "browse": "Lihat hasil →"
     },
     "features": {
+      "explore": "Jelajahi DivingHQ",
+      "archive": "Arsip hasil",
+      "archive_desc": "Cari kompetisi sebelumnya, tinjau setiap loncatan, lalu unduh hasil dalam PDF atau CSV.",
+      "readiness": "Periksa pendaftaran, daftar loncatan, dan petugas sebelum loncatan pertama.",
+      "signoff": "Setujui urutan tampil dari perangkat wasit atau dengan kode enam digit.",
+      "languages": "Pilih dari 26 bahasa, termasuk bahasa Arab yang ditulis dari kanan ke kiri.",
+      "conflicts": "Temukan benturan jadwal papan, atlet, dan petugas sebelum kompetisi.",
       "section_label": "Dibuat untuk setiap peran di kolam",
       "diver_portal_title": "Portal Peloncat",
       "diver_portal_desc": "Kirimkan daftar loncatan Anda sebelum kompetisi. Persyaratan DD divalidasi secara otomatis terhadap direktori resmi.",

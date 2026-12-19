@@ -319,6 +319,13 @@
       "browse": "Ver resultados →"
     },
     "features": {
+      "explore": "Explorar o DivingHQ",
+      "archive": "Arquivo de resultados",
+      "archive_desc": "Encontre competições anteriores, reveja cada salto e descarregue os resultados em PDF ou CSV.",
+      "readiness": "Verifique as inscrições, listas de saltos e oficiais antes do primeiro salto.",
+      "signoff": "Aprove a ordem de partida no dispositivo do árbitro ou com um código de seis dígitos.",
+      "languages": "Escolha entre 26 idiomas, incluindo o árabe, que se escreve da direita para a esquerda.",
+      "conflicts": "Detete sobreposições nos horários dos trampolins, saltadores e oficiais antes da competição.",
       "section_label": "Concebido para cada papel à beira da piscina",
       "diver_portal_title": "Portal do saltador",
       "diver_portal_desc": "Envie a sua lista de saltos antes da competição. Os requisitos de DD são validados automaticamente com o registo oficial.",

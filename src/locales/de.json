@@ -319,6 +319,13 @@
       "browse": "Ergebnisse ansehen →"
     },
     "features": {
+      "explore": "DivingHQ entdecken",
+      "archive": "Ergebnisarchiv",
+      "archive_desc": "Finde frühere Wettkämpfe, sieh dir jeden Sprung an und lade Ergebnisse als PDF oder CSV herunter.",
+      "readiness": "Prüfe vor dem ersten Sprung Meldungen, Sprunglisten und Kampfgericht.",
+      "signoff": "Bestätige die Startreihenfolge am Gerät des Schiedsrichters oder mit einem sechsstelligen Code.",
+      "languages": "Wähle aus 26 Sprachen, darunter Arabisch mit Leserichtung von rechts nach links.",
+      "conflicts": "Erkenne vor dem Wettkampf Doppelbelegungen bei Brettern, Springern und Kampfrichtern.",
       "section_label": "Für jede Rolle am Beckenrand",
       "diver_portal_title": "Springer-Portal",
       "diver_portal_desc": "Reichen Sie Ihre Sprungkarte vor dem Wettkampf ein. DD-Anforderungen werden automatisch gegen das offizielle Verzeichnis geprüft.",

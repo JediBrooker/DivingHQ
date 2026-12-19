@@ -7,6 +7,7 @@ import ThemeToggle from '@/components/ThemeToggle.vue'
 import LogoMark from '@/components/LogoMark.vue'
 import FlagAU from '@/components/FlagAU.vue'
 import DemoMeet from '@/components/DemoMeet.vue'
+import FeatureGallery from '@/components/FeatureGallery.vue'
 import StoreBadges from '@/components/StoreBadges.vue'
 import { CircleHelp, CirclePlay } from '@lucide/vue'
 import { useSupportEmail } from '@/composables/useSupportEmail'
@@ -80,6 +81,7 @@ onMounted(() => {
         <RouterLink to="/judges" class="btn btn-ghost btn-lg">{{ $t('home.hero.btn_judge_analysis') }}</RouterLink>
       </div>
       <div class="hero-links">
+        <a href="#features" class="hero-guide-link">{{ $t('home.features.explore') }}</a>
         <RouterLink to="/guide" class="hero-guide-link">{{ $t('home.hero.guide_link') }}</RouterLink>
         <RouterLink to="/register-org" class="hero-guide-link" data-testid="hero-federation">{{ $t('home.hero.federation_link') }}</RouterLink>
       </div>
@@ -123,82 +125,6 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- Features -->
-    <section class="section">
-      <div class="section-label">{{ $t('home.features.section_label') }}</div>
-      <div class="feature-grid">
-
-        <div class="feat">
-          <div class="fic">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-          </div>
-          <div class="feat-title">{{ $t('home.features.diver_portal_title') }}</div>
-          <div class="feat-desc">{{ $t('home.features.diver_portal_desc') }}</div>
-          <div class="feat-tags">
-            <span class="feat-tag" style="color:var(--role-diver-fg);background:var(--role-diver-bg)"><span class="d"></span>{{ $t('role.diver') }}</span>
-          </div>
-        </div>
-
-        <div class="feat">
-          <div class="fic">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-          </div>
-          <div class="feat-title">{{ $t('home.features.control_room_title') }}</div>
-          <div class="feat-desc">{{ $t('home.features.control_room_desc') }}</div>
-          <div class="feat-tags">
-            <span class="feat-tag" style="color:var(--role-referee-fg);background:var(--role-referee-bg)"><span class="d"></span>{{ $t('role.referee') }}</span>
-            <span class="feat-tag" style="color:var(--role-manager-fg);background:var(--role-manager-bg)"><span class="d"></span>{{ $t('role.manager') }}</span>
-          </div>
-        </div>
-
-        <div class="feat">
-          <div class="fic">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>
-          </div>
-          <div class="feat-title">{{ $t('home.features.judge_terminal_title') }}</div>
-          <div class="feat-desc">{{ $t('home.features.judge_terminal_desc') }}</div>
-          <div class="feat-tags">
-            <span class="feat-tag" style="color:var(--role-judge-fg);background:var(--role-judge-bg)"><span class="d"></span>{{ $t('role.judge') }}</span>
-          </div>
-        </div>
-
-        <div class="feat">
-          <div class="fic">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-          </div>
-          <div class="feat-title">{{ $t('home.features.scoreboard_title') }}</div>
-          <div class="feat-desc">{{ $t('home.features.scoreboard_desc') }}</div>
-          <div class="feat-tags">
-            <span class="feat-tag" style="color:var(--role-spectator-fg);background:var(--role-spectator-bg)"><span class="d"></span>{{ $t('role.public') }}</span>
-          </div>
-        </div>
-
-        <div class="feat">
-          <div class="fic">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-          </div>
-          <div class="feat-title">{{ $t('home.features.meet_manager_title') }}</div>
-          <div class="feat-desc">{{ $t('home.features.meet_manager_desc') }}</div>
-          <div class="feat-tags">
-            <span class="feat-tag" style="color:var(--role-manager-fg);background:var(--role-manager-bg)"><span class="d"></span>{{ $t('role.manager') }}</span>
-            <span class="feat-tag" style="color:var(--role-admin-fg);background:var(--role-admin-bg)"><span class="d"></span>{{ $t('role.admin') }}</span>
-          </div>
-        </div>
-
-        <div class="feat">
-          <div class="fic">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-          </div>
-          <div class="feat-title">{{ $t('home.features.user_manager_title') }}</div>
-          <div class="feat-desc">{{ $t('home.features.user_manager_desc') }}</div>
-          <div class="feat-tags">
-            <span class="feat-tag" style="color:var(--role-admin-fg);background:var(--role-admin-bg)"><span class="d"></span>{{ $t('role.admin') }}</span>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
     <!-- How it works -->
     <section class="section how">
       <div class="section-label">{{ $t('home.how.section_label') }}</div>
@@ -225,6 +151,8 @@ onMounted(() => {
         </div>
       </div>
     </section>
+
+    <FeatureGallery class="section" />
 
     <!-- Footer -->
     <footer class="site-footer">
@@ -360,29 +288,6 @@ onMounted(() => {
   font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--accent); text-align: center; margin-bottom: 2.5rem;
 }
-.feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
-.feat {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
-  padding: 1.5rem;
-  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-}
-.feat:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
-.fic {
-  width: 40px; height: 40px; border-radius: var(--radius);
-  background: var(--accent-soft); color: var(--accent);
-  display: grid; place-items: center; margin-bottom: 1.1rem;
-}
-.feat-title { font-size: 16px; font-weight: 600; color: var(--fg); margin-bottom: 0.4rem; }
-.feat-desc { font-size: 13px; color: var(--fg-2); line-height: 1.6; margin-bottom: 1.1rem; }
-.feat-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.feat-tag {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11.5px; font-weight: 600;
-  padding: 0.15rem 0.55rem; border-radius: var(--radius-pill);
-}
-.feat-tag .d { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-
 /* ── For clubs ── */
 .clubs { max-width: 1000px; padding-bottom: 1.5rem; }
 .how-steps.clubs-steps { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
@@ -423,6 +328,5 @@ onMounted(() => {
   .nav-in { padding: 0 1rem; }
   .hero { padding: 3rem 1rem 2rem; }
   .section { padding: 3rem 1rem; }
-  .feature-grid { grid-template-columns: 1fr; }
 }
 </style>

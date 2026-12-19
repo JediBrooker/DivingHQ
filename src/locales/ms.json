@@ -319,6 +319,13 @@
       "browse": "Lihat keputusan →"
     },
     "features": {
+      "explore": "Terokai DivingHQ",
+      "archive": "Arkib keputusan",
+      "archive_desc": "Cari kejohanan terdahulu, semak setiap terjunan dan muat turun keputusan dalam format PDF atau CSV.",
+      "readiness": "Semak penyertaan, senarai terjunan dan pegawai sebelum terjunan pertama.",
+      "signoff": "Sahkan giliran melalui peranti pengadil atau kod enam digit.",
+      "languages": "Pilih daripada 26 bahasa termasuk bahasa Arab yang ditulis dari kanan ke kiri.",
+      "conflicts": "Kesan pertindihan jadual papan, penerjun dan pegawai sebelum kejohanan.",
       "section_label": "Dibina untuk setiap peranan di kolam",
       "diver_portal_title": "Portal Peterjun",
       "diver_portal_desc": "Hantar senarai terjunan anda sebelum pertandingan. Keperluan DD disahkan secara automatik dengan direktori rasmi.",

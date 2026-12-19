@@ -319,6 +319,13 @@
       "browse": "Se resultater →"
     },
     "features": {
+      "explore": "Udforsk DivingHQ",
+      "archive": "Resultatarkiv",
+      "archive_desc": "Find tidligere stævner, gennemgå hvert spring, og hent resultaterne som PDF eller CSV.",
+      "readiness": "Tjek tilmeldinger, springlister og officials før første spring.",
+      "signoff": "Godkend startrækkefølgen på overdommerens enhed eller med en sekscifret kode.",
+      "languages": "Vælg mellem 26 sprog, herunder arabisk med skrift fra højre mod venstre.",
+      "conflicts": "Opdag dobbeltbookinger af vipper, udspringere og officials inden stævnet.",
       "section_label": "Bygget til hver rolle ved bassinkanten",
       "diver_portal_title": "Udspringerens portal",
       "diver_portal_desc": "Indsend din springliste før stævnet. Krav til sværhedsgrad valideres automatisk mod det officielle kartotek.",
