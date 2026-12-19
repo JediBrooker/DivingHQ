@@ -6,8 +6,9 @@ import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import LogoMark from '@/components/LogoMark.vue'
 import FlagAU from '@/components/FlagAU.vue'
+import DemoMeet from '@/components/DemoMeet.vue'
 import StoreBadges from '@/components/StoreBadges.vue'
-import { CircleHelp } from '@lucide/vue'
+import { CircleHelp, CirclePlay } from '@lucide/vue'
 import { useSupportEmail } from '@/composables/useSupportEmail'
 
 const router = useRouter()
@@ -71,6 +72,9 @@ onMounted(() => {
            link underneath, and the footer. -->
       <div class="hero-cta">
         <RouterLink to="/register" class="btn btn-primary btn-lg" data-testid="hero-start-club">{{ $t('home.hero.btn_start_club') }}</RouterLink>
+        <a class="btn btn-ghost btn-lg demo-link" href="#demo-meet">
+          <CirclePlay :size="18" aria-hidden="true" /> {{ $t('home.demo.try') }}
+        </a>
         <RouterLink to="/login" class="btn btn-ghost btn-lg">{{ $t('home.hero.btn_sign_in') }}</RouterLink>
         <RouterLink to="/scoreboard" class="btn btn-ghost btn-lg">{{ $t('home.hero.btn_scoreboard') }}</RouterLink>
         <RouterLink to="/judges" class="btn btn-ghost btn-lg">{{ $t('home.hero.btn_judge_analysis') }}</RouterLink>
@@ -81,32 +85,7 @@ onMounted(() => {
       </div>
       <StoreBadges class="hero-apps" />
 
-      <!-- Product-preview mock (decorative) -->
-      <div class="preview" aria-hidden="true">
-        <div class="pf-bar"><span class="pf-dot"></span><span class="pf-dot"></span><span class="pf-dot"></span></div>
-        <div class="pf-body">
-          <div class="pf-side">
-            <div class="pf-item on">Dashboard</div>
-            <div class="pf-item">Meets &amp; events</div>
-            <div class="pf-item">Control Room</div>
-            <div class="pf-item">User Manager</div>
-            <div class="pf-item">Audit Log</div>
-          </div>
-          <div class="pf-main">
-            <div class="pf-stats">
-              <div class="pf-stat"><div class="l">Active meets</div><div class="v">3</div></div>
-              <div class="pf-stat"><div class="l">Members</div><div class="v">248</div></div>
-              <div class="pf-stat"><div class="l">Live now</div><div class="v">1</div></div>
-            </div>
-            <div class="pf-table">
-              <div class="pf-tr head"><span>Meet</span><span>Status</span><span>Divers</span></div>
-              <div class="pf-tr"><span>Women 3m Springboard — Final</span><span class="pf-badge live">Live</span><span class="mono">15</span></div>
-              <div class="pf-tr"><span>2026 National Championships</span><span class="pf-badge warn">Upcoming</span><span class="mono">32</span></div>
-              <div class="pf-tr"><span>2025 Winter Cup — 5m Platform</span><span class="pf-badge ok">Completed</span><span class="mono">18</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <DemoMeet />
     </header>
 
     <!-- Live strip: red and pulsing only while an event is actually Live. -->
@@ -306,6 +285,13 @@ onMounted(() => {
   /* Nav CTAs are redundant with the hero CTAs on small screens, so
      drop them here so the brand + theme + locale never overflow. */
   .nav-right .btn { display: none; }
+  .hero-cta .btn { white-space: normal; }
+}
+@media (max-width: 440px) {
+  /* Keep the full native language menu behind its current flag. */
+  .nav-in, .nav-right { gap: .4rem; }
+  .nav-right :deep(.locale-select) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .nav-right :deep(.locale-switcher:focus-within) { outline: 2px solid var(--border-focus); }
 }
 
 /* ── Hero ── */
@@ -344,39 +330,7 @@ onMounted(() => {
 .hero-guide-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .hero-apps { margin-top: 1.5rem; }
 
-/* ── Product-preview mock ── */
-.preview {
-  max-width: 880px; margin: 2.75rem auto 0;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius-xl); box-shadow: var(--shadow-lg);
-  overflow: hidden; text-align: left;
-}
-.pf-bar { height: 38px; display: flex; align-items: center; gap: 7px; padding: 0 14px;
-  background: var(--surface-2); border-bottom: 1px solid var(--border); }
-.pf-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border-2); }
-.pf-body { display: grid; grid-template-columns: 176px 1fr; min-height: 250px; }
-.pf-side { border-right: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 3px; }
-.pf-item { font-size: 12.5px; color: var(--fg-2); padding: 8px 10px; border-radius: var(--radius); }
-.pf-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.pf-main { padding: 16px; }
-.pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-.pf-stat { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 11px 13px; }
-.pf-stat .l { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; color: var(--fg-3); }
-.pf-stat .v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 22px; color: var(--fg); margin-top: 5px; }
-.pf-table { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
-.pf-tr { display: grid; grid-template-columns: 1fr 96px 60px; align-items: center; gap: 8px;
-  padding: 10px 13px; border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--fg); }
-.pf-tr:last-child { border-bottom: none; }
-.pf-tr.head { background: var(--surface-2); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; color: var(--fg-3); }
-.pf-tr .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fg-2); }
-.pf-badge { justify-self: start; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: var(--radius-pill); }
-.pf-badge.live { background: var(--danger-bg); color: var(--danger-fg); }
-.pf-badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
-.pf-badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
-@media (max-width: 560px) {
-  .pf-side { display: none; }
-  .pf-body { grid-template-columns: 1fr; }
-}
+.demo-link { color: var(--accent); border-color: var(--accent); white-space: normal; }
 
 /* ── Live strip ── */
 .live-strip {

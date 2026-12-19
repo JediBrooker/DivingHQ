@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Isprobaj ogledno natjecanje",
+      "intro": "Ocijeni tri probna skoka ili vodi natjecanje. Bez registracije.",
+      "yours": "Tvoja ocjena",
+      "collect": "Prikupi ocjene",
+      "publish": "Objavi rezultat",
+      "replay": "Ponovi natjecanje",
+      "final": "Konačni poredak",
+      "clean": "Čist odraz, malo prskanja pri ulasku u vodu.",
+      "vertical": "Izvrsna visina, gotovo okomit ulazak.",
+      "splash": "Dobra visina, malo nedostaje do okomice uz puno prskanja."
+    },
     "hero": {
       "mark": "Platforma za upravljanje natjecanjima",
       "tagline": "Organizirajte skakačka natjecanja svog kluba već danas: popisi skokova, ocjenjivanje uživo na mobitelima, javna tablica rezultata i rezultati. Za početak vam ne treba savez, a kada se pridruži vaš savez ili regionalni savez, povijest vašeg kluba ide s vama.",

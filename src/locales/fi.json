@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Kokeile esimerkkikilpailua",
+      "intro": "Arvostele kolme esimerkkihyppyä tai johda kilpailua ilman rekisteröitymistä.",
+      "yours": "Pisteesi",
+      "collect": "Kerää pisteet",
+      "publish": "Julkaise tulos",
+      "replay": "Aloita alusta",
+      "final": "Lopputulokset",
+      "clean": "Siisti ponnistus, vähän roiskeita veteen tullessa.",
+      "vertical": "Erinomainen korkeus, lähes pystysuora veteentulo.",
+      "splash": "Hyvä korkeus, veteentulo hieman vajaana ja paljon roiskeita."
+    },
     "hero": {
       "mark": "Kilpailujen hallintajärjestelmä",
       "tagline": "Järjestä seurasi hyppykilpailut jo tänään: hyppylistat, suora tuomarointi puhelimilla, julkinen tulostaulu ja tulokset. Aloittamiseen ei tarvita liittoa, ja kun liittosi tai alueliittosi tulee mukaan, seurasi historia kulkee mukanasi.",

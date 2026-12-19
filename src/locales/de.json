@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Demowettkampf ausprobieren",
+      "intro": "Bewerte drei Beispielsprünge oder leite den Wettkampf. Ohne Anmeldung.",
+      "yours": "Deine Note",
+      "collect": "Noten abrufen",
+      "publish": "Ergebnis veröffentlichen",
+      "replay": "Erneut starten",
+      "final": "Endstand",
+      "clean": "Sauberer Absprung, wenig Spritzwasser beim Eintauchen.",
+      "vertical": "Ausgezeichnete Höhe, fast senkrecht eingetaucht.",
+      "splash": "Gute Höhe, etwas vor der Senkrechten eingetaucht, viel Spritzwasser."
+    },
     "hero": {
       "mark": "Wettkampfmanagement-Plattform",
       "tagline": "Richten Sie die Wasserspringen-Wettkämpfe Ihres Vereins schon heute aus: Sprunglisten, Live-Wertung per Smartphone, eine öffentliche Anzeigetafel und Ergebnisse. Sie brauchen keinen Verband, um zu starten, und wenn Ihr Verband oder Landesverband dazukommt, bleibt die Geschichte Ihres Vereins erhalten.",

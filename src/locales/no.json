@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Prøv en demokonkurranse",
+      "intro": "Bedøm tre prøvestup eller led konkurransen. Ingen registrering kreves.",
+      "yours": "Din karakter",
+      "collect": "Hent karakterer",
+      "publish": "Publiser resultat",
+      "replay": "Start på nytt",
+      "final": "Sluttstilling",
+      "clean": "Rent fraspark, lite sprut ved nedslaget.",
+      "vertical": "Utmerket høyde, nesten loddrett nedslag.",
+      "splash": "God høyde, litt kort av loddrett med mye sprut."
+    },
     "hero": {
       "mark": "Plattform for stevnehåndtering",
       "tagline": "Arranger klubbens stupestevner allerede i dag: stupelister, direkte bedømming på mobil, en offentlig resultattavle og resultater. Du trenger ikke et forbund for å komme i gang, og når forbundet eller regionsforbundet ditt blir med, følger klubbens historikk med.",

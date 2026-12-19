@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Wypróbuj zawody pokazowe",
+      "intro": "Oceń trzy przykładowe skoki lub poprowadź zawody. Bez rejestracji.",
+      "yours": "Twoja ocena",
+      "collect": "Zbierz oceny",
+      "publish": "Opublikuj wynik",
+      "replay": "Powtórz zawody",
+      "final": "Klasyfikacja końcowa",
+      "clean": "Czyste odbicie, mały rozprysk przy wejściu do wody.",
+      "vertical": "Świetna wysokość, wejście niemal pionowe.",
+      "splash": "Dobra wysokość, wejście nieco przed pionem z dużym rozpryskiem."
+    },
     "hero": {
       "mark": "Platforma do zarządzania zawodami",
       "tagline": "Prowadź zawody w skokach do wody swojego klubu już dziś: listy skoków, ocenianie na żywo z telefonów, publiczna tablica wyników i wyniki. Do startu nie potrzebujesz federacji, a gdy dołączy twoja federacja lub związek regionalny, historia twojego klubu pójdzie za tobą.",

@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Subukan ang demo ng paligsahan",
+      "intro": "Markahan ang tatlong halimbawang talon o pamahalaan ang paligsahan. Walang kailangang pagpaparehistro.",
+      "yours": "Puntos mo",
+      "collect": "Kunin ang mga marka",
+      "publish": "Ilathala ang resulta",
+      "replay": "Ulitin ang paligsahan",
+      "final": "Pangwakas na ranggo",
+      "clean": "Malinis ang pagtalon, kaunti ang tilamsik sa pagpasok sa tubig.",
+      "vertical": "Napakaganda ng taas, halos tuwid ang pagpasok sa tubig.",
+      "splash": "Maganda ang taas, bahagyang kulang sa pagtuwid at malakas ang tilamsik."
+    },
     "hero": {
       "mark": "Platform sa pamamahala ng kumpetensya",
       "tagline": "Patakbuhin ang mga diving meet ng iyong club simula ngayon: mga dive list, live na paghusga sa telepono, pampublikong scoreboard at mga resulta. Hindi kailangan ng pederasyon para magsimula, at kapag sumali ang iyong pederasyon o panrehiyong samahan, kasama mo pa rin ang kasaysayan ng iyong club.",

@@ -279,6 +279,18 @@
     }
   },
   "home": {
+    "demo": {
+      "try": "Try a demo meet",
+      "intro": "Score three sample dives or run the meet. No signup needed.",
+      "yours": "Your score",
+      "collect": "Collect scores",
+      "publish": "Publish result",
+      "replay": "Replay meet",
+      "final": "Final standings",
+      "clean": "Clean takeoff, small splash on entry.",
+      "vertical": "Excellent height, nearly vertical entry.",
+      "splash": "Good height, a little short of vertical with a big splash."
+    },
     "hero": {
       "mark": "Competition Management Platform",
       "tagline": "Run your club's diving meets today: dive lists, live judging on phones, a public scoreboard and results. No federation needed to start, and when your federation or state body joins, your club's history comes with you.",
