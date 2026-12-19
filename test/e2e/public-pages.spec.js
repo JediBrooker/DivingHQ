@@ -99,6 +99,56 @@ test.describe("home page", () => {
     await expect(page.getByTestId("footer-federation")).toHaveText("For federations & state bodies");
   });
 
+  test("public feature gallery follows How a meet runs and previews screenshots without signing in", async ({ page }) => {
+    await page.goto("/");
+    const gallery = page.locator(".how + #features");
+    await expect(gallery.getByRole("heading", { name: "Explore DivingHQ" })).toBeVisible();
+    const images = gallery.locator("img");
+    const total = await images.count();
+    expect(total).toBeGreaterThanOrEqual(24);
+    await expect(gallery.getByRole("link", { name: "Features by role" })).toHaveAttribute("href", "/guide/features");
+    await images.evaluateAll(all => Promise.all(all.map(img => {
+      img.loading = "eager";
+      return img.decode();
+    })));
+    await gallery.getByRole("button", { name: "Meet day", exact: true }).first().click();
+    await expect(gallery.locator("img[src$='/control-room-simultaneous.png']")).toBeVisible();
+    await expect(gallery.locator("img[src$='/coach.png']")).toHaveCount(0);
+    const open = gallery.getByRole("button", { name: "Control Room", exact: true });
+    await open.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Control Room" })).toBeVisible();
+    await expect(dialog.locator("img")).toHaveAttribute("src", "/guide-screenshots/control-room-simultaneous.png");
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.locator("img")).not.toHaveAttribute("src", "/guide-screenshots/control-room-simultaneous.png");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await gallery.getByRole("button", { name: "All", exact: true }).click();
+    await expect(images).toHaveCount(total);
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("public feature gallery respects feature flags and fits a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 690 });
+    for (const enabled of [false, true]) {
+      await page.route("**/api/features", route => route.fulfill({ json: { payments: enabled, classes: enabled, signups: true } }));
+      if (enabled) await page.reload();
+      else await page.goto("/#features");
+      const gallery = page.locator("#features");
+      await expect(gallery).toBeInViewport();
+      for (const name of ["payments-admin-overview", "classes-manage"]) {
+        await expect(gallery.locator(`img[src$="/${name}.png"]`)).toHaveCount(enabled ? 1 : 0);
+      }
+      expect(await gallery.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await gallery.getByRole("button", { name: "Records", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.locator("img")).toBeVisible();
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+  });
+
   test("demo meet Control Room uses live scoring, amendments and referee calls locally", async ({ page }) => {
     const writes = [];
     page.on("request", req => {
@@ -186,11 +236,51 @@ test.describe("home page", () => {
       await second.locator(".cv2-primary").click();
     }
     await expect(second).toContainText("Round 2 / 2");
-    await expect(demo.locator(".demo-history button")).toHaveCount(3);
+    const history3 = demo.getByRole("complementary", { name: "Dive history · 3 m" });
+    const history1 = demo.getByRole("complementary", { name: "Dive history · 1 m" });
+    await expect(history1.getByRole("button")).toHaveCount(3);
+    await expect(history3).toBeVisible();
     await expect(first).toContainText("Mia Park");
     await first.locator(".cv2-pool-title").click();
-    await expect(demo.locator(".demo-history button")).toHaveCount(0);
+    await expect(history3.getByRole("button")).toHaveCount(0);
+    await expect(history1.getByRole("button")).toHaveCount(3);
     expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes("auto_advance")))).toEqual([]);
+  });
+
+  test("demo meet shows both events and corrects a dive in the unfocused pool", async ({ page }) => {
+    await page.goto("/#demo-meet");
+    const demo = page.locator("#demo-meet");
+    await demo.getByRole("button", { name: /1 m.*Set up/ }).click();
+    for (const name of ["Check in divers", "Draw start order", "Referee sign-off", "Start event"]) {
+      await demo.getByRole("button", { name, exact: true }).click();
+    }
+    const board3 = demo.getByRole("table", { name: "Standings · 3 m" });
+    const board1 = demo.getByRole("table", { name: "Standings · 1 m" });
+    await expect(board3).toBeVisible();
+    await expect(board1).toBeVisible();
+    for (const height of [3, 1]) {
+      const pool = demo.locator(`[data-event-id="demo-${height}"]`);
+      await pool.getByRole("button", { name: "Take control" }).click();
+      await pool.getByText("Collect scores").click();
+    }
+    const history3 = demo.getByRole("complementary", { name: "Dive history · 3 m" });
+    const history1 = demo.getByRole("complementary", { name: "Dive history · 1 m" });
+    await expect(history3).toContainText("54.00");
+    await expect(history1.getByRole("button")).toHaveCount(1);
+    await expect(board3).toContainText("Mia Park");
+    await expect(board1).not.toContainText("Mia Park");
+    const otherScores = await board1.innerText();
+    await history3.getByRole("button", { name: /Mia Park/ }).click();
+    const modal = page.getByRole("dialog");
+    await modal.locator("select").selectOption({ index: 2 });
+    await modal.locator('input[type="number"]').fill("6");
+    await modal.getByText("Save correction").click();
+    await expect(history3).toContainText("51.60");
+    await expect(board3).toContainText("51.60");
+    expect(await board1.innerText()).toBe(otherScores);
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const panel of [history3, board3, history1, board1]) await expect(panel).toBeVisible();
+    expect(await demo.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 
   test("demo meet check-in sets both rounds and keeps the first round in the total", async ({ page }) => {
@@ -209,8 +299,9 @@ test.describe("home page", () => {
     await expect(card).toContainText("Round 2 / 2");
     await expect(card).toContainText("Kai Reed");
     await card.getByText("Collect scores").click();
-    await expect(demo.getByRole("table")).toContainText("87.50");
-    await expect(demo.getByRole("table")).not.toContainText("Luis Lima");
+    const board1 = demo.getByRole("table", { name: "Standings · 1 m" });
+    await expect(board1).toContainText("87.50");
+    await expect(board1).not.toContainText("Luis Lima");
     await demo.getByRole("button", { name: "Replay meet" }).click();
     await expect(demo.locator(".cv2-pool")).toHaveCount(1);
     await expect(demo.getByRole("button", { name: "Take control" })).toBeVisible();

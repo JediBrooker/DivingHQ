@@ -319,6 +319,13 @@
       "browse": "Przeglądaj wyniki →"
     },
     "features": {
+      "explore": "Poznaj DivingHQ",
+      "archive": "Archiwum wyników",
+      "archive_desc": "Znajdź poprzednie zawody, przejrzyj każdy skok i pobierz wyniki w formacie PDF lub CSV.",
+      "readiness": "Przed pierwszym skokiem sprawdź zgłoszenia, listy skoków i skład sędziowski.",
+      "signoff": "Zatwierdź kolejność startu na urządzeniu sędziego głównego lub sześciocyfrowym kodem.",
+      "languages": "Wybierz jeden z 26 języków, w tym arabski zapisywany od prawej do lewej.",
+      "conflicts": "Przed zawodami wykryj kolizje w harmonogramach trampolin, zawodników i sędziów.",
       "section_label": "Stworzone dla każdej roli przy basenie",
       "diver_portal_title": "Portal skoczka",
       "diver_portal_desc": "Prześlij listę skoków przed zawodami. Wymagania DD są automatycznie weryfikowane w oficjalnym katalogu.",

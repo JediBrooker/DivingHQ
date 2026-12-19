@@ -180,9 +180,10 @@ onBeforeUnmount(() => observer?.disconnect())
       </h1>
       <p class="guide-lede">{{ $t('guide.hero_lede') }}</p>
       <p v-if="!auth.isLoggedIn" class="guide-lede">{{ $t('home.demo.hint') }}</p>
-      <RouterLink v-if="!auth.isLoggedIn" to="/#demo-meet" class="btn btn-ghost">
-        {{ $t('home.demo.try') }}
-      </RouterLink>
+      <div v-if="!auth.isLoggedIn" class="guide-preview">
+        <RouterLink to="/#demo-meet" class="btn btn-ghost">{{ $t('home.demo.try') }}</RouterLink>
+        <RouterLink to="/#features" class="btn btn-ghost">{{ $t('home.features.explore') }}</RouterLink>
+      </div>
     </section>
 
     <!-- Two-column layout: sticky TOC (desktop) + content. On
@@ -580,6 +581,8 @@ onBeforeUnmount(() => observer?.disconnect())
   max-width: 100%;
   white-space: normal;
 }
+.guide-preview { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.guide-preview .btn { white-space: normal; }
 .guide-lede {
   font-family: var(--font-sans);
   font-size: 15px; line-height: 1.6;

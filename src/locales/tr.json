@@ -319,6 +319,13 @@
       "browse": "Sonuçlara göz atın →"
     },
     "features": {
+      "explore": "DivingHQ’yu keşfedin",
+      "archive": "Sonuç arşivi",
+      "archive_desc": "Geçmiş yarışmaları bulun, her atlayışı inceleyin ve sonuçları PDF veya CSV olarak indirin.",
+      "readiness": "İlk atlayıştan önce kayıtları, atlayış listelerini ve görevlileri kontrol edin.",
+      "signoff": "Başlangıç sırasını başhakemin cihazından veya altı haneli kodla onaylayın.",
+      "languages": "Sağdan sola yazılan Arapça dahil 26 dil arasından seçim yapın.",
+      "conflicts": "Yarışmadan önce tramplenlerin, sporcuların ve görevlilerin program çakışmalarını görün.",
       "section_label": "Havuzdaki her rol için tasarlandı",
       "diver_portal_title": "Atlamacı Portalı",
       "diver_portal_desc": "Yarışmadan önce atlama listenizi gönderin. Zorluk derecesi (DD) gereksinimleri resmî dizinde otomatik olarak doğrulanır.",

@@ -319,6 +319,13 @@
       "browse": "Sfoglia i risultati →"
     },
     "features": {
+      "explore": "Esplora DivingHQ",
+      "archive": "Archivio risultati",
+      "archive_desc": "Trova le gare passate, rivedi ogni tuffo e scarica i risultati in PDF o CSV.",
+      "readiness": "Verifica iscrizioni, liste dei tuffi e ufficiali di gara prima del primo tuffo.",
+      "signoff": "Approva l’ordine di partenza dal dispositivo dell’arbitro o con un codice a sei cifre.",
+      "languages": "Scegli tra 26 lingue, compreso l’arabo che si scrive da destra a sinistra.",
+      "conflicts": "Individua le sovrapposizioni di trampolini, tuffatori e ufficiali prima della gara.",
       "section_label": "Pensato per ogni ruolo a bordo piscina",
       "diver_portal_title": "Portale del tuffatore",
       "diver_portal_desc": "Invia la tua lista tuffi prima della gara. I requisiti di DD vengono verificati automaticamente sul registro ufficiale.",

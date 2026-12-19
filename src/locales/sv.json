@@ -319,6 +319,13 @@
       "browse": "Bläddra bland resultat →"
     },
     "features": {
+      "explore": "Utforska DivingHQ",
+      "archive": "Resultatarkiv",
+      "archive_desc": "Hitta tidigare tävlingar, granska varje hopp och ladda ned resultaten som PDF eller CSV.",
+      "readiness": "Kontrollera anmälningar, hopplistor och funktionärer före första hoppet.",
+      "signoff": "Godkänn startordningen på överdomarens enhet eller med en sexsiffrig kod.",
+      "languages": "Välj bland 26 språk, inklusive arabiska som skrivs från höger till vänster.",
+      "conflicts": "Upptäck dubbelbokningar av sviktar, hoppare och funktionärer före tävlingen.",
       "section_label": "Byggd för varje roll vid bassängkanten",
       "diver_portal_title": "Hopparens portal",
       "diver_portal_desc": "Skicka in din hopplista före tävlingen. Kravvärden för svårighetsgrad valideras automatiskt mot den officiella katalogen.",

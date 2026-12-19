@@ -319,6 +319,13 @@
       "browse": "Browse results →"
     },
     "features": {
+      "explore": "Explore DivingHQ",
+      "archive": "Results archive",
+      "archive_desc": "Find past meets, review each dive and download results as PDF or CSV.",
+      "readiness": "Check entries, dive lists and officials before the first dive.",
+      "signoff": "Approve the start order from the referee’s device or with a six-digit code.",
+      "languages": "Choose from 26 languages, including right-to-left Arabic.",
+      "conflicts": "Spot double bookings for boards, divers and officials before the meet.",
       "section_label": "Built for every role in the pool",
       "diver_portal_title": "Diver Portal",
       "diver_portal_desc": "Submit your dive list ahead of competition. DD requirements are validated automatically against the official directory.",

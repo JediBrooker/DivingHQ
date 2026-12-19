@@ -319,6 +319,13 @@
       "browse": "Selaa tuloksia →"
     },
     "features": {
+      "explore": "Tutustu DivingHQ:hun",
+      "archive": "Tulosarkisto",
+      "archive_desc": "Etsi aiempia kilpailuja, tarkastele hyppyjä ja lataa tulokset PDF- tai CSV-muodossa.",
+      "readiness": "Tarkista ilmoittautumiset, hyppylistat ja toimitsijat ennen ensimmäistä hyppyä.",
+      "signoff": "Hyväksy hyppyjärjestys päätuomarin laitteella tai kuusinumeroisella koodilla.",
+      "languages": "Valitse 26 kielestä. Mukana on myös oikealta vasemmalle kirjoitettava arabia.",
+      "conflicts": "Havaitse lautojen, hyppääjien ja toimitsijoiden päällekkäiset varaukset ennen kilpailua.",
       "section_label": "Suunniteltu jokaiselle roolille altaan reunalla",
       "diver_portal_title": "Hyppääjän portaali",
       "diver_portal_desc": "Lähetä hyppylistasi ennen kilpailua. DD-vaatimukset tarkistetaan automaattisesti virallisesta luettelosta.",

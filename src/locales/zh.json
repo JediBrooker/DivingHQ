@@ -319,6 +319,13 @@
       "browse": "浏览成绩 →"
     },
     "features": {
+      "explore": "探索 DivingHQ",
+      "archive": "成绩档案",
+      "archive_desc": "查找历届比赛，查看每一跳的详情，并下载 PDF 或 CSV 格式的成绩。",
+      "readiness": "第一跳前核对报名信息、动作表和裁判安排。",
+      "signoff": "在裁判长的设备上或使用六位数代码确认出场顺序。",
+      "languages": "可选择 26 种语言，包括从右向左书写的阿拉伯语。",
+      "conflicts": "赛前检查跳板、运动员和裁判的时间安排是否冲突。",
       "section_label": "为泳池中每一个角色而生",
       "diver_portal_title": "运动员门户",
       "diver_portal_desc": "在比赛前提交您的跳水动作单。难度系数（DD）将自动依据官方目录进行校验。",

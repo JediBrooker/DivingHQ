@@ -319,6 +319,13 @@
       "browse": "Procházet výsledky →"
     },
     "features": {
+      "explore": "Prozkoumejte DivingHQ",
+      "archive": "Archiv výsledků",
+      "archive_desc": "Vyhledejte minulé závody, projděte si jednotlivé skoky a stáhněte výsledky v PDF nebo CSV.",
+      "readiness": "Před prvním skokem zkontrolujte přihlášky, seznamy skoků a rozhodčí.",
+      "signoff": "Schvalte pořadí startu na zařízení vrchního rozhodčího nebo šestimístným kódem.",
+      "languages": "Vyberte si z 26 jazyků včetně arabštiny psané zprava doleva.",
+      "conflicts": "Odhalte před závodem překryvy v rozvrhu prken, skokanů a rozhodčích.",
       "section_label": "Vytvořeno pro každou roli u bazénu",
       "diver_portal_title": "Portál skokana",
       "diver_portal_desc": "Odešlete svůj seznam skoků před závodem. Požadavky na DD se automaticky ověřují podle oficiálního katalogu.",
