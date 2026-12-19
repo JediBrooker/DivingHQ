@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Stuphistorikk",
+      "check-in": "Sjekk inn stupere",
+      "random": "Trekk startrekkefølge",
+      "sign-off": "Godkjenning fra overdommer",
+      "start": "Start øvelsen",
+      "undo": "Angre avslutning",
+      "skip": "Hoppe over dette stupet?",
+      "hint": "Ta kontroll og hent fem simulerte karakterer. Velg et bedømt stup her for å rette en karakter.",
       "try": "Prøv en demokonkurranse",
       "intro": "Bedøm tre prøvestup eller led konkurransen. Ingen registrering kreves.",
       "yours": "Din karakter",

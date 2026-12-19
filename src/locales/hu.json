@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Ugráselőzmények",
+      "check-in": "Ugrók jelenlétének rögzítése",
+      "random": "Rajtsorrend sorsolása",
+      "sign-off": "Vezetőbírói jóváhagyás",
+      "start": "Esemény indítása",
+      "undo": "Lezárás visszavonása",
+      "skip": "Kihagyja ezt az ugrást?",
+      "hint": "Vegye át az irányítást, és kérjen be öt szimulált pontszámot. A javításhoz válasszon ki itt egy pontozott ugrást.",
       "try": "Próbálj ki egy bemutatóversenyt",
       "intro": "Pontozz három mintaugrást vagy vezesd a versenyt. Regisztráció nélkül.",
       "yours": "Pontod",

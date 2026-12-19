@@ -179,6 +179,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <span class="guide-title-brand brand-wordmark">Diving<span>HQ</span></span>
       </h1>
       <p class="guide-lede">{{ $t('guide.hero_lede') }}</p>
+      <p v-if="!auth.isLoggedIn" class="guide-lede">{{ $t('home.demo.hint') }}</p>
       <RouterLink v-if="!auth.isLoggedIn" to="/#demo-meet" class="btn btn-ghost">
         {{ $t('home.demo.try') }}
       </RouterLink>

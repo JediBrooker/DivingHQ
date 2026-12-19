@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Riwayat loncatan",
+      "check-in": "Konfirmasi kehadiran atlet",
+      "random": "Undi urutan tampil",
+      "sign-off": "Persetujuan wasit",
+      "start": "Mulai nomor",
+      "undo": "Batalkan finalisasi",
+      "skip": "Lewati loncatan ini?",
+      "hint": "Ambil kendali dan kumpulkan lima nilai simulasi. Pilih loncatan yang sudah dinilai di sini untuk mengoreksi nilai.",
       "try": "Coba simulasi lomba",
       "intro": "Nilai tiga contoh loncatan atau jalankan lomba. Tanpa perlu mendaftar.",
       "yours": "Nilai Anda",

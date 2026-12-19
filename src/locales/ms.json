@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Sejarah terjunan",
+      "check-in": "Daftar kehadiran penerjun",
+      "random": "Undi giliran",
+      "sign-off": "Pengesahan pengadil",
+      "start": "Mulakan acara",
+      "undo": "Batalkan pemuktamadan",
+      "skip": "Langkau terjunan ini?",
+      "hint": "Ambil kawalan dan kumpulkan lima markah simulasi. Pilih terjunan yang telah dinilai di sini untuk membetulkan markah.",
       "try": "Cuba simulasi pertandingan",
       "intro": "Beri markah kepada tiga contoh terjunan atau kendalikan pertandingan. Tanpa pendaftaran.",
       "yours": "Markah anda",

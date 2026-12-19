@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Atlayış geçmişi",
+      "check-in": "Sporcuların yoklamasını al",
+      "random": "Başlangıç sırasını kurayla belirle",
+      "sign-off": "Başhakem onayı",
+      "start": "Etkinliği başlat",
+      "undo": "Sonlandırmayı geri al",
+      "skip": "Bu atlayış atlansın mı?",
+      "hint": "Kontrolü alın ve beş örnek puan toplayın. Bir puanı düzeltmek için burada puanlanmış bir atlayış seçin.",
       "try": "Deneme yarışmasını başlat",
       "intro": "Üç örnek atlayışı puanlayın veya yarışmayı yönetin. Kayıt gerekmez.",
       "yours": "Puanınız",

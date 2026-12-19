@@ -296,7 +296,7 @@ onMounted(() => {
 
 /* ── Hero ── */
 .hero {
-  max-width: 1000px; margin: 0 auto;
+  max-width: 1200px; margin: 0 auto;
   padding: 4.5rem 1.5rem 3rem;
   text-align: center;
 }

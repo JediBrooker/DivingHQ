@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Springhistorik",
+      "check-in": "Tjek udspringere ind",
+      "random": "Træk lod om rækkefølgen",
+      "sign-off": "Overdommerens godkendelse",
+      "start": "Start konkurrencen",
+      "undo": "Fortryd afslutning",
+      "skip": "Spring dette spring over?",
+      "hint": "Tag styringen og hent fem simulerede karakterer. Vælg et bedømt spring her for at rette en karakter.",
       "try": "Prøv en demokonkurrence",
       "intro": "Bedøm tre eksempelspring eller styr konkurrencen. Ingen tilmelding nødvendig.",
       "yours": "Din karakter",

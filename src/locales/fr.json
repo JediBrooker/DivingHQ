@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Historique des plongeons",
+      "check-in": "Pointer les plongeurs",
+      "random": "Tirer au sort l’ordre de passage",
+      "sign-off": "Validation de l’arbitre",
+      "start": "Démarrer l’épreuve",
+      "undo": "Annuler la clôture",
+      "skip": "Passer ce plongeon ?",
+      "hint": "Prenez le contrôle et recueillez cinq notes simulées. Sélectionnez ici un plongeon évalué pour corriger une note.",
       "try": "Essayer une compétition fictive",
       "intro": "Notez trois plongeons ou dirigez la compétition. Sans inscription.",
       "yours": "Votre note",

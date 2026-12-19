@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Kasaysayan ng mga dive",
+      "check-in": "I-check in ang mga diver",
+      "random": "Bunutin ang pagkakasunod-sunod",
+      "sign-off": "Pag-apruba ng referee",
+      "start": "Simulan ang event",
+      "undo": "Bawiin ang pagtatapos",
+      "skip": "Laktawan ang dive na ito?",
+      "hint": "Kunin ang kontrol at mangalap ng limang kunwaring marka. Pumili rito ng dive na namarkahan na upang itama ang marka.",
       "try": "Subukan ang demo ng paligsahan",
       "intro": "Markahan ang tatlong halimbawang talon o pamahalaan ang paligsahan. Walang kailangang pagpaparehistro.",
       "yours": "Puntos mo",

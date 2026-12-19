@@ -61,7 +61,16 @@ const auth = useAuthStore()
 // Referees run any event in the org here, so only a club / region admin
 // with none of the Control Room's roles gets narrowed to their own meets.
 const { narrowEvents } = useClubScope(CONTROL_ROOM_ROLES)
-const { queueSocketAction } = useHttpOutbox()
+const { queueSocketAction, queueAction } = useHttpOutbox()
+
+function saveScoreCorrection(scoreId, score, reason) {
+  return queueAction({
+    method: 'PUT',
+    url: `/api/scores/${scoreId}`,
+    body: { score, reason },
+    actionType: 'score_correction',
+  })
+}
 
 // Socket + the concurrent-pool live-state engine are hoisted ABOVE the
 // mode switch: one subscription for the shell's whole lifetime routes every
@@ -1229,6 +1238,7 @@ function onBeforeUnload(e) {
                -> the classic full board; two or three -> side-by-side. -->
           <div class="cv2-pools" :data-count="Math.min(livePools.length, 3)">
             <LivePoolCard
+              :queue-socket-action="queueSocketAction"
               v-for="lp in livePools"
               :key="lp.event.id"
               :ref="(el) => setPoolCard(lp.event.id, el)"
@@ -1329,6 +1339,7 @@ function onBeforeUnload(e) {
          the focused pool's History. Mounted per-open so its draft fields
          reset from the clicked card. -->
     <ScoreCorrectionModal
+      :save-score="saveScoreCorrection"
       v-if="correctOpen && correctTarget"
       :card="correctTarget"
       :event="currentEvent"

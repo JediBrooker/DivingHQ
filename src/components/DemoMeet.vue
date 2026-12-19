@@ -1,75 +1,58 @@
 <script setup>
-// A visitor plays one panel seat or operates the same fictional round.
-// Only the calculation is shared with live events. All state dies on unmount.
-import { computed, nextTick, onMounted, ref } from 'vue'
+// One guest session owns both events, the selected role and its local dialogs.
+import { computed, defineAsyncComponent, onMounted, provide, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { RotateCcw, Trophy, Waves } from '@lucide/vue'
-import { livePanel } from '@/composables/useScoreTrim'
-import { sharedRanks } from '@/lib/standings'
+import { History, RotateCcw, Trophy, Waves } from '@lucide/vue'
+import { createDemoEvent } from '@/composables/useDemoMeet'
+import { WORKFLOW_STEPS } from '@/composables/useControlStage'
+import { MEET_HOLD_STORE } from '@/composables/useMeetHold'
+import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
+import BaseModal from './BaseModal.vue'
+import ModalHeader from './control/ModalHeader.vue'
+import DemoJudge from './demo/DemoJudge.vue'
+import DemoPool from './demo/DemoPool.vue'
 
-// 3 m springboard, World Aquatics Part Four Appendix 9. In Judge mode
-// the visitor replaces the third mark before any others are revealed.
-const dives = [
-  { name: 'Mia Park', code: '105B', dd: 2.4, cue: 'clean', marks: [6.5, 7, 7.5, 8, 8.5] },
-  { name: 'Zoe Silva', code: '105C', dd: 2.2, cue: 'vertical', marks: [8, 8.5, 8.5, 8, 9] },
-  { name: 'Ava Chen', code: '107C', dd: 2.8, cue: 'splash', marks: [6, 6.5, 7, 7, 7.5] },
-]
+const ScoreCorrectionModal = defineAsyncComponent(() => import('./control/ScoreCorrectionModal.vue'))
 const demo = ref(null)
-const heading = ref(null)
-const operator = ref(false)
-const index = ref(0)
-const dive = computed(() => dives[index.value])
-const whole = ref(null)
-const half = ref(false)
-const mark = computed(() => whole.value === null ? null : whole.value + (half.value ? 0.5 : 0))
-const collected = ref(false)
-const results = ref([])
-const published = computed(() => results.value.length > index.value)
-const finished = computed(() => results.value.length === dives.length)
+const operator = ref(true)
+const games = ref([])
+const run = ref(0)
+const selected = ref(null)
+const holds = reactive({})
+provide(MEET_HOLD_STORE, holds)
+const dialog = ref(null)
+const editing = ref(null)
+useBodyScrollLock().lockWhile(computed(() => !!dialog.value || !!editing.value))
 
-const panel = computed(() => {
-  if (!collected.value) return null
-  const scores = dive.value.marks.map((value, i) => ({
-    judge_number: i + 1,
-    value: !operator.value && i === 2 ? mark.value : value,
-  }))
-  return livePanel(scores, scores.length, 'individual', dive.value.dd)
-})
-const standings = computed(() => {
-  const sorted = [...results.value].sort((a, b) => b.total - a.total)
-  const ranks = sharedRanks(sorted)
-  return sorted.map((row, i) => ({ ...row, rank: ranks[i] }))
-})
-
-function pick(n) {
-  whole.value = n
-  if (n === 10) half.value = false
+function replay() {
+  run.value++
+  for (const key of Object.keys(holds)) delete holds[key]
+  games.value = [createDemoEvent(3), createDemoEvent(1)]
+  selected.value = games.value[0]
 }
+replay()
 
-function toggleHalf() {
-  if (whole.value === 10) return
-  whole.value ??= 0
-  half.value = !half.value
+const live = computed(() => games.value.filter(g => g.event.status === 'Live'))
+const setup = computed(() => selected.value.event.status === 'Upcoming')
+const finished = computed(() => selected.value.event.status === 'Completed')
+const current = computed(() => selected.value.pool.currentActive)
+const busy = computed(() => games.value.some(g => g.collecting || holds[g.event.id]))
+const judgeDisabled = computed(() => setup.value || finished.value || busy.value ||
+  !!selected.value.pool.refereeCall || selected.value.pool.judgeTiles.some(t => t.scored || t.signaled))
+const labels = { Upcoming: 'home.how.step01_title', Live: 'dashboard.actions.live', Completed: 'home.demo.final' }
+const titles = { skip: 'home.demo.skip', finish: 'control.finalise', publish: 'home.hero.btn_scoreboard' }
+const upcoming = computed(() => selected.value.pool.roster.slice(selected.value.pool.currentIndex + 1))
+
+function openDialog(game, type) {
+  selected.value = game
+  dialog.value = type
 }
-
-function publish() {
-  if (published.value || (operator.value ? !collected.value : mark.value === null)) return
-  collected.value = true
-  results.value.push({ name: dive.value.name, total: panel.value.total })
-  nextTick(() => heading.value.focus({ preventScroll: true }))
+function confirm() {
+  selected.value.advance()
+  dialog.value = null
 }
-
-function advance() {
-  if (finished.value) {
-    results.value = []
-    index.value = 0
-  } else {
-    index.value++
-  }
-  collected.value = false
-  whole.value = null
-  half.value = false
-  nextTick(() => heading.value.focus())
+function correct(seat, value, reason) {
+  selected.value.amend(editing.value.row, seat, value, reason)
 }
 
 // Vue Router mounts the homepage after the browser's initial fragment jump.
@@ -80,142 +63,206 @@ onMounted(() => {
 
 <template>
   <section id="demo-meet" ref="demo" tabindex="-1" aria-labelledby="demo-title">
-    <div class="intro">
+    <header class="intro">
       <Waves :size="28" aria-hidden="true" />
       <div>
         <h2 id="demo-title">{{ $t('home.demo.try') }}</h2>
         <p>{{ $t('home.demo.intro') }}</p>
       </div>
-    </div>
-    <div class="layout">
-      <div class="desk">
-        <div class="roles">
-          <button class="btn" :aria-pressed="!operator" :disabled="collected" @click="operator = false">
-            {{ $t('role.judge') }}
-          </button>
-          <button class="btn" :aria-pressed="operator" :disabled="collected" @click="operator = true">
-            {{ $t('control.page_label') }}
-          </button>
-        </div>
-        <div ref="heading" class="current" tabindex="-1">
-          <span>{{ $t('records.col_dive') }} {{ index + 1 }} / {{ dives.length }}</span>
-          <h3>{{ dive.name }}</h3>
-          <span dir="ltr">3 m · {{ dive.code }} · {{ $t('dive_directory.col_dd') }} {{ dive.dd }}</span>
-        </div>
-        <p class="cue">{{ $t('home.demo.' + dive.cue) }}</p>
-
-        <template v-if="!collected && !operator">
-          <div class="keypad">
-            <button v-for="n in 9" :key="n" class="btn btn-ghost" :aria-pressed="whole === n" @click="pick(n)">{{ n }}</button>
-            <button class="btn btn-ghost" :aria-pressed="half" :disabled="whole === 10"
-                    @click="toggleHalf">½</button>
-            <button v-for="n in [0, 10]" :key="n" class="btn btn-ghost" :aria-pressed="whole === n" @click="pick(n)">{{ n }}</button>
-          </div>
-          <div class="action">
-            <output>{{ $t('home.demo.yours') }} <b>{{ mark?.toFixed(1) ?? '—' }}</b></output>
-            <button class="btn btn-primary" :disabled="mark === null" @click="publish">{{ $t('judge.submit_score') }}</button>
-          </div>
-        </template>
-        <template v-else>
-          <div class="marks" aria-live="polite">
-            <div v-for="(_, i) in dive.marks" :key="i" :class="{ yours: !operator && i === 2 }">
-              <span>{{ !operator && i === 2 ? $t('home.demo.yours') : 'J' + (i + 1) }}</span>
-              <strong v-if="!collected">—</strong>
-              <s v-else-if="panel.slots[i].dropped">{{ panel.slots[i].value.toFixed(1) }}</s>
-              <strong v-else>{{ panel.slots[i].value.toFixed(1) }}</strong>
-            </div>
-          </div>
-          <template v-if="collected">
-            <div class="math" dir="ltr">
-              ({{ panel.slots.filter(s => !s.dropped).map(s => s.value).join(' + ') }}) × {{ dive.dd }} =
-              <b>{{ panel.total.toFixed(2) }}</b>
-            </div>
-            <p class="help">{{ $t('guide.glossary.trim') }}</p>
-          </template>
-          <div class="action">
-            <button v-if="!collected" class="btn btn-primary" @click="collected = true">{{ $t('home.demo.collect') }}</button>
-            <button v-else-if="!published" class="btn btn-primary" @click="publish">{{ $t('home.demo.publish') }}</button>
-            <button v-else-if="!finished" class="btn btn-primary" @click="advance">{{ $t('control.next_diver') }}</button>
-            <button v-else class="btn btn-ghost" @click="advance">
-              <RotateCcw :size="16" aria-hidden="true" /> {{ $t('home.demo.replay') }}
-            </button>
-          </div>
-        </template>
+      <div class="roles">
+        <button class="btn" :aria-pressed="operator" :disabled="!operator && !!current?.scores" @click="operator = true">
+          {{ $t('control.page_label') }}
+        </button>
+        <button class="btn" :aria-pressed="!operator" :disabled="operator && judgeDisabled" @click="operator = false">
+          {{ $t('role.judge') }}
+        </button>
       </div>
-      <div class="board" aria-live="polite" aria-atomic="true">
+    </header>
+
+    <div class="toolbar">
+      <template v-if="operator">
+        <button v-for="game in games" :key="game.event.id" class="btn btn-ghost" :aria-pressed="selected === game" @click="selected = game">
+          {{ game.event.height }} · {{ $t(labels[game.event.status]) }}
+        </button>
+      </template>
+      <button class="btn btn-ghost replay" @click="replay">
+        <RotateCcw :size="15" aria-hidden="true" /> {{ $t('home.demo.replay') }}
+      </button>
+    </div>
+
+    <div v-if="setup" class="setup">
+      <div>
+        <h3>{{ selected.event.name }} · {{ selected.event.height }}</h3>
+        <p>{{ $t('dashboard.judge_panel.rounds_judges', { rounds: selected.event.total_rounds, judges: selected.event.number_of_judges }) }}</p>
+        <ol>
+          <li v-for="row in selected.pool.roster.filter(d => d.round_number === 1)" :key="row.full_name">
+            <label v-if="selected.step === 'check-in'">
+              <input v-model="selected.present" type="checkbox" :value="row.full_name">
+              {{ row.full_name }} · {{ row.country_code }}
+            </label>
+            <template v-else>{{ row.full_name }} · {{ row.country_code }}</template>
+            <span v-for="d in selected.pool.roster.filter(r => r.full_name === row.full_name)" :key="d.round_number">
+              · {{ d.dive_code }}{{ d.position }}
+            </span>
+            <b v-if="selected.event.check_in_done_at"> ✓</b>
+          </li>
+        </ol>
+        <p>{{ $t('role.referee') }} · Sam Lee {{ selected.event.dive_order_signed_off_at ? '✓' : '' }}</p>
+      </div>
+      <div class="steps">
+        <button v-for="(step, i) in WORKFLOW_STEPS" :key="step" class="btn"
+                :class="selected.step === step ? 'btn-primary' : 'btn-ghost'"
+                :disabled="selected.step !== step || !selected.present.length" @click="selected.setup()">
+          <span aria-hidden="true">{{ i < WORKFLOW_STEPS.indexOf(selected.step) ? '✓' : i + 1 }}</span>
+          {{ $t('home.demo.' + step) }}
+        </button>
+      </div>
+    </div>
+
+    <div :key="run" v-show="!setup" class="layout" :class="{ single: operator && live.length === 1 && !finished }">
+      <template v-if="operator">
+        <DemoPool v-for="game in live" v-show="!finished" :key="game.event.id" :game="game" :focused="selected === game"
+                  :held="!!holds[game.event.id]" :paused="!!dialog || !!editing || setup || finished"
+                  @focus="selected = game" @dialog="type => openDialog(game, type)" />
+        <aside class="demo-history">
+          <h3><History :size="17" aria-hidden="true" />{{ $t('home.demo.history') }} · {{ selected.event.height }}</h3>
+          <p v-if="!finished" class="help">{{ $t('home.demo.hint') }}</p>
+          <button v-for="card in selected.history" :key="card.name + card.round" class="result"
+                  :disabled="!selected.controlled || finished || !!card.call" @click="editing = card">
+            <strong>{{ card.name }} <b>{{ card.panel.total.toFixed(2) }}</b></strong>
+            <span>{{ $t('audit.col_round') }} {{ card.round }} · {{ card.dive_code }}{{ card.position }} · DD {{ card.dd }}</span>
+            <span class="scores" dir="ltr">
+              <span v-for="(slot, i) in card.panel.slots" :key="i" :class="{ dropped: slot.dropped }">{{ slot.value.toFixed(1) }}</span>
+            </span>
+            <span v-for="(edit, i) in card.row.edits" :key="i">J{{ edit.seat }} · {{ edit.from }} → {{ edit.value }} {{ edit.reason }}</span>
+          </button>
+        </aside>
+      </template>
+      <DemoJudge v-else :key="selected.event.id" :game="selected" />
+
+      <aside class="board">
         <h3 id="demo-standings">
           <Trophy :size="18" aria-hidden="true" />
-          {{ finished ? $t('home.demo.final') : $t('scoreboard.standings') }}
+          {{ finished ? $t('home.demo.final') : $t('scoreboard.standings') }} · {{ selected.event.height }}
         </h3>
-        <table aria-labelledby="demo-standings">
+        <table aria-labelledby="demo-standings" aria-live="polite">
           <thead><tr><th>#</th><th>{{ $t('role.diver') }}</th><th>{{ $t('records.col_score') }}</th></tr></thead>
           <tbody>
-            <tr v-for="row in standings" :key="row.name" :class="{ leader: row.rank === 1 }">
-              <td>{{ row.rank }}</td><th scope="row">{{ row.name }}</th><td>{{ row.total.toFixed(2) }}</td>
-            </tr>
-            <tr v-for="row in dives.slice(results.length)" :key="row.name" class="waiting">
-              <td>–</td><th scope="row">{{ row.name }}</th><td>–</td>
+            <tr v-for="row in selected.standings" :key="row.name" :class="{ leader: row.rank === 1, waiting: !row.rank }">
+              <td>{{ row.rank ?? '–' }}</td><th scope="row">{{ row.name }}</th><td>{{ row.total?.toFixed(2) ?? '–' }}</td>
             </tr>
           </tbody>
         </table>
-        <RouterLink v-if="finished" class="btn btn-primary" to="/register">{{ $t('home.hero.btn_start_club') }}</RouterLink>
-      </div>
+        <template v-if="operator && !finished && upcoming.length">
+          <h3>{{ $t('inbox.cat.coach_diver_up_next') }}</h3>
+          <p v-for="row in upcoming" :key="row.full_name + row.round_number" class="queue">
+            {{ row.full_name }} <span>R{{ row.round_number }} · {{ row.dive_code }}{{ row.position }}</span>
+          </p>
+        </template>
+        <template v-if="finished">
+          <button v-if="operator" class="btn btn-ghost" @click="selected.event.status = 'Live'">{{ $t('home.demo.undo') }}</button>
+          <RouterLink class="btn btn-primary" to="/register">{{ $t('home.hero.btn_start_club') }}</RouterLink>
+        </template>
+      </aside>
     </div>
+
+    <ScoreCorrectionModal v-if="editing" :card="editing" :event="selected.event" :save-score="correct"
+                          :reason-label="$t('audit.col_reason')" @close="editing = null" />
+    <BaseModal v-if="dialog" max-width="480px" @close="dialog = null">
+      <template #default="{ titleId }">
+        <ModalHeader :title-id="titleId" :title="$t(titles[dialog])" @close="dialog = null">
+          {{ selected.event.name }} · {{ selected.event.height }}
+        </ModalHeader>
+        <div class="lb-body">
+          <h3>{{ current.full_name }} · {{ current.dive_code }}{{ current.position }}</h3>
+          <template v-if="dialog === 'publish'">
+            <p class="equation" dir="ltr">
+              ({{ selected.history[0].panel.slots.filter(s => !s.dropped).map(s => s.value).join(' + ') }})
+              × {{ current.dd }} = {{ selected.history[0].panel.total.toFixed(2) }}
+            </p>
+            <p>{{ $t('guide.glossary.trim') }}</p>
+          </template>
+          <template v-if="dialog !== 'skip'">
+            <h3>{{ $t('scoreboard.standings') }}</h3>
+            <p v-for="row in selected.standings" :key="row.name" class="queue">
+              {{ row.rank ?? '–' }} · {{ row.name }} <b>{{ row.total?.toFixed(2) ?? '–' }}</b>
+            </p>
+          </template>
+          <div v-if="dialog !== 'publish'" class="actions">
+            <button class="btn btn-ghost" @click="dialog = null">{{ $t('common.cancel') }}</button>
+            <button class="btn btn-primary" @click="confirm">{{ $t('actions.confirm') }}</button>
+          </div>
+        </div>
+      </template>
+    </BaseModal>
   </section>
 </template>
 
 <style scoped>
 #demo-meet {
-  max-width: 850px; margin: 2.25rem auto 0; text-align: start; scroll-margin-top: 5rem;
+  margin: 2.25rem auto 0; text-align: start; scroll-margin-top: 5rem;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg); overflow: clip; color: var(--fg); overflow-wrap: anywhere;
 }
-.intro, .roles, .current, .action, .board h3 { display: flex; gap: .75rem; align-items: center; }
-.intro { background: var(--accent-soft); color: var(--accent); padding: 1rem 1.5rem; }
-.intro svg { flex: none; }
+.intro, .roles, .toolbar, .actions, h3, .queue, .result strong, .scores { display: flex; gap: .65rem; align-items: center; }
+.intro, .toolbar, .actions { flex-wrap: wrap; }
+.intro { background: var(--accent-soft); color: var(--accent); padding: 1rem 1.25rem; }
+.intro svg, h3 svg { flex: none; }
+.intro > div:first-of-type { flex: 1 1 260px; }
 h2, h3, p { margin: 0; }
-h2, .current h3 { font-size: 19px; font-weight: 700; }
-p { color: var(--fg-2); font-size: 14px; line-height: 1.45; }
-.layout { display: grid; grid-template-columns: 1.2fr 1fr; }
-.desk, .board { min-width: 0; padding: 1.5rem; }
-.btn { min-height: 44px; white-space: normal; }
+h2 { font-size: 19px; font-weight: 700; }
+h3 { font-size: 16px; margin-bottom: .75rem; }
+p, li { color: var(--fg-2); font-size: 14px; line-height: 1.5; }
+.btn { min-height: 42px; white-space: normal; }
 .btn:disabled { cursor: default; opacity: .55; }
 .btn:focus-visible, #demo-meet:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .roles { padding: 4px; gap: 4px; background: var(--bg); border-radius: var(--radius-lg); }
-.roles .btn { flex: 1; padding: 5px; background: transparent; color: var(--fg-2); }
-.roles [aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); opacity: 1; }
-.current { margin-top: 1rem; flex-wrap: wrap; gap: .35rem .75rem; scroll-margin-top: 5rem; }
-.current span, .help, .marks span { font-size: 12px; color: var(--fg-3); }
-.current span:first-child { width: 100%; color: var(--accent); font-weight: 600; }
-.cue { margin: .35rem 0 1rem; }
-.keypad, .marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.keypad .btn { font: 600 18px var(--font-mono); padding: .25rem; }
-.keypad [aria-pressed="true"] { background: var(--accent); color: var(--fg-on-accent); }
-.action { flex-wrap: wrap; margin-top: 1rem; }
-.action .btn { flex: 1; }
-output { font-size: 13px; display: inline-flex; align-items: center; gap: .5rem; }
-output b, .math b { color: var(--accent); font: 600 18px var(--font-mono); }
-.marks { grid-template-columns: repeat(5, minmax(0,1fr)); }
-.marks > div { display: grid; text-align: center; gap: 5px; padding: 8px 2px; background: var(--surface-2); border-radius: var(--radius); }
-.marks .yours { background: var(--accent-soft); color: var(--accent); }
-.marks strong, .marks s { font: 600 16px var(--font-mono); align-self: end; }
-.marks s { color: var(--fg-3); text-decoration-thickness: 2px; }
-.math { margin: 1rem 0 .5rem; font: 14px var(--font-mono); }
-.board { background: var(--surface-2); border-inline-start: 1px solid var(--border); }
-.board h3 { font-size: 16px; margin-bottom: 1rem; }
-table { width: 100%; border-collapse: collapse; text-align: start; font-size: 14px; }
-th, td { text-align: start; padding: .8rem .4rem; border-bottom: 1px solid var(--border); }
-thead th { font-size: 12px; color: var(--fg-3); }
-td { font-family: var(--font-mono); }
+.roles .btn { flex: 1 1 auto; padding: .5rem .9rem; background: transparent; color: var(--fg-2); }
+.roles [aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
+.toolbar { padding: .75rem 1rem; gap: .4rem; border-bottom: 1px solid var(--border); }
+.toolbar [aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.replay { margin-inline-start: auto; }
+.layout, .setup { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); padding: 1rem; gap: 1rem; }
+.setup { max-width: 800px; margin: auto; padding: 2rem; }
+li label { display: inline-block; padding-block: .45rem; cursor: pointer; }
+.steps { display: grid; gap: .4rem; }
+.steps button { justify-content: flex-start; }
+.demo-history, .board { min-width: 0; padding: 1rem; background: var(--surface-2); border-radius: var(--radius-lg); }
+.help { font-size: 13px; }
+.result { display: grid; width: 100%; text-align: start; font-size: 12px; gap: .3rem; background: var(--surface); color: var(--fg-2);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: .65rem; margin-top: .65rem; }
+.result:enabled { cursor: pointer; }
+.result:enabled:hover { border-color: var(--accent); }
+.result strong, .scores, .queue { justify-content: space-between; flex-wrap: wrap; }
+.result strong { font-size: 14px; color: var(--fg); }
+.result b, .equation { color: var(--accent); }
+.scores, .queue span, .equation, td { font-family: var(--font-mono); }
+.dropped { text-decoration: line-through; color: var(--fg-3); }
+.equation { margin-block: 1rem; font-size: 17px; }
+.actions { margin-top: 1.5rem; justify-content: flex-end; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: start; padding: .7rem .35rem; border-bottom: 1px solid var(--border); }
+thead th, .queue span { font-size: 12px; color: var(--fg-3); }
 tr > :last-child { text-align: end; }
 .waiting { color: var(--fg-3); }
 .leader { color: var(--accent); background: var(--accent-soft); }
 .board .btn { margin-top: 1rem; width: 100%; }
+table + h3, p + h3 { margin-top: 1.5rem; }
+.queue { padding-bottom: .45rem; }
+@media (min-width: 980px) {
+  .single { grid-template-columns: 1fr 1.55fr 1fr; }
+  .single .demo-history { grid-column: 1; grid-row: 1; }
+}
+@media (max-width: 979px) {
+  .single .demo-pool { grid-column: 1 / -1; }
+}
 @media (max-width: 740px) {
-  .layout { grid-template-columns: 1fr; }
-  .desk, .board, .intro { padding: 1rem; }
-  .board { border-inline-start: none; border-top: 1px solid var(--border); }
-  .marks { gap: 3px; }
-  .marks strong, .marks s { font-size: 14px; }
+  .layout, .setup { grid-template-columns: minmax(0, 1fr); padding: .65rem; gap: .75rem; }
+  .intro, .toolbar, .board, .demo-history { padding: .8rem; }
+  .intro > svg { display: none; }
+  .roles { width: 100%; }
+  .toolbar .btn { min-height: 38px; font-size: 12px; padding: .4rem; }
+  .board { order: 1; }
+  .demo-history { order: 2; }
 }
 </style>

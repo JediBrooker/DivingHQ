@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Hyppyhistoria",
+      "check-in": "Kirjaa hyppääjät läsnä oleviksi",
+      "random": "Arvo hyppyjärjestys",
+      "sign-off": "Päätuomarin hyväksyntä",
+      "start": "Aloita tapahtuma",
+      "undo": "Kumoa päättäminen",
+      "skip": "Ohitetaanko tämä hyppy?",
+      "hint": "Ota ohjaus ja kerää viisi simuloitua pistemäärää. Valitse tästä arvosteltu hyppy korjataksesi pistemäärää.",
       "try": "Kokeile esimerkkikilpailua",
       "intro": "Arvostele kolme esimerkkihyppyä tai johda kilpailua ilman rekisteröitymistä.",
       "yours": "Pisteesi",

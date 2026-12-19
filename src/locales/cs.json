@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Historie skoků",
+      "check-in": "Potvrdit účast skokanů",
+      "random": "Vylosovat pořadí",
+      "sign-off": "Schválení rozhodčím",
+      "start": "Zahájit disciplínu",
+      "undo": "Zrušit uzavření",
+      "skip": "Přeskočit tento skok?",
+      "hint": "Převezměte řízení a získejte pět simulovaných známek. Chcete-li známku opravit, vyberte zde ohodnocený skok.",
       "try": "Vyzkoušet ukázkový závod",
       "intro": "Ohodnoťte tři ukázkové skoky nebo řiďte závod. Bez registrace.",
       "yours": "Vaše známka",

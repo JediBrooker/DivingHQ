@@ -280,6 +280,14 @@
   },
   "home": {
     "demo": {
+      "history": "Povijest skokova",
+      "check-in": "Potvrdi dolazak skakača",
+      "random": "Izvuci redoslijed nastupa",
+      "sign-off": "Potvrda glavnog suca",
+      "start": "Pokreni događaj",
+      "undo": "Poništi završetak",
+      "skip": "Preskočiti ovaj skok?",
+      "hint": "Preuzmite upravljanje i prikupite pet simuliranih ocjena. Ovdje odaberite ocijenjeni skok da biste ispravili ocjenu.",
       "try": "Isprobaj ogledno natjecanje",
       "intro": "Ocijeni tri probna skoka ili vodi natjecanje. Bez registracije.",
       "yours": "Tvoja ocjena",
