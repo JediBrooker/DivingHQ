@@ -41,7 +41,12 @@ const judgeDisabled = computed(() => setup.value || finished.value || busy.value
   !!selected.value.pool.refereeCall || selected.value.pool.judgeTiles.some(t => t.scored || t.signaled))
 const labels = { Upcoming: 'home.how.step01_title', Live: 'dashboard.actions.live', Completed: 'home.demo.final' }
 const titles = { skip: 'home.demo.skip', finish: 'control.finalise', publish: 'home.hero.btn_scoreboard' }
-const upcoming = computed(() => selected.value.pool.roster.slice(selected.value.pool.currentIndex + 1))
+// Keep live cards mounted when reviewing a finished event so each pool
+// retains its own clock and auto-advance settings.
+const panels = computed(() => {
+  if (!operator.value) return [selected.value]
+  return finished.value ? [...live.value, selected.value] : live.value
+})
 
 function openDialog(game, type) {
   selected.value = game
@@ -52,7 +57,8 @@ function confirm() {
   dialog.value = null
 }
 function correct(seat, value, reason) {
-  selected.value.amend(editing.value.row, seat, value, reason)
+  const { game, card } = editing.value
+  game.amend(card.row, seat, value, reason)
 }
 
 // Vue Router mounts the homepage after the browser's initial fragment jump.
@@ -119,16 +125,21 @@ onMounted(() => {
       </div>
     </div>
 
-    <div :key="run" v-show="!setup" class="layout" :class="{ single: operator && live.length === 1 && !finished }">
-      <template v-if="operator">
-        <DemoPool v-for="game in live" v-show="!finished" :key="game.event.id" :game="game" :focused="selected === game"
+    <div :key="run" v-show="!setup" class="layout" :class="{ multi: operator && live.length > 1 }">
+      <div v-for="game in panels" :key="game.event.id" v-show="!finished || selected === game"
+           class="event-grid" :class="{ single: operator && live.length === 1 && !finished }">
+        <DemoJudge v-if="!operator" :game="game" />
+        <DemoPool v-else-if="game.event.status === 'Live'" :game="game" :focused="selected === game"
                   :held="!!holds[game.event.id]" :paused="!!dialog || !!editing || setup || finished"
                   @focus="selected = game" @dialog="type => openDialog(game, type)" />
-        <aside class="demo-history">
-          <h3><History :size="17" aria-hidden="true" />{{ $t('home.demo.history') }} · {{ selected.event.height }}</h3>
+
+        <aside v-if="operator" class="demo-history" :aria-labelledby="`history-${game.event.id}`">
+          <h3 :id="`history-${game.event.id}`">
+            <History :size="17" aria-hidden="true" />{{ $t('home.demo.history') }} · {{ game.event.height }}
+          </h3>
           <p v-if="!finished" class="help">{{ $t('home.demo.hint') }}</p>
-          <button v-for="card in selected.history" :key="card.name + card.round" class="result"
-                  :disabled="!selected.controlled || finished || !!card.call" @click="editing = card">
+          <button v-for="card in game.history" :key="card.name + card.round" class="result"
+                  :disabled="!game.controlled || finished || !!card.call" @click="editing = { game, card }">
             <strong>{{ card.name }} <b>{{ card.panel.total.toFixed(2) }}</b></strong>
             <span>{{ $t('audit.col_round') }} {{ card.round }} · {{ card.dive_code }}{{ card.position }} · DD {{ card.dd }}</span>
             <span class="scores" dir="ltr">
@@ -137,36 +148,35 @@ onMounted(() => {
             <span v-for="(edit, i) in card.row.edits" :key="i">J{{ edit.seat }} · {{ edit.from }} → {{ edit.value }} {{ edit.reason }}</span>
           </button>
         </aside>
-      </template>
-      <DemoJudge v-else :key="selected.event.id" :game="selected" />
 
-      <aside class="board">
-        <h3 id="demo-standings">
-          <Trophy :size="18" aria-hidden="true" />
-          {{ finished ? $t('home.demo.final') : $t('scoreboard.standings') }} · {{ selected.event.height }}
-        </h3>
-        <table aria-labelledby="demo-standings" aria-live="polite">
-          <thead><tr><th>#</th><th>{{ $t('role.diver') }}</th><th>{{ $t('records.col_score') }}</th></tr></thead>
-          <tbody>
-            <tr v-for="row in selected.standings" :key="row.name" :class="{ leader: row.rank === 1, waiting: !row.rank }">
-              <td>{{ row.rank ?? '–' }}</td><th scope="row">{{ row.name }}</th><td>{{ row.total?.toFixed(2) ?? '–' }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <template v-if="operator && !finished && upcoming.length">
-          <h3>{{ $t('inbox.cat.coach_diver_up_next') }}</h3>
-          <p v-for="row in upcoming" :key="row.full_name + row.round_number" class="queue">
-            {{ row.full_name }} <span>R{{ row.round_number }} · {{ row.dive_code }}{{ row.position }}</span>
-          </p>
-        </template>
-        <template v-if="finished">
-          <button v-if="operator" class="btn btn-ghost" @click="selected.event.status = 'Live'">{{ $t('home.demo.undo') }}</button>
-          <RouterLink class="btn btn-primary" to="/register">{{ $t('home.hero.btn_start_club') }}</RouterLink>
-        </template>
-      </aside>
+        <aside class="board">
+          <h3 :id="`standings-${game.event.id}`">
+            <Trophy :size="18" aria-hidden="true" />
+            {{ finished ? $t('home.demo.final') : $t('scoreboard.standings') }} · {{ game.event.height }}
+          </h3>
+          <table :aria-labelledby="`standings-${game.event.id}`" aria-live="polite">
+            <thead><tr><th>#</th><th>{{ $t('role.diver') }}</th><th>{{ $t('records.col_score') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="row in game.standings" :key="row.name" :class="{ leader: row.rank === 1, waiting: !row.rank }">
+                <td>{{ row.rank ?? '–' }}</td><th scope="row">{{ row.name }}</th><td>{{ row.total?.toFixed(2) ?? '–' }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <template v-if="operator && !finished && !game.last">
+            <h3>{{ $t('inbox.cat.coach_diver_up_next') }}</h3>
+            <p v-for="row in game.pool.roster.slice(game.pool.currentIndex + 1)" :key="row.full_name + row.round_number" class="queue">
+              {{ row.full_name }} <span>R{{ row.round_number }} · {{ row.dive_code }}{{ row.position }}</span>
+            </p>
+          </template>
+          <template v-if="finished">
+            <button v-if="operator" class="btn btn-ghost" @click="game.event.status = 'Live'">{{ $t('home.demo.undo') }}</button>
+            <RouterLink class="btn btn-primary" to="/register">{{ $t('home.hero.btn_start_club') }}</RouterLink>
+          </template>
+        </aside>
+      </div>
     </div>
 
-    <ScoreCorrectionModal v-if="editing" :card="editing" :event="selected.event" :save-score="correct"
+    <ScoreCorrectionModal v-if="editing" :card="editing.card" :event="editing.game.event" :save-score="correct"
                           :reason-label="$t('audit.col_reason')" @close="editing = null" />
     <BaseModal v-if="dialog" max-width="480px" @close="dialog = null">
       <template #default="{ titleId }">
@@ -222,7 +232,12 @@ p, li { color: var(--fg-2); font-size: 14px; line-height: 1.5; }
 .toolbar { padding: .75rem 1rem; gap: .4rem; border-bottom: 1px solid var(--border); }
 .toolbar [aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .replay { margin-inline-start: auto; }
-.layout, .setup { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); padding: 1rem; gap: 1rem; }
+.layout, .setup, .event-grid { display: grid; gap: 1rem; min-width: 0; }
+.layout, .setup { padding: 1rem; }
+.multi, .setup, .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.multi .demo-pool { grid-column: 1 / -1; }
+.multi .demo-history, .multi .board { padding: .75rem; }
+.multi .scores { gap: .25rem; }
 .setup { max-width: 800px; margin: auto; padding: 2rem; }
 li label { display: inline-block; padding-block: .45rem; cursor: pointer; }
 .steps { display: grid; gap: .4rem; }
@@ -249,6 +264,13 @@ tr > :last-child { text-align: end; }
 .board .btn { margin-top: 1rem; width: 100%; }
 table + h3, p + h3 { margin-top: 1.5rem; }
 .queue { padding-bottom: .45rem; }
+@media (min-width: 1024px) {
+  /* Align both rows even when one card grows to show a hold or judge signal. */
+  .multi .event-grid { grid-row: span 2; grid-template-rows: subgrid; }
+}
+@media (max-width: 1023px) {
+  .multi .event-grid { grid-template-columns: minmax(0, 1fr); align-content: start; }
+}
 @media (min-width: 980px) {
   .single { grid-template-columns: 1fr 1.55fr 1fr; }
   .single .demo-history { grid-column: 1; grid-row: 1; }
@@ -257,7 +279,9 @@ table + h3, p + h3 { margin-top: 1.5rem; }
   .single .demo-pool { grid-column: 1 / -1; }
 }
 @media (max-width: 740px) {
-  .layout, .setup { grid-template-columns: minmax(0, 1fr); padding: .65rem; gap: .75rem; }
+  .layout, .setup, .event-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .layout, .setup { padding: .65rem; }
+  .multi .event-grid + .event-grid { border-top: 1px solid var(--border); padding-top: .75rem; }
   .intro, .toolbar, .board, .demo-history { padding: .8rem; }
   .intro > svg { display: none; }
   .roles { width: 100%; }
