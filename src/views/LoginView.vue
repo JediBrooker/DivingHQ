@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import AuthLayout from '@/components/AuthLayout.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
@@ -20,7 +21,7 @@ import { useSupportEmail } from '@/composables/useSupportEmail'
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 // Shown in the footer, and it's where the "contact support" login errors
 // (suspended account or organisation) point people.
 const supportEmail = useSupportEmail()
@@ -136,7 +137,7 @@ async function resendVerification() {
   try {
     await fetch('/api/auth/resend-verification', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({ username: username.value }),
     })
   } catch {
@@ -158,7 +159,7 @@ async function handleSubmit() {
   try {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({ username: username.value, password: password.value }),
     })
     const data = await res.json()
@@ -167,11 +168,11 @@ async function handleSubmit() {
       throw new Error(data.error || t('auth.login.submit_failed'))
     }
     if (data.needs_totp) {
-      if (!data.totp_token) throw new Error('Second-factor challenge was missing. Try signing in again.')
+      if (!data.totp_token) throw new Error(uiText('Second-factor challenge was missing. Try signing in again.'))
       totpToken.value = data.totp_token
       totpCode.value = ''
       password.value = ''
-      noticeMsg.value = 'Enter a 6-digit authenticator code or one of your recovery codes.'
+      noticeMsg.value = uiText('Enter a 6-digit authenticator code or one of your recovery codes.')
       return
     }
     await finishLogin(data)
@@ -189,11 +190,11 @@ async function handleTotpSubmit() {
   try {
     const res = await fetch('/api/auth/login/totp', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({ totp_token: totpToken.value, code: totpCode.value.trim() }),
     })
     const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Could not verify that code')
+    if (!res.ok) throw new Error(data.error || uiText('Could not verify that code'))
     await finishLogin(data)
   } catch (err) {
     errorMsg.value = err.message
@@ -210,7 +211,7 @@ async function handleTotpSubmit() {
       <div class="login-mark brand-wordmark">DIVING<span>HQ</span></div>
       <div class="login-top-actions">
         <ThemeToggle compact />
-        <RouterLink to="/guide" class="login-help" aria-label="Help & user guide" v-tip:bottom.fixed="'Help & user guide'"><CircleHelp /></RouterLink>
+        <RouterLink to="/guide" class="login-help" :aria-label="$msg('Help &amp; user guide')" v-tip:bottom.fixed="$msg('Help &amp; user guide')"><CircleHelp /></RouterLink>
         <LocaleSwitcher />
       </div>
     </div>
@@ -237,7 +238,7 @@ async function handleTotpSubmit() {
       </template>
       <template v-else>
         <div class="field">
-          <label class="label">Authenticator or recovery code</label>
+          <label class="label">{{ $msg('Authenticator or recovery code') }}</label>
           <input
             class="input"
             type="text"
@@ -263,7 +264,7 @@ async function handleTotpSubmit() {
         {{ $t('auth.login.resend_verification') }}
       </button>
       <button type="submit" class="btn btn-primary-lg" style="margin-top:0.5rem" :disabled="loading">
-        {{ loading ? $t('auth.login.submit_loading') : (totpToken ? 'Verify code' : $t('auth.login.submit_idle')) }}
+        {{ loading ? $t('auth.login.submit_loading') : (totpToken ? $msg('Verify code') : $t('auth.login.submit_idle')) }}
       </button>
       <button
         v-if="totpToken"
@@ -272,7 +273,7 @@ async function handleTotpSubmit() {
         :disabled="loading"
         @click="resetTotpChallenge"
       >
-        Back to password
+        {{ $msg('Back to password') }}
       </button>
     </form>
 

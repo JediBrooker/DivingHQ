@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../../lib/service-copy.js');
 // Super Final seeding, Diving World Cup 2026 Appendix 3: the H2H seed
 // (and its preview), the pair-by-pair H2H results, and the semi and
 // final seeds that follow. The rest of the Super Final lives next door:
@@ -186,7 +187,7 @@ module.exports = function createSuperFinalSeedingRoutes({
     // Top 12 from the cap-applied pool.
     const top12 = capRows.slice(0, 12);
     const shortfall = top12.length < 12
-      ? `Only ${top12.length} divers qualify under max_per_org=${maxPerOrg} — need 12 to seed an H2H bracket`
+      ? serviceText('Only {0} divers qualify under max_per_org={1} — need 12 to seed an H2H bracket', top12.length, maxPerOrg)
       : null;
 
     // Build pairs: index 0 = seed12 vs seed1, ..., index 5 = seed7 vs seed6.
@@ -239,15 +240,15 @@ module.exports = function createSuperFinalSeedingRoutes({
           [req.params.id],
         );
         if (!evRes.rows.length) {
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const ev = evRes.rows[0];
         if (ev.event_format !== "super_final_h2h") {
-          return res.status(400).json({ error: "Event is not a Super Final H2H stage" });
+          return res.status(400).json({ error: serviceText('Event is not a Super Final H2H stage') });
         }
         if (!ev.parent_event_id) {
           return res.status(400).json({
-            error: "Super Final H2H must have parent_event_id set to the Stop-1 final",
+            error: serviceText('Super Final H2H must have parent_event_id set to the Stop-1 final'),
           });
         }
         const plan = await buildH2hSeedingPlan(client, ev.parent_event_id, maxPerOrg);
@@ -273,7 +274,7 @@ module.exports = function createSuperFinalSeedingRoutes({
         });
       } catch (err) {
         console.error("[Seed H2H Preview Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -313,31 +314,31 @@ module.exports = function createSuperFinalSeedingRoutes({
         );
         if (!evRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const ev = evRes.rows[0];
         if (ev.event_format !== "super_final_h2h") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Event is not a Super Final H2H stage (event_format=super_final_h2h)",
+            error: serviceText('Event is not a Super Final H2H stage (event_format=super_final_h2h)'),
           });
         }
         if (ev.status !== "Upcoming") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "H2H must be Upcoming to seed (re-seeding only valid pre-Live)",
+            error: serviceText('H2H must be Upcoming to seed (re-seeding only valid pre-Live)'),
           });
         }
         if (Number(ev.total_rounds) !== 3) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "H2H must have total_rounds=3 (3 dives per Appendix 3 §1.2.2)",
+            error: serviceText('H2H must have total_rounds=3 (3 dives per Appendix 3 §1.2.2)'),
           });
         }
         if (!ev.parent_event_id) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "H2H must have parent_event_id set to the Stop-1 final/qualifier",
+            error: serviceText('H2H must have parent_event_id set to the Stop-1 final/qualifier'),
           });
         }
         const parentRes = await client.query(
@@ -346,12 +347,12 @@ module.exports = function createSuperFinalSeedingRoutes({
         );
         if (!parentRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "Parent event not found" });
+          return res.status(400).json({ error: serviceText('Parent event not found') });
         }
         if (parentRes.rows[0].status !== "Completed") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Parent stage must be Completed before seeding H2H",
+            error: serviceText('Parent stage must be Completed before seeding H2H'),
           });
         }
 
@@ -481,12 +482,12 @@ module.exports = function createSuperFinalSeedingRoutes({
           try {
             const ids = plan.pairs.flatMap((p) => [p.competitor_a_id, p.competitor_b_id]);
             const lockHint = lockAtIso
-              ? ` Locks at ${new Date(lockAtIso).toLocaleString()}.`
+              ? serviceText(' Locks at {0}.', new Date(lockAtIso).toLocaleString())
               : "";
             await push.sendNotification(ids, {
               category:  "h2h_seeded",
-              title:     `You've advanced to "${ev.name}" Head-to-Head`,
-              body:      `Pick your 3 H2H dives.${lockHint} Tap to confirm or edit.`,
+              title:     noticeText('You\'ve advanced to "{0}" Head-to-Head', ev.name),
+              body:      noticeText('Pick your 3 H2H dives.{0} Tap to confirm or edit.', lockHint),
               data:      {
                 event_id:        ev.id,
                 parent_event_id: ev.parent_event_id,
@@ -519,7 +520,7 @@ module.exports = function createSuperFinalSeedingRoutes({
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Seed H2H Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -543,10 +544,10 @@ module.exports = function createSuperFinalSeedingRoutes({
           [req.params.id],
         );
         if (!evRes.rows.length) {
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         if (evRes.rows[0].event_format !== "super_final_h2h") {
-          return res.status(400).json({ error: "Event is not a Super Final H2H stage" });
+          return res.status(400).json({ error: serviceText('Event is not a Super Final H2H stage') });
         }
 
         // Same pair reconstruction (group bucketing, display_order
@@ -582,7 +583,7 @@ module.exports = function createSuperFinalSeedingRoutes({
         });
       } catch (err) {
         console.error("[H2H Results Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );
@@ -613,29 +614,29 @@ module.exports = function createSuperFinalSeedingRoutes({
         );
         if (!evRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const ev = evRes.rows[0];
         if (ev.event_format !== "super_final_semi") {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "Event is not a Super Final SF stage" });
+          return res.status(400).json({ error: serviceText('Event is not a Super Final SF stage') });
         }
         if (ev.status !== "Upcoming") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "SF must be Upcoming to seed (re-seeding only valid pre-Live)",
+            error: serviceText('SF must be Upcoming to seed (re-seeding only valid pre-Live)'),
           });
         }
         if (!ev.parent_event_id) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "SF must have parent_event_id pointing at the H2H event",
+            error: serviceText('SF must have parent_event_id pointing at the H2H event'),
           });
         }
         if (ev.gender === "Mixed") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Super Final isn't supported for Mixed individual events (Appendix 3 §1 — split by gender)",
+            error: serviceText('Super Final isn\'t supported for Mixed individual events (Appendix 3 §1 — split by gender)'),
           });
         }
         // Total rounds for SF: 2 dives for women, 3 for men
@@ -646,7 +647,7 @@ module.exports = function createSuperFinalSeedingRoutes({
         if (Number(ev.total_rounds) !== expectedSfRounds) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: `SF total_rounds must be ${expectedSfRounds} for ${ev.gender} (Appendix 3 §2.2)`,
+            error: serviceText('SF total_rounds must be {0} for {1} (Appendix 3 §2.2)', expectedSfRounds, ev.gender),
           });
         }
 
@@ -657,7 +658,7 @@ module.exports = function createSuperFinalSeedingRoutes({
         if (!h2hRes.rows.length || h2hRes.rows[0].status !== "Completed") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "H2H stage must be Completed before seeding SF",
+            error: serviceText('H2H stage must be Completed before seeding SF'),
           });
         }
         const h2h = h2hRes.rows[0];
@@ -666,13 +667,13 @@ module.exports = function createSuperFinalSeedingRoutes({
         if (pairs.length !== 6) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: `H2H must have exactly 6 pairs (got ${pairs.length})`,
+            error: serviceText('H2H must have exactly 6 pairs (got {0})', pairs.length),
           });
         }
         if (pairs.some((p) => p.tied)) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Resolve dive-offs first — some H2H pairs are still tied",
+            error: serviceText('Resolve dive-offs first — some H2H pairs are still tied'),
           });
         }
 
@@ -714,7 +715,7 @@ module.exports = function createSuperFinalSeedingRoutes({
         if (!h2h.parent_event_id) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "H2H stage is missing parent_event_id (the Stop-1 qualifier)",
+            error: serviceText('H2H stage is missing parent_event_id (the Stop-1 qualifier)'),
           });
         }
         // Map: competitor_id → { round_number → dive_id } from
@@ -799,12 +800,12 @@ module.exports = function createSuperFinalSeedingRoutes({
           try {
             const ids = winners.map((w) => w.competitor_id);
             const lockHint = lockAtIso
-              ? ` Locks at ${new Date(lockAtIso).toLocaleString()}.`
+              ? serviceText(' Locks at {0}.', new Date(lockAtIso).toLocaleString())
               : "";
             await push.sendNotification(ids, {
               category:  "sf_seeded",
-              title:     `You've advanced to "${ev.name}" Semi Final`,
-              body:      `Your remaining ${expectedSfRounds} dives carry forward from your Stop-1 submission.${lockHint}`,
+              title:     noticeText('You\'ve advanced to "{0}" Semi Final', ev.name),
+              body:      noticeText('Your remaining {0} dives carry forward from your Stop-1 submission.{1}', expectedSfRounds, lockHint),
               data:      { event_id: ev.id, h2h_event_id: h2h.id, lock_at: lockAtIso },
               action_url: `/competitor?event=${ev.id}`,
             });
@@ -834,7 +835,7 @@ module.exports = function createSuperFinalSeedingRoutes({
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Seed SF Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -872,28 +873,28 @@ module.exports = function createSuperFinalSeedingRoutes({
         );
         if (!evRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const ev = evRes.rows[0];
         if (ev.event_format !== "super_final_final") {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "Event is not a Super Final F stage" });
+          return res.status(400).json({ error: serviceText('Event is not a Super Final F stage') });
         }
         if (ev.status !== "Upcoming") {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "F must be Upcoming to seed" });
+          return res.status(400).json({ error: serviceText('F must be Upcoming to seed') });
         }
         if (!ev.parent_event_id) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "F must have parent_event_id pointing at the SF event",
+            error: serviceText('F must have parent_event_id pointing at the SF event'),
           });
         }
         const expectedFRounds = ev.gender === "Male" ? 6 : 5;
         if (Number(ev.total_rounds) !== expectedFRounds) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: `F total_rounds must be ${expectedFRounds} for ${ev.gender} (Appendix 3 §2.3 — full dive list)`,
+            error: serviceText('F total_rounds must be {0} for {1} (Appendix 3 §2.3 — full dive list)', expectedFRounds, ev.gender),
           });
         }
 
@@ -904,7 +905,7 @@ module.exports = function createSuperFinalSeedingRoutes({
         if (!sfRes.rows.length || sfRes.rows[0].status !== "Completed") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "SF stage must be Completed before seeding F",
+            error: serviceText('SF stage must be Completed before seeding F'),
           });
         }
         const sf = sfRes.rows[0];
@@ -920,7 +921,7 @@ module.exports = function createSuperFinalSeedingRoutes({
         if (!stop1EventId) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Could not resolve Stop-1 event from SF chain (SF → H2H → Stop-1)",
+            error: serviceText('Could not resolve Stop-1 event from SF chain (SF → H2H → Stop-1)'),
           });
         }
 
@@ -928,7 +929,7 @@ module.exports = function createSuperFinalSeedingRoutes({
         if (sfRows.length === 0) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "SF stage has no scored divers — cannot seed F",
+            error: serviceText('SF stage has no scored divers — cannot seed F'),
           });
         }
         // Top 2 per group on cumulative_total. A within-group tie on
@@ -955,13 +956,13 @@ module.exports = function createSuperFinalSeedingRoutes({
         if (unresolvedGroups.length) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: `Resolve dive-offs first — SF group ${unresolvedGroups.join(" & ")} ${unresolvedGroups.length === 1 ? "has a tie" : "have ties"} at the qualifying cut-off`,
+            error: serviceText('Resolve dive-offs first — SF group {0} {1} at the qualifying cut-off', unresolvedGroups.join(" & "), unresolvedGroups.length === 1 ? serviceText('has a tie') : serviceText('have ties')),
           });
         }
         if (finalists.length !== 4) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: `Expected 4 finalists (top-2 per group); got ${finalists.length}`,
+            error: serviceText('Expected 4 finalists (top-2 per group); got {0}', finalists.length),
           });
         }
 
@@ -1048,12 +1049,12 @@ module.exports = function createSuperFinalSeedingRoutes({
           try {
             const ids = finalists.map((f) => f.competitor_id);
             const lockHint = lockAtIso
-              ? ` Dive list locks at ${new Date(lockAtIso).toLocaleString()} (5 min before the Final).`
+              ? serviceText(' Dive list locks at {0} (5 min before the Final).', new Date(lockAtIso).toLocaleString())
               : "";
             await push.sendNotification(ids, {
               category:  "f_seeded",
-              title:     `You've advanced to "${ev.name}" Final`,
-              body:      `Scores reset — full ${expectedFRounds}-dive list. Highest cumulative dives last.${lockHint}`,
+              title:     noticeText('You\'ve advanced to "{0}" Final', ev.name),
+              body:      noticeText('Scores reset — full {0}-dive list. Highest cumulative dives last.{1}', expectedFRounds, lockHint),
               data:      { event_id: ev.id, sf_event_id: sf.id, lock_at: lockAtIso },
               action_url: `/competitor?event=${ev.id}`,
             });
@@ -1080,7 +1081,7 @@ module.exports = function createSuperFinalSeedingRoutes({
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Seed F Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }

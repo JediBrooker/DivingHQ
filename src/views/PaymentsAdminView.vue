@@ -266,7 +266,7 @@ onMounted(async () => {
               <tr v-for="w in withdrawals" :key="w.id">
                 <td>{{ fmtDate(w.created_at) }}</td>
                 <td>{{ money(w.amount_cents, w.currency) }}</td>
-                <td><span :class="['pill', w.status]">{{ w.status }}</span></td>
+                <td><span :class="['pill', w.status]">{{ $msg(w.status) }}</span></td>
                 <td>{{ w.note || '' }}</td>
               </tr>
             </tbody>
@@ -296,7 +296,7 @@ onMounted(async () => {
                   <td>{{ fmtDate(p.created_at) }}</td>
                   <td>{{ p.recipient_name }} <span class="pill">{{ p.recipient_type }}</span></td>
                   <td><strong>{{ money(p.amount_cents, p.currency) }}</strong></td>
-                  <td><span :class="['pill', p.status]">{{ p.status }}</span></td>
+                  <td><span :class="['pill', p.status]">{{ $msg(p.status) }}</span></td>
                   <td class="muted small mono">{{ p.stripe_transfer_id || '—' }}</td>
                   <td>{{ p.note || '' }}</td>
                 </tr>

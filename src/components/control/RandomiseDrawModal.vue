@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* RandomiseDrawModal: the WA Article 4.1.6 random dive-order
  * draw ceremony, extracted from the old all-in-one ControlView.
  * Three phases:
@@ -147,7 +148,7 @@ async function runRandomiseDraw() {
     emit('randomised', fresh)
     randomiseStage.value = 'done'
   } catch (err) {
-    showError('Randomise failed: ' + err.message)
+    showError(uiText('Randomise failed: ') + err.message)
     randomiseStage.value = 'preview'
   } finally {
     if (randomiseShuffleTimer) {
@@ -173,14 +174,14 @@ async function runRandomiseDraw() {
       <div class="randomise-icon">🎲</div>
       <div>
         <div class="randomise-title" :id="titleId || null">
-          <template v-if="randomiseStage === 'preview'">Random Dive-Order Draw</template>
-          <template v-else-if="randomiseStage === 'shuffling'">Drawing dive order…</template>
-          <template v-else>Final dive order</template>
+          <template v-if="randomiseStage === 'preview'">{{ $msg('Random Dive-Order Draw') }}</template>
+          <template v-else-if="randomiseStage === 'shuffling'">{{ $msg('Drawing dive order…') }}</template>
+          <template v-else>{{ $msg('Final dive order') }}</template>
         </div>
         <div class="randomise-sub">
           <template v-if="event">
             {{ event.name }} ·
-            <em>WA Article 4.1.6 (random draw at the Technical/Team Leaders' Meeting)</em>
+            <em>{{ $msg('WA Article 4.1.6 (random draw at the Technical/Team Leaders\' Meeting)') }}</em>
           </template>
         </div>
       </div>
@@ -188,17 +189,14 @@ async function runRandomiseDraw() {
 
     <p class="randomise-body-text">
       <template v-if="randomiseStage === 'preview'">
-        The current dive order is shown below. Click <strong>Start the draw</strong>
-        when the room is ready — the draw will animate for 5 seconds before
-        the new order is revealed.
+        {{ $msg('The current dive order is shown below. Click') }} <strong>{{ $msg('Start the draw') }}</strong>
+        {{ $msg('when the room is ready — the draw will animate for 5 seconds before the new order is revealed.') }}
       </template>
       <template v-else-if="randomiseStage === 'shuffling'">
-        Watch the draw. The reel cycles through random permutations until the
-        official order is locked in.
+        {{ $msg('Watch the draw. The reel cycles through random permutations until the official order is locked in.') }}
       </template>
       <template v-else>
-        Below is the dive order for <strong>{{ event?.name }}</strong>.
-        Confirm to lock it in, or re-shuffle if the room agrees.
+        {{ $msg('Below is the dive order for') }} <strong>{{ event?.name }}</strong>{{ $msg('. Confirm to lock it in, or re-shuffle if the room agrees.') }}
       </template>
     </p>
 
@@ -215,25 +213,25 @@ async function runRandomiseDraw() {
         <span v-if="item.club_code" class="randomise-row-club">{{ item.club_code }}</span>
         <span v-if="item.paid_entry" class="randomise-row-paid"
               :style="{ marginLeft: 'auto', fontSize: '.72rem', fontWeight: 600, color: 'var(--green,#2a7)' }">
-          Paid
+          {{ $msg('Paid') }}
         </span>
       </div>
     </div>
 
     <div class="randomise-actions">
       <template v-if="randomiseStage === 'preview'">
-        <button type="button" class="btn btn-ghost" @click="close">Cancel</button>
+        <button type="button" class="btn btn-ghost" @click="close">{{ $msg('Cancel') }}</button>
         <button type="button" class="btn btn-primary-lg randomise-go" @click="runRandomiseDraw">
-          🎲  Start the draw
+          {{ $msg('🎲 Start the draw') }}
         </button>
       </template>
       <template v-else-if="randomiseStage === 'shuffling'">
-        <div class="randomise-progress">Drawing…</div>
+        <div class="randomise-progress">{{ $msg('Drawing…') }}</div>
       </template>
       <template v-else>
-        <button type="button" class="btn btn-ghost" @click="runRandomiseDraw">Re-shuffle</button>
+        <button type="button" class="btn btn-ghost" @click="runRandomiseDraw">{{ $msg('Re-shuffle') }}</button>
         <button type="button" class="btn btn-primary-lg" @click="close">
-          ✓  Confirm dive order
+          {{ $msg('✓ Confirm dive order') }}
         </button>
       </template>
     </div>

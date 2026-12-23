@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // PDF + CSV exports: printable artefacts for officials and
 // federations. Six public endpoints (the same data the live
 // scoreboard and archive show). The ones with scores in them follow
@@ -346,7 +347,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       const { include, secondsPerDive } = parseProgramOptions(req.query);
       const { meet, events } = await loadProgram(req.params.id, "m.*");
       if (!meet) {
-        return res.status(404).json({ error: "Meet not found" });
+        return res.status(404).json({ error: serviceText('Meet not found') });
       }
 
       // Pre-fetch every per-event enrichment the operator asked
@@ -397,7 +398,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       if (meet.sponsor_name) {
         doc.moveDown(1.5);
         doc.font("Helvetica").fontSize(9).fillColor("#94a3b8")
-          .text("POWERED BY", { align: "center", characterSpacing: 3 });
+          .text(serviceText('POWERED BY'), { align: "center", characterSpacing: 3 });
         doc.font("Helvetica-Bold").fontSize(14).fillColor("#0f172a")
           .text(meet.sponsor_name, { align: "center" });
       }
@@ -415,7 +416,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
 
       if (!events.length) {
         doc.font("Helvetica-Oblique").fontSize(11).fillColor("#64748b")
-          .text("No events scheduled for this meet yet.");
+          .text(serviceText('No events scheduled for this meet yet.'));
       }
 
       let meetTotalSeconds = 0;
@@ -441,10 +442,10 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
         if (ev.age_group) tags.push(ev.age_group);
         tags.push(ev.gender);
         if (ev.height) tags.push(ev.height);
-        tags.push(`${ev.total_rounds} rounds`);
-        tags.push(`${ev.number_of_judges} judges`);
+        tags.push(serviceText('{0} rounds', ev.total_rounds));
+        tags.push(serviceText('{0} judges', ev.number_of_judges));
         if (ev.dd_limit_rounds && ev.dd_limit_value) {
-          tags.push(`DD ≤ ${ev.dd_limit_value} for first ${ev.dd_limit_rounds}`);
+          tags.push(serviceText('DD ≤ {0} for first {1}', ev.dd_limit_value, ev.dd_limit_rounds));
         }
 
         doc.text(tags.join("  ·  "));
@@ -549,26 +550,26 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
         const mm = totalMinutes % 60;
         const label = hh > 0
           ? `${hh}h ${mm.toString().padStart(2, "0")}m`
-          : `${mm} min`;
+          : serviceText("{0} min", mm);
         doc.font("Helvetica-Bold").fontSize(11).fillColor("#06b6d4")
-          .text("ESTIMATED TOTAL MEET DURATION", { characterSpacing: 3 });
+          .text(serviceText('ESTIMATED TOTAL MEET DURATION'), { characterSpacing: 3 });
         doc.font("Helvetica-Bold").fontSize(16).fillColor("#0f172a")
           .text(label);
         doc.font("Helvetica-Oblique").fontSize(9).fillColor("#64748b")
-          .text(`Calculated at ${secondsPerDive} seconds per dive. Excludes warm-ups, between-event resets, and ceremonies.`);
+          .text(serviceText('Calculated at {0} seconds per dive. Excludes warm-ups, between-event resets, and ceremonies.', secondsPerDive));
       }
 
       doc.moveDown(1);
       doc.font("Helvetica-Oblique").fontSize(8).fillColor("#94a3b8")
         .text(
-          `Generated ${new Date().toLocaleString()} via DivingHQ.`,
+          serviceText('Generated {0} via DivingHQ.', new Date().toLocaleString()),
           { align: "center" },
         );
 
       doc.end();
     } catch (err) {
       console.error("[Meet Program PDF Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -588,7 +589,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       const { include, secondsPerDive } = parseProgramOptions(req.query);
       const { meet, events } = await loadProgram(req.params.id, "m.id, m.name");
       if (!meet) {
-        return res.status(404).json({ error: "Meet not found" });
+        return res.status(404).json({ error: serviceText('Meet not found') });
       }
       const enrichments = await loadProgramEnrichments(events, include);
 
@@ -696,7 +697,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       res.end();
     } catch (err) {
       console.error("[Meet Program CSV Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -743,7 +744,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
           [req.params.id],
         ),
       ]);
-      if (!evRes.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!evRes.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const event = evRes.rows[0];
 
       // Reshape: one row per diver with an array of N dives
@@ -800,7 +801,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       if (event.age_group) tags.push(event.age_group);
       tags.push(event.gender);
       if (event.height) tags.push(event.height);
-      tags.push(`${event.total_rounds} rounds · ${event.number_of_judges} judges`);
+      tags.push(serviceText('{0} rounds · {1} judges', event.total_rounds, event.number_of_judges));
       doc.text(tags.join("  ·  "), { align: "center" });
       doc.moveDown(0.6);
       doc.lineWidth(0.5).strokeColor("#cbd5e1")
@@ -809,7 +810,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
 
       if (!divers.length) {
         doc.font("Helvetica-Oblique").fontSize(11).fillColor("#64748b")
-          .text("No divers entered for this event yet.", { align: "center" });
+          .text(serviceText('No divers entered for this event yet.'), { align: "center" });
         doc.end();
         return;
       }
@@ -827,7 +828,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
         let x = startX;
         doc.text("#", x, doc.y, { width: numCol, align: "center" });
         x += numCol;
-        doc.text("DIVER", x, doc.y, { width: nameCol });
+        doc.text(serviceText('DIVER'), x, doc.y, { width: nameCol });
         x += nameCol;
         const headerY = doc.y;
         for (let r = 1; r <= totalRounds; r++) {
@@ -901,12 +902,12 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
 
       doc.moveDown(1);
       doc.font("Helvetica-Oblique").fontSize(8).fillColor("#94a3b8")
-        .text(`Generated ${new Date().toLocaleString()} via DivingHQ.`, { align: "center" });
+        .text(serviceText('Generated {0} via DivingHQ.', new Date().toLocaleString()), { align: "center" });
 
       doc.end();
     } catch (err) {
       console.error("[Start List PDF Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1012,8 +1013,8 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
           ? pool.query("SELECT full_name FROM users WHERE id = $1", [pair.partner_id])
           : Promise.resolve({ rows: [] }),
       ]);
-      if (!evRes.rows.length)    return res.status(404).json({ error: "Event not found" });
-      if (!diverRes.rows.length) return res.status(404).json({ error: "Diver not found" });
+      if (!evRes.rows.length)    return res.status(404).json({ error: serviceText('Event not found') });
+      if (!diverRes.rows.length) return res.status(404).json({ error: serviceText('Diver not found') });
       const event = evRes.rows[0];
       const diver = diverRes.rows[0];
       const partnerName = partnerRes.rows[0]?.full_name || null;
@@ -1053,7 +1054,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       doc.font("Helvetica-Bold").fontSize(13).fillColor("#0f172a")
         .text(event.name, { align: "center" });
       const meta = [
-        event.gender, event.height, `${event.total_rounds} rounds`, `${event.number_of_judges} judges`,
+        event.gender, event.height, serviceText('{0} rounds', event.total_rounds), serviceText('{0} judges', event.number_of_judges),
         event.created_at ? new Date(event.created_at).toLocaleDateString() : "",
       ].filter(Boolean).join("  ·  ");
       doc.font("Helvetica").fontSize(9).fillColor("#64748b").text(meta, { align: "center" });
@@ -1070,15 +1071,15 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
         };
         doc.font("Helvetica-Bold").fontSize(28).fillColor(
           rank === 1 ? "#ca8a04" : rank === 2 ? "#475569" : rank === 3 ? "#92400e" : "#0f172a",
-        ).text(`${ord(rank)} of ${fieldSize}`, { align: "center" });
+        ).text(serviceText('{0} of {1}', ord(rank), fieldSize), { align: "center" });
         doc.font("Helvetica").fontSize(12).fillColor("#475569")
-          .text(`Total: ${total}`, { align: "center" });
+          .text(serviceText('Total: {0}', total), { align: "center" });
         doc.moveDown(0.8);
       }
 
       if (!dives.length) {
         doc.font("Helvetica-Oblique").fontSize(11).fillColor("#64748b")
-          .text("No dives recorded for this diver yet.");
+          .text(serviceText('No dives recorded for this diver yet.'));
         doc.end();
         return;
       }
@@ -1088,16 +1089,16 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
         .moveTo(50, doc.y).lineTo(545, doc.y).stroke();
       doc.moveDown(0.4);
       doc.font("Helvetica-Bold").fontSize(10).fillColor("#06b6d4")
-        .text("DIVE-BY-DIVE BREAKDOWN", { characterSpacing: 2 });
+        .text(serviceText('DIVE-BY-DIVE BREAKDOWN'), { characterSpacing: 2 });
       doc.moveDown(0.4);
 
       for (const d of dives) {
         if (doc.y > 720) doc.addPage();
         doc.font("Helvetica-Bold").fontSize(11).fillColor("#0f172a")
-          .text(`Round ${d.round_number}  ·  ${d.dive_code || "—"}${d.position || ""}`,
+          .text(serviceText('Round {0}  ·  {1}{2}', d.round_number, d.dive_code || "—", d.position || ""),
             { continued: true });
         doc.font("Helvetica").fontSize(10).fillColor("#475569")
-          .text(`   DD ${Number(d.dd ?? 0).toFixed(1)}   Total ${Number(d.dive_total).toFixed(2)}`,
+          .text(serviceText('   DD {0}   Total {1}', Number(d.dd ?? 0).toFixed(1), Number(d.dive_total).toFixed(2)),
             { align: "right" });
         if (d.description) {
           doc.font("Helvetica-Oblique").fontSize(9).fillColor("#64748b")
@@ -1112,20 +1113,20 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
             : Number(j.score).toFixed(1),
         );
         doc.font("Helvetica").fontSize(10).fillColor("#0f172a")
-          .text("Judges: " + lineParts.join("  "), { indent: 10 });
+          .text(serviceText('Judges: ') + lineParts.join("  "), { indent: 10 });
         doc.font("Helvetica-Oblique").fontSize(8).fillColor("#94a3b8")
-          .text("(dropped scores shown in brackets)", { indent: 10 });
+          .text(serviceText('(dropped scores shown in brackets)'), { indent: 10 });
 
         doc.moveDown(0.6);
       }
 
       doc.moveDown(0.4);
       doc.font("Helvetica-Oblique").fontSize(8).fillColor("#94a3b8")
-        .text(`Generated ${new Date().toLocaleString()} via DivingHQ.`, { align: "center" });
+        .text(serviceText('Generated {0} via DivingHQ.', new Date().toLocaleString()), { align: "center" });
       doc.end();
     } catch (err) {
       console.error("[Score Sheet PDF Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1182,7 +1183,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
         // member's rows carry their team's total and place.
         pool.query(UNIT_STANDINGS_SQL, [req.params.id]),
       ]);
-      if (!evRes.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!evRes.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const event = evRes.rows[0];
       const slug = slugify(event.name, "event");
 
@@ -1215,7 +1216,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       res.end();
     } catch (err) {
       console.error("[Results CSV Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1304,7 +1305,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
         ),
       ]);
 
-      if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const event = ev.rows[0];
       const slug = event.name.replace(/[^a-z0-9]+/gi, "_").toLowerCase();
 
@@ -1318,12 +1319,12 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       doc.fontSize(10).font("Helvetica").text(event.org_name, { align: "center" });
       doc.moveDown(0.5);
       doc.fontSize(16).font("Helvetica-Bold").text(event.name, { align: "center" });
-      const meta = [event.gender, event.height, `${event.total_rounds} rounds`, `${event.number_of_judges} judges`].filter(Boolean).join("  ·  ");
+      const meta = [event.gender, event.height, serviceText('{0} rounds', event.total_rounds), serviceText('{0} judges', event.number_of_judges)].filter(Boolean).join("  ·  ");
       doc.fontSize(9).font("Helvetica").fillColor("#666").text(meta, { align: "center" });
       doc.fillColor("#000").moveDown(1);
 
       // Standings
-      doc.fontSize(13).font("Helvetica-Bold").text("Final Standings");
+      doc.fontSize(13).font("Helvetica-Bold").text(serviceText('Final Standings'));
       doc.moveDown(0.3);
       standings.rows.forEach((row) => {
         const rank = row.rank;
@@ -1340,7 +1341,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       doc.moveDown(1);
 
       // Dive-by-dive breakdown
-      doc.fontSize(13).font("Helvetica-Bold").text("Dive Results");
+      doc.fontSize(13).font("Helvetica-Bold").text(serviceText('Dive Results'));
       doc.moveDown(0.3);
 
       // Group rows by competitor_id (not full_name) so two divers
@@ -1362,7 +1363,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
           const team = teamRow.get(row.team_id);
           byDiver.set(key, isTeam
             ? {
-                name: row.team_name || "Unattached",
+                name: row.team_name || serviceText('Unattached'),
                 code: team?.country_code || null,
                 club: team?.club_name || null,
                 rows: [],
@@ -1395,10 +1396,10 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
           .map((s) => s.trim())
           .filter(Boolean);
         if (numJudges === 9 && parts.length === 9) {
-          return `A: ${parts.slice(0, 2).join(",")}  B: ${parts.slice(2, 4).join(",")}  Sync: ${parts.slice(4, 9).join(",")}`;
+          return serviceText('A: {0}  B: {1}  Sync: {2}', parts.slice(0, 2).join(","), parts.slice(2, 4).join(","), parts.slice(4, 9).join(","));
         }
         if (numJudges === 11 && parts.length === 11) {
-          return `A: ${parts.slice(0, 3).join(",")}  B: ${parts.slice(3, 6).join(",")}  Sync: ${parts.slice(6, 11).join(",")}`;
+          return serviceText('A: {0}  B: {1}  Sync: {2}', parts.slice(0, 3).join(","), parts.slice(3, 6).join(","), parts.slice(6, 11).join(","));
         }
         return scoresStr;
       };
@@ -1429,7 +1430,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
             who = `${r.full_name}${own}${partner}  `;
           }
           doc.fontSize(9).font("Helvetica")
-            .text(`  R${r.round_number}  ${who}${code}  ${dd}    Judges: ${scores}    Total: ${total}`);
+            .text(serviceText('  R{0}  {1}{2}  {3}    Judges: {4}    Total: {5}', r.round_number, who, code, dd, scores, total));
         });
         doc.moveDown(0.5);
       }
@@ -1437,7 +1438,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       doc.end();
     } catch (err) {
       console.error("[PDF Error]", err.message);
-      if (!res.headersSent) res.status(500).json({ error: "Failed to generate PDF" });
+      if (!res.headersSent) res.status(500).json({ error: serviceText('Failed to generate PDF') });
     }
   });
 

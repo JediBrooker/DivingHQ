@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 /* Inline audit-history affordance for officials.
  *
  * Renders a tiny "history" pill inside a dive row. Clicking it
@@ -62,7 +63,7 @@ async function loadIfNeeded() {
   } catch (err) {
     lastSeen.delete(key)
     rows.value = []
-    error.value = err.message || 'Failed to load history'
+    error.value = err.message || uiText('Failed to load history')
   } finally {
     loading.value = false
   }
@@ -128,26 +129,26 @@ onBeforeUnmount(() => {
       type="button"
       class="score-history-btn"
       :aria-expanded="open"
-      v-tip="'View edit history for this dive'"
+      v-tip="$msg('View edit history for this dive')"
       @click="toggle"
-    >↻ history</button>
+    >{{ $msg('↻ history') }}</button>
 
     <div
       v-if="open"
       :data-score-history-popover="popoverId"
       class="score-history-pop"
       role="dialog"
-      aria-label="Score audit history"
+      :aria-label="$msg('Score audit history')"
     >
       <div class="score-history-pop-head">
-        <strong>Score history · R{{ roundNumber }}</strong>
-        <button class="score-history-close" @click="close" aria-label="Close">✕</button>
+        <strong>{{ $msg('Score history · R') }}{{ roundNumber }}</strong>
+        <button class="score-history-close" @click="close" :aria-label="$msg('Close')">✕</button>
       </div>
 
-      <div v-if="loading" class="score-history-msg">Loading…</div>
+      <div v-if="loading" class="score-history-msg">{{ $msg('Loading…') }}</div>
       <div v-else-if="error" class="score-history-msg score-history-err">{{ error }}</div>
       <div v-else-if="!filtered.length" class="score-history-msg">
-        No edits — original judge submissions only.
+        {{ $msg('No edits — original judge submissions only.') }}
       </div>
       <ul v-else class="score-history-list">
         <li v-for="r in filtered" :key="r.id" class="score-history-row">
@@ -160,17 +161,17 @@ onBeforeUnmount(() => {
               J{{ r.judge_number }}: <strong>{{ r.old_score }}</strong> → <strong>{{ r.new_score }}</strong>
             </template>
             <template v-else-if="r.action === 'insert'">
-              J{{ r.judge_number }} submitted <strong>{{ r.new_score }}</strong>
+              J{{ r.judge_number }} {{ $msg('submitted') }} <strong>{{ r.new_score }}</strong>
             </template>
             <template v-else-if="r.action === 'delete'">
-              J{{ r.judge_number }} score <strong>{{ r.old_score }}</strong> removed
+              J{{ r.judge_number }} {{ $msg('score') }} <strong>{{ r.old_score }}</strong> {{ $msg('removed') }}
             </template>
             <template v-else>
               {{ r.action }}
             </template>
           </div>
           <div class="score-history-row-meta">
-            by {{ r.actor_name || 'system' }}<span v-if="r.reason"> — “{{ r.reason }}”</span>
+            {{ $msg('by') }} {{ r.actor_name || $msg('system') }}<span v-if="r.reason"> — “{{ r.reason }}”</span>
           </div>
         </li>
       </ul>

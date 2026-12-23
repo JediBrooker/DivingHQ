@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // SetupStage (P7): the pre-meet stage for an Upcoming event. It's the
 // readiness checklist (what's blocking go-live, from /api/events/:id/
 // readiness) plus the one workflow-step action that drives the meet to
@@ -44,10 +45,10 @@ const stage = computed(() => orderWorkflowStateFor(props.event))
 const stepLabel = computed(
   () =>
     ({
-      'check-in': '✓ Check In Divers',
-      random: '🎲 Randomise Dive Order',
-      'sign-off': '📋 Referee Sign Off',
-      start: '▶ Start Event',
+      'check-in': uiText('✓ Check In Divers'),
+      random: uiText('🎲 Randomise Dive Order'),
+      'sign-off': uiText('📋 Referee Sign Off'),
+      start: uiText('▶ Start Event'),
     })[stage.value] || '',
 )
 
@@ -69,7 +70,7 @@ async function loadReadiness({ quiet = false } = {}) {
     if (at && !props.event.dive_order_signed_off_at) props.event.dive_order_signed_off_at = at
   } catch (err) {
     if (!quiet) {
-      error.value = err?.message || 'Failed to load readiness'
+      error.value = err?.message || uiText('Failed to load readiness')
       readiness.value = null
     }
   } finally {
@@ -95,7 +96,7 @@ async function startEvent() {
     })
     props.event.status = 'Live' // -> workflowMode flips to meet (Live)
   } catch (err) {
-    error.value = err?.message || 'Failed to start event'
+    error.value = err?.message || uiText('Failed to start event')
   } finally {
     busy.value = false
   }
@@ -206,18 +207,18 @@ watch(
 
 <template>
   <div class="setup-stage">
-    <p v-if="loading" class="setup-msg">Loading readiness…</p>
+    <p v-if="loading" class="setup-msg">{{ $msg('Loading readiness…') }}</p>
     <p v-else-if="error" class="setup-msg setup-error">{{ error }}</p>
     <template v-else-if="readiness">
       <div class="setup-head">
         <span class="setup-status" :class="readiness.ready ? 'is-ready' : 'is-blocked'">
           {{ readiness.ready
-              ? 'Ready to go live'
-              : `${readiness.blockers.length} blocker${readiness.blockers.length === 1 ? '' : 's'}` }}
+              ? $msg('Ready to go live')
+              : (readiness.blockers.length === 1 ? $msg('{0} blocker', readiness.blockers.length) : $msg('{0} blockers', readiness.blockers.length)) }}
         </span>
-        <span v-if="readiness.next_action" class="setup-next">Next: {{ readiness.next_action.label }}</span>
+        <span v-if="readiness.next_action" class="setup-next">{{ $msg('Next:') }} {{ readiness.next_action.label }}</span>
       </div>
-      <ul class="setup-checklist" aria-label="Pre-meet readiness">
+      <ul class="setup-checklist" :aria-label="$msg('Pre-meet readiness')">
         <li v-for="s in readiness.steps" :key="s.key" class="setup-step" :class="{ done: s.done }">
           <span class="setup-step-mark" aria-hidden="true">{{ s.done ? '✓' : '○' }}</span>
           <!-- A step done somewhere else (the panel on Assign Judges, the
@@ -231,7 +232,7 @@ watch(
         </li>
       </ul>
       <section v-if="orderDrawn && startOrder.length" class="setup-order" aria-labelledby="setup-order-title">
-        <h3 id="setup-order-title" class="setup-order-title">Start order</h3>
+        <h3 id="setup-order-title" class="setup-order-title">{{ $msg('Start order') }}</h3>
         <ol class="setup-order-list">
           <li v-for="(r, i) in startOrder" :key="r.competitor_id" class="setup-order-row">
             <span class="setup-order-pos">{{ i + 1 }}</span>

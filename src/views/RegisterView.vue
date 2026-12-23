@@ -11,7 +11,7 @@ import CheckInboxPanel from '@/components/CheckInboxPanel.vue'
 // invite links below.
 import COUNTRIES from '../../lib/countries.json'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const { countryOptions, countryName: nameOfCountry } = useCountryOptions()
 
@@ -284,7 +284,7 @@ async function handleSubmit() {
 
     const res = await fetch('/api/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify(body),
     })
     const data = await res.json()

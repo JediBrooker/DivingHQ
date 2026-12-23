@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Floating notification banner, shows category-aware in-app
 // banners regardless of system push permission. The composable
 // (usePush) is the source of truth here; this component just renders
@@ -35,7 +36,7 @@ const { notifications, ack, showSignoff } = usePush()
 // the app when the server turns its Approve down. Only when the server
 // says so, though (showSignoff asks the request itself): a handoff-code
 // request has no banner either, and it's still waiting for its code.
-const SIGNOFF_GONE = 'That sign-off request is no longer open. It was answered, withdrawn or replaced, or it ran out.'
+const SIGNOFF_GONE = uiText('That sign-off request is no longer open. It was answered, withdrawn or replaced, or it ran out.')
 watch(
   [() => route.query.signoff_request, () => auth.user?.id],
   async ([requestId, userId]) => {
@@ -141,10 +142,10 @@ async function onActionClick(n, action) {
         await ack(n.id)
         const was = err.body?.status
         showInfo(was === 'approved' || was === 'declined'
-          ? `That sign-off request was already ${was}.`
+          ? uiText('That sign-off request was already {0}.', was)
           : SIGNOFF_GONE)
       } else {
-        showError(`Could not record ${action}: ${err.message}`)
+        showError(uiText('Could not record {0}: {1}', action, err.message))
       }
     }
     return
@@ -171,7 +172,7 @@ async function onDismiss(n, ev) {
       <div v-for="n in visible" :key="n.id"
            :class="['notif-card', `notif-${n.category}`]"
            @click="onBannerClick(n)">
-        <button class="notif-dismiss" @click="onDismiss(n, $event)" v-tip="'Dismiss'">✕</button>
+        <button class="notif-dismiss" @click="onDismiss(n, $event)" v-tip="$msg('Dismiss')">✕</button>
         <div class="notif-title">{{ n.title }}</div>
         <div v-if="n.body" class="notif-body">{{ n.body }}</div>
         <div v-if="Array.isArray(n.data?.actions) && n.data.actions.length" class="notif-actions">

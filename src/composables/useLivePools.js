@@ -61,7 +61,7 @@ export function buildActiveInfo(row, diveDescription) {
     country: row.country_code || null,
     code: `${row.dive_code || ''}${row.position || ''}`,
     dd: row.dd != null && row.dd !== '' ? `DD ${row.dd}` : '',
-    desc: typeof diveDescription === 'function' ? diveDescription(row) : row.description || '',
+    get desc() { return typeof diveDescription === 'function' ? diveDescription(row) : row.description || '' },
     round_number: row.round_number,
     club_name: row.club_name || null,
     club_code: row.club_code || null,

@@ -1,3 +1,4 @@
+import { uiText } from '../lib/copy.js'
 // Helpers for rendering per-judge scores as colour-coded chips.
 // Used by the Scoreboard and Archive views, keep them in sync so
 // dive breakdowns look identical wherever they appear.
@@ -125,9 +126,9 @@ export function groupedSynchroScoresForDisplay(scoresStr, numJudges) {
   if (!groups) return null
   const annotated = annotatedSynchroScores(scoresStr, numJudges)
   return [
-    { role: 'a',    label: 'Exec A', scores: groups.a.map(jn => annotated[jn - 1]).filter(Boolean) },
-    { role: 'b',    label: 'Exec B', scores: groups.b.map(jn => annotated[jn - 1]).filter(Boolean) },
-    { role: 'sync', label: 'Sync',   scores: groups.sync.map(jn => annotated[jn - 1]).filter(Boolean) },
+    { role: 'a',    label: uiText('Exec A'), scores: groups.a.map(jn => annotated[jn - 1]).filter(Boolean) },
+    { role: 'b',    label: uiText('Exec B'), scores: groups.b.map(jn => annotated[jn - 1]).filter(Boolean) },
+    { role: 'sync', label: uiText('Sync'),   scores: groups.sync.map(jn => annotated[jn - 1]).filter(Boolean) },
   ]
 }
 

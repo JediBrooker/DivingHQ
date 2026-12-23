@@ -75,7 +75,7 @@ const cls = (key) => ['wf-block', on(key) ? 'wf-on' : 'wf-off', editable.value ?
               :aria-checked="preset === p"
               :class="['opp-preset', preset === p ? 'opp-preset-on' : '']"
               @click="choosePreset(p)">
-        {{ $t(`control.modals.overlay_preset_${p === '1' ? 'full' : p}`) }}
+        {{ $t(`control.modals.overlay_preset_${p === '1' ? $msg('full') : p}`) }}
       </button>
     </div>
 
@@ -85,7 +85,7 @@ const cls = (key) => ['wf-block', on(key) ? 'wf-on' : 'wf-off', editable.value ?
         <!-- left: completed dives -->
         <rect :class="cls('history')" x="4" y="10" width="58" height="130" rx="4"
               @click="toggle('history')" />
-        <text class="wf-tag" x="33" y="78" text-anchor="middle">DIVES</text>
+        <text class="wf-tag" x="33" y="78" text-anchor="middle">{{ $msg('DIVES') }}</text>
 
         <!-- centre stack -->
         <rect :class="cls('round')" x="76" y="10" width="108" height="12" rx="6"
@@ -110,7 +110,7 @@ const cls = (key) => ['wf-block', on(key) ? 'wf-on' : 'wf-off', editable.value ?
         <!-- right: standings -->
         <rect :class="cls('standings')" x="198" y="10" width="58" height="130" rx="4"
               @click="toggle('standings')" />
-        <text class="wf-tag" x="227" y="78" text-anchor="middle">RANKS</text>
+        <text class="wf-tag" x="227" y="78" text-anchor="middle">{{ $msg('RANKS') }}</text>
       </svg>
 
       <fieldset class="opp-list" :disabled="!editable">

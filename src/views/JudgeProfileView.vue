@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Judge Analysis dashboard, a self-service "how am I tracking" view
 // for the judge persona. Same widget pattern as DiverProfileView
 // (catalog + drag-to-reorder + per-user persistence, both through
@@ -47,36 +48,36 @@ const error = ref('')
 // check Y" table). Heads up, it's easy to forget the other side.
 // =============================================================
 const JUDGE_WIDGET_CATALOG = [
-  { id: 'bias_summary',           label: 'Bias Summary',
-    desc: 'Headline mean signed deviation, mean absolute deviation, and stddev vs the panel-kept mean.' },
-  { id: 'deviation_distribution', label: 'Deviation Distribution',
-    desc: 'Histogram of how often you score above or below the panel kept-mean by 0.5-point bands.' },
-  { id: 'agreement_rate',         label: 'Agreement Rate',
-    desc: 'Percentage of your scores within ±0.5 (one increment) and ±1.0 of the panel kept-mean.' },
-  { id: 'drop_rate',              label: 'Drop Rate',
-    desc: 'How often your score gets trimmed off the panel — with the high vs low split.' },
-  { id: 'height_breakdown',       label: 'By Board Height',
-    desc: 'Mean signed deviation broken out by 1m / 3m / 5m / 7.5m / 10m.' },
-  { id: 'group_breakdown',        label: 'By Dive Group',
-    desc: 'Mean signed deviation by dive group (forward, back, reverse, inward, twisting, armstand).' },
-  { id: 'country_breakdown',      label: 'By Diver Country',
-    desc: 'Per-country bias signal — the per-country mean signed deviation.' },
-  { id: 'club_breakdown',         label: 'By Diver Club',
-    desc: 'Per-club bias signal — same as country, narrower.' },
-  { id: 'diver_breakdown',        label: 'By Individual Diver',
-    desc: 'Top divers you have scored by absolute deviation; can flag per-diver bias.' },
-  { id: 'round_breakdown',        label: 'By Round',
-    desc: 'Mean signed deviation per round — do you tighten up or drift in later rounds?' },
-  { id: 'dd_breakdown',           label: 'By DD Difficulty',
-    desc: 'Easy (<2.0), medium, hard, very hard — do you score harder dives differently?' },
-  { id: 'recent_meets',           label: 'Recent Meets',
-    desc: 'Last 10 meets officiated with mean deviation, dive count, and drop rate.' },
-  { id: 'score_trend',            label: 'Trend Over Time',
-    desc: 'Weekly mean signed deviation — are you drifting or holding steady?' },
-  { id: 'panel_compare',          label: 'Panel Comparison',
-    desc: 'Your average score vs the average panel-kept mean across all comparable dives.' },
-  { id: 'panel_deviation',        label: 'Panel Deviation',
-    desc: 'How often your scores differ from the rest of the panel — per dive and per event. Two cohorts: dropped outliers (your score fell outside the kept-trim slice) and substantive disagreements (≥1.0 from the panel kept-mean).' },
+  { id: 'bias_summary',           get label() { return uiText('Bias Summary') },
+    get desc() { return uiText('Headline mean signed deviation, mean absolute deviation, and stddev vs the panel-kept mean.') } },
+  { id: 'deviation_distribution', get label() { return uiText('Deviation Distribution') },
+    get desc() { return uiText('Histogram of how often you score above or below the panel kept-mean by 0.5-point bands.') } },
+  { id: 'agreement_rate',         get label() { return uiText('Agreement Rate') },
+    get desc() { return uiText('Percentage of your scores within ±0.5 (one increment) and ±1.0 of the panel kept-mean.') } },
+  { id: 'drop_rate',              get label() { return uiText('Drop Rate') },
+    get desc() { return uiText('How often your score gets trimmed off the panel — with the high vs low split.') } },
+  { id: 'height_breakdown',       get label() { return uiText('By Board Height') },
+    get desc() { return uiText('Mean signed deviation broken out by 1m / 3m / 5m / 7.5m / 10m.') } },
+  { id: 'group_breakdown',        get label() { return uiText('By Dive Group') },
+    get desc() { return uiText('Mean signed deviation by dive group (forward, back, reverse, inward, twisting, armstand).') } },
+  { id: 'country_breakdown',      get label() { return uiText('By Diver Country') },
+    get desc() { return uiText('Per-country bias signal — the per-country mean signed deviation.') } },
+  { id: 'club_breakdown',         get label() { return uiText('By Diver Club') },
+    get desc() { return uiText('Per-club bias signal — same as country, narrower.') } },
+  { id: 'diver_breakdown',        get label() { return uiText('By Individual Diver') },
+    get desc() { return uiText('Top divers you have scored by absolute deviation; can flag per-diver bias.') } },
+  { id: 'round_breakdown',        get label() { return uiText('By Round') },
+    get desc() { return uiText('Mean signed deviation per round — do you tighten up or drift in later rounds?') } },
+  { id: 'dd_breakdown',           get label() { return uiText('By DD Difficulty') },
+    get desc() { return uiText('Easy (<2.0), medium, hard, very hard — do you score harder dives differently?') } },
+  { id: 'recent_meets',           get label() { return uiText('Recent Meets') },
+    get desc() { return uiText('Last 10 meets officiated with mean deviation, dive count, and drop rate.') } },
+  { id: 'score_trend',            get label() { return uiText('Trend Over Time') },
+    get desc() { return uiText('Weekly mean signed deviation — are you drifting or holding steady?') } },
+  { id: 'panel_compare',          get label() { return uiText('Panel Comparison') },
+    get desc() { return uiText('Your average score vs the average panel-kept mean across all comparable dives.') } },
+  { id: 'panel_deviation',        get label() { return uiText('Panel Deviation') },
+    get desc() { return uiText('How often your scores differ from the rest of the panel — per dive and per event. Two cohorts: dropped outliers (your score fell outside the kept-trim slice) and substantive disagreements (≥1.0 from the panel kept-mean).') } },
 ]
 
 const targetId = computed(() => route.params.id || auth.user?.id)
@@ -103,7 +104,7 @@ useBodyScrollLock().lockWhile(customizing)
 
 async function load() {
   if (!targetId.value) {
-    error.value = 'Sign in to see your judge analysis.'
+    error.value = uiText('Sign in to see your judge analysis.')
     return
   }
   const qs = dateQS()
@@ -116,7 +117,7 @@ async function load() {
     try {
       profile.value = await auth.apiFetch(`/api/judges/${targetId.value}/profile${qs}`)
     } catch (err) {
-      error.value = err.message || 'Could not load judge profile'
+      error.value = err.message || uiText('Could not load judge profile')
       profile.value = null
     } finally {
       loading.value = false
@@ -185,13 +186,13 @@ function comparePeerBarWidth(value, a, b) {
 // Map dive_group digit (1..6) → human-friendly label.
 function groupLabel(digit) {
   switch (String(digit)) {
-    case '1': return 'Forward'
-    case '2': return 'Back'
-    case '3': return 'Reverse'
-    case '4': return 'Inward'
-    case '5': return 'Twisting'
-    case '6': return 'Armstand'
-    default:  return digit ? `Group ${digit}` : '—'
+    case '1': return uiText('Forward')
+    case '2': return uiText('Back')
+    case '3': return uiText('Reverse')
+    case '4': return uiText('Inward')
+    case '5': return uiText('Twisting')
+    case '6': return uiText('Armstand')
+    default:  return digit ? uiText('Group {0}', digit) : '—'
   }
 }
 
@@ -201,14 +202,14 @@ const biasInsight = computed(() => {
   const s = analytics.value?.bias_summary
   if (!s) return ''
   const v = Number(s.mean_signed_deviation)
-  if (!s.sample_size) return 'Not enough comparable dives yet to compute a deviation.'
+  if (!s.sample_size) return uiText('Not enough comparable dives yet to compute a deviation.')
   if (Number.isNaN(v)) return ''
-  const dir = v > 0 ? 'higher' : (v < 0 ? 'lower' : 'in line with')
+  const dir = v > 0 ? 'higher' : (v < 0 ? 'lower' : uiText('in line with'))
   const mag = Math.abs(v)
   if (mag < 0.05) {
-    return `Across ${s.sample_size} comparable dives you score in line with the panel-kept mean.`
+    return uiText('Across {0} comparable dives you score in line with the panel-kept mean.', s.sample_size)
   }
-  return `Across ${s.sample_size} comparable dives you score on average ${mag.toFixed(2)} ${dir} than the panel-kept mean.`
+  return uiText('Across {0} comparable dives you score on average {1} {2} than the panel-kept mean.', s.sample_size, mag.toFixed(2), dir)
 })
 
 onMounted(load)
@@ -220,9 +221,9 @@ watch(() => route.params.id, () => { load() })
     <!-- Header -->
     <div class="page-header">
       <div>
-        <div class="page-label">Judge Analysis</div>
+        <div class="page-label">{{ $msg('Judge Analysis') }}</div>
         <h1 class="page-title">
-          {{ profile?.judge?.full_name || (loading ? 'Loading…' : '—') }}
+          {{ profile?.judge?.full_name || (loading ? $msg('Loading…') : '—') }}
         </h1>
         <div v-if="profile?.judge" class="page-sub">
           <span v-if="profile.judge.org_name" class="page-sub-club">
@@ -235,12 +236,12 @@ watch(() => route.params.id, () => { load() })
         </div>
       </div>
       <div class="header-actions">
-        <RouterLink to="/judges" class="btn btn-ghost btn-sm">← All judges</RouterLink>
-        <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="btn btn-ghost btn-sm">Dashboard</RouterLink>
+        <RouterLink to="/judges" class="btn btn-ghost btn-sm">{{ $msg('← All judges') }}</RouterLink>
+        <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="btn btn-ghost btn-sm">{{ $msg('Dashboard') }}</RouterLink>
         <button v-if="isSelf" class="btn btn-ghost btn-sm" @click="customizing = true">
-          ⚙ Customise
+          {{ $msg('⚙ Customise') }}
         </button>
-        <button class="btn btn-ghost btn-sm" @click="exportPDF">📄 Print / PDF</button>
+        <button class="btn btn-ghost btn-sm" @click="exportPDF">{{ $msg('📄 Print / PDF') }}</button>
       </div>
     </div>
 
@@ -248,20 +249,18 @@ watch(() => route.params.id, () => { load() })
     <div class="date-filter-bar">
       <div class="date-filter-fields">
         <label class="date-field">
-          <span class="date-field-label">From</span>
+          <span class="date-field-label">{{ $msg('From') }}</span>
           <input class="input" type="date" v-model="fromDate">
         </label>
         <label class="date-field">
-          <span class="date-field-label">To</span>
+          <span class="date-field-label">{{ $msg('To') }}</span>
           <input class="input" type="date" v-model="toDate">
         </label>
-        <button class="btn btn-primary btn-sm" @click="applyDateFilter">Apply</button>
-        <button v-if="fromDate || toDate" class="btn btn-ghost btn-sm" @click="clearDateFilter">Clear</button>
+        <button class="btn btn-primary btn-sm" @click="applyDateFilter">{{ $msg('Apply') }}</button>
+        <button v-if="fromDate || toDate" class="btn btn-ghost btn-sm" @click="clearDateFilter">{{ $msg('Clear') }}</button>
       </div>
       <p class="date-filter-hint">
-        WA Article 9.1.5 trim rules apply throughout — the reference is the
-        kept mean (post-trim) for each dive, the same kept set the
-        dive-points formula uses.
+        {{ $msg('WA Article 9.1.5 trim rules apply throughout — the reference is the kept mean (post-trim) for each dive, the same kept set the dive-points formula uses.') }}
       </p>
     </div>
 
@@ -271,29 +270,29 @@ watch(() => route.params.id, () => { load() })
     <div v-if="profile?.stats" class="stat-strip">
       <div class="stat-cell">
         <div class="stat-num">{{ profile.stats.events_officiated || 0 }}</div>
-        <div class="stat-lbl">Events officiated</div>
+        <div class="stat-lbl">{{ $msg('Events officiated') }}</div>
       </div>
       <div class="stat-cell">
         <div class="stat-num">{{ profile.stats.total_scores || 0 }}</div>
-        <div class="stat-lbl">Scores submitted</div>
+        <div class="stat-lbl">{{ $msg('Scores submitted') }}</div>
       </div>
       <div class="stat-cell">
         <div class="stat-num" :class="biasClass(profile.stats.mean_signed_deviation)">
           {{ fmtSigned(profile.stats.mean_signed_deviation, 2) }}
         </div>
-        <div class="stat-lbl">Mean signed deviation</div>
+        <div class="stat-lbl">{{ $msg('Mean signed deviation') }}</div>
       </div>
       <div class="stat-cell">
         <div class="stat-num">{{ fmtNum(profile.stats.mean_abs_deviation, 2) }}</div>
-        <div class="stat-lbl">Mean abs deviation</div>
+        <div class="stat-lbl">{{ $msg('Mean abs deviation') }}</div>
       </div>
       <div class="stat-cell">
         <div class="stat-num">{{ fmtPct(profile.stats.drop_rate) }}</div>
-        <div class="stat-lbl">Drop rate</div>
+        <div class="stat-lbl">{{ $msg('Drop rate') }}</div>
       </div>
     </div>
 
-    <div v-if="!profile && !loading" class="empty">No judge data yet.</div>
+    <div v-if="!profile && !loading" class="empty">{{ $msg('No judge data yet.') }}</div>
 
     <!-- =============================================================
          Widgets: each card is conditionally rendered based on the
@@ -303,27 +302,27 @@ watch(() => route.params.id, () => { load() })
 
       <!-- bias_summary -->
       <div v-if="isEnabled('bias_summary')" class="card" :style="{ order: widgetOrder('bias_summary') }">
-        <div class="card-head">Bias Summary</div>
-        <div v-if="!analytics?.bias_summary?.sample_size" class="empty-mini">Not enough comparable dives yet.</div>
+        <div class="card-head">{{ $msg('Bias Summary') }}</div>
+        <div v-if="!analytics?.bias_summary?.sample_size" class="empty-mini">{{ $msg('Not enough comparable dives yet.') }}</div>
         <template v-else>
           <div class="bias-grid">
             <div class="bias-cell">
               <div class="bias-num" :class="biasClass(analytics.bias_summary.mean_signed_deviation)">
                 {{ fmtSigned(analytics.bias_summary.mean_signed_deviation, 2) }}
               </div>
-              <div class="bias-lbl">Signed deviation</div>
+              <div class="bias-lbl">{{ $msg('Signed deviation') }}</div>
             </div>
             <div class="bias-cell">
               <div class="bias-num">{{ fmtNum(analytics.bias_summary.mean_abs_deviation, 2) }}</div>
-              <div class="bias-lbl">Abs deviation</div>
+              <div class="bias-lbl">{{ $msg('Abs deviation') }}</div>
             </div>
             <div class="bias-cell">
               <div class="bias-num">{{ fmtNum(analytics.bias_summary.stddev_deviation, 2) }}</div>
-              <div class="bias-lbl">Stddev</div>
+              <div class="bias-lbl">{{ $msg('Stddev') }}</div>
             </div>
             <div class="bias-cell">
               <div class="bias-num">{{ analytics.bias_summary.sample_size }}</div>
-              <div class="bias-lbl">Sample size</div>
+              <div class="bias-lbl">{{ $msg('Sample size') }}</div>
             </div>
           </div>
           <p class="widget-hint">{{ biasInsight }}</p>
@@ -333,8 +332,8 @@ watch(() => route.params.id, () => { load() })
       <!-- deviation_distribution -->
       <div v-if="isEnabled('deviation_distribution')" class="card"
            :style="{ order: widgetOrder('deviation_distribution') }">
-        <div class="card-head">Deviation Distribution</div>
-        <div v-if="!analytics?.deviation_distribution?.length" class="empty-mini">No comparable dives yet.</div>
+        <div class="card-head">{{ $msg('Deviation Distribution') }}</div>
+        <div v-if="!analytics?.deviation_distribution?.length" class="empty-mini">{{ $msg('No comparable dives yet.') }}</div>
         <div v-else class="bar-list">
           <div v-for="b in analytics.deviation_distribution" :key="b.bucket" class="bar-row">
             <span class="bar-label">{{ b.bucket }}</span>
@@ -354,48 +353,48 @@ watch(() => route.params.id, () => { load() })
       <!-- agreement_rate -->
       <div v-if="isEnabled('agreement_rate')" class="card"
            :style="{ order: widgetOrder('agreement_rate') }">
-        <div class="card-head">Agreement Rate</div>
-        <div v-if="!analytics?.agreement_rate?.total" class="empty-mini">No comparable dives yet.</div>
+        <div class="card-head">{{ $msg('Agreement Rate') }}</div>
+        <div v-if="!analytics?.agreement_rate?.total" class="empty-mini">{{ $msg('No comparable dives yet.') }}</div>
         <div v-else class="bias-grid">
           <div class="bias-cell">
             <div class="bias-num">{{ fmtPct(analytics.agreement_rate.within_half_rate) }}</div>
-            <div class="bias-lbl">Within ±0.5 (one increment)</div>
+            <div class="bias-lbl">{{ $msg('Within ±0.5 (one increment)') }}</div>
           </div>
           <div class="bias-cell">
             <div class="bias-num">{{ fmtPct(analytics.agreement_rate.within_one_rate) }}</div>
-            <div class="bias-lbl">Within ±1.0</div>
+            <div class="bias-lbl">{{ $msg('Within ±1.0') }}</div>
           </div>
           <div class="bias-cell">
             <div class="bias-num">{{ analytics.agreement_rate.within_half }}</div>
-            <div class="bias-lbl">Calls within ±0.5</div>
+            <div class="bias-lbl">{{ $msg('Calls within ±0.5') }}</div>
           </div>
           <div class="bias-cell">
             <div class="bias-num">{{ analytics.agreement_rate.total }}</div>
-            <div class="bias-lbl">Sample size</div>
+            <div class="bias-lbl">{{ $msg('Sample size') }}</div>
           </div>
         </div>
       </div>
 
       <!-- drop_rate -->
       <div v-if="isEnabled('drop_rate')" class="card" :style="{ order: widgetOrder('drop_rate') }">
-        <div class="card-head">Drop Rate</div>
-        <div v-if="!analytics?.drop_rate?.sample_size" class="empty-mini">No trimmed dives yet.</div>
+        <div class="card-head">{{ $msg('Drop Rate') }}</div>
+        <div v-if="!analytics?.drop_rate?.sample_size" class="empty-mini">{{ $msg('No trimmed dives yet.') }}</div>
         <div v-else class="bias-grid">
           <div class="bias-cell">
             <div class="bias-num">{{ fmtPct(analytics.drop_rate.drop_rate) }}</div>
-            <div class="bias-lbl">Trimmed off</div>
+            <div class="bias-lbl">{{ $msg('Trimmed off') }}</div>
           </div>
           <div class="bias-cell">
             <div class="bias-num bias-high">{{ fmtPct(analytics.drop_rate.drop_high_rate) }}</div>
-            <div class="bias-lbl">Dropped HIGH</div>
+            <div class="bias-lbl">{{ $msg('Dropped HIGH') }}</div>
           </div>
           <div class="bias-cell">
             <div class="bias-num bias-low">{{ fmtPct(analytics.drop_rate.drop_low_rate) }}</div>
-            <div class="bias-lbl">Dropped LOW</div>
+            <div class="bias-lbl">{{ $msg('Dropped LOW') }}</div>
           </div>
           <div class="bias-cell">
             <div class="bias-num">{{ analytics.drop_rate.sample_size }}</div>
-            <div class="bias-lbl">Sample size</div>
+            <div class="bias-lbl">{{ $msg('Sample size') }}</div>
           </div>
         </div>
       </div>
@@ -403,8 +402,8 @@ watch(() => route.params.id, () => { load() })
       <!-- height_breakdown -->
       <div v-if="isEnabled('height_breakdown')" class="card"
            :style="{ order: widgetOrder('height_breakdown') }">
-        <div class="card-head">By Board Height</div>
-        <div v-if="!analytics?.height_breakdown?.length" class="empty-mini">No height data yet.</div>
+        <div class="card-head">{{ $msg('By Board Height') }}</div>
+        <div v-if="!analytics?.height_breakdown?.length" class="empty-mini">{{ $msg('No height data yet.') }}</div>
         <div v-else class="bar-list">
           <div v-for="h in analytics.height_breakdown" :key="h.height" class="bar-row">
             <span class="bar-label">{{ h.height }}m</span>
@@ -419,7 +418,7 @@ watch(() => route.params.id, () => { load() })
             <span class="bar-value" :class="biasClass(h.signed_deviation)">
               {{ fmtSigned(h.signed_deviation, 2) }}
             </span>
-            <span class="bar-meta">{{ h.dives }} dives</span>
+            <span class="bar-meta">{{ h.dives }} {{ $msg('dives') }}</span>
           </div>
         </div>
       </div>
@@ -427,8 +426,8 @@ watch(() => route.params.id, () => { load() })
       <!-- group_breakdown -->
       <div v-if="isEnabled('group_breakdown')" class="card"
            :style="{ order: widgetOrder('group_breakdown') }">
-        <div class="card-head">By Dive Group</div>
-        <div v-if="!analytics?.group_breakdown?.length" class="empty-mini">No group data yet.</div>
+        <div class="card-head">{{ $msg('By Dive Group') }}</div>
+        <div v-if="!analytics?.group_breakdown?.length" class="empty-mini">{{ $msg('No group data yet.') }}</div>
         <div v-else class="bar-list">
           <div v-for="g in analytics.group_breakdown" :key="g.dive_group" class="bar-row">
             <span class="bar-label">{{ groupLabel(g.dive_group) }}</span>
@@ -443,7 +442,7 @@ watch(() => route.params.id, () => { load() })
             <span class="bar-value" :class="biasClass(g.signed_deviation)">
               {{ fmtSigned(g.signed_deviation, 2) }}
             </span>
-            <span class="bar-meta">{{ g.dives }} dives</span>
+            <span class="bar-meta">{{ g.dives }} {{ $msg('dives') }}</span>
           </div>
         </div>
       </div>
@@ -451,9 +450,9 @@ watch(() => route.params.id, () => { load() })
       <!-- country_breakdown -->
       <div v-if="isEnabled('country_breakdown')" class="card"
            :style="{ order: widgetOrder('country_breakdown') }">
-        <div class="card-head">By Diver Country</div>
+        <div class="card-head">{{ $msg('By Diver Country') }}</div>
         <div v-if="!analytics?.country_breakdown?.length" class="empty-mini">
-          Not enough cross-country dives yet.
+          {{ $msg('Not enough cross-country dives yet.') }}
         </div>
         <div v-else class="bar-list">
           <div v-for="c in analytics.country_breakdown" :key="c.country_code" class="bar-row">
@@ -469,21 +468,20 @@ watch(() => route.params.id, () => { load() })
             <span class="bar-value" :class="biasClass(c.signed_deviation)">
               {{ fmtSigned(c.signed_deviation, 2) }}
             </span>
-            <span class="bar-meta">{{ c.dives }} dives</span>
+            <span class="bar-meta">{{ c.dives }} {{ $msg('dives') }}</span>
           </div>
         </div>
         <p class="widget-hint">
-          Article 7.4: a Final-stage panel should be drawn from
-          judges of a different Sport Nationality to the athletes.
+          {{ $msg('Article 7.4: a Final-stage panel should be drawn from judges of a different Sport Nationality to the athletes.') }}
         </p>
       </div>
 
       <!-- club_breakdown -->
       <div v-if="isEnabled('club_breakdown')" class="card"
            :style="{ order: widgetOrder('club_breakdown') }">
-        <div class="card-head">By Diver Club</div>
+        <div class="card-head">{{ $msg('By Diver Club') }}</div>
         <div v-if="!analytics?.club_breakdown?.length" class="empty-mini">
-          Not enough cross-club dives yet.
+          {{ $msg('Not enough cross-club dives yet.') }}
         </div>
         <div v-else class="bar-list">
           <div v-for="c in analytics.club_breakdown" :key="c.club_id" class="bar-row">
@@ -499,7 +497,7 @@ watch(() => route.params.id, () => { load() })
             <span class="bar-value" :class="biasClass(c.signed_deviation)">
               {{ fmtSigned(c.signed_deviation, 2) }}
             </span>
-            <span class="bar-meta">{{ c.dives }} dives</span>
+            <span class="bar-meta">{{ c.dives }} {{ $msg('dives') }}</span>
           </div>
         </div>
       </div>
@@ -507,18 +505,18 @@ watch(() => route.params.id, () => { load() })
       <!-- diver_breakdown -->
       <div v-if="isEnabled('diver_breakdown')" class="card"
            :style="{ order: widgetOrder('diver_breakdown') }">
-        <div class="card-head">By Individual Diver</div>
+        <div class="card-head">{{ $msg('By Individual Diver') }}</div>
         <div v-if="!analytics?.diver_breakdown?.length" class="empty-mini">
-          Not enough per-diver dives yet.
+          {{ $msg('Not enough per-diver dives yet.') }}
         </div>
         <table v-else class="pb-table">
           <thead>
             <tr>
-              <th>Diver</th>
-              <th>Country</th>
-              <th>Dives</th>
-              <th>Signed</th>
-              <th>Abs</th>
+              <th>{{ $msg('Diver') }}</th>
+              <th>{{ $msg('Country') }}</th>
+              <th>{{ $msg('Dives') }}</th>
+              <th>{{ $msg('Signed') }}</th>
+              <th>{{ $msg('Abs') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -538,11 +536,11 @@ watch(() => route.params.id, () => { load() })
       <!-- round_breakdown -->
       <div v-if="isEnabled('round_breakdown')" class="card"
            :style="{ order: widgetOrder('round_breakdown') }">
-        <div class="card-head">By Round</div>
-        <div v-if="!analytics?.round_breakdown?.length" class="empty-mini">No rounds yet.</div>
+        <div class="card-head">{{ $msg('By Round') }}</div>
+        <div v-if="!analytics?.round_breakdown?.length" class="empty-mini">{{ $msg('No rounds yet.') }}</div>
         <div v-else class="bar-list">
           <div v-for="r in analytics.round_breakdown" :key="r.round_number" class="bar-row">
-            <span class="bar-label">Round {{ r.round_number }}</span>
+            <span class="bar-label">{{ $msg('Round') }} {{ r.round_number }}</span>
             <div class="bar-track">
               <div class="bar-fill"
                    :class="['signed-fill', Number(r.signed_deviation) > 0 ? 'high' : 'low']"
@@ -554,7 +552,7 @@ watch(() => route.params.id, () => { load() })
             <span class="bar-value" :class="biasClass(r.signed_deviation)">
               {{ fmtSigned(r.signed_deviation, 2) }}
             </span>
-            <span class="bar-meta">{{ r.dives }} dives</span>
+            <span class="bar-meta">{{ r.dives }} {{ $msg('dives') }}</span>
           </div>
         </div>
       </div>
@@ -562,8 +560,8 @@ watch(() => route.params.id, () => { load() })
       <!-- dd_breakdown -->
       <div v-if="isEnabled('dd_breakdown')" class="card"
            :style="{ order: widgetOrder('dd_breakdown') }">
-        <div class="card-head">By DD Difficulty</div>
-        <div v-if="!analytics?.dd_breakdown?.length" class="empty-mini">No DD-tagged dives yet.</div>
+        <div class="card-head">{{ $msg('By DD Difficulty') }}</div>
+        <div v-if="!analytics?.dd_breakdown?.length" class="empty-mini">{{ $msg('No DD-tagged dives yet.') }}</div>
         <div v-else class="bar-list">
           <div v-for="d in analytics.dd_breakdown" :key="d.dd_bucket" class="bar-row">
             <span class="bar-label">{{ d.dd_bucket }}</span>
@@ -578,7 +576,7 @@ watch(() => route.params.id, () => { load() })
             <span class="bar-value" :class="biasClass(d.signed_deviation)">
               {{ fmtSigned(d.signed_deviation, 2) }}
             </span>
-            <span class="bar-meta">{{ d.dives }} dives</span>
+            <span class="bar-meta">{{ d.dives }} {{ $msg('dives') }}</span>
           </div>
         </div>
       </div>
@@ -586,16 +584,16 @@ watch(() => route.params.id, () => { load() })
       <!-- recent_meets -->
       <div v-if="isEnabled('recent_meets')" class="card"
            :style="{ order: widgetOrder('recent_meets') }">
-        <div class="card-head">Recent Meets</div>
-        <div v-if="!analytics?.recent_meets?.length" class="empty-mini">No meets yet.</div>
+        <div class="card-head">{{ $msg('Recent Meets') }}</div>
+        <div v-if="!analytics?.recent_meets?.length" class="empty-mini">{{ $msg('No meets yet.') }}</div>
         <table v-else class="pb-table">
           <thead>
             <tr>
-              <th>Meet</th>
-              <th>Date</th>
-              <th>Dives</th>
-              <th>Signed</th>
-              <th>Drop %</th>
+              <th>{{ $msg('Meet') }}</th>
+              <th>{{ $msg('Date') }}</th>
+              <th>{{ $msg('Dives') }}</th>
+              <th>{{ $msg('Signed') }}</th>
+              <th>{{ $msg('Drop %') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -617,8 +615,8 @@ watch(() => route.params.id, () => { load() })
       <!-- score_trend -->
       <div v-if="isEnabled('score_trend')" class="card"
            :style="{ order: widgetOrder('score_trend') }">
-        <div class="card-head">Trend Over Time</div>
-        <div v-if="!analytics?.score_trend?.length" class="empty-mini">Not enough weeks yet.</div>
+        <div class="card-head">{{ $msg('Trend Over Time') }}</div>
+        <div v-if="!analytics?.score_trend?.length" class="empty-mini">{{ $msg('Not enough weeks yet.') }}</div>
         <div v-else class="bar-list">
           <div v-for="w in analytics.score_trend" :key="w.week" class="bar-row">
             <span class="bar-label">{{ w.week }}</span>
@@ -633,7 +631,7 @@ watch(() => route.params.id, () => { load() })
             <span class="bar-value" :class="biasClass(w.signed_deviation)">
               {{ fmtSigned(w.signed_deviation, 2) }}
             </span>
-            <span class="bar-meta">{{ w.dives }} dives</span>
+            <span class="bar-meta">{{ w.dives }} {{ $msg('dives') }}</span>
           </div>
         </div>
       </div>
@@ -641,11 +639,11 @@ watch(() => route.params.id, () => { load() })
       <!-- panel_compare -->
       <div v-if="isEnabled('panel_compare')" class="card"
            :style="{ order: widgetOrder('panel_compare') }">
-        <div class="card-head">Panel Comparison</div>
-        <div v-if="!analytics?.panel_compare?.dives" class="empty-mini">No comparable dives yet.</div>
+        <div class="card-head">{{ $msg('Panel Comparison') }}</div>
+        <div v-if="!analytics?.panel_compare?.dives" class="empty-mini">{{ $msg('No comparable dives yet.') }}</div>
         <div v-else class="compare-grid">
           <div class="compare-row">
-            <span class="compare-lbl">Avg score</span>
+            <span class="compare-lbl">{{ $msg('Avg score') }}</span>
             <div class="compare-bars">
               <div class="compare-bar compare-me"
                    :style="{ width: comparePeerBarWidth(analytics.panel_compare.my_avg,
@@ -655,14 +653,13 @@ watch(() => route.params.id, () => { load() })
                      analytics.panel_compare.my_avg, analytics.panel_compare.panel_avg) + '%' }"></div>
             </div>
             <span class="compare-vals">
-              <span class="compare-me-text">You {{ fmtNum(analytics.panel_compare.my_avg, 2) }}</span>
-              <span class="compare-peer-text">Panel {{ fmtNum(analytics.panel_compare.panel_avg, 2) }}</span>
+              <span class="compare-me-text">{{ $msg('You') }} {{ fmtNum(analytics.panel_compare.my_avg, 2) }}</span>
+              <span class="compare-peer-text">{{ $msg('Panel') }} {{ fmtNum(analytics.panel_compare.panel_avg, 2) }}</span>
             </span>
           </div>
         </div>
         <p class="widget-hint">
-          Sample: {{ analytics.panel_compare.dives }} comparable dives.
-          Range you scored: {{ fmtNum(analytics.panel_compare.my_min, 1) }} – {{ fmtNum(analytics.panel_compare.my_max, 1) }}.
+          {{ $msg('Sample:') }} {{ analytics.panel_compare.dives }} {{ $msg('comparable dives. Range you scored:') }} {{ fmtNum(analytics.panel_compare.my_min, 1) }} – {{ fmtNum(analytics.panel_compare.my_max, 1) }}.
         </p>
       </div>
 
@@ -674,38 +671,38 @@ watch(() => route.params.id, () => { load() })
            specific meet drove the headline. -->
       <div v-if="isEnabled('panel_deviation')" class="card"
            :style="{ order: widgetOrder('panel_deviation') }">
-        <div class="card-head">Panel Deviation</div>
+        <div class="card-head">{{ $msg('Panel Deviation') }}</div>
         <div v-if="!analytics?.panel_deviation?.summary?.total"
-             class="empty-mini">Not enough comparable dives yet.</div>
+             class="empty-mini">{{ $msg('Not enough comparable dives yet.') }}</div>
         <template v-else>
           <div class="bias-grid">
             <div class="bias-cell">
               <div class="bias-num">{{ fmtPct(analytics.panel_deviation.summary.tight_rate) }}</div>
-              <div class="bias-lbl">≥1.0 from kept-mean</div>
+              <div class="bias-lbl">{{ $msg('≥1.0 from kept-mean') }}</div>
             </div>
             <div class="bias-cell">
               <div class="bias-num">{{ fmtPct(analytics.panel_deviation.summary.loose_rate) }}</div>
-              <div class="bias-lbl">Dropped by trim</div>
+              <div class="bias-lbl">{{ $msg('Dropped by trim') }}</div>
             </div>
             <div class="bias-cell">
               <div class="bias-num">{{ analytics.panel_deviation.summary.differ_tight }}</div>
-              <div class="bias-lbl">Substantive disagreements</div>
+              <div class="bias-lbl">{{ $msg('Substantive disagreements') }}</div>
             </div>
             <div class="bias-cell">
               <div class="bias-num">{{ analytics.panel_deviation.summary.total }}</div>
-              <div class="bias-lbl">Sample size</div>
+              <div class="bias-lbl">{{ $msg('Sample size') }}</div>
             </div>
           </div>
           <table v-if="analytics.panel_deviation.per_event?.length"
                  class="pb-table" style="margin-top: 0.75rem">
             <thead>
               <tr>
-                <th>Meet</th>
-                <th>Date</th>
-                <th>Dives</th>
+                <th>{{ $msg('Meet') }}</th>
+                <th>{{ $msg('Date') }}</th>
+                <th>{{ $msg('Dives') }}</th>
                 <th>≥1.0</th>
-                <th>Differ %</th>
-                <th>Signed</th>
+                <th>{{ $msg('Differ %') }}</th>
+                <th>{{ $msg('Signed') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -724,10 +721,7 @@ watch(() => route.params.id, () => { load() })
             </tbody>
           </table>
           <p class="widget-hint">
-            Substantive disagreement = your award ≥1.0 from the
-            panel-kept mean. Dropped by trim = your award sat
-            outside the kept-trim slice for that dive (panel
-            size minus the high/low drops).
+            {{ $msg('Substantive disagreement = your award ≥1.0 from the panel-kept mean. Dropped by trim = your award sat outside the kept-trim slice for that dive (panel size minus the high/low drops).') }}
           </p>
         </template>
       </div>
@@ -738,13 +732,12 @@ watch(() => route.params.id, () => { load() })
     <div v-if="customizing" class="modal-backdrop" @click.self="customizing = false">
       <div class="modal customize-modal">
         <div class="modal-head">
-          <div class="modal-title">Customise Judge Analysis</div>
-          <button class="btn btn-ghost btn-sm" @click="customizing = false">Done</button>
+          <div class="modal-title">{{ $msg('Customise Judge Analysis') }}</div>
+          <button class="btn btn-ghost btn-sm" @click="customizing = false">{{ $msg('Done') }}</button>
         </div>
         <div class="modal-body">
           <p class="modal-hint" style="margin-top:0">
-            Toggle widgets on or off. Drag the ⋮⋮ handle to re-order.
-            Changes save automatically.
+            {{ $msg('Toggle widgets on or off. Drag the ⋮⋮ handle to re-order. Changes save automatically.') }}
           </p>
           <div class="widget-toggles" @dragend="onDragEnd">
             <div
@@ -760,7 +753,7 @@ watch(() => route.params.id, () => { load() })
               @dragleave="onDragLeave(idx)"
               @drop="onDrop(idx, $event)"
             >
-              <span class="drag-handle" v-tip="isSelf ? 'Drag to re-order' : ''">⋮⋮</span>
+              <span class="drag-handle" v-tip="isSelf ? $msg('Drag to re-order') : ''">⋮⋮</span>
               <input type="checkbox"
                      :checked="isEnabled(w.id)"
                      :disabled="customizeSaving || !isSelf"

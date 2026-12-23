@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Persistent CRM app shell: 244px collapsible left sidebar plus a
 // 56px top bar, introduced by the "Marine CRM" redesign. Wraps
 // authenticated routes that opt in via `meta.appShell` (see
@@ -55,23 +56,23 @@ const NAV = [
   // Header-less lead item: Dashboard is the universal home, not a
   // "Competition" tool, so it sits above the first section header.
   { key: 'home', group: '', icon: LayoutDashboard, items: [
-    { to: '/dashboard',      label: 'Dashboard',      icon: LayoutDashboard },
+    { to: '/dashboard',      get label() { return uiText('Dashboard') },      icon: LayoutDashboard },
   ] },
   // Live-competition workflow, roughly in the order it's used:
   // set up → run → participate → judge → results → analysis → reference.
   { key: 'competition', group: 'Competition', labelKey: 'nav.group.competition', icon: Trophy, items: [
     { to: '/manager',        label: 'Meets & events', labelKey: 'manager.title',         icon: Trophy,        roles: ['org_admin', 'meet_manager'], allowDelegateAdmin: true },
     { to: '/control',        label: 'Control Room',   labelKey: 'control.page_label',     icon: MonitorPlay,   roles: ['org_admin', 'meet_manager', 'referee'], allowDelegateAdmin: true },
-    { to: '/competitor',     label: 'Dive Sheets',    icon: Waves,         roles: ['diver'] },
-    { to: '/judge',          label: 'Judge Terminal', icon: Calculator,    roles: ['judge'] },
+    { to: '/competitor',     get label() { return uiText('Dive Sheets') },    icon: Waves,         roles: ['diver'] },
+    { to: '/judge',          get label() { return uiText('Judge Terminal') }, icon: Calculator,    roles: ['judge'] },
     { to: '/scoreboard',     label: 'Scoreboard & Results', labelKey: 'scoreboard.page_label',  icon: ListChecks },
     { to: '/records',        label: 'Records',        labelKey: 'records.title',          icon: Medal },
-    { to: '/judge-analysis', label: 'Judge Analysis', icon: ChartColumn },
+    { to: '/judge-analysis', get label() { return uiText('Judge Analysis') }, icon: ChartColumn },
     { to: '/dive-directory', label: 'Dive directory', labelKey: 'dive_directory.title',   icon: BookOpen },
   ] },
   // Club training: distinct from competition, context-adaptive per role.
   { key: 'training', group: 'Training', labelKey: 'nav.group.training', icon: GraduationCap, items: [
-    { to: '/coach',          label: 'Coaching',       icon: GraduationCap, roles: ['coach'] },
+    { to: '/coach',          get label() { return uiText('Coaching') },       icon: GraduationCap, roles: ['coach'] },
     { to: '/classes',        label: 'Classes',        labelKey: 'classes.menu', icon: Layers, feature: 'classes' },
   ] },
   // Personal money: everything the signed-in user pays or is owed.
@@ -105,22 +106,22 @@ const NAV = [
     { to: '/claims',   label: 'Claims',             labelKey: 'claims.title',       icon: Scale,      roles: ['org_admin'], allowDelegateAdmin: true, allowClaimant: true },
     { to: '/users',    label: 'User Manager',       labelKey: 'user_manager.title', icon: Users,      roles: ['org_admin'] },
     { to: '/clubs',    label: 'Clubs',              labelKey: 'clubs.title',        icon: Building2,  roles: ['org_admin', 'meet_manager'] },
-    { to: '/fines',    label: 'Fines',              icon: Gavel,      roles: ['referee', 'org_admin'], feature: 'payments' },
-    { to: '/payments', label: 'Payments & payouts', icon: CreditCard, roles: ['org_admin'], feature: 'payments' },
+    { to: '/fines',    get label() { return uiText('Fines') },              icon: Gavel,      roles: ['referee', 'org_admin'], feature: 'payments' },
+    { to: '/payments', get label() { return uiText('Payments & payouts') }, icon: CreditCard, roles: ['org_admin'], feature: 'payments' },
     { to: '/audit',    label: 'Audit Log',          labelKey: 'audit.page_label',   icon: ScrollText, roles: ['org_admin'] },
   ] },
   // Platform operator only. English labels on purpose: adding en.json keys
   // means translating them into every locale (test/i18n-parity.test.js), and
   // nobody is running the box in Filipino.
-  { key: 'account', group: 'Account', icon: User, items: [
+  { key: 'account', get group() { return uiText('Account') }, icon: User, items: [
     { to: '/profile', label: 'My profile', labelKey: 'dashboard.my_profile', icon: User },
     { to: '/inbox', label: 'Inbox', labelKey: 'dashboard.inbox', icon: Inbox },
     // Everyone: a parent with no other role needs it most.
     { to: '/juniors', label: 'Junior divers', labelKey: 'juniors.nav', icon: Baby },
-    { to: '/settings', label: 'Settings', icon: Settings },
+    { to: '/settings', get label() { return uiText('Settings') }, icon: Settings },
   ] },
-  { key: 'admin', group: 'Admin', icon: SlidersHorizontal, sysadminOnly: true, items: [
-    { to: '/admin/features', label: 'Feature Flags', icon: SlidersHorizontal, sysadminOnly: true },
+  { key: 'admin', get group() { return uiText('Admin') }, icon: SlidersHorizontal, sysadminOnly: true, items: [
+    { to: '/admin/features', get label() { return uiText('Feature Flags') }, icon: SlidersHorizontal, sysadminOnly: true },
   ] },
 ]
 
@@ -206,13 +207,13 @@ const currentLabel = computed(() => {
 })
 
 // Identity
-const fullName = computed(() => auth.user?.full_name || auth.user?.username || 'Account')
+const fullName = computed(() => auth.user?.full_name || auth.user?.username || uiText('Account'))
 const initials = computed(() =>
   fullName.value.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]).join('').toUpperCase() || '?',
 )
 const roleLabel = computed(() => {
-  if (auth.user?.is_system_admin) return 'System admin'
-  return auth.roleLine || 'Member'
+  if (auth.user?.is_system_admin) return uiText('System admin')
+  return auth.roleLine || uiText('Member')
 })
 
 // User menu popover
@@ -299,7 +300,7 @@ watch(() => route.fullPath, async () => {
 
 <template>
   <div class="app-shell" :class="{ collapsed, mobile: isMobile, native, 'keyboard-open': keyboardOpen, 'mobile-open': isMobile && mobileOpen }" :style="viewportHeight ? { height: `${viewportHeight}px` } : undefined">
-    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <a class="skip-link" href="#main-content">{{ $msg('Skip to main content') }}</a>
     <!-- Sidebar -->
     <aside
       ref="sidebarEl"
@@ -309,7 +310,7 @@ watch(() => route.fullPath, async () => {
       @keydown="onDrawerKeydown"
       :role="isMobile && mobileOpen ? 'dialog' : undefined"
       :aria-modal="isMobile && mobileOpen ? true : undefined"
-      aria-label="App menu"
+      :aria-label="$msg('App menu')"
     >
       <RouterLink to="/dashboard" class="sb-brand" @click="closeMobile()">
         <LogoMark :size="28" />
@@ -317,11 +318,11 @@ watch(() => route.fullPath, async () => {
       </RouterLink>
 
       <div v-if="isMobile" class="mobile-menu-tools">
-        <label class="menu-search"><Search aria-hidden="true" /><input v-model="navSearch" type="search" placeholder="Find a tool…" aria-label="Find a tool" /></label>
-        <button type="button" class="icon-btn" aria-label="Close menu" @click="closeMobile(true)"><X /></button>
+        <label class="menu-search"><Search aria-hidden="true" /><input v-model="navSearch" type="search" :placeholder="$msg('Find a tool…')" :aria-label="$msg('Find a tool')" /></label>
+        <button type="button" class="icon-btn" :aria-label="$msg('Close menu')" @click="closeMobile(true)"><X /></button>
       </div>
-      <p v-if="isMobile && !displayedGroups.length" class="menu-empty">No tools match. Try a different name.</p>
-      <nav class="sb-nav" :class="{ rail: railMode }" aria-label="Primary">
+      <p v-if="isMobile && !displayedGroups.length" class="menu-empty">{{ $msg('No tools match. Try a different name.') }}</p>
+      <nav class="sb-nav" :class="{ rail: railMode }" :aria-label="$msg('Primary')">
         <!-- COLLAPSED ICON RAIL: one button per group; the flyout (hover
              or keyboard focus) lists that group's items. Single-item
              groups (Dashboard) link directly. -->
@@ -390,7 +391,7 @@ watch(() => route.fullPath, async () => {
           <div v-if="menuOpen" class="sb-menu">
             <button class="sb-menu-item" type="button" @click="goProfile"><User class="mi-ic" />{{ $t('dashboard.my_profile') }}</button>
             <button class="sb-menu-item" type="button" @click="goInbox"><Inbox class="mi-ic" />{{ $t('dashboard.inbox') }}</button>
-            <button class="sb-menu-item" type="button" @click="goSettings"><Settings class="mi-ic" />Settings</button>
+            <button class="sb-menu-item" type="button" @click="goSettings"><Settings class="mi-ic" />{{ $msg('Settings') }}</button>
             <div class="sb-menu-div"></div>
             <button class="sb-menu-item danger" type="button" @click="signOut"><LogOut class="mi-ic" />{{ $t('dashboard.sign_out') }}</button>
           </div>
@@ -404,37 +405,37 @@ watch(() => route.fullPath, async () => {
     <!-- Main column -->
     <div class="shell-main" :inert="isMobile && mobileOpen">
       <header class="topbar">
-        <button v-if="showBack" class="icon-btn" type="button" aria-label="Back" @click="goBack"><ArrowLeft /></button>
-        <button v-if="!native || isMobile" ref="toggleBtn" class="icon-btn" type="button" :aria-label="isMobile ? 'Open app menu' : collapsed ? 'Expand sidebar' : 'Collapse sidebar to icons'" :aria-expanded="isMobile ? mobileOpen : undefined" @click="toggleSidebar">
+        <button v-if="showBack" class="icon-btn" type="button" :aria-label="$msg('Back')" @click="goBack"><ArrowLeft /></button>
+        <button v-if="!native || isMobile" ref="toggleBtn" class="icon-btn" type="button" :aria-label="isMobile ? $msg('Open app menu') : collapsed ? $msg('Expand sidebar') : $msg('Collapse sidebar to icons')" :aria-expanded="isMobile ? mobileOpen : undefined" @click="toggleSidebar">
           <PanelLeftOpen v-if="collapsed" />
           <PanelLeftClose v-else />
         </button>
-        <nav class="crumb" aria-label="Breadcrumb">
+        <nav class="crumb" :aria-label="$msg('Breadcrumb')">
           <span class="crumb-root">DivingHQ</span>
           <ChevronRight class="crumb-sep" />
           <span class="here">{{ currentLabel }}</span>
         </nav>
         <button class="topbar-search" type="button" @click="openSearch">
           <Search class="ts-ic" />
-          <span class="ts-ph">Search meets, divers, judges…</span>
+          <span class="ts-ph">{{ $msg('Search meets, divers, judges…') }}</span>
           <kbd>⌘K</kbd>
         </button>
         <div class="spacer"></div>
         <ThemeToggle v-if="!isMobile" compact />
-        <button v-if="isMobile" class="icon-btn" type="button" aria-label="Search" @click="openSearch"><Search /></button>
-        <RouterLink v-if="!isMobile" to="/guide" class="icon-btn" aria-label="Help & user guide" v-tip:bottom.fixed="'Help & user guide'"><CircleHelp /></RouterLink>
-        <RouterLink v-if="!isMobile" to="/inbox" class="icon-btn" aria-label="Notifications" v-tip:bottom.fixed="'Notifications'"><Bell /></RouterLink>
+        <button v-if="isMobile" class="icon-btn" type="button" :aria-label="$msg('Search')" @click="openSearch"><Search /></button>
+        <RouterLink v-if="!isMobile" to="/guide" class="icon-btn" :aria-label="$msg('Help &amp; user guide')" v-tip:bottom.fixed="$msg('Help &amp; user guide')"><CircleHelp /></RouterLink>
+        <RouterLink v-if="!isMobile" to="/inbox" class="icon-btn" :aria-label="$msg('Notifications')" v-tip:bottom.fixed="$msg('Notifications')"><Bell /></RouterLink>
       </header>
 
       <main id="main-content" class="shell-content" tabindex="-1" :aria-label="currentLabel">
         <slot />
       </main>
-      <nav v-if="isMobile && !keyboardOpen" class="mobile-tabs" aria-label="App tabs">
-        <RouterLink to="/dashboard" :class="{ active: isActive('/dashboard') }"><LayoutDashboard /><span>Home</span></RouterLink>
-        <RouterLink v-if="primaryWork" :to="primaryWork.to" :class="{ active: isActive(primaryWork.to) }" :aria-label="navLabel(primaryWork)"><component :is="primaryWork.icon" /><span>{{ primaryWork.to === '/scoreboard' ? 'Results' : 'Work' }}</span></RouterLink>
-        <RouterLink to="/inbox" :class="{ active: isActive('/inbox') }"><Inbox /><span>Inbox</span></RouterLink>
-        <button type="button" :aria-expanded="mobileOpen" @click="toggleSidebar"><Menu /><span>Menu</span></button>
-        <RouterLink to="/settings" :class="{ active: isActive('/settings') }"><Settings /><span>Settings</span></RouterLink>
+      <nav v-if="isMobile && !keyboardOpen" class="mobile-tabs" :aria-label="$msg('App tabs')">
+        <RouterLink to="/dashboard" :class="{ active: isActive('/dashboard') }"><LayoutDashboard /><span>{{ $msg('Home') }}</span></RouterLink>
+        <RouterLink v-if="primaryWork" :to="primaryWork.to" :class="{ active: isActive(primaryWork.to) }" :aria-label="navLabel(primaryWork)"><component :is="primaryWork.icon" /><span>{{ primaryWork.to === '/scoreboard' ? $msg('Results') : $msg('Work') }}</span></RouterLink>
+        <RouterLink to="/inbox" :class="{ active: isActive('/inbox') }"><Inbox /><span>{{ $msg('Inbox') }}</span></RouterLink>
+        <button type="button" :aria-expanded="mobileOpen" @click="toggleSidebar"><Menu /><span>{{ $msg('Menu') }}</span></button>
+        <RouterLink to="/settings" :class="{ active: isActive('/settings') }"><Settings /><span>{{ $msg('Settings') }}</span></RouterLink>
       </nav>
     </div>
   </div>

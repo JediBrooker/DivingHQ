@@ -1,3 +1,4 @@
+import { uiText } from '../lib/copy.js'
 import { printDocument } from '../lib/documents.js'
 import { showError } from './useNotify.js'
 // The self-serve widget dashboard shared by the diver profile and the
@@ -63,7 +64,7 @@ export function useWidgetDashboard({ auth, catalog, defaults, saveUrl, profile, 
       })
       profile.value.dashboard_widgets = r.widgets
     } catch (err) {
-      customizeErr.value = err.message || 'Save failed'
+      customizeErr.value = err.message || uiText("Save failed")
     } finally {
       customizeSaving.value = false
     }
@@ -143,8 +144,8 @@ export function useWidgetDashboard({ auth, catalog, defaults, saveUrl, profile, 
     window.addEventListener('afterprint', cleanup)
     // Next frame, so the class lands before the print snapshot.
     requestAnimationFrame(async () => {
-      try { await printDocument({ name: 'DivingHQ profile' }) }
-      catch (error) { showError(error.message || 'Could not print this profile') }
+      try { await printDocument({ name: uiText("DivingHQ profile") }) }
+      catch (error) { showError(error.message || uiText("Could not print this profile")) }
       finally { cleanup() }
     })
   }

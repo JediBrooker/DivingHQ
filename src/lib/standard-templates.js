@@ -1,3 +1,4 @@
+import { uiText } from './copy.js'
 // Standard event templates: World Aquatics & common federation
 // patterns shipped as static, code-defined defaults so every org
 // gets the same canonical starting points.
@@ -34,8 +35,8 @@
 function synchroSections(totalRounds) {
   return {
     sections: [
-      { label: 'Voluntary', rounds: 2, dd_limit: 4.0,  min_distinct_groups: 2 },
-      { label: 'Optional',  rounds: totalRounds - 2, dd_limit: null, min_distinct_groups: totalRounds - 2 },
+      { get label() { return uiText('Voluntary') }, rounds: 2, dd_limit: 4.0,  min_distinct_groups: 2 },
+      { get label() { return uiText('Optional') },  rounds: totalRounds - 2, dd_limit: null, min_distinct_groups: totalRounds - 2 },
     ],
   }
 }
@@ -45,8 +46,8 @@ const TEMPLATES = [
   // SENIOR / OPEN: INDIVIDUAL EVENTS
   // ─────────────────────────────────────────────────────────
   {
-    name: "Men's 1m Springboard — Senior Open",
-    description: 'World Aquatics: 6 dives, 5 different groups, no DD limit.',
+    get name() { return uiText('Men\'s 1m Springboard — Senior Open') },
+    get description() { return uiText('World Aquatics: 6 dives, 5 different groups, no DD limit.') },
     applies: { gender: 'Male', age_group: 'Open' },
     config: {
       gender: 'Male', height: '1m',
@@ -55,14 +56,14 @@ const TEMPLATES = [
       age_group: 'Open',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 6, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 6, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Men's 3m Springboard — Senior Open",
-    description: 'World Aquatics: 6 dives, 5 different groups, no DD limit.',
+    get name() { return uiText('Men\'s 3m Springboard — Senior Open') },
+    get description() { return uiText('World Aquatics: 6 dives, 5 different groups, no DD limit.') },
     applies: { gender: 'Male', age_group: 'Open' },
     config: {
       gender: 'Male', height: '3m',
@@ -71,14 +72,14 @@ const TEMPLATES = [
       age_group: 'Open',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 6, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 6, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Men's 10m Platform — Senior Open",
-    description: 'World Aquatics: 6 dives, 6 different groups, no DD limit.',
+    get name() { return uiText('Men\'s 10m Platform — Senior Open') },
+    get description() { return uiText('World Aquatics: 6 dives, 6 different groups, no DD limit.') },
     applies: { gender: 'Male', age_group: 'Open' },
     config: {
       gender: 'Male', height: '10m',
@@ -87,14 +88,14 @@ const TEMPLATES = [
       age_group: 'Open',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 6, dd_limit: null, min_distinct_groups: 6 },
+          { get label() { return uiText('List') }, rounds: 6, dd_limit: null, min_distinct_groups: 6 },
         ],
       },
     },
   },
   {
-    name: "Women's 1m Springboard — Senior Open",
-    description: 'World Aquatics: 5 dives, 5 different groups, no DD limit.',
+    get name() { return uiText('Women\'s 1m Springboard — Senior Open') },
+    get description() { return uiText('World Aquatics: 5 dives, 5 different groups, no DD limit.') },
     applies: { gender: 'Female', age_group: 'Open' },
     config: {
       gender: 'Female', height: '1m',
@@ -103,14 +104,14 @@ const TEMPLATES = [
       age_group: 'Open',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 5, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 5, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Women's 3m Springboard — Senior Open",
-    description: 'World Aquatics: 5 dives, 5 different groups, no DD limit.',
+    get name() { return uiText('Women\'s 3m Springboard — Senior Open') },
+    get description() { return uiText('World Aquatics: 5 dives, 5 different groups, no DD limit.') },
     applies: { gender: 'Female', age_group: 'Open' },
     config: {
       gender: 'Female', height: '3m',
@@ -119,14 +120,14 @@ const TEMPLATES = [
       age_group: 'Open',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 5, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 5, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Women's 10m Platform — Senior Open",
-    description: 'World Aquatics: 5 dives, 5 different groups, no DD limit.',
+    get name() { return uiText('Women\'s 10m Platform — Senior Open') },
+    get description() { return uiText('World Aquatics: 5 dives, 5 different groups, no DD limit.') },
     applies: { gender: 'Female', age_group: 'Open' },
     config: {
       gender: 'Female', height: '10m',
@@ -135,7 +136,7 @@ const TEMPLATES = [
       age_group: 'Open',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 5, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 5, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
@@ -146,8 +147,8 @@ const TEMPLATES = [
   // First 2 dives @ DD 2.0 each (voluntary), remaining optional.
   // ─────────────────────────────────────────────────────────
   {
-    name: "Men's 3m Synchro — Senior Open",
-    description: '6 dives — 2 voluntary at DD 2.0, then 4 optional.',
+    get name() { return uiText('Men\'s 3m Synchro — Senior Open') },
+    get description() { return uiText('6 dives — 2 voluntary at DD 2.0, then 4 optional.') },
     applies: { gender: 'Male', age_group: 'Open' },
     config: {
       gender: 'Male', height: '3m',
@@ -158,8 +159,8 @@ const TEMPLATES = [
     },
   },
   {
-    name: "Men's 10m Synchro — Senior Open",
-    description: '6 dives — 2 voluntary at DD 2.0, then 4 optional.',
+    get name() { return uiText('Men\'s 10m Synchro — Senior Open') },
+    get description() { return uiText('6 dives — 2 voluntary at DD 2.0, then 4 optional.') },
     applies: { gender: 'Male', age_group: 'Open' },
     config: {
       gender: 'Male', height: '10m',
@@ -170,8 +171,8 @@ const TEMPLATES = [
     },
   },
   {
-    name: "Women's 3m Synchro — Senior Open",
-    description: '5 dives — 2 voluntary at DD 2.0, then 3 optional.',
+    get name() { return uiText('Women\'s 3m Synchro — Senior Open') },
+    get description() { return uiText('5 dives — 2 voluntary at DD 2.0, then 3 optional.') },
     applies: { gender: 'Female', age_group: 'Open' },
     config: {
       gender: 'Female', height: '3m',
@@ -182,8 +183,8 @@ const TEMPLATES = [
     },
   },
   {
-    name: "Women's 10m Synchro — Senior Open",
-    description: '5 dives — 2 voluntary at DD 2.0, then 3 optional.',
+    get name() { return uiText('Women\'s 10m Synchro — Senior Open') },
+    get description() { return uiText('5 dives — 2 voluntary at DD 2.0, then 3 optional.') },
     applies: { gender: 'Female', age_group: 'Open' },
     config: {
       gender: 'Female', height: '10m',
@@ -201,8 +202,8 @@ const TEMPLATES = [
   // etc.), adjust per current rules.
   // ─────────────────────────────────────────────────────────
   {
-    name: "Boys 1m Springboard — Junior Group A (16-18)",
-    description: 'WA Junior structure: 6 dives, 5 different groups. Add bulletin DD caps as needed.',
+    get name() { return uiText('Boys 1m Springboard — Junior Group A (16-18)') },
+    get description() { return uiText('WA Junior structure: 6 dives, 5 different groups. Add bulletin DD caps as needed.') },
     applies: { gender: 'Male', age_group: 'Junior Group A' },
     config: {
       gender: 'Male', height: '1m',
@@ -211,14 +212,14 @@ const TEMPLATES = [
       age_group: 'Junior Group A',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 6, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 6, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Boys 3m Springboard — Junior Group A (16-18)",
-    description: 'WA Junior structure: 6 dives, 5 different groups. Add bulletin DD caps as needed.',
+    get name() { return uiText('Boys 3m Springboard — Junior Group A (16-18)') },
+    get description() { return uiText('WA Junior structure: 6 dives, 5 different groups. Add bulletin DD caps as needed.') },
     applies: { gender: 'Male', age_group: 'Junior Group A' },
     config: {
       gender: 'Male', height: '3m',
@@ -227,14 +228,14 @@ const TEMPLATES = [
       age_group: 'Junior Group A',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 6, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 6, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Boys 10m Platform — Junior Group A (16-18)",
-    description: 'WA Junior structure: 6 dives, 6 different groups.',
+    get name() { return uiText('Boys 10m Platform — Junior Group A (16-18)') },
+    get description() { return uiText('WA Junior structure: 6 dives, 6 different groups.') },
     applies: { gender: 'Male', age_group: 'Junior Group A' },
     config: {
       gender: 'Male', height: '10m',
@@ -243,14 +244,14 @@ const TEMPLATES = [
       age_group: 'Junior Group A',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 6, dd_limit: null, min_distinct_groups: 6 },
+          { get label() { return uiText('List') }, rounds: 6, dd_limit: null, min_distinct_groups: 6 },
         ],
       },
     },
   },
   {
-    name: "Girls 1m Springboard — Junior Group A (16-18)",
-    description: 'WA Junior structure: 5 dives, 5 different groups.',
+    get name() { return uiText('Girls 1m Springboard — Junior Group A (16-18)') },
+    get description() { return uiText('WA Junior structure: 5 dives, 5 different groups.') },
     applies: { gender: 'Female', age_group: 'Junior Group A' },
     config: {
       gender: 'Female', height: '1m',
@@ -259,14 +260,14 @@ const TEMPLATES = [
       age_group: 'Junior Group A',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 5, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 5, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Girls 3m Springboard — Junior Group A (16-18)",
-    description: 'WA Junior structure: 5 dives, 5 different groups.',
+    get name() { return uiText('Girls 3m Springboard — Junior Group A (16-18)') },
+    get description() { return uiText('WA Junior structure: 5 dives, 5 different groups.') },
     applies: { gender: 'Female', age_group: 'Junior Group A' },
     config: {
       gender: 'Female', height: '3m',
@@ -275,14 +276,14 @@ const TEMPLATES = [
       age_group: 'Junior Group A',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 5, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 5, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Girls 10m Platform — Junior Group A (16-18)",
-    description: 'WA Junior structure: 5 dives, 5 different groups.',
+    get name() { return uiText('Girls 10m Platform — Junior Group A (16-18)') },
+    get description() { return uiText('WA Junior structure: 5 dives, 5 different groups.') },
     applies: { gender: 'Female', age_group: 'Junior Group A' },
     config: {
       gender: 'Female', height: '10m',
@@ -291,7 +292,7 @@ const TEMPLATES = [
       age_group: 'Junior Group A',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 5, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 5, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
@@ -304,8 +305,8 @@ const TEMPLATES = [
   // bulletin, see /events/295029.
   // ─────────────────────────────────────────────────────────
   {
-    name: "Boys 1m Springboard — Junior Group B (14-15)",
-    description: 'Group B structure: voluntary 4 @ 7.6 + 4 optional from different groups (Diving NSW pattern).',
+    get name() { return uiText('Boys 1m Springboard — Junior Group B (14-15)') },
+    get description() { return uiText('Group B structure: voluntary 4 @ 7.6 + 4 optional from different groups (Diving NSW pattern).') },
     applies: { gender: 'Male', age_group: 'Junior Group B' },
     config: {
       gender: 'Male', height: '1m',
@@ -314,15 +315,15 @@ const TEMPLATES = [
       age_group: 'Junior Group B',
       round_rules: {
         sections: [
-          { label: 'Voluntary', rounds: 4, dd_limit: 7.6,  min_distinct_groups: 4 },
-          { label: 'Optional',  rounds: 4, dd_limit: null, min_distinct_groups: 4 },
+          { get label() { return uiText('Voluntary') }, rounds: 4, dd_limit: 7.6,  min_distinct_groups: 4 },
+          { get label() { return uiText('Optional') },  rounds: 4, dd_limit: null, min_distinct_groups: 4 },
         ],
       },
     },
   },
   {
-    name: "Girls 1m Springboard — Junior Group B (14-15)",
-    description: 'Group B structure: voluntary 4 @ 7.6 + 4 optional from different groups.',
+    get name() { return uiText('Girls 1m Springboard — Junior Group B (14-15)') },
+    get description() { return uiText('Group B structure: voluntary 4 @ 7.6 + 4 optional from different groups.') },
     applies: { gender: 'Female', age_group: 'Junior Group B' },
     config: {
       gender: 'Female', height: '1m',
@@ -331,15 +332,15 @@ const TEMPLATES = [
       age_group: 'Junior Group B',
       round_rules: {
         sections: [
-          { label: 'Voluntary', rounds: 4, dd_limit: 7.6,  min_distinct_groups: 4 },
-          { label: 'Optional',  rounds: 4, dd_limit: null, min_distinct_groups: 4 },
+          { get label() { return uiText('Voluntary') }, rounds: 4, dd_limit: 7.6,  min_distinct_groups: 4 },
+          { get label() { return uiText('Optional') },  rounds: 4, dd_limit: null, min_distinct_groups: 4 },
         ],
       },
     },
   },
   {
-    name: "Boys 3m Springboard — Junior Group B (14-15)",
-    description: 'Group B structure: voluntary 4 @ 7.6 + 4 optional from different groups.',
+    get name() { return uiText('Boys 3m Springboard — Junior Group B (14-15)') },
+    get description() { return uiText('Group B structure: voluntary 4 @ 7.6 + 4 optional from different groups.') },
     applies: { gender: 'Male', age_group: 'Junior Group B' },
     config: {
       gender: 'Male', height: '3m',
@@ -348,15 +349,15 @@ const TEMPLATES = [
       age_group: 'Junior Group B',
       round_rules: {
         sections: [
-          { label: 'Voluntary', rounds: 4, dd_limit: 7.6,  min_distinct_groups: 4 },
-          { label: 'Optional',  rounds: 4, dd_limit: null, min_distinct_groups: 4 },
+          { get label() { return uiText('Voluntary') }, rounds: 4, dd_limit: 7.6,  min_distinct_groups: 4 },
+          { get label() { return uiText('Optional') },  rounds: 4, dd_limit: null, min_distinct_groups: 4 },
         ],
       },
     },
   },
   {
-    name: "Girls 3m Springboard — Junior Group B (14-15)",
-    description: 'Group B structure: voluntary 4 @ 7.6 + 4 optional from different groups.',
+    get name() { return uiText('Girls 3m Springboard — Junior Group B (14-15)') },
+    get description() { return uiText('Group B structure: voluntary 4 @ 7.6 + 4 optional from different groups.') },
     applies: { gender: 'Female', age_group: 'Junior Group B' },
     config: {
       gender: 'Female', height: '3m',
@@ -365,8 +366,8 @@ const TEMPLATES = [
       age_group: 'Junior Group B',
       round_rules: {
         sections: [
-          { label: 'Voluntary', rounds: 4, dd_limit: 7.6,  min_distinct_groups: 4 },
-          { label: 'Optional',  rounds: 4, dd_limit: null, min_distinct_groups: 4 },
+          { get label() { return uiText('Voluntary') }, rounds: 4, dd_limit: 7.6,  min_distinct_groups: 4 },
+          { get label() { return uiText('Optional') },  rounds: 4, dd_limit: null, min_distinct_groups: 4 },
         ],
       },
     },
@@ -376,8 +377,8 @@ const TEMPLATES = [
   // JUNIOR: GROUP C (12–13). Reduced rounds, lower DD caps.
   // ─────────────────────────────────────────────────────────
   {
-    name: "Boys 1m Springboard — Junior Group C (12-13)",
-    description: 'Group C structure: 5 dives, 5 different groups. Operator sets DD caps per bulletin.',
+    get name() { return uiText('Boys 1m Springboard — Junior Group C (12-13)') },
+    get description() { return uiText('Group C structure: 5 dives, 5 different groups. Operator sets DD caps per bulletin.') },
     applies: { gender: 'Male', age_group: 'Junior Group C' },
     config: {
       gender: 'Male', height: '1m',
@@ -386,14 +387,14 @@ const TEMPLATES = [
       age_group: 'Junior Group C',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 5, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 5, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
   },
   {
-    name: "Girls 1m Springboard — Junior Group C (12-13)",
-    description: 'Group C structure: 5 dives, 5 different groups. Operator sets DD caps per bulletin.',
+    get name() { return uiText('Girls 1m Springboard — Junior Group C (12-13)') },
+    get description() { return uiText('Group C structure: 5 dives, 5 different groups. Operator sets DD caps per bulletin.') },
     applies: { gender: 'Female', age_group: 'Junior Group C' },
     config: {
       gender: 'Female', height: '1m',
@@ -402,7 +403,7 @@ const TEMPLATES = [
       age_group: 'Junior Group C',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 5, dd_limit: null, min_distinct_groups: 5 },
+          { get label() { return uiText('List') }, rounds: 5, dd_limit: null, min_distinct_groups: 5 },
         ],
       },
     },
@@ -412,8 +413,8 @@ const TEMPLATES = [
   // JUNIOR: GROUP D (11 and under). Smaller still.
   // ─────────────────────────────────────────────────────────
   {
-    name: "Boys 1m Springboard — Junior Group D (11 and under)",
-    description: 'Group D entry-level: 4 dives across 4 different groups. Operator sets DD caps per bulletin.',
+    get name() { return uiText('Boys 1m Springboard — Junior Group D (11 and under)') },
+    get description() { return uiText('Group D entry-level: 4 dives across 4 different groups. Operator sets DD caps per bulletin.') },
     applies: { gender: 'Male', age_group: 'Junior Group D' },
     config: {
       gender: 'Male', height: '1m',
@@ -422,14 +423,14 @@ const TEMPLATES = [
       age_group: 'Junior Group D',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 4, dd_limit: null, min_distinct_groups: 4 },
+          { get label() { return uiText('List') }, rounds: 4, dd_limit: null, min_distinct_groups: 4 },
         ],
       },
     },
   },
   {
-    name: "Girls 1m Springboard — Junior Group D (11 and under)",
-    description: 'Group D entry-level: 4 dives across 4 different groups.',
+    get name() { return uiText('Girls 1m Springboard — Junior Group D (11 and under)') },
+    get description() { return uiText('Group D entry-level: 4 dives across 4 different groups.') },
     applies: { gender: 'Female', age_group: 'Junior Group D' },
     config: {
       gender: 'Female', height: '1m',
@@ -438,7 +439,7 @@ const TEMPLATES = [
       age_group: 'Junior Group D',
       round_rules: {
         sections: [
-          { label: 'List', rounds: 4, dd_limit: null, min_distinct_groups: 4 },
+          { get label() { return uiText('List') }, rounds: 4, dd_limit: null, min_distinct_groups: 4 },
         ],
       },
     },

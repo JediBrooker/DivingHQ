@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* EditMeetModal handles the meet's core fields (name, dates,
  * venue, description) plus sponsor branding, including the
  * multi-logo manager (migration 045). Extracted from
@@ -46,7 +47,7 @@ const editMeetSaving = ref(false)
 async function saveMeet() {
   editMeetErr.value = ''
   if (!editMeetForm.value.name.trim()) {
-    editMeetErr.value = 'Meet name is required'
+    editMeetErr.value = uiText('Meet name is required')
     return
   }
   editMeetSaving.value = true
@@ -68,7 +69,7 @@ async function saveMeet() {
         represent_as:     editMeetForm.value.represent_as || 'country',
       }),
     })
-    showSuccess('Meet updated')
+    showSuccess(uiText('Meet updated'))
     emit('saved')
     emit('close')
   } catch (err) {
@@ -88,27 +89,27 @@ async function saveMeet() {
       </div>
       <form @submit.prevent="saveMeet" class="form-stack">
         <div class="field">
-          <label class="label">Meet Name</label>
+          <label class="label">{{ $msg('Meet Name') }}</label>
           <input class="input" v-model="editMeetForm.name" required>
         </div>
         <div class="field">
-          <label class="label">Venue (optional)</label>
+          <label class="label">{{ $msg('Venue (optional)') }}</label>
           <input class="input" v-model="editMeetForm.venue">
         </div>
         <div class="field" style="display:flex;gap:0.5rem">
           <div style="flex:1; min-width:0">
-            <label class="label">Start Date</label>
+            <label class="label">{{ $msg('Start Date') }}</label>
             <input class="input" type="date" v-model="editMeetForm.start_date">
           </div>
           <div style="flex:1; min-width:0">
-            <label class="label">End Date</label>
+            <label class="label">{{ $msg('End Date') }}</label>
             <input class="input" type="date" v-model="editMeetForm.end_date">
           </div>
         </div>
         <div class="field">
-          <label class="label">Description (optional)</label>
+          <label class="label">{{ $msg('Description (optional)') }}</label>
           <textarea class="input" rows="2" v-model="editMeetForm.description"
-                    placeholder="Public meet blurb — shown on the meet landing page."></textarea>
+                    :placeholder="$msg('Public meet blurb — shown on the meet landing page.')"></textarea>
         </div>
         <!-- What the chip next to each diver shows on scoreboards, results
              and PDFs (migration 090). Taken from who they were when they
@@ -126,16 +127,16 @@ async function saveMeet() {
         <hr style="border:0;border-top:1px solid var(--border);margin:0.5rem 0 0">
 
         <div class="field">
-          <label class="label">Sponsor name (optional)</label>
+          <label class="label">{{ $msg('Sponsor name (optional)') }}</label>
           <input class="input" v-model="editMeetForm.sponsor_name"
-                 placeholder='e.g. "Powered by Speedo"'>
-          <p class="hint">Plain text shown on the public meet page when no logo is uploaded.</p>
+                 :placeholder="$msg('e.g. &quot;Powered by Speedo&quot;')">
+          <p class="hint">{{ $msg('Plain text shown on the public meet page when no logo is uploaded.') }}</p>
         </div>
         <div class="field">
-          <label class="label">Sponsor link (optional)</label>
+          <label class="label">{{ $msg('Sponsor link (optional)') }}</label>
           <input class="input" type="url" v-model="editMeetForm.sponsor_link_url"
                  placeholder="https://…">
-          <p class="hint">Where the "Powered by" name links to. Per-logo links override this on the new uploads.</p>
+          <p class="hint">{{ $msg('Where the &quot;Powered by&quot; name links to. Per-logo links override this on the new uploads.') }}</p>
         </div>
 
         <!-- The multi-logo manager loads its own data from the
@@ -146,17 +147,17 @@ async function saveMeet() {
 
         <template v-if="canEditFees">
           <div class="field" style="margin-top:0.25rem">
-            <label class="label">Registration fees</label>
+            <label class="label">{{ $msg('Registration fees') }}</label>
             <MeetFeesEditor :meet-id="meetId" />
           </div>
 
           <div class="field" style="margin-top:0.25rem">
-            <label class="label">Tickets, livestream &amp; programme</label>
+            <label class="label">{{ $msg('Tickets, livestream &amp; programme') }}</label>
             <MeetAccessEditor :meet-id="meetId" />
           </div>
 
           <div class="field" style="margin-top:0.25rem">
-            <label class="label">Discounted bundle</label>
+            <label class="label">{{ $msg('Discounted bundle') }}</label>
             <MeetBundleEditor :meet-id="meetId" />
           </div>
         </template>

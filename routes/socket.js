@@ -1,3 +1,5 @@
+const { resolveLocale } = require("../lib/server-i18n");
+const { serviceText, withLanguage } = require('../lib/service-copy.js');
 // Socket engine: every io.on / socket.on handler the app uses.
 // Extracted from server.js as part of the Phase-3 split. Factory
 // signature mirrors the rest of the route modules: pass in the
@@ -178,9 +180,10 @@ module.exports = function attachSocket({
         // A revoked session must lose its socket privileges too.
         // Roles changed since the token was minted get rebuilt here.
         const claims = (nativeTicket || isSessionClaims(decoded)) ? await claimsForSocket(decoded) : null;
-        if (nativeTicket && !claims) return next(new Error("Session revoked"));
+        if (nativeTicket && !claims) return next(new Error(serviceText('Session revoked')));
         if (claims) {
           socket.userId = claims.id;
+          socket.userLocale = claims.locale || null;
           socket.userOrgId = claims.org_id;
           socket.userIsSystemAdmin = !!claims.is_system_admin;
           socket.userOrgRoles = claims.org_roles || [];
@@ -194,7 +197,7 @@ module.exports = function attachSocket({
       }
     } catch {
       if (socket.handshake.auth?.ticket != null && socket.handshake.auth?.token !== "spectator") {
-        return next(new Error("Invalid socket ticket"));
+        return next(new Error(serviceText('Invalid socket ticket')));
       }
       // Invalid token (or a DB wobble on the tv check), treat as
       // anonymous (spectator).
@@ -470,7 +473,7 @@ module.exports = function attachSocket({
           // UUIDs are case-insensitive in Postgres. Rooms, live state and
           // lease generations must use the same canonical event key.
           if (isUuid(data?.event_id)) data = { ...data, event_id: data.event_id.toLowerCase() };
-          await handler(data, once);
+          await withLanguage(() => resolveLocale({ user: { locale: socket.userLocale }, headers: socket.handshake?.headers }), () => handler(data, once));
         } catch (err) {
           console.error(`[socket ${name}]`, err.message);
           if (once && !answered) {
@@ -692,7 +695,7 @@ module.exports = function attachSocket({
         if (lease && !lease.modern && data.actor_local_time != null) {
           const sentAt = typeof data.actor_local_time === "string" ? Date.parse(data.actor_local_time) : NaN;
           if (!Number.isFinite(sentAt) || sentAt < lease.grantedAt || sentAt > Date.now()) {
-            ackWith(ack, { ok: false, error: "control_lost", message: "Update the app and take control again; a queued or clock-skewed progression command was refused." });
+            ackWith(ack, { ok: false, error: "control_lost", message: serviceText('Update the app and take control again; a queued or clock-skewed progression command was refused.') });
             return;
           }
         }
@@ -831,7 +834,7 @@ module.exports = function attachSocket({
       };
 
       if (!socket.userId) {
-        reject("not_authenticated", { message: "You must be signed in to submit scores." });
+        reject("not_authenticated", { message: serviceText('You must be signed in to submit scores.') });
         return;
       }
       // Maintenance lockdown: the socket side of maintenanceGate, and a
@@ -842,7 +845,7 @@ module.exports = function attachSocket({
       // the judge can send it again by hand. It won't land by itself once
       // a long lockdown lifts, hence the wording below.
       if (!socketRequireRole(socket)) {
-        reject("maintenance", { message: "DivingHQ is in maintenance mode, so scores can't be saved right now. Your score is kept on this device; send it again once maintenance is over." });
+        reject("maintenance", { message: serviceText('DivingHQ is in maintenance mode, so scores can\'t be saved right now. Your score is kept on this device; send it again once maintenance is over.') });
         return;
       }
       const judgeId = socket.userId;
@@ -860,7 +863,7 @@ module.exports = function attachSocket({
       // O(1) via the 30s auth-state cache. Mirrors socketCanManageEvent.
       if (typeof socket.userTokenVersion === "number"
           && !(await socketSessionOk(socket))) {
-        reject("token_revoked", { message: "Your session was revoked — please sign in again." });
+        reject("token_revoked", { message: serviceText('Your session was revoked — please sign in again.') });
         socket.disconnect(true);
         return;
       }
@@ -878,12 +881,12 @@ module.exports = function attachSocket({
         return;
       }
       if (!isValidScore(data.score)) {
-        reject("bad_score", { message: "Score must be between 0 and 10 in 0.5 increments." });
+        reject("bad_score", { message: serviceText('Score must be between 0 and 10 in 0.5 increments.') });
         return;
       }
       if (judgeIsRateLimited(judgeId)) {
         console.warn(`[Score] Rate limit exceeded for judge ${judgeId}`);
-        reject("rate_limited", { message: "Slow down — too many submissions in the last minute." });
+        reject("rate_limited", { message: serviceText('Slow down — too many submissions in the last minute.') });
         return;
       }
       // The judge's award as sent. `score` is what gets stored, which a
@@ -952,7 +955,7 @@ module.exports = function attachSocket({
         );
         if (!jnRes.rows.length) {
           await client.query("ROLLBACK");
-          reject("not_on_panel", { message: "You're not on the judging panel for this event." });
+          reject("not_on_panel", { message: serviceText('You\'re not on the judging panel for this event.') });
           return;
         }
         // Scores only land while the event is Live. Without this a
@@ -961,7 +964,7 @@ module.exports = function attachSocket({
         // late outbox replay after finalise).
         if (jnRes.rows[0].event_status !== "Live") {
           await client.query("ROLLBACK");
-          reject("event_not_live", { message: "Scores can only be submitted while the event is Live." });
+          reject("event_not_live", { message: serviceText('Scores can only be submitted while the event is Live.') });
           return;
         }
         judgeNumber = jnRes.rows[0].judge_number;
@@ -996,7 +999,7 @@ module.exports = function attachSocket({
         }
         if (score !== award) {
           const label = call === "cap" ? `referee:cap(${Number(dvRes.rows[0].referee_cap)})` : `referee:${call}`;
-          refereeNote = `${label}: award of ${award} held to ${score}`;
+          refereeNote = serviceText('{0}: award of {1} held to {2}', label, award, score);
         }
 
         const prior = await client.query(
@@ -1058,7 +1061,7 @@ module.exports = function attachSocket({
               oldScore, newScore: score,
               actorId: socket.userId, ip: clientIp(socket),
               userAgent: socket.handshake.headers["user-agent"] || null,
-              reason: "P5 reconciliation: judge digital sync differs from manual entry; operator value retained",
+              reason: serviceText('P5 reconciliation: judge digital sync differs from manual entry; operator value retained'),
               actorLocalTime, committedNow: true,
             });
             await client.query("COMMIT");
@@ -1322,7 +1325,7 @@ module.exports = function attachSocket({
         if (!Number.isFinite(raw) || raw < 0 || raw > 10) {
           socket.emit("referee_action_rejected", {
             reason: "bad_cap_value",
-            message: "cap_value must be between 0 and 10.",
+            message: serviceText('cap_value must be between 0 and 10.'),
           });
           return REFEREE_FAILED;
         }
@@ -1340,7 +1343,7 @@ module.exports = function attachSocket({
           await client.query("ROLLBACK");
           socket.emit("referee_action_rejected", {
             reason: "event_not_live",
-            message: "Referee actions only apply while the event is Live.",
+            message: serviceText('Referee actions only apply while the event is Live.'),
           });
           return { ok: false, error: "event_not_live" };
         }

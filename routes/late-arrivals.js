@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Late-arrival review queue for meet managers and referees.
 //
 // Companion to lib/deadline-gate.js (DEC-04). When a competitor
@@ -86,7 +87,7 @@ module.exports = function createLateArrivalsRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Late-arrivals list]", err.message);
-      res.status(500).json({ error: "Failed to load late-arrival queue" });
+      res.status(500).json({ error: serviceText('Failed to load late-arrival queue') });
     }
   });
 
@@ -109,11 +110,11 @@ module.exports = function createLateArrivalsRouter({
         : null;
 
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-        return res.status(400).json({ error: "id must be a UUID" });
+        return res.status(400).json({ error: serviceText('id must be a UUID') });
       }
       if (!["allowed", "denied"].includes(decision)) {
         return res.status(400).json({
-          error: "decision must be 'allowed' or 'denied'",
+          error: serviceText('decision must be \'allowed\' or \'denied\''),
         });
       }
 
@@ -136,23 +137,23 @@ module.exports = function createLateArrivalsRouter({
         );
         if (!r.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Late-arrival row not found" });
+          return res.status(404).json({ error: serviceText('Late-arrival row not found') });
         }
         const row = r.rows[0];
         if (!row.late_arrival_flag) {
           await client.query("ROLLBACK");
-          return res.status(409).json({ error: "Row is not flagged for late-arrival review" });
+          return res.status(409).json({ error: serviceText('Row is not flagged for late-arrival review') });
         }
         if (row.late_arrival_decision && row.late_arrival_decision !== "pending") {
           await client.query("ROLLBACK");
           return res.status(409).json({
-            error: `Row already ${row.late_arrival_decision}`,
+            error: serviceText('Row already {0}', row.late_arrival_decision),
             decision: row.late_arrival_decision,
           });
         }
         if (!req.user.is_system_admin && row.event_org_id !== req.user.org_id) {
           await client.query("ROLLBACK");
-          return res.status(403).json({ error: "Not your org's event" });
+          return res.status(403).json({ error: serviceText('Not your org\'s event') });
         }
 
         // Stamp the decision. For 'denied' we also soft-withdraw
@@ -194,7 +195,7 @@ module.exports = function createLateArrivalsRouter({
       } catch (err) {
         await client.query("ROLLBACK").catch(() => {});
         console.error("[Late-arrival decide]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }

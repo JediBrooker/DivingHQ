@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../lib/service-copy.js');
 // Coach routes: a coach picks up divers via coach_diver_links
 // (created by an org admin in the User Manager). These endpoints
 // power the coach's dashboard plus on-behalf-of dive-list submission.
@@ -92,7 +93,7 @@ module.exports = function createCoachRouter({
       [coachId, diverId, eventOrgId, eventId],
     );
     if (!r.rows.length) {
-      const err = new Error("You aren't linked to this diver as a coach in this event's federation");
+      const err = new Error(serviceText('You aren\'t linked to this diver as a coach in this event\'s federation'));
       err.status = 403;
       throw err;
     }
@@ -653,7 +654,7 @@ module.exports = function createCoachRouter({
         [req.params.event_id],
       );
       if (!evRes.rows.length) {
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
       const event = evRes.rows[0];
 
@@ -757,7 +758,7 @@ module.exports = function createCoachRouter({
       // result has one row per my_divers row, so an empty result is the
       // 403. This used to be its own query before the two above.
       if (!diverRes.rows.length) {
-        return res.status(403).json({ error: "No linked divers are eligible for this event" });
+        return res.status(403).json({ error: serviceText('No linked divers are eligible for this event') });
       }
 
       // Cross-federation body-field leak guard. Even though the
@@ -844,7 +845,7 @@ module.exports = function createCoachRouter({
       });
     } catch (err) {
       console.error("[Coach Dive Lists Error]", err.message);
-      res.status(500).json({ error: "Failed to load dive lists" });
+      res.status(500).json({ error: serviceText('Failed to load dive lists') });
     }
   });
 
@@ -938,8 +939,8 @@ module.exports = function createCoachRouter({
           try {
             await push.sendNotification([diver_id], {
               category: "coach.dive_list_submitted",
-              title: `${req.user.full_name || "Your coach"} submitted your dive list`,
-              body: `${gate.event.name} · ${Array.isArray(dives) ? dives.length : 0} dive${Array.isArray(dives) && dives.length === 1 ? "" : "s"}`,
+              title: noticeText('{0} submitted your dive list', req.user.full_name || noticeText('Your coach')),
+              body: noticeText('{0} · {1} dive{2}', gate.event.name, Array.isArray(dives) ? dives.length : 0, Array.isArray(dives) && dives.length === 1 ? "" : "s"),
               data: {
                 event_id,
                 coach_id: req.user.id,
@@ -956,8 +957,8 @@ module.exports = function createCoachRouter({
         // "flagged for referee review" toast.
         res.json({
           message: gate.lateReview
-            ? `Dive list submitted for ${diver.full_name} — flagged for referee review (arrived after the entry deadline; the meet manager will confirm or deny)`
-            : `Dive list submitted for ${diver.full_name}`,
+            ? serviceText('Dive list submitted for {0} — flagged for referee review (arrived after the entry deadline; the meet manager will confirm or deny)', diver.full_name)
+            : serviceText('Dive list submitted for {0}', diver.full_name),
           diver_id,
           late_review: gate.lateReview,
         });
@@ -970,7 +971,7 @@ module.exports = function createCoachRouter({
           return res.status(err.status).json(body);
         }
         console.error("[Coach Submit List Error]", err.message);
-        res.status(500).json({ error: "Failed to submit dive list" });
+        res.status(500).json({ error: serviceText('Failed to submit dive list') });
       } finally {
         client.release();
       }
@@ -1023,12 +1024,12 @@ module.exports = function createCoachRouter({
         );
         if (!ev.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         if (ev.rows[0].status === "Completed") {
           await client.query("ROLLBACK");
           return res.status(409).json({
-            error: "Event is Completed — withdrawing now would rewrite history",
+            error: serviceText('Event is Completed — withdrawing now would rewrite history'),
           });
         }
 
@@ -1068,11 +1069,11 @@ module.exports = function createCoachRouter({
           await client.query("ROLLBACK");
           if (!any.rows.length) {
             return res.status(404).json({
-              error: `${diver.full_name} isn't entered in this event`,
+              error: serviceText('{0} isn\'t entered in this event', diver.full_name),
             });
           }
           return res.status(409).json({
-            error: `${diver.full_name} is already withdrawn from this event`,
+            error: serviceText('{0} is already withdrawn from this event', diver.full_name),
           });
         }
 
@@ -1112,7 +1113,7 @@ module.exports = function createCoachRouter({
           try {
             await push.sendNotification([diver_id], {
               category: "coach.dive_list_withdrawn",
-              title: `${req.user.full_name || "Your coach"} withdrew you`,
+              title: noticeText('{0} withdrew you', req.user.full_name || noticeText('Your coach')),
               body: reason
                 ? `${ev.rows[0].name} · ${reason}`
                 : ev.rows[0].name,
@@ -1129,14 +1130,14 @@ module.exports = function createCoachRouter({
           }
         }
         res.json({
-          message: `${diver.full_name} withdrawn from ${ev.rows[0].name}`,
+          message: serviceText('{0} withdrawn from {1}', diver.full_name, ev.rows[0].name),
           diver_id,
           rows_updated: upd.rows.length,
         });
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Coach Withdraw Error]", err.message);
-        res.status(500).json({ error: "Failed to withdraw" });
+        res.status(500).json({ error: serviceText('Failed to withdraw') });
       } finally {
         client.release();
       }
@@ -1163,18 +1164,18 @@ module.exports = function createCoachRouter({
       res.json(r.rows[0]);
     } catch (err) {
       console.error("[Coach Alert Prefs Read Error]", err.message);
-      res.status(500).json({ error: "Failed to load preferences" });
+      res.status(500).json({ error: serviceText('Failed to load preferences') });
     }
   });
 
   router.post("/api/coach/alert-preferences", bulkWriteLimiter, verifyToken, async (req, res) => {
     const { enabled, dives_ahead } = req.body || {};
     if (typeof enabled !== "boolean") {
-      return res.status(400).json({ error: "enabled (boolean) is required" });
+      return res.status(400).json({ error: serviceText('enabled (boolean) is required') });
     }
     const ahead = Number(dives_ahead);
     if (!Number.isInteger(ahead) || ahead < 1 || ahead > 10) {
-      return res.status(400).json({ error: "dives_ahead must be an integer 1..10" });
+      return res.status(400).json({ error: serviceText('dives_ahead must be an integer 1..10') });
     }
     try {
       const r = await pool.query(
@@ -1190,7 +1191,7 @@ module.exports = function createCoachRouter({
       res.json(r.rows[0]);
     } catch (err) {
       console.error("[Coach Alert Prefs Write Error]", err.message);
-      res.status(500).json({ error: "Failed to save preferences" });
+      res.status(500).json({ error: serviceText('Failed to save preferences') });
     }
   });
 
@@ -1230,7 +1231,7 @@ module.exports = function createCoachRouter({
     if (!req.user.is_system_admin && req.params.id !== req.user.org_id) {
       return res
         .status(403)
-        .json({ error: "Cannot read coach links in other organisations" });
+        .json({ error: serviceText('Cannot read coach links in other organisations') });
     }
     try {
       const r = await pool.query(
@@ -1253,15 +1254,15 @@ module.exports = function createCoachRouter({
   router.post("/api/orgs/:id/coach-links", requireOrgAdmin, async (req, res) => {
     const { coach_id, diver_id, note } = req.body || {};
     if (!coach_id || !diver_id) {
-      return res.status(400).json({ error: "coach_id and diver_id are required" });
+      return res.status(400).json({ error: serviceText('coach_id and diver_id are required') });
     }
     if (coach_id === diver_id) {
-      return res.status(400).json({ error: "Coach and diver must be different users" });
+      return res.status(400).json({ error: serviceText('Coach and diver must be different users') });
     }
     if (!req.user.is_system_admin && req.params.id !== req.user.org_id) {
       return res
         .status(403)
-        .json({ error: "Cannot link users in other organisations" });
+        .json({ error: serviceText('Cannot link users in other organisations') });
     }
     try {
       // Sanity check: both users belong to the target org.
@@ -1270,13 +1271,13 @@ module.exports = function createCoachRouter({
         [[coach_id, diver_id]],
       );
       if (usersRes.rows.length !== 2) {
-        return res.status(400).json({ error: "Coach or diver not found" });
+        return res.status(400).json({ error: serviceText('Coach or diver not found') });
       }
       for (const u of usersRes.rows) {
         if (u.org_id !== req.params.id) {
           return res
             .status(400)
-            .json({ error: "Both users must belong to the target organisation" });
+            .json({ error: serviceText('Both users must belong to the target organisation') });
         }
       }
       // One link per (coach, diver), whichever federation made it. Both
@@ -1295,7 +1296,7 @@ module.exports = function createCoachRouter({
       res.status(201).json(r.rows[0]);
     } catch (err) {
       console.error("[Coach Link Create Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1307,11 +1308,11 @@ module.exports = function createCoachRouter({
         "DELETE FROM coach_diver_links WHERE id = $1 AND ($2::boolean OR org_id = $3) RETURNING id",
         [req.params.id, !!req.user.is_system_admin, req.user.org_id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Link not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Link not found') });
       res.json({ ok: true });
     } catch (err) {
       console.error("[Coach Link Delete Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

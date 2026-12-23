@@ -8,16 +8,16 @@ defineProps({
 
 <template>
   <div class="card">
-    <div class="card-head">DD Risk Profile</div>
-    <div v-if="!data?.avg_dd" class="empty-mini">Not enough data yet.</div>
+    <div class="card-head">{{ $msg('DD Risk Profile') }}</div>
+    <div v-if="!data?.avg_dd" class="empty-mini">{{ $msg('Not enough data yet.') }}</div>
     <div v-else class="dd-risk-row">
       <div class="dd-cell">
         <div class="dd-num">{{ Number(data.avg_dd).toFixed(2) }}</div>
-        <div class="dd-lbl">Avg DD attempted</div>
+        <div class="dd-lbl">{{ $msg('Avg DD attempted') }}</div>
       </div>
       <div class="dd-cell">
         <div class="dd-num cyan">{{ Number(data.max_dd).toFixed(1) }}</div>
-        <div class="dd-lbl">Max DD attempted</div>
+        <div class="dd-lbl">{{ $msg('Max DD attempted') }}</div>
       </div>
       <div class="dd-cell">
         <div class="dd-num">
@@ -25,9 +25,9 @@ defineProps({
              ? Number(data.avg_score_at_highest_dd).toFixed(1)
              : '—' }}
         </div>
-        <div class="dd-lbl">Avg score at top DDs</div>
+        <div class="dd-lbl">{{ $msg('Avg score at top DDs') }}</div>
         <div class="dd-meta" v-if="data.attempts_at_highest_dd">
-          {{ data.attempts_at_highest_dd }} attempts ≥ {{ Number(data.max_dd - 0.3).toFixed(1) }}
+          {{ data.attempts_at_highest_dd }} {{ $msg('attempts ≥') }} {{ Number(data.max_dd - 0.3).toFixed(1) }}
         </div>
       </div>
     </div>

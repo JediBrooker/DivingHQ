@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // P8 secondary-surfaces drawer. Closed by default in ControlViewV2 (the
 // whole panel is v-if-gated there), so a resting Live canvas carries none
 // of this markup, that's the #9 subtraction. Within the drawer only one
@@ -45,7 +46,7 @@ function toggle(section) {
 const lateOpen = ref(false)
 const canLateEnter = computed(() => !!props.event && props.event.status !== 'Completed')
 function onLateAdded() {
-  showSuccess('Late entry added.')
+  showSuccess(uiText('Late entry added.'))
   if (props.event) emit('roster-changed', props.event.id)
 }
 
@@ -93,13 +94,13 @@ async function promote(competitorId) {
     )
     showSuccess(
       res.replaced_name
-        ? `Promoted to slot #${res.display_order}, replacing ${res.replaced_name}.`
-        : `Promoted to slot #${res.display_order}.`,
+        ? uiText('Promoted to slot #{0}, replacing {1}.', res.display_order, res.replaced_name)
+        : uiText('Promoted to slot #{0}.', res.display_order),
     )
     emit('roster-changed', props.event.id)
     await loadReserves()
   } catch (err) {
-    showError(`Failed to promote: ${err.message}`)
+    showError(uiText('Failed to promote: {0}', err.message))
   } finally {
     promoting.value = null
   }
@@ -152,12 +153,12 @@ onBeforeUnmount(() => {
       ref="panelEl"
       class="cv2-drawer"
       role="dialog"
-      aria-label="Tools and secondary surfaces"
+      :aria-label="$msg('Tools and secondary surfaces')"
       tabindex="-1"
     >
       <header class="cv2-drawer-head">
-        <h2 class="cv2-drawer-title">Tools</h2>
-        <button type="button" class="cv2-drawer-close" aria-label="Close drawer" @click="emit('close')">✕</button>
+        <h2 class="cv2-drawer-title">{{ $msg('Tools') }}</h2>
+        <button type="button" class="cv2-drawer-close" :aria-label="$msg('Close drawer')" @click="emit('close')">✕</button>
       </header>
 
       <!-- BROADCAST -->
@@ -168,11 +169,11 @@ onBeforeUnmount(() => {
           :aria-expanded="openSection === 'broadcast'"
           @click="toggle('broadcast')"
         >
-          <span>📡 Broadcast</span><span aria-hidden="true">{{ openSection === 'broadcast' ? '▾' : '▸' }}</span>
+          <span>{{ $msg('📡 Broadcast') }}</span><span aria-hidden="true">{{ openSection === 'broadcast' ? '▾' : '▸' }}</span>
         </button>
         <div v-if="openSection === 'broadcast'" class="cv2-drawer-body cv2-drawer-broadcast">
-          <p class="cv2-drawer-hint">Pick the audience and start the projector / venue-bridge feed.</p>
-          <button type="button" class="cv2-drawer-action" @click="launchBroadcast">Open broadcast chooser</button>
+          <p class="cv2-drawer-hint">{{ $msg('Pick the audience and start the projector / venue-bridge feed.') }}</p>
+          <button type="button" class="cv2-drawer-action" @click="launchBroadcast">{{ $msg('Open broadcast chooser') }}</button>
           <BroadcastModal v-if="broadcastMounted" ref="broadcastModal" :event="event" />
         </div>
       </section>
@@ -185,11 +186,11 @@ onBeforeUnmount(() => {
           :aria-expanded="openSection === 'reserves'"
           @click="toggle('reserves')"
         >
-          <span>🔁 Reserves</span><span aria-hidden="true">{{ openSection === 'reserves' ? '▾' : '▸' }}</span>
+          <span>{{ $msg('🔁 Reserves') }}</span><span aria-hidden="true">{{ openSection === 'reserves' ? '▾' : '▸' }}</span>
         </button>
         <div v-if="openSection === 'reserves'" class="cv2-drawer-body cv2-drawer-reserves">
-          <p v-if="reservesLoading" class="cv2-drawer-hint">Loading reserves…</p>
-          <p v-else-if="!reserves.length" class="cv2-drawer-hint">No reserves waiting.</p>
+          <p v-if="reservesLoading" class="cv2-drawer-hint">{{ $msg('Loading reserves…') }}</p>
+          <p v-else-if="!reserves.length" class="cv2-drawer-hint">{{ $msg('No reserves waiting.') }}</p>
           <ul v-else class="cv2-drawer-list">
             <li v-for="r in reserves" :key="r.competitor_id" class="cv2-drawer-item">
               <span>{{ r.full_name || r.name }}</span>
@@ -198,7 +199,7 @@ onBeforeUnmount(() => {
                 class="cv2-drawer-promote"
                 :disabled="promoting === r.competitor_id"
                 @click="promote(r.competitor_id)"
-              >{{ promoting === r.competitor_id ? '…' : 'Promote' }}</button>
+              >{{ promoting === r.competitor_id ? '…' : $msg('Promote') }}</button>
             </li>
           </ul>
         </div>
@@ -212,11 +213,11 @@ onBeforeUnmount(() => {
           :aria-expanded="openSection === 'late'"
           @click="toggle('late')"
         >
-          <span>➕ Late entry</span><span aria-hidden="true">{{ openSection === 'late' ? '▾' : '▸' }}</span>
+          <span>{{ $msg('➕ Late entry') }}</span><span aria-hidden="true">{{ openSection === 'late' ? '▾' : '▸' }}</span>
         </button>
         <div v-if="openSection === 'late'" class="cv2-drawer-body">
-          <p class="cv2-drawer-hint">A diver who arrived after entries closed. They join the queue for every round.</p>
-          <button type="button" class="cv2-drawer-action" @click="lateOpen = true">Add a late diver…</button>
+          <p class="cv2-drawer-hint">{{ $msg('A diver who arrived after entries closed. They join the queue for every round.') }}</p>
+          <button type="button" class="cv2-drawer-action" @click="lateOpen = true">{{ $msg('Add a late diver…') }}</button>
         </div>
         <LateEntryModal :open="lateOpen" :event="event" @close="lateOpen = false" @added="onLateAdded" />
       </section>
@@ -229,7 +230,7 @@ onBeforeUnmount(() => {
           :aria-expanded="openSection === 'superfinal'"
           @click="toggle('superfinal')"
         >
-          <span>🏆 Super Final</span><span aria-hidden="true">{{ openSection === 'superfinal' ? '▾' : '▸' }}</span>
+          <span>{{ $msg('🏆 Super Final') }}</span><span aria-hidden="true">{{ openSection === 'superfinal' ? '▾' : '▸' }}</span>
         </button>
         <div v-if="openSection === 'superfinal'" class="cv2-drawer-body cv2-drawer-superfinal">
           <SuperFinalPanels ref="superFinal" :event="event" @refresh="onSuperFinalRefresh" />
@@ -244,14 +245,14 @@ onBeforeUnmount(() => {
           :aria-expanded="openSection === 'audit'"
           @click="toggle('audit')"
         >
-          <span>📝 Recent audit</span><span aria-hidden="true">{{ openSection === 'audit' ? '▾' : '▸' }}</span>
+          <span>{{ $msg('📝 Recent audit') }}</span><span aria-hidden="true">{{ openSection === 'audit' ? '▾' : '▸' }}</span>
         </button>
         <div v-if="openSection === 'audit'" class="cv2-drawer-body cv2-drawer-audit">
-          <p v-if="auditLoading" class="cv2-drawer-hint">Loading…</p>
-          <p v-else-if="!auditRows.length" class="cv2-drawer-hint">No recent activity.</p>
+          <p v-if="auditLoading" class="cv2-drawer-hint">{{ $msg('Loading…') }}</p>
+          <p v-else-if="!auditRows.length" class="cv2-drawer-hint">{{ $msg('No recent activity.') }}</p>
           <ul v-else class="cv2-drawer-list">
             <li v-for="(row, i) in auditRows" :key="row.id || i" class="cv2-drawer-audit-row">
-              {{ row.summary || row.action || row.description || 'Activity' }}
+              {{ row.summary || row.action || row.description || $msg('Activity') }}
             </li>
           </ul>
         </div>
@@ -265,11 +266,11 @@ onBeforeUnmount(() => {
           :aria-expanded="openSection === 'sponsor'"
           @click="toggle('sponsor')"
         >
-          <span>🎨 Sponsor branding</span><span aria-hidden="true">{{ openSection === 'sponsor' ? '▾' : '▸' }}</span>
+          <span>{{ $msg('🎨 Sponsor branding') }}</span><span aria-hidden="true">{{ openSection === 'sponsor' ? '▾' : '▸' }}</span>
         </button>
         <div v-if="openSection === 'sponsor'" class="cv2-drawer-body cv2-drawer-sponsor">
           <SponsorLogosManager v-if="event && event.meet_id" :meet-id="event.meet_id" />
-          <p v-else class="cv2-drawer-hint">This event isn't linked to a meet, so there's no sponsor branding to manage.</p>
+          <p v-else class="cv2-drawer-hint">{{ $msg('This event isn\'t linked to a meet, so there\'s no sponsor branding to manage.') }}</p>
         </div>
       </section>
     </aside>

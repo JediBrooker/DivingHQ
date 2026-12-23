@@ -1,3 +1,4 @@
+import { uiText, copyLocale } from './copy.js'
 // Shared date/time formatters.
 //
 // Before this file existed, `fmtDate` / `fmtTime` / `fmtRelative` were
@@ -19,7 +20,7 @@ function asDate(input) {
 export function fmtDate(input) {
   const d = asDate(input)
   if (!d) return ''
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(copyLocale(), {
     year: 'numeric', month: 'short', day: 'numeric',
   })
 }
@@ -28,7 +29,7 @@ export function fmtDate(input) {
 export function fmtDateTime(input) {
   const d = asDate(input)
   if (!d) return ''
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(copyLocale(), {
     year: 'numeric', month: 'short', day: 'numeric',
     hour: '2-digit', minute: '2-digit',
   })
@@ -38,7 +39,7 @@ export function fmtDateTime(input) {
 export function fmtTime(input) {
   const d = asDate(input)
   if (!d) return ''
-  return d.toLocaleTimeString(undefined, {
+  return d.toLocaleTimeString(copyLocale(), {
     hour: '2-digit', minute: '2-digit',
   })
 }
@@ -53,13 +54,13 @@ export function fmtRelative(input) {
   const ms = Date.now() - d.getTime()
   if (ms < 0) return fmtDate(input)         // future timestamps render as absolute
   const min = Math.round(ms / 60_000)
-  if (min < 1)  return 'just now'
-  if (min < 60) return `${min}m ago`
+  if (min < 1)  return uiText('just now')
+  if (min < 60) return uiText('{0}m ago', min)
   const hr = Math.round(min / 60)
-  if (hr < 24)  return `${hr}h ago`
+  if (hr < 24)  return uiText('{0}h ago', hr)
   const dy = Math.round(hr / 24)
-  if (dy < 7)   return `${dy}d ago`
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  if (dy < 7)   return uiText('{0}d ago', dy)
+  return d.toLocaleDateString(copyLocale(), { month: 'short', day: 'numeric' })
 }
 
 /**
@@ -72,17 +73,17 @@ export function fmtCloses(input) {
   const d = asDate(input)
   if (!d) return null
   const ms = d.getTime() - Date.now()
-  if (ms < 0) return 'entries already closed'
+  if (ms < 0) return uiText('entries already closed')
   const day = 86_400_000
   if (ms < day) {
     const hr = Math.max(1, Math.round(ms / 3_600_000))
-    return `entries close in ${hr}h`
+    return uiText('entries close in {0}h', hr)
   }
   if (ms < 7 * day) {
     const dy = Math.round(ms / day)
-    return `entries close in ${dy} day${dy === 1 ? '' : 's'}`
+    return dy === 1 ? uiText('entries close in one day') : uiText('entries close in {0} days', dy)
   }
-  return `entries close ${d.toLocaleString(undefined, { month: 'short', day: 'numeric' })}`
+  return uiText('entries close {0}', d.toLocaleString(copyLocale(), { month: 'short', day: 'numeric' }))
 }
 
 /**
@@ -91,6 +92,7 @@ export function fmtCloses(input) {
  */
 export function ordinal(n) {
   if (n == null) return ''
+  if (copyLocale() && copyLocale() !== 'en') return String(n)
   const s = ['th', 'st', 'nd', 'rd']
   const v = n % 100
   return n + (s[(v - 20) % 10] || s[v] || s[0])

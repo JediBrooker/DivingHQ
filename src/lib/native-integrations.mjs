@@ -1,3 +1,4 @@
+import { uiText } from './copy.js'
 // Native-only implementations. Files stay in the private cache, never in a
 // world-readable external directory. The OS share sheet provides Save to Files,
 // compatible document viewers and explicit user-selected sharing destinations.
@@ -35,12 +36,12 @@ export function createNativeIntegrations({ apiOrigin, localBase, reportError,
     await ready
   }
   async function shareBlob(blob, filename, current = generation) {
-    if (!blob.size || blob.size > MAX_EXPORT_BYTES) throw new Error('Export must be between 1 byte and 25 MB')
+    if (!blob.size || blob.size > MAX_EXPORT_BYTES) throw new Error(uiText("Export must be between 1 byte and 25 MB"))
     const name = safeExportName(filename, blob.type)
     await ready
-    if (current !== generation) throw new Error('Account changed during export')
+    if (current !== generation) throw new Error(uiText("Account changed during export"))
     const data = await encode(blob)
-    if (current !== generation) throw new Error('Account changed during export')
+    if (current !== generation) throw new Error(uiText("Account changed during export"))
     const path = `${EXPORT_DIR}/${crypto.randomUUID()}/${name}`
     const writing = filesystem.writeFile({ path, directory: Directory.Cache, data, recursive: true })
     writes.add(writing)
@@ -48,9 +49,9 @@ export function createNativeIntegrations({ apiOrigin, localBase, reportError,
     try { file = await writing } finally { writes.delete(writing) }
     if (current !== generation) {
       await filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {})
-      throw new Error('Account changed during export')
+      throw new Error(uiText("Account changed during export"))
     }
-    try { await share.share({ title: name, files: [file.uri], dialogTitle: 'Save or share file' }) }
+    try { await share.share({ title: name, files: [file.uri], dialogTitle: uiText("Save or share file") }) }
     catch (error) { if (!/cancel|dismiss/i.test(error?.message || '')) throw error }
     finally {
       // Android recipients may read after the chooser closes. A failed chooser
@@ -60,17 +61,17 @@ export function createNativeIntegrations({ apiOrigin, localBase, reportError,
   }
   async function download(value) {
     const path = exportRequestPath(value, localBase, apiOrigin)
-    if (!path) throw new Error('Unsupported download link')
+    if (!path) throw new Error(uiText("Unsupported download link"))
     const current = generation
     const response = await request(path, { credentials: 'same-origin', redirect: 'error' })
     if (!response.ok) {
       const error = await response.json().catch(() => ({}))
-      throw new Error(error.error || `Download failed (${response.status})`)
+      throw new Error(error.error || uiText("Download failed ({0})", response.status))
     }
-    if (current !== generation) throw new Error('Account changed during download')
-    if (Number(response.headers.get('content-length')) > MAX_EXPORT_BYTES) throw new Error('Export exceeds 25 MB')
+    if (current !== generation) throw new Error(uiText("Account changed during download"))
+    if (Number(response.headers.get('content-length')) > MAX_EXPORT_BYTES) throw new Error(uiText("Export exceeds 25 MB"))
     const blob = await response.blob()
-    if (current !== generation) throw new Error('Account changed during download')
+    if (current !== generation) throw new Error(uiText("Account changed during download"))
     await shareBlob(blob, responseExportName(response.headers, path), current)
   }
   async function openUrl(value) { await browser.open({ url: safeExternalUrl(value, apiOrigin) }) }
@@ -107,13 +108,13 @@ export function createNativeIntegrations({ apiOrigin, localBase, reportError,
       } else if (!internal && parsed.protocol === 'https:') {
         event.preventDefault(); openUrl(href).catch(reportError)
       } else if (['javascript:', 'data:', 'file:', 'http:'].includes(parsed.protocol)) {
-        event.preventDefault(); reportError(new Error('This link cannot be opened securely'))
+        event.preventDefault(); reportError(new Error(uiText("This link cannot be opened securely")))
       }
     }, true)
   }
   async function shareUrl(path, title = 'DivingHQ') {
     const url = safeExternalUrl(path, apiOrigin)
-    if (!nativeLinkPath(url, apiOrigin)) throw new Error('Only DivingHQ pages can be shared')
+    if (!nativeLinkPath(url, apiOrigin)) throw new Error(uiText("Only DivingHQ pages can be shared"))
     await share.share({ title, url, dialogTitle: title })
   }
   return { shareBlob, shareUrl, download, openUrl, openLink, install, clearSession }

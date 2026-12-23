@@ -1,3 +1,4 @@
+const { serviceText } = require('../../lib/service-copy.js');
 // Super-Final synchro reserve + merged-rankings routes.
 //
 // Three routes grouped here because they all read the H2H +
@@ -94,17 +95,17 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
           [eventId],
         );
         if (!evRes.rows.length) {
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const ev = evRes.rows[0];
         if (ev.event_format !== "super_final_h2h") {
           return res.status(400).json({
-            error: "Synchro reserve pool only meaningful on super_final_h2h events",
+            error: serviceText('Synchro reserve pool only meaningful on super_final_h2h events'),
           });
         }
         if (!ev.meet_id) {
           return res.status(400).json({
-            error: "H2H event has no meet_id — synchro pool requires meet membership",
+            error: serviceText('H2H event has no meet_id — synchro pool requires meet membership'),
           });
         }
 
@@ -237,7 +238,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         });
       } catch (err) {
         console.error("[Synchro Reserve Pool Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -267,12 +268,12 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
       const { withdraw_competitor_id, replacement_competitor_id } = req.body || {};
       if (!withdraw_competitor_id || !replacement_competitor_id) {
         return res.status(400).json({
-          error: "withdraw_competitor_id + replacement_competitor_id required",
+          error: serviceText('withdraw_competitor_id + replacement_competitor_id required'),
         });
       }
       if (withdraw_competitor_id === replacement_competitor_id) {
         return res.status(400).json({
-          error: "withdraw and replacement must be different users",
+          error: serviceText('withdraw and replacement must be different users'),
         });
       }
       const client = await pool.connect();
@@ -285,19 +286,19 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         );
         if (!evRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const ev = evRes.rows[0];
         if (ev.event_format !== "super_final_h2h") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Endpoint expects the H2H event id (event_format=super_final_h2h)",
+            error: serviceText('Endpoint expects the H2H event id (event_format=super_final_h2h)'),
           });
         }
         if (ev.status !== "Upcoming") {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "H2H must still be Upcoming for synchro replacement (Appendix 3 §5.1)",
+            error: serviceText('H2H must still be Upcoming for synchro replacement (Appendix 3 §5.1)'),
           });
         }
 
@@ -328,7 +329,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         if (!withdrawRowsRes.rows.length) {
           await client.query("ROLLBACK");
           return res.status(404).json({
-            error: "Withdraw competitor not found on the active H2H roster (already withdrawn or never on it)",
+            error: serviceText('Withdraw competitor not found on the active H2H roster (already withdrawn or never on it)'),
           });
         }
         const withdrawSlot = {
@@ -345,7 +346,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         );
         if (!replOrgRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Replacement user not found" });
+          return res.status(404).json({ error: serviceText('Replacement user not found') });
         }
         const replOrgId = replOrgRes.rows[0].org_id;
 
@@ -357,7 +358,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         if (onRosterRes.rows.length) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Replacement is already on the H2H roster",
+            error: serviceText('Replacement is already on the H2H roster'),
           });
         }
 
@@ -385,7 +386,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         if (projectedCount > 2) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: `Replacement's federation would have ${projectedCount} individuals after the swap — cap is 2 (Appendix 3 §5.1)`,
+            error: serviceText('Replacement\'s federation would have {0} individuals after the swap — cap is 2 (Appendix 3 §5.1)', projectedCount),
           });
         }
 
@@ -400,7 +401,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         if (!ev.meet_id) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "H2H event has no meet_id — cannot validate synchro pool",
+            error: serviceText('H2H event has no meet_id — cannot validate synchro pool'),
           });
         }
         const synchroCheckRes = await client.query(
@@ -417,7 +418,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         if (!synchroCheckRes.rows.length) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: `Replacement is not on any ${ev.gender} synchro_pair event at this meet`,
+            error: serviceText('Replacement is not on any {0} synchro_pair event at this meet', ev.gender),
           });
         }
 
@@ -496,7 +497,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Synchro Replacement Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -531,16 +532,16 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
           [req.params.id],
         );
         if (!fRes.rows.length) {
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         if (fRes.rows[0].event_format !== "super_final_final") {
           return res.status(400).json({
-            error: "Endpoint expects the F event id (event_format=super_final_final)",
+            error: serviceText('Endpoint expects the F event id (event_format=super_final_final)'),
           });
         }
         const sfId = fRes.rows[0].parent_event_id;
         if (!sfId) {
-          return res.status(400).json({ error: "F has no parent SF stage" });
+          return res.status(400).json({ error: serviceText('F has no parent SF stage') });
         }
         const sfMetaRes = await client.query(
           `SELECT id, parent_event_id FROM events WHERE id = $1`,
@@ -548,7 +549,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         );
         const h2hId = sfMetaRes.rows[0]?.parent_event_id;
         if (!h2hId) {
-          return res.status(400).json({ error: "SF has no parent H2H stage" });
+          return res.status(400).json({ error: serviceText('SF has no parent H2H stage') });
         }
 
         // Tier 1 (positions 1-4): F stage standings, no carry.
@@ -610,7 +611,9 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         const tiedPairs = h2hPairs.filter((p) => !p.winner_id);
         if (tiedPairs.length) {
           return res.status(400).json({
-            error: `Cannot publish 1-12 rankings while ${tiedPairs.length} H2H pair${tiedPairs.length === 1 ? "" : "s"} ${tiedPairs.length === 1 ? "is" : "are"} still tied. Resolve via the dive-off endpoint first (Appendix 3 §6).`,
+            error: tiedPairs.length === 1
+              ? serviceText('Cannot publish 1-12 rankings while 1 H2H pair is still tied. Resolve via the dive-off endpoint first (Appendix 3 §6).')
+              : serviceText('Cannot publish 1-12 rankings while {0} H2H pairs are still tied. Resolve via the dive-off endpoint first (Appendix 3 §6).', tiedPairs.length),
             tied_pair_ids: tiedPairs.map((p) => ({
               competitor_a_id: p.competitor_a.id,
               competitor_b_id: p.competitor_b.id,
@@ -699,7 +702,7 @@ module.exports = function createSuperFinalBridgeRoutes({ pool, requireEventManag
         res.json({ rankings });
       } catch (err) {
         console.error("[Super Final Rankings Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }

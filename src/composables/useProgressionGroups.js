@@ -1,3 +1,4 @@
+import { uiText } from '../lib/copy.js'
 // Groups a meet's events into progression ROWS for the aligned grid.
 //
 // A row is one discipline (e.g. "Men's 3m Springboard"); its
@@ -28,8 +29,8 @@ const FORMAT_RANK = {
   final: 2,       super_final_final: 2,
 }
 const FORMAT_LABEL = {
-  preliminary: 'Prelim', semifinal: 'Semi', final: 'Final',
-  super_final_h2h: 'H2H', super_final_semi: 'SF Semi', super_final_final: 'SF Final',
+  get preliminary() { return uiText('Prelim') }, get semifinal() { return uiText('Semi') }, get final() { return uiText('Final') },
+  super_final_h2h: 'H2H', get super_final_semi() { return uiText('SF Semi') }, get super_final_final() { return uiText('SF Final') },
 }
 
 // DiveRecorder phase strings → rank + short label. Unknown phases
@@ -47,12 +48,12 @@ function phaseRank(phase) {
 }
 function phaseLabel(phase) {
   const p = String(phase || '').trim()
-  if (!p) return 'Result'
+  if (!p) return uiText('Result')
   const k = p.toLowerCase()
-  if (k.startsWith('prelim')) return 'Prelim'
-  if (k.startsWith('quarter')) return 'Quarter'
-  if (k.startsWith('semi')) return 'Semi'
-  if (k === 'final' || k === 'finals') return 'Final'
+  if (k.startsWith('prelim')) return uiText('Prelim')
+  if (k.startsWith('quarter')) return uiText('Quarter')
+  if (k.startsWith('semi')) return uiText('Semi')
+  if (k === 'final' || k === 'finals') return uiText('Final')
   return p
 }
 
@@ -82,10 +83,10 @@ function scoreboardTags(e) {
   const tags = []
   if (e.gender) tags.push({ text: e.gender })
   if (e.height) tags.push({ text: e.height })
-  if (e.total_rounds != null) tags.push({ text: `${e.total_rounds} rds` })
+  if (e.total_rounds != null) tags.push({ text: uiText('{0} rds', e.total_rounds) })
   if (e.number_of_judges != null) tags.push({ text: `${e.number_of_judges}j` })
-  if (e.event_type === 'synchro_pair') tags.push({ text: 'Synchro', cyan: true })
-  else if (e.event_type === 'team') tags.push({ text: 'Team', cyan: true })
+  if (e.event_type === 'synchro_pair') tags.push({ get text() { return uiText('Synchro') }, cyan: true })
+  else if (e.event_type === 'team') tags.push({ get text() { return uiText('Team') }, cyan: true })
   return tags
 }
 function archiveTags(e) {

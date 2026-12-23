@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Results archive: public listing of every Live, Upcoming or
 // Completed event across the platform. Powers the unified
 // Scoreboard "browse all meets" page and the per-event recap.
@@ -77,7 +78,7 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
       if (req.query.before != null) {
         const t = Date.parse(req.query.before);
         if (Number.isNaN(t)) {
-          return res.status(400).json({ error: "before must be an ISO timestamp" });
+          return res.status(400).json({ error: serviceText('before must be an ISO timestamp') });
         }
         before = new Date(t).toISOString();
       }
@@ -362,7 +363,7 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
           return [];
         }),
       ]);
-      if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       res.json({
         event: ev.rows[0],
         standings: standings.rows,
@@ -372,7 +373,7 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
       });
     } catch (err) {
       console.error("[Archive Results Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Cut 3 of the referee sign-off plan: the page where a referee
 // types the 6-digit handoff code the meet manager generated on
 // their screen, or lands here after scanning the QR code rendered
@@ -36,7 +37,7 @@ async function submit() {
   errorMsg.value = ''
   successMsg.value = ''
   if (digits.value.length !== 6) {
-    errorMsg.value = 'Code must be 6 digits.'
+    errorMsg.value = uiText('Code must be 6 digits.')
     return
   }
   busy.value = true
@@ -46,8 +47,8 @@ async function submit() {
       body: JSON.stringify({ code: digits.value }),
     })
     successMsg.value = fromQr.value
-      ? 'Signed off ✓ — picked up from your QR scan. The meet controller has been notified.'
-      : 'Signed off ✓ — the meet controller has been notified.'
+      ? uiText('Signed off ✓ — picked up from your QR scan. The meet controller has been notified.')
+      : uiText('Signed off ✓ — the meet controller has been notified.')
     code.value = ''
   } catch (err) {
     errorMsg.value = err.message
@@ -85,21 +86,17 @@ onMounted(() => {
 
 <template>
   <div class="page-header">
-    <h1 class="page-title">Sign-Off Code</h1>
+    <h1 class="page-title">{{ $msg('Sign-Off Code') }}</h1>
     <RouterLink to="/dashboard" class="btn btn-ghost">{{ $t('common.dashboard') }}</RouterLink>
   </div>
 
   <div class="main">
     <p class="page-sub">
-      A meet controller has asked you to sign off on the dive order for an
-      event. Either <strong>scan the QR code</strong> on their screen with
-      your phone camera (which loads this page with the code pre-filled and
-      auto-submits), or read the 6-digit code from their screen and type it
-      here. Codes expire 5 minutes after they're generated.
+      {{ $msg('A meet controller has asked you to sign off on the dive order for an event. Either') }} <strong>{{ $msg('scan the QR code') }}</strong> {{ $msg('on their screen with your phone camera (which loads this page with the code pre-filled and auto-submits), or read the 6-digit code from their screen and type it here. Codes expire 5 minutes after they\'re generated.') }}
     </p>
 
     <form class="code-form" @submit.prevent="submit">
-      <label class="code-label">Enter the 6-digit code</label>
+      <label class="code-label">{{ $msg('Enter the 6-digit code') }}</label>
       <input
         class="code-input"
         type="text"
@@ -113,7 +110,7 @@ onMounted(() => {
         @input="paste($event.target.value)">
       <button type="submit" class="btn btn-primary btn-lg"
               :disabled="busy || digits.length !== 6 || !!successMsg">
-        {{ busy ? 'Verifying…' : 'Sign off' }}
+        {{ busy ? $msg('Verifying…') : $msg('Sign off') }}
       </button>
 
       <div v-if="errorMsg" class="msg msg-error">{{ errorMsg }}</div>

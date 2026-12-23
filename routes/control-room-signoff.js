@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../lib/service-copy.js');
 // Referee sign-off of the dive order, the attributed ways (the plain
 // manager-attests POST /dive-order/sign-off stays in control-room.js):
 //
@@ -43,7 +44,7 @@ async function requireReferee(pool, res, refereeId, orgId) {
     [refereeId, orgId],
   );
   if (!r.rows.length) {
-    res.status(400).json({ error: "Selected user is not a referee in this org" });
+    res.status(400).json({ error: serviceText('Selected user is not a referee in this org') });
     return null;
   }
   return r.rows[0];
@@ -107,9 +108,9 @@ async function signoffNoLongerWanted(db, eventId) {
     [eventId],
   );
   const ev = r.rows[0];
-  if (!ev) return "Event not found";
-  if (ev.status !== "Upcoming") return `The event is ${ev.status}`;
-  if (ev.dive_order_signed_off_at) return "The dive order is already signed off";
+  if (!ev) return serviceText('Event not found');
+  if (ev.status !== "Upcoming") return serviceText('The event is {0}', ev.status);
+  if (ev.dive_order_signed_off_at) return serviceText('The dive order is already signed off');
   return null;
 }
 
@@ -213,13 +214,13 @@ module.exports = function createSignoffRoutes({
   router.post("/api/events/:id/dive-order/sign-off/request",
               requireMeetController, async (req, res) => {
     if (!push) {
-      return res.status(503).json({ error: "Push backend not configured" });
+      return res.status(503).json({ error: serviceText('Push backend not configured') });
     }
     const eventId = req.params.id;
     const { referee_id } = req.body || {};
-    if (!referee_id) return res.status(400).json({ error: "referee_id required" });
+    if (!referee_id) return res.status(400).json({ error: serviceText('referee_id required') });
     try {
-      const ev = await loadUpcomingEvent(pool, req, res, { verb: "request sign-off" });
+      const ev = await loadUpcomingEvent(pool, req, res, { verb: serviceText('request sign-off') });
       if (!ev) return;
       if (!(await requireReferee(pool, res, referee_id, ev.org_id))) return;
       announceClosed(await expirePendingSignoffs(pool, eventId), "expired", req.user.id);
@@ -230,7 +231,7 @@ module.exports = function createSignoffRoutes({
         "SELECT full_name FROM users WHERE id = $1",
         [req.user.id],
       );
-      const managerName = managerQ.rows[0]?.full_name || "A meet manager";
+      const managerName = managerQ.rows[0]?.full_name || serviceText('A meet manager');
 
       // Insert request first (without notification_id) so we
       // have an id to include in the push payload. Notification
@@ -249,8 +250,8 @@ module.exports = function createSignoffRoutes({
       // expires_at default.
       const result = await push.sendNotification([referee_id], {
         category: "referee_signoff",
-        title: "Referee sign-off requested",
-        body: `${managerName} asked you to approve the dive order for ${ev.name}.`,
+        title: noticeText('Referee sign-off requested'),
+        body: noticeText('{0} asked you to approve the dive order for {1}.', managerName, ev.name),
         data: {
           event_id: eventId,
           event_name: ev.name,
@@ -262,8 +263,8 @@ module.exports = function createSignoffRoutes({
         // empty Control Room with nothing showing the order they approve.
         action_url: `/control?event=${eventId}&signoff_request=${requestId}`,
         actions: [
-          { action: "approve", title: "Approve" },
-          { action: "deny",    title: "Deny"    },
+          { action: "approve", title: noticeText('Approve') },
+          { action: "deny",    title: noticeText('Deny')    },
         ],
         ttl_seconds: 300,
       });
@@ -286,7 +287,7 @@ module.exports = function createSignoffRoutes({
       });
     } catch (err) {
       console.error("[Sign-Off Request Error]", err.message);
-      res.status(500).json({ error: "Failed to request sign-off" });
+      res.status(500).json({ error: serviceText('Failed to request sign-off') });
     }
   });
 
@@ -297,7 +298,7 @@ module.exports = function createSignoffRoutes({
   // (nothing flips it in the table until someone touches it).
   router.get("/api/events/:id/dive-order/sign-off/request/:requestId",
              requireMeetController, async (req, res) => {
-    if (!isUuid(req.params.requestId)) return res.status(404).json({ error: "Request not found" });
+    if (!isUuid(req.params.requestId)) return res.status(404).json({ error: serviceText('Request not found') });
     try {
       if (!(await ensureEventOrgGate(req, res, "id"))) return;
       const r = await pool.query(
@@ -310,7 +311,7 @@ module.exports = function createSignoffRoutes({
         [req.params.requestId, req.params.id],
       );
       const row = r.rows[0];
-      if (!row) return res.status(404).json({ error: "Request not found" });
+      if (!row) return res.status(404).json({ error: serviceText('Request not found') });
       res.json({
         request_id: row.id,
         status: row.lapsed ? "expired" : row.status,
@@ -322,7 +323,7 @@ module.exports = function createSignoffRoutes({
       });
     } catch (err) {
       console.error("[Sign-Off Status Error]", err.message);
-      res.status(500).json({ error: "Failed to load the request" });
+      res.status(500).json({ error: serviceText('Failed to load the request') });
     }
   });
 
@@ -338,7 +339,7 @@ module.exports = function createSignoffRoutes({
   // event's operators may withdraw it, same as sending a new one.
   router.post("/api/events/:id/dive-order/sign-off/request/:requestId/cancel",
               requireMeetController, async (req, res) => {
-    if (!isUuid(req.params.requestId)) return res.status(404).json({ error: "Request not found" });
+    if (!isUuid(req.params.requestId)) return res.status(404).json({ error: serviceText('Request not found') });
     try {
       if (!(await ensureEventOrgGate(req, res, "id"))) return;
       const closed = await closeSignoffRequests(pool, {
@@ -352,11 +353,11 @@ module.exports = function createSignoffRoutes({
         "SELECT status FROM referee_signoff_requests WHERE id = $1 AND event_id = $2",
         [req.params.requestId, req.params.id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Request not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Request not found') });
       res.json({ ok: true, status: r.rows[0].status });
     } catch (err) {
       console.error("[Sign-Off Cancel Error]", err.message);
-      res.status(500).json({ error: "Failed to withdraw the request" });
+      res.status(500).json({ error: serviceText('Failed to withdraw the request') });
     }
   });
 
@@ -384,17 +385,17 @@ module.exports = function createSignoffRoutes({
       );
       if (!reqQ.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Request not found" });
+        return res.status(404).json({ error: serviceText('Request not found') });
       }
       const reqRow = reqQ.rows[0];
       if (reqRow.target_referee_id !== req.user.id && !req.user.is_system_admin) {
         await client.query("ROLLBACK");
-        return res.status(403).json({ error: "Not the targeted referee for this request" });
+        return res.status(403).json({ error: serviceText('Not the targeted referee for this request') });
       }
       if (reqRow.status !== "pending") {
         await client.query("ROLLBACK");
         return res.status(409).json({
-          error: `Request already ${reqRow.status}`,
+          error: serviceText('Request already {0}', reqRow.status),
           status: reqRow.status,
         });
       }
@@ -404,7 +405,7 @@ module.exports = function createSignoffRoutes({
         });
         await client.query("COMMIT");
         announceClosed(lapsed, "expired", req.user.id);
-        return res.status(409).json({ error: "Request expired", status: "expired" });
+        return res.status(409).json({ error: serviceText('Request expired'), status: "expired" });
       }
       // Signed off another way already, or the event's moved on. A Deny
       // here used to answer 200 as if it counted, and an Approve put this
@@ -442,7 +443,7 @@ module.exports = function createSignoffRoutes({
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("[Sign-Off Respond Error]", err.message);
-      res.status(500).json({ error: "Failed to record response" });
+      res.status(500).json({ error: serviceText('Failed to record response') });
     } finally {
       client.release();
     }
@@ -465,7 +466,7 @@ module.exports = function createSignoffRoutes({
   // bcrypt runs exactly once either way so the timing doesn't split
   // them either. Only a real referee's correct password gets further
   // (to the TOTP prompt or the sign-off).
-  const CREDENTIAL_FAIL = "Invalid referee username or password";
+  const CREDENTIAL_FAIL = serviceText('Invalid referee username or password');
   const credentialLimitSkip = () => process.env.RATE_LIMIT_DISABLED === "true";
   // What counts as a miss. The "now your 2FA code" reply is a 401 too,
   // but it only comes back after the right password for a real referee,
@@ -482,7 +483,7 @@ module.exports = function createSignoffRoutes({
     requestWasSuccessful: credentialAttemptOk,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    message: { error: "Too many sign-off attempts, please try again in 15 minutes." },
+    message: () => ({ error: serviceText('Too many sign-off attempts, please try again in 15 minutes.') }),
     // Read per request, not at construction, so a test can switch it
     // back on for itself without restarting the server.
     skip: credentialLimitSkip,
@@ -502,7 +503,7 @@ module.exports = function createSignoffRoutes({
     legacyHeaders: false,
     keyGenerator: (req) =>
       `signoff-target:${req.user?.org_id || ""}:${String(req.body?.username || "").trim().toLowerCase()}`,
-    message: { error: "Too many sign-off attempts for that referee, please try again in 15 minutes." },
+    message: () => ({ error: serviceText('Too many sign-off attempts for that referee, please try again in 15 minutes.') }),
     skip: credentialLimitSkip,
   });
   // Same cost factor as real hashes, so a miss takes as long as a hit.
@@ -512,12 +513,12 @@ module.exports = function createSignoffRoutes({
               requireMeetController, credentialIpLimiter, credentialTargetLimiter,
               async (req, res) => {
     if (!bcrypt) {
-      return res.status(503).json({ error: "Credential verifier not wired" });
+      return res.status(503).json({ error: serviceText('Credential verifier not wired') });
     }
     const { username, password, code } = req.body || {};
     if (typeof username !== "string" || typeof password !== "string" || !username || !password
         || username.length > 100 || password.length > 1024) {
-      return res.status(400).json({ error: "username + password required" });
+      return res.status(400).json({ error: serviceText('username + password required') });
     }
     try {
       const ev = await loadUpcomingEvent(pool, req, res);
@@ -544,10 +545,10 @@ module.exports = function createSignoffRoutes({
       }
       // TOTP if enabled.
       if (user.totp_enabled_at) {
-        if (!totp) return res.status(503).json({ error: "TOTP verifier not wired" });
+        if (!totp) return res.status(503).json({ error: serviceText('TOTP verifier not wired') });
         if (!code) {
           res.locals.signoffNeedsTotp = true;
-          return res.status(401).json({ error: "TOTP code required", needs_totp: true });
+          return res.status(401).json({ error: serviceText('TOTP code required'), needs_totp: true });
         }
         const looksLikeTotp = typeof code === "string" && /^\d{6}$/.test(code);
         // Replay guard (migration 063), same shape as the main
@@ -574,7 +575,7 @@ module.exports = function createSignoffRoutes({
         if (!accepted) {
           accepted = await totp.spendRecoveryCode(pool, user.id, user.totp_recovery_codes, code);
         }
-        if (!accepted) return res.status(401).json({ error: "Invalid TOTP code" });
+        if (!accepted) return res.status(401).json({ error: serviceText('Invalid TOTP code') });
       }
 
       // Stamp the sign-off in the event row + close every pending
@@ -626,7 +627,7 @@ module.exports = function createSignoffRoutes({
       });
     } catch (err) {
       console.error("[Sign-Off Credential Error]", err.message);
-      res.status(500).json({ error: "Sign-off failed" });
+      res.status(500).json({ error: serviceText('Sign-off failed') });
     }
   });
 
@@ -667,7 +668,7 @@ module.exports = function createSignoffRoutes({
               requireMeetController, async (req, res) => {
     const eventId = req.params.id;
     const { referee_id } = req.body || {};
-    if (!referee_id) return res.status(400).json({ error: "referee_id required" });
+    if (!referee_id) return res.status(400).json({ error: serviceText('referee_id required') });
     try {
       const ev = await loadUpcomingEvent(pool, req, res, { verb: "generate code" });
       if (!ev) return;
@@ -700,7 +701,7 @@ module.exports = function createSignoffRoutes({
         }
       }
       if (!inserted) {
-        return res.status(503).json({ error: "Could not allocate a handoff code; try again" });
+        return res.status(503).json({ error: serviceText('Could not allocate a handoff code; try again') });
       }
 
       // QR encodes a deep link back into the SPA's referee-side
@@ -726,7 +727,7 @@ module.exports = function createSignoffRoutes({
       const baseUrl = process.env.APP_BASE_URL;
       if (!baseUrl || !/^https?:\/\//.test(baseUrl)) {
         return res.status(503).json({
-          error: "Sign-off codes are not available — APP_BASE_URL is not configured",
+          error: serviceText('Sign-off codes are not available — APP_BASE_URL is not configured'),
         });
       }
       const deepLink = `${baseUrl}/sign-off-codes?code=${encodeURIComponent(inserted.rows[0].handoff_code)}`;
@@ -759,7 +760,7 @@ module.exports = function createSignoffRoutes({
       });
     } catch (err) {
       console.error("[Sign-Off Code Generate Error]", err.message);
-      res.status(500).json({ error: "Failed to generate code" });
+      res.status(500).json({ error: serviceText('Failed to generate code') });
     }
   });
 
@@ -773,7 +774,7 @@ module.exports = function createSignoffRoutes({
               requireOrgRole(["referee", "org_admin"]), async (req, res) => {
     const code = String(req.body?.code || "").trim();
     if (!/^\d{6}$/.test(code)) {
-      return res.status(400).json({ error: "Code must be 6 digits" });
+      return res.status(400).json({ error: serviceText('Code must be 6 digits') });
     }
     const client = await pool.connect();
     try {
@@ -788,17 +789,17 @@ module.exports = function createSignoffRoutes({
       );
       if (!reqQ.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Code not recognised" });
+        return res.status(404).json({ error: serviceText('Code not recognised') });
       }
       const reqRow = reqQ.rows[0];
       if (reqRow.status !== "pending") {
         await client.query("ROLLBACK");
-        return res.status(409).json({ error: `Code already ${reqRow.status}` });
+        return res.status(409).json({ error: serviceText('Code already {0}', reqRow.status) });
       }
       if (new Date(reqRow.expires_at) < new Date()) {
         await closeSignoffRequests(client, { eventId: reqRow.event_id, requestId: reqRow.id, status: "expired" });
         await client.query("COMMIT");
-        return res.status(409).json({ error: "Code expired" });
+        return res.status(409).json({ error: serviceText('Code expired') });
       }
       // Same backstop as respond: an order signed off another way, or an
       // event that's moved on, has no use for the code.
@@ -831,7 +832,7 @@ module.exports = function createSignoffRoutes({
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("[Sign-Off Code Verify Error]", err.message);
-      res.status(500).json({ error: "Verification failed" });
+      res.status(500).json({ error: serviceText('Verification failed') });
     } finally {
       client.release();
     }

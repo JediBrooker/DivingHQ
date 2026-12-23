@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../lib/service-copy.js');
 // routes/stripe-webhook.js: Stripe platform-account webhook (RAW body).
 //
 // Mounted in server.js with express.raw, and the global JSON parser is
@@ -382,7 +383,7 @@ async function onDisputeCreated(pool, logger, email, dispute) {
     [p?.org_id || null, p?.id || null, JSON.stringify({ dispute_id: dispute.id, reason: dispute.reason, amount: dispute.amount, currency: dispute.currency })],
   ).catch(() => {});
   email?.sendOperatorAlertEmail?.({
-    subject: "Chargeback dispute opened",
+    subject: noticeText('Chargeback dispute opened'),
     text: `A cardholder disputed a charge (${dispute.id}, reason: ${dispute.reason || "unknown"}).\n\nPayment: ${p ? `${p.id} (${p.subject_type}, ${(p.amount_cents / 100).toFixed(2)} ${p.currency})` : "unmatched"}.\n\nRespond in the Stripe dashboard before the evidence deadline — unanswered disputes are lost by default.`,
   });
 }
@@ -424,7 +425,7 @@ async function onDisputeClosed(pool, logger, email, dispute) {
     [p.org_id, p.id, JSON.stringify({ dispute_id: dispute.id, amount_cents: disputedCents, currency: p.currency })],
   ).catch(() => {});
   email?.sendOperatorAlertEmail?.({
-    subject: "Chargeback dispute LOST",
+    subject: noticeText('Chargeback dispute LOST'),
     text: `Dispute ${dispute.id} was lost. ${(disputedCents / 100).toFixed(2)} ${p.currency} was debited and the ledger has been adjusted (payment ${p.id}, ${p.subject_type}).`,
   });
 }
@@ -432,7 +433,7 @@ async function onDisputeClosed(pool, logger, email, dispute) {
 module.exports = function createStripeWebhook({ pool, logger, payments, email = null }) {
   return async function handleStripeWebhook(req, res) {
     if (!canReconcile(payments)) {
-      return res.status(503).json({ error: "Payments are not configured." });
+      return res.status(503).json({ error: serviceText('Payments are not configured.') });
     }
     const sig = req.headers["stripe-signature"];
     let event;
@@ -440,7 +441,7 @@ module.exports = function createStripeWebhook({ pool, logger, payments, email = 
       event = payments.constructWebhookEvent(req.body, sig);
     } catch (err) {
       logger.warn({ err: err.message }, "[stripe-webhook] signature verification failed");
-      return res.status(400).send("Webhook signature verification failed");
+      return res.status(400).send(serviceText('Webhook signature verification failed'));
     }
 
     try {

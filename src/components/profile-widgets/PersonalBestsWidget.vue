@@ -8,19 +8,19 @@ defineProps({
 
 <template>
   <div class="card">
-    <div class="card-head">Personal Bests by Dive</div>
-    <div v-if="!data?.length" class="empty-mini">No dives recorded yet.</div>
+    <div class="card-head">{{ $msg('Personal Bests by Dive') }}</div>
+    <div v-if="!data?.length" class="empty-mini">{{ $msg('No dives recorded yet.') }}</div>
     <div v-else class="pb-scroll">
       <table class="pb-table">
         <thead>
           <tr>
-            <th>Dive</th>
-            <th>Pos</th>
-            <th>Height</th>
+            <th>{{ $msg('Dive') }}</th>
+            <th>{{ $msg('Pos') }}</th>
+            <th>{{ $msg('Height') }}</th>
             <th>DD</th>
-            <th>Best</th>
-            <th>Attempts</th>
-            <th>At Meet</th>
+            <th>{{ $msg('Best') }}</th>
+            <th>{{ $msg('Attempts') }}</th>
+            <th>{{ $msg('At Meet') }}</th>
           </tr>
         </thead>
         <tbody>

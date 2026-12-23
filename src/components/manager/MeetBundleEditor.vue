@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // Manager editor for a meet's discounted bundle, pick which of the meet's
 // events it covers and set one flat price. Backed by
 // /api/meets/:id/bundle(/config). On purchase, the server expands the
@@ -39,7 +40,7 @@ async function load() {
     amount.value = price ? (price.amount_cents / 100).toString() : ''
     currency.value = (cfg.fee && cfg.fee.currency) || 'GBP'
   } catch (e) {
-    showError(e.message || 'Could not load the bundle')
+    showError(e.message || uiText('Could not load the bundle'))
   } finally {
     loading.value = false
   }
@@ -47,7 +48,7 @@ async function load() {
 
 async function save() {
   if (!enabled.value) return
-  if (!selected.value.size) { showError('Select at least one event for the bundle'); return }
+  if (!selected.value.size) { showError(uiText('Select at least one event for the bundle')); return }
   busy.value = true
   try {
     await auth.apiFetch(`/api/meets/${props.meetId}/bundle`, {
@@ -58,9 +59,9 @@ async function save() {
         prices: [{ label: 'bundle', amount_cents: Math.round(parseFloat(amount.value || '0') * 100), audience: 'all' }],
       }),
     })
-    showSuccess('Bundle saved')
+    showSuccess(uiText('Bundle saved'))
   } catch (e) {
-    showError(e.message || 'Could not save the bundle')
+    showError(e.message || uiText('Could not save the bundle'))
   } finally {
     busy.value = false
   }
@@ -71,14 +72,14 @@ onMounted(load)
 
 <template>
   <div class="bundle-editor">
-    <p class="hint">Offer a discounted price to enter a chosen set of this meet's events in one purchase.</p>
+    <p class="hint">{{ $msg('Offer a discounted price to enter a chosen set of this meet\'s events in one purchase.') }}</p>
     <ComingSoonBanner
       v-if="!enabled"
       message="Meet bundles are coming soon. Set it up here; it goes live once online payments are switched on."
     />
-    <p v-if="loading" class="muted">Loading…</p>
+    <p v-if="loading" class="muted">{{ $msg('Loading…') }}</p>
     <template v-else>
-      <p v-if="!events.length" class="muted">Add events to this meet first, then bundle them here.</p>
+      <p v-if="!events.length" class="muted">{{ $msg('Add events to this meet first, then bundle them here.') }}</p>
       <template v-else>
         <div class="events">
           <label v-for="e in events" :key="e.id" class="ev">
@@ -87,13 +88,13 @@ onMounted(load)
           </label>
         </div>
         <div class="price-row">
-          <label class="pl">Bundle price
+          <label class="pl">{{ $msg('Bundle price') }}
             <span class="amt">
               <span class="cur">{{ currency }}</span>
               <input v-model="amount" type="number" min="0" step="0.01" placeholder="0.00" :disabled="!enabled" />
             </span>
           </label>
-          <button type="button" class="btn" :disabled="busy || !enabled" @click="save">{{ busy ? 'Saving…' : 'Save bundle' }}</button>
+          <button type="button" class="btn" :disabled="busy || !enabled" @click="save">{{ busy ? $msg('Saving…') : $msg('Save bundle') }}</button>
         </div>
       </template>
     </template>

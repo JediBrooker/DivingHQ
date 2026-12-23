@@ -101,7 +101,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header ref="rootEl" class="cv2-topbar" aria-label="Meet controls">
+  <header ref="rootEl" class="cv2-topbar" :aria-label="$msg('Meet controls')">
     <div class="cv2-topbar-events">
       <button
         v-for="ev in chips"
@@ -115,7 +115,7 @@ onUnmounted(() => {
       >
         <span class="cv2-chip-dot" :class="dotClass(ev)" aria-hidden="true"></span>
         <span class="cv2-chip-name">{{ ev.name }}</span>
-        <span v-if="needsAction(ev)" class="cv2-chip-mark" aria-label="Needs action">→</span>
+        <span v-if="needsAction(ev)" class="cv2-chip-mark" :aria-label="$msg('Needs action')">→</span>
       </button>
 
       <div class="cv2-all">
@@ -124,8 +124,8 @@ onUnmounted(() => {
           class="cv2-allbtn"
           :aria-expanded="allMenuOpen"
           @click.stop="allMenuOpen = !allMenuOpen"
-        >All events <span aria-hidden="true">▾</span></button>
-        <ul v-if="allMenuOpen" class="cv2-allmenu" role="listbox" aria-label="All events">
+        >{{ $msg('All events') }} <span aria-hidden="true">▾</span></button>
+        <ul v-if="allMenuOpen" class="cv2-allmenu" role="listbox" :aria-label="$msg('All events')">
           <li v-for="ev in events" :key="ev.id" role="option" :aria-selected="isFocused(ev)">
             <button
               type="button"
@@ -139,7 +139,7 @@ onUnmounted(() => {
               <span class="cv2-allitem-status">{{ statusLabel(ev) }}</span>
             </button>
           </li>
-          <li v-if="!events.length" class="cv2-allempty">No events.</li>
+          <li v-if="!events.length" class="cv2-allempty">{{ $msg('No events.') }}</li>
         </ul>
       </div>
     </div>
@@ -147,18 +147,18 @@ onUnmounted(() => {
     <span class="cv2-topbar-sp"></span>
 
     <div class="cv2-topbar-actions">
-      <div class="cv2-conn" :class="isOffline ? 'cv2-conn-off' : 'cv2-conn-on'" role="status" :aria-label="isOffline ? 'Offline' : 'Connected'">
+      <div class="cv2-conn" :class="isOffline ? 'cv2-conn-off' : 'cv2-conn-on'" role="status" :aria-label="isOffline ? $msg('Offline') : $msg('Connected')">
         <span class="cv2-conn-dot" aria-hidden="true"></span>
-        <span v-if="isOffline" class="cv2-conn-label">Offline{{ offlineDuration ? ` ${offlineDuration}` : '' }}</span>
-        <span v-else class="cv2-conn-label">Online</span>
-        <span v-if="pendingCount > 0" class="cv2-conn-badge" :title="`${pendingCount} queued`">{{ pendingCount }}</span>
-        <span v-if="failedCount > 0" class="cv2-conn-badge cv2-conn-badge-fail" :title="`${failedCount} failed`">{{ failedCount }}!</span>
-        <span v-if="conflictCount > 0" class="cv2-conn-badge cv2-conn-badge-conflict" :title="`${conflictCount} conflicts`">{{ conflictCount }}⚡</span>
+        <span v-if="isOffline" class="cv2-conn-label">{{ $msg('Offline') }}{{ offlineDuration ? ` ${offlineDuration}` : '' }}</span>
+        <span v-else class="cv2-conn-label">{{ $msg('Online') }}</span>
+        <span v-if="pendingCount > 0" class="cv2-conn-badge" :title="$msg('{0} queued', pendingCount)">{{ pendingCount }}</span>
+        <span v-if="failedCount > 0" class="cv2-conn-badge cv2-conn-badge-fail" :title="$msg('{0} failed', failedCount)">{{ failedCount }}!</span>
+        <span v-if="conflictCount > 0" class="cv2-conn-badge cv2-conn-badge-conflict" :title="$msg('{0} conflicts', conflictCount)">{{ conflictCount }}⚡</span>
       </div>
-      <button type="button" class="cv2-act" :class="{ 'is-active': historyOpen }" :aria-pressed="historyOpen" @click="emit('toggle-history')">History</button>
-      <button type="button" class="cv2-act" :class="{ 'is-active': standingsOpen }" :aria-pressed="standingsOpen" @click="emit('toggle-standings')">Standings</button>
-      <button type="button" class="cv2-act cv2-act-recovery" :class="{ 'is-active': recoveryOpen }" :aria-pressed="recoveryOpen" @click="emit('toggle-recovery')">Recovery</button>
-      <button type="button" class="cv2-act" @click="emit('open-tools')">Tools</button>
+      <button type="button" class="cv2-act" :class="{ 'is-active': historyOpen }" :aria-pressed="historyOpen" @click="emit('toggle-history')">{{ $msg('History') }}</button>
+      <button type="button" class="cv2-act" :class="{ 'is-active': standingsOpen }" :aria-pressed="standingsOpen" @click="emit('toggle-standings')">{{ $msg('Standings') }}</button>
+      <button type="button" class="cv2-act cv2-act-recovery" :class="{ 'is-active': recoveryOpen }" :aria-pressed="recoveryOpen" @click="emit('toggle-recovery')">{{ $msg('Recovery') }}</button>
+      <button type="button" class="cv2-act" @click="emit('open-tools')">{{ $msg('Tools') }}</button>
     </div>
   </header>
 </template>

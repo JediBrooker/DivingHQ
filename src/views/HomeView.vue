@@ -55,7 +55,7 @@ onMounted(() => {
         </RouterLink>
         <div class="nav-right">
           <ThemeToggle compact />
-          <RouterLink to="/guide" class="nav-help" aria-label="Help & user guide" v-tip:bottom="'Help & user guide'"><CircleHelp /></RouterLink>
+          <RouterLink to="/guide" class="nav-help" :aria-label="$msg('Help &amp; user guide')" v-tip:bottom="$msg('Help &amp; user guide')"><CircleHelp /></RouterLink>
           <LocaleSwitcher />
           <RouterLink to="/login" class="btn btn-ghost btn-sm">{{ $t('home.hero.btn_sign_in') }}</RouterLink>
           <RouterLink to="/register" class="btn btn-primary btn-sm">{{ $t('home.hero.btn_create_account') }}</RouterLink>

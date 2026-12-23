@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -230,23 +231,27 @@ async function deleteClub(club) {
   const consequences = []
   if (club.member_count) {
     consequences.push(
-      `${club.member_count} member${club.member_count === 1 ? ' will be' : 's will be'} unassigned (their accounts stay)`,
+      Number(club.member_count) === 1
+        ? uiText('One member will be unassigned (their account stays)')
+        : uiText('{0} members will be unassigned (their accounts stay)', club.member_count),
     )
   }
-  consequences.push('Historical scoreboard and recap views still show the club name on existing dives')
+  consequences.push(uiText('Historical scoreboard and recap views still show the club name on existing dives'))
   if (!await confirmAction({
-    title: `Delete club "${club.name}"?`,
+    title: uiText('Delete club "{0}"?', club.name),
     body:  club.member_count
-      ? `${club.member_count} member${club.member_count === 1 ? ' is' : 's are'} currently in this club.`
-      : 'No active members in this club.',
+      ? Number(club.member_count) === 1
+        ? uiText('One member is currently in this club.')
+        : uiText('{0} members are currently in this club.', club.member_count)
+      : uiText('No active members in this club.'),
     consequences,
-    confirmLabel: 'Delete club',
+    confirmLabel: uiText('Delete club'),
     confirmKind:  'danger',
   })) return
   try {
     await auth.apiFetch(`/api/clubs/${club.id}`, { method: 'DELETE' })
     await loadClubs()
-    showSuccess(`Deleted "${club.name}"`)
+    showSuccess(uiText('Deleted "{0}"', club.name))
   } catch (err) {
     showError(err.message)
   }
@@ -372,28 +377,26 @@ onMounted(async () => {
     <div class="stats-strip">
       <div class="stat">
         <div class="stat-num">{{ stats.clubs.toLocaleString() }}</div>
-        <div class="stat-label">Clubs</div>
+        <div class="stat-label">{{ $msg('Clubs') }}</div>
       </div>
       <div class="stat">
         <div class="stat-num">{{ stats.members.toLocaleString() }}</div>
-        <div class="stat-label">Members</div>
+        <div class="stat-label">{{ $msg('Members') }}</div>
       </div>
       <div :class="['stat', stats.empty ? 'stat-amber' : '']">
         <div class="stat-num">{{ stats.empty }}</div>
-        <div class="stat-label">Empty</div>
+        <div class="stat-label">{{ $msg('Empty') }}</div>
       </div>
       <div v-if="canDecide" :class="['stat', stats.pending ? 'stat-amber' : '']" data-testid="clubs-stat-pending">
         <div class="stat-num">{{ stats.pending }}</div>
         <div class="stat-label">{{ $t('clubs.stat_pending') }}</div>
       </div>
-      <span v-if="isSysAdmin" class="sys-badge" style="margin-inline-start:auto">System Admin · all orgs</span>
+      <span v-if="isSysAdmin" class="sys-badge" style="margin-inline-start:auto">{{ $msg('System Admin · all orgs') }}</span>
     </div>
 
     <!-- Club billing (affiliation + accreditation) -->
     <p v-if="isOrgAdmin && billingOn" class="billing-note">
-      Set your clubs’ affiliation and accreditation prices in Payments →
-      Fees &amp; pricing. Club admins pay from their club’s Classes → Payouts
-      page; the Billing column below shows who’s paid.
+      {{ $msg('Set your clubs’ affiliation and accreditation prices in Payments → Fees &amp; pricing. Club admins pay from their club’s Classes → Payouts page; the Billing column below shows who’s paid.') }}
     </p>
 
     <!-- Regions: states / provinces / home nations for one org. -->
@@ -465,47 +468,47 @@ onMounted(async () => {
     <div class="toolbar">
       <input class="input" type="text" v-model="searchTerm" :placeholder="$t('clubs.search')">
       <select v-if="isSysAdmin" class="select" v-model="orgFilter">
-        <option value="">All organisations ({{ clubOrgs.length }})</option>
+        <option value="">{{ $msg('All organisations (') }}{{ clubOrgs.length }})</option>
         <option v-for="o in clubOrgs" :key="o.id" :value="o.id">
           {{ o.name }}{{ o.country_code ? ' · ' + o.country_code : '' }}
         </option>
       </select>
       <span class="result-count">
-        {{ filteredClubs.length.toLocaleString() }} of {{ activeClubs.length.toLocaleString() }}
+        {{ filteredClubs.length.toLocaleString() }} {{ $msg('of') }} {{ activeClubs.length.toLocaleString() }}
       </span>
       <button class="btn btn-primary btn-sm" @click="openCreate">{{ $t('clubs.new_club') }}</button>
     </div>
 
     <!-- Inline create form -->
     <div v-if="creating" class="create-block">
-      <div class="create-head">Create a new club</div>
+      <div class="create-head">{{ $msg('Create a new club') }}</div>
       <div class="create-fields">
         <div v-if="isSysAdmin" class="field">
-          <label class="label">Organisation</label>
+          <label class="label">{{ $msg('Organisation') }}</label>
           <select class="select" v-model="createOrgId" required>
-            <option value="">— Select an organisation —</option>
+            <option value="">{{ $msg('— Select an organisation —') }}</option>
             <option v-for="o in orgs" :key="o.id" :value="o.id">
               {{ o.name }}{{ o.country_code ? ' (' + o.country_code + ')' : '' }}
             </option>
           </select>
         </div>
         <div class="field">
-          <label class="label">Club name</label>
+          <label class="label">{{ $msg('Club name') }}</label>
           <input class="input" type="text" v-model="createName"
-                 placeholder="e.g. Sydney Springboard" required>
+                 :placeholder="$msg('e.g. Sydney Springboard')" required>
         </div>
         <div class="field">
-          <label class="label">Short code (optional)</label>
+          <label class="label">{{ $msg('Short code (optional)') }}</label>
           <input class="input" type="text" v-model="createCode"
-                 placeholder="e.g. SYD" maxlength="20">
+                 :placeholder="$msg('e.g. SYD')" maxlength="20">
         </div>
       </div>
       <div class="create-actions">
-        <button class="btn btn-ghost btn-sm" @click="cancelCreate">Cancel</button>
+        <button class="btn btn-ghost btn-sm" @click="cancelCreate">{{ $msg('Cancel') }}</button>
         <button class="btn btn-primary btn-sm"
                 :disabled="createBusy || !createName.trim() || (isSysAdmin && !createOrgId)"
                 @click="submitCreate">
-          {{ createBusy ? 'Creating…' : 'Create club' }}
+          {{ createBusy ? $msg('Creating…') : $msg('Create club') }}
         </button>
       </div>
     </div>
@@ -517,7 +520,7 @@ onMounted(async () => {
           <tr>
             <th>{{ $t('clubs.col_name') }}</th>
             <th>{{ $t('clubs.col_code') }}</th>
-            <th v-if="isSysAdmin">Organisation</th>
+            <th v-if="isSysAdmin">{{ $msg('Organisation') }}</th>
             <th v-if="regions.regions.length">{{ regionColLabel }}</th>
             <th class="num-col">{{ $t('clubs.col_members') }}</th>
             <th v-if="billingOn" class="affil-head">{{ $t('clubs.col_billing') }}</th>
@@ -527,7 +530,7 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-if="loading">
-            <td :colspan="tableCols" class="empty-state">Loading…</td>
+            <td :colspan="tableCols" class="empty-state">{{ $msg('Loading…') }}</td>
           </tr>
           <tr v-else-if="errorMsg">
             <td :colspan="tableCols" class="empty-state">{{ errorMsg }}</td>
@@ -536,20 +539,16 @@ onMounted(async () => {
             <td :colspan="tableCols">
               <div class="empty-state-card">
                 <div class="empty-state-icon">🏢</div>
-                <div class="empty-state-title">No clubs yet</div>
+                <div class="empty-state-title">{{ $msg('No clubs yet') }}</div>
                 <div class="empty-state-body">
-                  Clubs are the local groupings under your federation. They
-                  surface as the cyan short-code pill on the scoreboard
-                  ("NZL-1", "AUS-3", etc.) — useful when an event has divers
-                  from multiple clubs. Click <strong>+ New Club</strong> above
-                  to add your first one.
+                  {{ $msg('Clubs are the local groupings under your federation. They surface as the cyan short-code pill on the scoreboard (&quot;NZL-1&quot;, &quot;AUS-3&quot;, etc.) — useful when an event has divers from multiple clubs. Click') }} <strong>{{ $msg('+ New Club') }}</strong> {{ $msg('above to add your first one.') }}
                 </div>
               </div>
             </td>
           </tr>
           <tr v-else-if="!filteredClubs.length">
             <td :colspan="tableCols" class="empty-state">
-              No clubs match the current filter.
+              {{ $msg('No clubs match the current filter.') }}
             </td>
           </tr>
           <template v-for="c in filteredClubs" :key="c.id">
@@ -577,13 +576,13 @@ onMounted(async () => {
               </td>
               <td class="num-col">
                 <span v-if="c.member_count" class="member-count">{{ c.member_count }}</span>
-                <span v-else class="empty-pill">empty</span>
+                <span v-else class="empty-pill">{{ $msg('empty') }}</span>
               </td>
               <td v-if="billingOn" class="affil-cell">
                 <span class="affil-pill" :class="c.affiliation_active ? 'on' : 'off'"
-                      v-tip="'Annual affiliation'">Affil {{ c.affiliation_active ? '✓' : '—' }}</span>
+                      v-tip="$msg('Annual affiliation')">{{ $msg('Affil') }} {{ c.affiliation_active ? '✓' : '—' }}</span>
                 <span class="affil-pill" :class="c.accreditation_active ? 'on' : 'off'"
-                      v-tip="'Accreditation'">Accred {{ c.accreditation_active ? '✓' : '—' }}</span>
+                      v-tip="$msg('Accreditation')">{{ $msg('Accred') }} {{ c.accreditation_active ? '✓' : '—' }}</span>
               </td>
               <td class="dim">{{ fmtDate(c.created_at) }}</td>
               <td class="actions-col">
@@ -597,11 +596,11 @@ onMounted(async () => {
             <tr v-else class="club-row club-row-editing">
               <td>
                 <input class="input input-sm" type="text" v-model="editing.name"
-                       placeholder="Club name" autofocus>
+                       :placeholder="$msg('Club name')" autofocus>
               </td>
               <td>
                 <input class="input input-sm" type="text" v-model="editing.short_code"
-                       placeholder="Code" maxlength="20" style="max-width:90px">
+                       :placeholder="$msg('Code')" maxlength="20" style="max-width:90px">
               </td>
               <td v-if="isSysAdmin" class="dim">{{ c.org_name }}</td>
               <td v-if="regions.regions.length" class="dim">—</td>

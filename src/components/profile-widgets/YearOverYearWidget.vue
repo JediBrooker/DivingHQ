@@ -31,21 +31,21 @@ function yoyDeltaClass(i) {
 
 <template>
   <div class="card">
-    <div class="card-head">Year-over-Year</div>
+    <div class="card-head">{{ $msg('Year-over-Year') }}</div>
     <div v-if="!data?.length" class="empty-mini">
-      Need at least one completed meet.
+      {{ $msg('Need at least one completed meet.') }}
     </div>
     <div v-else class="pb-scroll">
       <table class="pb-table">
         <thead>
           <tr>
-            <th>Year</th>
-            <th>Meets</th>
-            <th>Avg meet</th>
-            <th>Best meet</th>
-            <th>Wins</th>
-            <th>Podiums</th>
-            <th>Δ vs prev</th>
+            <th>{{ $msg('Year') }}</th>
+            <th>{{ $msg('Meets') }}</th>
+            <th>{{ $msg('Avg meet') }}</th>
+            <th>{{ $msg('Best meet') }}</th>
+            <th>{{ $msg('Wins') }}</th>
+            <th>{{ $msg('Podiums') }}</th>
+            <th>{{ $msg('Δ vs prev') }}</th>
           </tr>
         </thead>
         <tbody>

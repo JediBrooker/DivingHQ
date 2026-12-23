@@ -145,13 +145,11 @@ defineExpose({ applyDiveAtRow })
 <template>
   <div class="field rd-editor">
     <label class="label rd-header">
-      <span>Round dives</span>
-      <span class="rd-total">{{ modelValue.length }} round{{ modelValue.length === 1 ? '' : 's' }}</span>
+      <span>{{ $msg('Round dives') }}</span>
+      <span class="rd-total">{{ modelValue.length }} {{ modelValue.length === 1 ? $msg('round') : $msg('rounds') }}</span>
     </label>
     <p class="hint rd-empty-hint" v-if="!modelValue.length">
-      Click <strong>+ Add Dive</strong> for each round. Pin a specific
-      dive (operator-prescribed), or leave it blank for the diver
-      to pick.
+      {{ $msg('Click') }} <strong>{{ $msg('+ Add Dive') }}</strong> {{ $msg('for each round. Pin a specific dive (operator-prescribed), or leave it blank for the diver to pick.') }}
     </p>
 
     <div v-for="(slot, idx) in modelValue" :key="idx" class="rd-row">
@@ -160,22 +158,22 @@ defineExpose({ applyDiveAtRow })
         <input v-if="pickerOpenIdx !== idx"
                class="input rd-pick-input"
                :value="slot._label || (slot.dive_id ? '(loading…)' : '')"
-               :placeholder="slot.dive_id ? '' : 'Diver picks · click to pin a dive'"
+               :placeholder="slot.dive_id ? '' : $msg('Diver picks · click to pin a dive')"
                readonly
                @click="openDivePicker(idx)">
         <input v-else
                class="input rd-pick-input"
                v-model="pickerQuery"
-               placeholder="Search dive code, position, or description…"
+               :placeholder="$msg('Search dive code, position, or description…')"
                autofocus
                @blur="onPickerBlur(idx)">
 
         <div v-if="pickerOpenIdx === idx" class="rd-pick-popover">
           <div v-if="!divePickerResults.length" class="rd-pick-empty">
-            No dives match. Adjust the search or
+            {{ $msg('No dives match. Adjust the search or') }}
             <button type="button" class="rd-pick-create-link"
                     @mousedown.prevent="requestNewDive(idx)">
-              add a new dive →
+              {{ $msg('add a new dive →') }}
             </button>
           </div>
           <div v-for="d in divePickerResults" :key="d.id"
@@ -183,12 +181,12 @@ defineExpose({ applyDiveAtRow })
                @mousedown.prevent="selectDiveForRow(d)">
             <span class="rd-pick-code">{{ d.dive_code }}{{ d.position }}</span>
             <span class="rd-pick-meta">{{ d.height }}m · DD {{ d.dd }}</span>
-            <span class="rd-pick-desc">{{ d.description }}</span>
+            <span class="rd-pick-desc">{{ $msg(d.description) }}</span>
           </div>
           <div v-if="divePickerResults.length" class="rd-pick-footer">
             <button type="button" class="rd-pick-create-link"
                     @mousedown.prevent="requestNewDive(idx)">
-              + Add a new dive…
+              {{ $msg('+ Add a new dive…') }}
             </button>
           </div>
         </div>
@@ -199,7 +197,7 @@ defineExpose({ applyDiveAtRow })
            particular board. Hidden when the event uses a single
            fixed height. -->
       <select v-if="mixedHeight" class="select rd-row-height" v-model="slot.height">
-        <option :value="null">— Any board —</option>
+        <option :value="null">{{ $msg('— Any board —') }}</option>
         <option value="0">0m</option>
         <option value="1">1m</option>
         <option value="3">3m</option>
@@ -211,14 +209,14 @@ defineExpose({ applyDiveAtRow })
       <button type="button" class="btn btn-ghost btn-sm rd-row-clear"
               v-if="slot.dive_id"
               @click="clearDiveForRow(idx)"
-              v-tip="'Unpin this dive (slot becomes free)'">↺</button>
+              v-tip="$msg('Unpin this dive (slot becomes free)')">↺</button>
       <button type="button" class="btn btn-ghost btn-sm rd-row-remove"
-              @click="removeRoundDive(idx)" v-tip="'Remove this round'">✕</button>
+              @click="removeRoundDive(idx)" v-tip="$msg('Remove this round')">✕</button>
     </div>
 
     <div class="rd-actions">
       <button type="button" class="btn btn-primary btn-sm" @click="addRoundDive">
-        + Add Dive
+        {{ $msg('+ Add Dive') }}
       </button>
     </div>
   </div>

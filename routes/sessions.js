@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Sessions / Schedule routes: Phases 1, 2, 3 & 4.
 //
 //   GET    /api/meets/:meetId/sessions               sessions + inlined blocks (P1)
@@ -172,12 +173,12 @@ module.exports = function createSessionsRouter({
       [meetId],
     );
     if (!r.rowCount) {
-      res.status(404).json({ error: "Meet not found" });
+      res.status(404).json({ error: serviceText('Meet not found') });
       return null;
     }
     const meet = r.rows[0];
     if (!(await userCanEditMeet(req, meet))) {
-      res.status(403).json({ error: "You cannot edit this meet schedule" });
+      res.status(403).json({ error: serviceText('You cannot edit this meet schedule') });
       return null;
     }
     return meet;
@@ -196,13 +197,13 @@ module.exports = function createSessionsRouter({
       [sessionId],
     );
     if (!r.rowCount) {
-      res.status(404).json({ error: "Session not found" });
+      res.status(404).json({ error: serviceText('Session not found') });
       return null;
     }
     const row = r.rows[0];
     const meet = { id: row.id, org_id: row.org_id, name: row.name };
     if (!(await userCanEditMeet(req, meet))) {
-      res.status(403).json({ error: "You cannot edit this meet schedule" });
+      res.status(403).json({ error: serviceText('You cannot edit this meet schedule') });
       return null;
     }
     return {
@@ -232,13 +233,13 @@ module.exports = function createSessionsRouter({
       [blockId],
     );
     if (!r.rowCount) {
-      res.status(404).json({ error: "Block not found" });
+      res.status(404).json({ error: serviceText('Block not found') });
       return null;
     }
     const row = r.rows[0];
     const meet = { id: row.meet_id, org_id: row.org_id, name: row.meet_name };
     if (!(await userCanEditMeet(req, meet))) {
-      res.status(403).json({ error: "You cannot edit this meet schedule" });
+      res.status(403).json({ error: serviceText('You cannot edit this meet schedule') });
       return null;
     }
     return { meet, block: row };
@@ -423,7 +424,7 @@ module.exports = function createSessionsRouter({
       );
       if (!meetRes.rowCount) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Meet not found" });
+        return res.status(404).json({ error: serviceText('Meet not found') });
       }
       const meet = meetRes.rows[0];
       const orgId = meet.org_id;
@@ -513,7 +514,7 @@ module.exports = function createSessionsRouter({
         try { await client.query("ROLLBACK"); } catch { /* swallow */ }
       }
       console.error("[GET sessions]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       if (client) client.release();
     }
@@ -543,7 +544,7 @@ module.exports = function createSessionsRouter({
         [meetId],
       );
       if (!meetRes.rowCount) {
-        return res.status(404).type("text/plain").send("Meet not found");
+        return res.status(404).type("text/plain").send(serviceText('Meet not found'));
       }
       const meet = meetRes.rows[0];
 
@@ -585,7 +586,7 @@ module.exports = function createSessionsRouter({
       res.send(ics);
     } catch (err) {
       console.error("[GET schedule.ics]", err.message);
-      res.status(500).type("text/plain").send("Internal server error");
+      res.status(500).type("text/plain").send(serviceText('Internal server error'));
     }
   });
 
@@ -611,7 +612,7 @@ module.exports = function createSessionsRouter({
       res.json({ conflicts, cached: false });
     } catch (err) {
       console.error("[GET conflicts]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -640,10 +641,10 @@ module.exports = function createSessionsRouter({
     const reason = typeof body.reason === "string" ? body.reason.slice(0, 1000) : null;
 
     if (!aId || !bId || aId === bId) {
-      return res.status(400).json({ error: "block_a_id and block_b_id are required and must differ" });
+      return res.status(400).json({ error: serviceText('block_a_id and block_b_id are required and must differ') });
     }
     if (!["judge", "board", "diver", "referee"].includes(kind)) {
-      return res.status(400).json({ error: "resource_kind must be one of judge|board|diver|referee" });
+      return res.status(400).json({ error: serviceText('resource_kind must be one of judge|board|diver|referee') });
     }
     // Normalise pair order: UUID string compare matches Postgres'
     // uuid < operator (lexicographic on canonical form).
@@ -662,12 +663,12 @@ module.exports = function createSessionsRouter({
       );
       if (blocksRes.rowCount !== 2) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "One or both blocks not found" });
+        return res.status(404).json({ error: serviceText('One or both blocks not found') });
       }
       const meetIds = new Set(blocksRes.rows.map((r) => r.meet_id));
       if (meetIds.size !== 1) {
         await client.query("ROLLBACK");
-        return res.status(400).json({ error: "Blocks must be in the same meet" });
+        return res.status(400).json({ error: serviceText('Blocks must be in the same meet') });
       }
       const meetId = blocksRes.rows[0].meet_id;
       const meet = await requireMeetEdit(client, req, res, meetId);
@@ -733,7 +734,7 @@ module.exports = function createSessionsRouter({
     } catch (err) {
       try { await client.query("ROLLBACK"); } catch { /* swallow */ }
       console.error("[POST conflicts/dismiss]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -786,12 +787,12 @@ module.exports = function createSessionsRouter({
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   async function validateBoardIds(client, sessionId, raw) {
     if (raw == null) return null; // means "don't touch"
-    if (!Array.isArray(raw)) throw new Error("board_ids must be an array");
+    if (!Array.isArray(raw)) throw new Error(serviceText('board_ids must be an array'));
     const seen = new Set();
     const cleaned = [];
     for (const id of raw) {
       if (typeof id !== "string" || !UUID_RE.test(id)) {
-        throw new Error("board_ids entries must be UUIDs");
+        throw new Error(serviceText('board_ids entries must be UUIDs'));
       }
       if (!seen.has(id)) {
         seen.add(id);
@@ -809,7 +810,7 @@ module.exports = function createSessionsRouter({
         WHERE s.id = $1`,
       [sessionId],
     );
-    if (!orgRow.rowCount) throw new Error("Session not found");
+    if (!orgRow.rowCount) throw new Error(serviceText('Session not found'));
     const orgId = orgRow.rows[0].org_id;
     const valid = await client.query(
       `SELECT id FROM boards
@@ -819,7 +820,7 @@ module.exports = function createSessionsRouter({
       [cleaned, orgId],
     );
     if (valid.rowCount !== cleaned.length) {
-      throw new Error("One or more board_ids are unknown or archived");
+      throw new Error(serviceText('One or more board_ids are unknown or archived'));
     }
     return cleaned;
   }
@@ -830,7 +831,7 @@ module.exports = function createSessionsRouter({
   async function validateEventId(client, sessionId, raw) {
     if (raw == null) return { set: true, value: null };
     if (typeof raw !== "string" || !UUID_RE.test(raw)) {
-      throw new Error("event_id must be a UUID or null");
+      throw new Error(serviceText('event_id must be a UUID or null'));
     }
     const r = await client.query(
       `SELECT e.id
@@ -840,7 +841,7 @@ module.exports = function createSessionsRouter({
       [sessionId, raw],
     );
     if (!r.rowCount) {
-      throw new Error("event_id is not part of this meet");
+      throw new Error(serviceText('event_id is not part of this meet'));
     }
     return { set: true, value: raw };
   }
@@ -867,7 +868,7 @@ module.exports = function createSessionsRouter({
   router.put("/api/blocks/:id", editorGate, async (req, res) => {
     const { id } = req.params;
     if (!UUID_RE.test(id)) {
-      return res.status(400).json({ error: "Invalid block id" });
+      return res.status(400).json({ error: serviceText('Invalid block id') });
     }
     const body = req.body || {};
     const sets = [];
@@ -889,7 +890,7 @@ module.exports = function createSessionsRouter({
       if (body.starts_at !== undefined) {
         const d = new Date(body.starts_at);
         if (Number.isNaN(d.getTime())) {
-          return res.status(400).json({ error: "starts_at is not a valid timestamp" });
+          return res.status(400).json({ error: serviceText('starts_at is not a valid timestamp') });
         }
         nextStartsAt = d;
         sets.push(`starts_at = $${argIdx++}`);
@@ -898,19 +899,19 @@ module.exports = function createSessionsRouter({
       if (body.ends_at !== undefined) {
         const d = new Date(body.ends_at);
         if (Number.isNaN(d.getTime())) {
-          return res.status(400).json({ error: "ends_at is not a valid timestamp" });
+          return res.status(400).json({ error: serviceText('ends_at is not a valid timestamp') });
         }
         nextEndsAt = d;
         sets.push(`ends_at = $${argIdx++}`);
         args.push(d.toISOString());
       }
       if (new Date(nextEndsAt).getTime() <= new Date(nextStartsAt).getTime()) {
-        return res.status(400).json({ error: "ends_at must be after starts_at" });
+        return res.status(400).json({ error: serviceText('ends_at must be after starts_at') });
       }
 
       if (body.label !== undefined) {
         if (body.label !== null && typeof body.label !== "string") {
-          return res.status(400).json({ error: "label must be a string or null" });
+          return res.status(400).json({ error: serviceText('label must be a string or null') });
         }
         sets.push(`label = $${argIdx++}`);
         args.push(body.label == null ? null : body.label.slice(0, 160));
@@ -918,7 +919,7 @@ module.exports = function createSessionsRouter({
 
       if (body.notes !== undefined) {
         if (body.notes !== null && typeof body.notes !== "string") {
-          return res.status(400).json({ error: "notes must be a string or null" });
+          return res.status(400).json({ error: serviceText('notes must be a string or null') });
         }
         sets.push(`notes = $${argIdx++}`);
         args.push(body.notes == null ? null : body.notes.slice(0, 4000));
@@ -926,7 +927,7 @@ module.exports = function createSessionsRouter({
 
       if (body.block_type !== undefined) {
         if (!VALID_BLOCK_TYPES.includes(body.block_type)) {
-          return res.status(400).json({ error: "block_type is invalid" });
+          return res.status(400).json({ error: serviceText('block_type is invalid') });
         }
         sets.push(`block_type = $${argIdx++}`);
         args.push(body.block_type);
@@ -995,7 +996,7 @@ module.exports = function createSessionsRouter({
       res.json({ block, conflicts });
     } catch (err) {
       console.error("[PUT block]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -1010,19 +1011,19 @@ module.exports = function createSessionsRouter({
   router.post("/api/sessions/:sessionId/blocks", editorGate, async (req, res) => {
     const { sessionId } = req.params;
     if (!UUID_RE.test(sessionId)) {
-      return res.status(400).json({ error: "Invalid session id" });
+      return res.status(400).json({ error: serviceText('Invalid session id') });
     }
     const body = req.body || {};
     if (!VALID_BLOCK_TYPES.includes(body.block_type)) {
-      return res.status(400).json({ error: "block_type is required and must be valid" });
+      return res.status(400).json({ error: serviceText('block_type is required and must be valid') });
     }
     const starts = new Date(body.starts_at);
     const ends = new Date(body.ends_at);
     if (Number.isNaN(starts.getTime()) || Number.isNaN(ends.getTime())) {
-      return res.status(400).json({ error: "starts_at and ends_at are required ISO timestamps" });
+      return res.status(400).json({ error: serviceText('starts_at and ends_at are required ISO timestamps') });
     }
     if (ends.getTime() <= starts.getTime()) {
-      return res.status(400).json({ error: "ends_at must be after starts_at" });
+      return res.status(400).json({ error: serviceText('ends_at must be after starts_at') });
     }
 
     const client = await pool.connect();
@@ -1094,7 +1095,7 @@ module.exports = function createSessionsRouter({
       res.status(201).json({ block, conflicts });
     } catch (err) {
       console.error("[POST blocks]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -1113,7 +1114,7 @@ module.exports = function createSessionsRouter({
   router.delete("/api/blocks/:id", editorGate, async (req, res) => {
     const { id } = req.params;
     if (!UUID_RE.test(id)) {
-      return res.status(400).json({ error: "Invalid block id" });
+      return res.status(400).json({ error: serviceText('Invalid block id') });
     }
     const client = await pool.connect();
     try {
@@ -1143,7 +1144,7 @@ module.exports = function createSessionsRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[DELETE block]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -1157,7 +1158,7 @@ module.exports = function createSessionsRouter({
   router.put("/api/sessions/:id", editorGate, async (req, res) => {
     const { id } = req.params;
     if (!UUID_RE.test(id)) {
-      return res.status(400).json({ error: "Invalid session id" });
+      return res.status(400).json({ error: serviceText('Invalid session id') });
     }
     const body = req.body || {};
     const sets = [];
@@ -1166,7 +1167,7 @@ module.exports = function createSessionsRouter({
 
     if (body.name !== undefined) {
       if (typeof body.name !== "string" || !body.name.trim()) {
-        return res.status(400).json({ error: "name must be a non-empty string" });
+        return res.status(400).json({ error: serviceText('name must be a non-empty string') });
       }
       sets.push(`name = $${argIdx++}`);
       args.push(body.name.slice(0, 120));
@@ -1178,21 +1179,21 @@ module.exports = function createSessionsRouter({
       // error bubbling out as a 500.
       const s = String(body.session_date);
       if (!/^\d{4}-\d{2}-\d{2}/.test(s)) {
-        return res.status(400).json({ error: "session_date must be YYYY-MM-DD" });
+        return res.status(400).json({ error: serviceText('session_date must be YYYY-MM-DD') });
       }
       sets.push(`session_date = $${argIdx++}::date`);
       args.push(s.slice(0, 10));
     }
     if (body.pool !== undefined) {
       if (body.pool !== null && typeof body.pool !== "string") {
-        return res.status(400).json({ error: "pool must be a string or null" });
+        return res.status(400).json({ error: serviceText('pool must be a string or null') });
       }
       sets.push(`pool = $${argIdx++}`);
       args.push(body.pool == null ? null : body.pool.slice(0, 80));
     }
     if (body.referee_user_id !== undefined) {
       if (body.referee_user_id !== null && !UUID_RE.test(String(body.referee_user_id))) {
-        return res.status(400).json({ error: "referee_user_id must be a UUID or null" });
+        return res.status(400).json({ error: serviceText('referee_user_id must be a UUID or null') });
       }
       sets.push(`referee_user_id = $${argIdx++}`);
       args.push(body.referee_user_id || null);
@@ -1204,7 +1205,7 @@ module.exports = function createSessionsRouter({
       if (!access) return;
     } catch (err) {
       console.error("[PUT session gate]", err.message);
-      return res.status(500).json({ error: "Internal server error" });
+      return res.status(500).json({ error: serviceText('Internal server error') });
     }
 
     // An attached referee must hold the referee role in this meet's
@@ -1223,7 +1224,7 @@ module.exports = function createSessionsRouter({
       );
       if (!ref.rows.length) {
         return res.status(400).json({
-          error: "Referee must hold the referee role in this meet's organisation",
+          error: serviceText('Referee must hold the referee role in this meet\'s organisation'),
         });
       }
     }
@@ -1237,7 +1238,7 @@ module.exports = function createSessionsRouter({
            FROM sessions WHERE id = $1`,
         [id],
       );
-      if (!r.rowCount) return res.status(404).json({ error: "Session not found" });
+      if (!r.rowCount) return res.status(404).json({ error: serviceText('Session not found') });
       return res.json({ session: r.rows[0] });
     }
 
@@ -1251,7 +1252,7 @@ module.exports = function createSessionsRouter({
         args,
       );
       if (!r.rowCount) {
-        return res.status(404).json({ error: "Session not found" });
+        return res.status(404).json({ error: serviceText('Session not found') });
       }
       const session = r.rows[0];
       await auditSchedule(pool, req, {
@@ -1276,7 +1277,7 @@ module.exports = function createSessionsRouter({
       res.json({ session });
     } catch (err) {
       console.error("[PUT session]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1297,12 +1298,12 @@ module.exports = function createSessionsRouter({
   router.post("/api/sessions/:id/duplicate", editorGate, async (req, res) => {
     const { id } = req.params;
     if (!UUID_RE.test(id)) {
-      return res.status(400).json({ error: "Invalid session id" });
+      return res.status(400).json({ error: serviceText('Invalid session id') });
     }
     const body = req.body || {};
     const targetDateRaw = String(body.target_date || "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDateRaw)) {
-      return res.status(400).json({ error: "target_date must be YYYY-MM-DD" });
+      return res.status(400).json({ error: serviceText('target_date must be YYYY-MM-DD') });
     }
 
     const client = await pool.connect();
@@ -1342,7 +1343,7 @@ module.exports = function createSessionsRouter({
       const deltaMs = dstDay - srcDay;
       if (deltaMs === 0) {
         await client.query("ROLLBACK");
-        return res.status(400).json({ error: "target_date must differ from the source session date" });
+        return res.status(400).json({ error: serviceText('target_date must differ from the source session date') });
       }
 
       // Clone the session row. We append "(copy)" only if the name
@@ -1422,7 +1423,7 @@ module.exports = function createSessionsRouter({
     } catch (err) {
       try { await client.query("ROLLBACK"); } catch { /* swallow */ }
       console.error("[POST session/duplicate]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -1451,11 +1452,11 @@ module.exports = function createSessionsRouter({
     const { meetId } = req.params;
     const atRaw = req.query.at;
     if (!atRaw) {
-      return res.status(400).json({ error: "Query param `at` is required (ISO timestamp)" });
+      return res.status(400).json({ error: serviceText('Query param `at` is required (ISO timestamp)') });
     }
     const at = new Date(String(atRaw));
     if (Number.isNaN(at.getTime())) {
-      return res.status(400).json({ error: "`at` is not a valid timestamp" });
+      return res.status(400).json({ error: serviceText('`at` is not a valid timestamp') });
     }
     try {
       // Ownership gate BEFORE the cache lookup: within the 5s TTL
@@ -1534,7 +1535,7 @@ module.exports = function createSessionsRouter({
       res.json({ judges, cached: false });
     } catch (err) {
       console.error("[GET availability]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1574,7 +1575,7 @@ module.exports = function createSessionsRouter({
       typeof body.reason === "string" ? body.reason.slice(0, 1000) : null;
 
     if (!meetId || !UUID_RE.test(String(meetId))) {
-      return res.status(400).json({ error: "meet_id is required (uuid)" });
+      return res.status(400).json({ error: serviceText('meet_id is required (uuid)') });
     }
     if (
       !Number.isFinite(deltaSeconds) ||
@@ -1582,11 +1583,11 @@ module.exports = function createSessionsRouter({
       deltaSeconds > 24 * 60 * 60
     ) {
       return res.status(400).json({
-        error: "delta_seconds must be a positive number under 86400",
+        error: serviceText('delta_seconds must be a positive number under 86400'),
       });
     }
     if (!blockIdsRaw.length) {
-      return res.status(400).json({ error: "block_ids must be non-empty" });
+      return res.status(400).json({ error: serviceText('block_ids must be non-empty') });
     }
     const seen = new Set();
     const blockIds = [];
@@ -1594,7 +1595,7 @@ module.exports = function createSessionsRouter({
       if (typeof id !== "string" || !UUID_RE.test(id)) {
         return res
           .status(400)
-          .json({ error: "block_ids entries must be UUIDs" });
+          .json({ error: serviceText('block_ids entries must be UUIDs') });
       }
       const blockId = id.toLowerCase();
       if (!seen.has(blockId)) {
@@ -1606,7 +1607,7 @@ module.exports = function createSessionsRouter({
     const expectedTimes = new Map();
     if (body.expected_times !== undefined) {
       if (!Array.isArray(body.expected_times) || body.expected_times.length !== blockIds.length) {
-        return res.status(400).json({ error: "expected_times must describe every selected block" });
+        return res.status(400).json({ error: serviceText('expected_times must describe every selected block') });
       }
       for (const row of body.expected_times) {
         const blockId = typeof row?.block_id === "string" ? row.block_id.toLowerCase() : "";
@@ -1614,7 +1615,7 @@ module.exports = function createSessionsRouter({
         const ends = typeof row?.ends_at === "string" ? Date.parse(row.ends_at) : NaN;
         if (!seen.has(blockId) || expectedTimes.has(blockId)
           || !Number.isFinite(starts) || !Number.isFinite(ends) || ends <= starts) {
-          return res.status(400).json({ error: "expected_times contains an invalid block or time window" });
+          return res.status(400).json({ error: serviceText('expected_times contains an invalid block or time window') });
         }
         expectedTimes.set(blockId, { starts, ends });
       }
@@ -1650,14 +1651,14 @@ module.exports = function createSessionsRouter({
         await client.query("ROLLBACK");
         return res
           .status(404)
-          .json({ error: "One or more block_ids not found" });
+          .json({ error: serviceText('One or more block_ids not found') });
       }
       const meetSet = new Set(lockedRes.rows.map((r) => r.meet_id));
       if (meetSet.size !== 1 || !meetSet.has(meetId)) {
         await client.query("ROLLBACK");
         return res
           .status(400)
-          .json({ error: "block_ids must all belong to the meet_id" });
+          .json({ error: serviceText('block_ids must all belong to the meet_id') });
       }
       // §6 guard: refuse if any candidate is already running. The
       // modal pre-filtered on this but the time between modal open
@@ -1670,7 +1671,7 @@ module.exports = function createSessionsRouter({
         await client.query("ROLLBACK");
         return res.status(409).json({
           error:
-            "One or more blocks have already started — refetch the schedule and retry",
+            serviceText('One or more blocks have already started — refetch the schedule and retry'),
           conflicting_block_id: startedAlready.id,
         });
       }
@@ -1682,7 +1683,7 @@ module.exports = function createSessionsRouter({
       if (stale) {
         await client.query("ROLLBACK");
         return res.status(409).json({
-          error: "The schedule changed while this proposal was open. Refetch the schedule and retry.",
+          error: serviceText('The schedule changed while this proposal was open. Refetch the schedule and retry.'),
           conflicting_block_id: stale.id,
         });
       }
@@ -1762,7 +1763,7 @@ module.exports = function createSessionsRouter({
     } catch (err) {
       try { await client.query("ROLLBACK"); } catch { /* swallow */ }
       console.error("[POST blocks/reflow]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -1778,7 +1779,7 @@ module.exports = function createSessionsRouter({
   router.delete("/api/conflicts/dismiss/:id", editorGate, async (req, res) => {
     const { id } = req.params;
     if (!UUID_RE.test(id)) {
-      return res.status(400).json({ error: "Invalid dismissal id" });
+      return res.status(400).json({ error: serviceText('Invalid dismissal id') });
     }
     try {
       const existing = await pool.query(
@@ -1790,12 +1791,12 @@ module.exports = function createSessionsRouter({
         [id],
       );
       if (!existing.rowCount) {
-        return res.status(404).json({ error: "Dismissal not found" });
+        return res.status(404).json({ error: serviceText('Dismissal not found') });
       }
       const rowBefore = existing.rows[0];
       const meet = { id: rowBefore.meet_id, org_id: rowBefore.org_id, name: rowBefore.meet_name };
       if (!(await userCanEditMeet(req, meet))) {
-        return res.status(403).json({ error: "You cannot edit this meet schedule" });
+        return res.status(403).json({ error: serviceText('You cannot edit this meet schedule') });
       }
       const r = await pool.query(
         `DELETE FROM dismissed_conflicts WHERE id = $1
@@ -1803,7 +1804,7 @@ module.exports = function createSessionsRouter({
         [id],
       );
       if (!r.rowCount) {
-        return res.status(404).json({ error: "Dismissal not found" });
+        return res.status(404).json({ error: serviceText('Dismissal not found') });
       }
       const row = r.rows[0];
       await auditSchedule(pool, req, {
@@ -1823,10 +1824,10 @@ module.exports = function createSessionsRouter({
         meet_id: row.meet_id,
         action: "undismiss",
       });
-      res.json({ message: "Dismissal removed", dismissal: row });
+      res.json({ message: serviceText('Dismissal removed'), dismissal: row });
     } catch (err) {
       console.error("[DELETE conflicts/dismiss]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1892,7 +1893,7 @@ function blockSummary(b) {
     case "event_start": return "Event";
     case "break":       return "Break";
     case "ceremony":    return "Ceremony";
-    default:            return "Scheduled block";
+    default:            return serviceText('Scheduled block');
   }
 }
 

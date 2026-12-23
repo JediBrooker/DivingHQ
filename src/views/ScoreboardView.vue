@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -35,8 +36,8 @@ import RecordChip from '@/components/scoreboard/RecordChip.vue'
 const native = isNativeApp()
 async function shareResultLink() {
   try {
-    await nativeShareUrl(currentEventId.value ? `/scoreboard/${currentEventId.value}` : '/scoreboard', currentEvent.value?.name || 'DivingHQ results')
-  } catch (error) { showError(error.message || 'Could not share this result link.') }
+    await nativeShareUrl(currentEventId.value ? `/scoreboard/${currentEventId.value}` : '/scoreboard', currentEvent.value?.name || uiText('DivingHQ results'))
+  } catch (error) { showError(error.message || uiText('Could not share this result link.')) }
 }
 
 // The judge ranking table only renders once someone expands it on a
@@ -341,7 +342,7 @@ async function loadJudgeRankingPayload() {
 // when the event is Completed and the analysis payload is loaded
 // (Live events don't have a stable rank yet).
 function judgeTooltip(judge, opts = {}) {
-  if (!judge) return 'Judge identity not available'
+  if (!judge) return uiText('Judge identity not available')
   const parts = []
   parts.push(`J${judge.judge_number} — ${judge.full_name}`)
   const where = []
@@ -352,14 +353,14 @@ function judgeTooltip(judge, opts = {}) {
   if (where.length) parts[0] += ` · ${where.join(' · ')}`
   if (opts.perDiveRank && opts.perDiveRank.rank != null) {
     const round = opts.roundNumber
-    const tail = round ? ` in round ${round}` : ''
+    const tail = round ? uiText(' in round {0}', round) : ''
     parts.push(
-      `Ranked this dive ${ordinal(opts.perDiveRank.rank)} of `
+      uiText('Ranked this dive {0} of ', ordinal(opts.perDiveRank.rank))
       + `${opts.perDiveRank.total_in_round}${tail}`,
     )
   }
-  if (opts.dropped) parts.push('Dropped by trim rule')
-  parts.push('Click to open judge analysis')
+  if (opts.dropped) parts.push(uiText('Dropped by trim rule'))
+  parts.push(uiText('Click to open judge analysis'))
   return parts.join('\n')
 }
 
@@ -433,7 +434,7 @@ const divesByDiver = computed(() => {
 
   const grouped = new Map()
   for (const d of archiveResults.value.dives || []) {
-    const key = teamMode ? (d.team_name || 'Unattached') : d.full_name
+    const key = teamMode ? (d.team_name || uiText('Unattached')) : d.full_name
     if (!grouped.has(key)) grouped.set(key, [])
     grouped.get(key).push(d)
   }
@@ -1284,7 +1285,7 @@ onMounted(async () => {
       v-if="broadcastMode && currentEventId"
       :to="`/scoreboard/${currentEventId}`"
       class="broadcast-exit"
-      v-tip.fixed="'Exit broadcast mode'"
+      v-tip.fixed="$msg('Exit broadcast mode')"
     >✕</RouterLink>
     <!-- Sponsor rotation tile. Only rendered when the current event
          is part of a meet (event.meet_id is set), the component
@@ -1302,7 +1303,7 @@ onMounted(async () => {
          reconnect, so it's worth surfacing. -->
     <div v-if="!socket.isConnected.value && currentEventId && !isCompleted" class="conn-banner">
       <span class="conn-dot"></span>
-      Reconnecting to live feed…
+      {{ $msg('Reconnecting to live feed…') }}
     </div>
 
     <!-- Meet-hold banner: surfaces when the Control Room has paused
@@ -1310,7 +1311,7 @@ onMounted(async () => {
          issue). Visible across all spectator devices so the
          audience knows why nothing's happening. -->
     <div v-if="isHeld && currentEventId" class="hold-banner">
-      <span class="hold-pulse">⏸ MEET ON HOLD</span>
+      <span class="hold-pulse">{{ $msg('⏸ MEET ON HOLD') }}</span>
       <span v-if="holdReason" class="hold-reason">{{ holdReason }}</span>
     </div>
     <!-- Header: adapts to list mode (browsing) vs detail mode (a
@@ -1321,29 +1322,29 @@ onMounted(async () => {
     <div v-if="!broadcastMode && !deepLinkPending" class="sb-header">
       <template v-if="!currentEventId">
         <div class="header-left">
-          <span v-if="!auth.isLoggedIn" class="sb-page-title">Scoreboard &amp; Results</span>
+          <span v-if="!auth.isLoggedIn" class="sb-page-title">{{ $msg('Scoreboard &amp; Results') }}</span>
           <span v-if="events.length" class="sb-page-sub">
-            <span v-if="liveEvents.length" class="sb-page-sub-live">{{ liveEvents.length }} live now</span>
+            <span v-if="liveEvents.length" class="sb-page-sub-live">{{ liveEvents.length }} {{ $msg('live now') }}</span>
             <span v-if="liveEvents.length && upcomingEvents.length"> · </span>
-            <span v-if="upcomingEvents.length" class="sb-page-sub-upcoming">{{ upcomingEvents.length }} upcoming</span>
+            <span v-if="upcomingEvents.length" class="sb-page-sub-upcoming">{{ upcomingEvents.length }} {{ $msg('upcoming') }}</span>
             <template v-if="liveEvents.length || upcomingEvents.length"> · </template>
             <!-- wrapped in a span so it picks up the same bidi isolation as
                  its siblings; as a bare text node Arabic rendered it as
                  "completed 19" -->
-            <span class="sb-page-sub-completed">{{ completedEvents.length.toLocaleString() }} completed</span><template v-if="archiveTotal"> · <RouterLink to="/results-archive" class="sb-page-sub-archive">{{ archiveTotal.toLocaleString() }} archived</RouterLink></template>
+            <span class="sb-page-sub-completed">{{ completedEvents.length.toLocaleString() }} {{ $msg('completed') }}</span><template v-if="archiveTotal"> · <RouterLink to="/results-archive" class="sb-page-sub-archive">{{ archiveTotal.toLocaleString() }} {{ $msg('archived') }}</RouterLink></template>
           </span>
         </div>
       </template>
       <template v-else>
         <div class="header-left">
-          <nav class="sb-crumbs" aria-label="Breadcrumb">
-            <button @click="resetToEventPicker" class="sb-crumb-link" type="button">All Meets</button>
+          <nav class="sb-crumbs" :aria-label="$msg('Breadcrumb')">
+            <button @click="resetToEventPicker" class="sb-crumb-link" type="button">{{ $msg('All Meets') }}</button>
             <template v-if="currentEvent?.meet_id">
               <span class="sb-crumb-sep" aria-hidden="true">›</span>
               <RouterLink :to="`/meet/${currentEvent.meet_id}`" class="sb-crumb-link sb-crumb-meet">{{ currentEvent.meet_name }}</RouterLink>
             </template>
             <span class="sb-crumb-sep" aria-hidden="true">›</span>
-            <span class="sb-crumb-current">{{ currentEvent?.name || (isCompleted ? 'Event Recap' : 'Broadcast Feed') }}</span>
+            <span class="sb-crumb-current">{{ currentEvent?.name || (isCompleted ? $msg('Event Recap') : $msg('Broadcast Feed')) }}</span>
           </nav>
           <!-- Only a Live event gets the red badge. The meets list links to
                upcoming events too, and an early spectator was told the
@@ -1355,7 +1356,7 @@ onMounted(async () => {
         </div>
       </template>
       <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap">
-        <button v-if="native" class="btn btn-ghost btn-sm" type="button" @click="shareResultLink"><Share2 :size="18" aria-hidden="true" />Share</button>
+        <button v-if="native" class="btn btn-ghost btn-sm" type="button" @click="shareResultLink"><Share2 :size="18" aria-hidden="true" />{{ $msg('Share') }}</button>
         <!-- Results Archive: historical results mined from DiveRecorder.
              Shown while browsing (list mode) so the archive is
              reachable from the public Scoreboard. -->
@@ -1363,8 +1364,8 @@ onMounted(async () => {
           v-if="!currentEventId"
           to="/results-archive"
           class="btn btn-ghost btn-sm"
-          v-tip.fixed="'Browse historical results imported from DiveRecorder'"
-        >📚 DR Results Archive</RouterLink>
+          v-tip.fixed="$msg('Browse historical results imported from DiveRecorder')"
+        >{{ $msg('📚 DR Results Archive') }}</RouterLink>
         <!-- Broadcast / kiosk mode toggle. Visible only when an
              event is selected; flips into a chromeless layout
              suitable for a venue projector. -->
@@ -1372,16 +1373,16 @@ onMounted(async () => {
           v-if="currentEventId && !isCompleted"
           :to="`/scoreboard/${currentEventId}/broadcast`"
           class="btn btn-ghost btn-sm"
-          v-tip.fixed="'Open in broadcast / kiosk mode (no page chrome)'"
+          v-tip.fixed="$msg('Open in broadcast / kiosk mode (no page chrome)')"
         >📺 {{ $t('scoreboard.broadcast') }}</RouterLink>
         <a
           v-if="currentEventId && !isCompleted"
           :href="`/scoreboard/${currentEventId}?overlay=1`"
           target="_blank" rel="noopener"
           class="btn btn-ghost btn-sm"
-          v-tip.fixed="'Open the chroma-key overlay (for OBS / streaming). Append &bg=ff00ff for a magenta key colour.'"
+          v-tip.fixed="$msg('Open the chroma-key overlay (for OBS / streaming). Append &amp;bg=ff00ff for a magenta key colour.')"
         >🎬 {{ $t('scoreboard.stream_overlay') }}</a>
-        <RouterLink v-if="!auth.isLoggedIn" to="/" class="btn btn-ghost btn-sm">Home</RouterLink>
+        <RouterLink v-if="!auth.isLoggedIn" to="/" class="btn btn-ghost btn-sm">{{ $msg('Home') }}</RouterLink>
       </div>
     </div>
 
@@ -1423,9 +1424,9 @@ onMounted(async () => {
       <!-- Left: History -->
       <!-- sb-col-history: named so ?overlay=minimal can drop it -->
       <div class="sb-col sb-col-history">
-        <div class="col-head">Completed Dives</div>
+        <div class="col-head">{{ $msg('Completed Dives') }}</div>
         <div class="col-body">
-          <p v-if="!historyItems.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">No scores yet</p>
+          <p v-if="!historyItems.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">{{ $msg('No scores yet') }}</p>
           <!-- Preview cards (always visible) + toggle button + rest cards
                (visible when expanded), wrapped in a single v-for over
                either the preview or the full list, with the toggle
@@ -1435,7 +1436,7 @@ onMounted(async () => {
           <template v-for="(h, idx) in (historyShowAll ? historyItems : historyPreview)"
                     :key="`${h.competitor_id}-${h.round_number}`">
           <div class="hist-card">
-            <div class="hist-round">Round {{ h.round_number }}{{ currentEvent?.total_rounds ? ` / ${currentEvent.total_rounds}` : '' }}</div>
+            <div class="hist-round">{{ $msg('Round') }} {{ h.round_number }}{{ currentEvent?.total_rounds ? ` / ${currentEvent.total_rounds}` : '' }}</div>
             <!-- Shared identity block, same source of truth as the
                  Control Room. Lead + synchro partner stack
                  equal-weight, team / club secondary line for
@@ -1486,7 +1487,7 @@ onMounted(async () => {
                     </RouterLink>
                     <span v-else
                           :class="['j-score', `j-${j.category}`, j.dropped ? 'j-dropped' : '']"
-                          v-tip="j.dropped ? 'Dropped by trim rule' : 'Judge identity not available'">
+                          v-tip="j.dropped ? $msg('Dropped by trim rule') : $msg('Judge identity not available')">
                       {{ j.value.toFixed(1) }}
                     </span>
                   </template>
@@ -1502,7 +1503,7 @@ onMounted(async () => {
                   </RouterLink>
                   <span v-else
                         :class="['j-score', `j-${j.category}`, j.dropped ? 'j-dropped' : '']"
-                        v-tip="j.dropped ? 'Dropped by trim rule' : 'Judge identity not available'">
+                        v-tip="j.dropped ? $msg('Dropped by trim rule') : $msg('Judge identity not available')">
                     {{ j.value.toFixed(1) }}
                   </span>
                 </template>
@@ -1520,8 +1521,8 @@ onMounted(async () => {
             @click="historyShowAll = !historyShowAll"
           >
             {{ historyShowAll
-                ? `Show fewer ↑`
-                : `Show ${historyItems.length - HISTORY_PREVIEW_COUNT} more ↓` }}
+                ? $msg('Show fewer ↑')
+                : $msg('Show {0} more ↓', historyItems.length - HISTORY_PREVIEW_COUNT) }}
           </button>
           </template>
         </div>
@@ -1534,15 +1535,15 @@ onMounted(async () => {
       <div class="sb-col active-centre">
         <div style="width:100%;text-align:center">
           <div v-if="centrePerformer?.round_number" class="sb-round-pill">
-            Round {{ centrePerformer.round_number }}<span v-if="currentEvent?.total_rounds"> / {{ currentEvent.total_rounds }}</span>
+            {{ $msg('Round') }} {{ centrePerformer.round_number }}<span v-if="currentEvent?.total_rounds"> / {{ currentEvent.total_rounds }}</span>
           </div>
           <!-- Label flips between live ("Current Performer") and on-deck
                ("On Deck / Up Next") so the audience knows whether the
                named diver is actively performing or just queued. -->
           <div class="sb-label">
-            <template v-if="centrePerformer?.kind === 'active'">Current Performer</template>
-            <template v-else-if="centrePerformer?.kind === 'next'">On Deck — Up Next</template>
-            <template v-else>Current Performer</template>
+            <template v-if="centrePerformer?.kind === 'active'">{{ $msg('Current Performer') }}</template>
+            <template v-else-if="centrePerformer?.kind === 'next'">{{ $msg('On Deck — Up Next') }}</template>
+            <template v-else>{{ $msg('Current Performer') }}</template>
           </div>
           <div :class="['sb-name', centrePerformer?.kind === 'next' ? 'sb-name-next' : '']"
                :style="{ opacity: centrePerformer ? (centrePerformer.kind === 'next' ? '0.7' : '1') : '0.2' }">
@@ -1555,7 +1556,7 @@ onMounted(async () => {
             </template>
             <template v-else>
               <RouterLink v-if="centrePerformer?.competitor_id" :to="`/profile/${centrePerformer.competitor_id}`" class="diver-link">{{ centrePerformer.diverName }}</RouterLink>
-              <template v-else>{{ centrePerformer?.diverName || 'Waiting...' }}</template>
+              <template v-else>{{ centrePerformer?.diverName || $msg('Waiting...') }}</template>
             </template>
           </div>
           <div v-if="centrePerformer?.country_code || centrePerformer?.club_name || centrePerformer?.team_name"
@@ -1609,20 +1610,20 @@ onMounted(async () => {
                     :class="['j-score',
                              slot.filled ? `j-${slot.category}` : 'j-empty',
                              slot.dropped ? 'j-dropped' : '']"
-                    v-tip="slot.dropped ? 'Dropped by trim rule' : 'Judge identity not available'">
+                    v-tip="slot.dropped ? $msg('Dropped by trim rule') : $msg('Judge identity not available')">
                 {{ slot.filled ? slot.value.toFixed(1) : '—' }}
               </span>
             </template>
           </div>
           <div v-if="centrePerformer" class="sb-live-total-slot">
             <div v-show="liveDiveTotal != null" class="sb-live-total">
-              <span class="sb-live-total-label">Dive Total</span>
+              <span class="sb-live-total-label">{{ $msg('Dive Total') }}</span>
               <span class="sb-live-total-value">{{ liveDiveTotal != null ? liveDiveTotal.toFixed(1) : '' }}</span>
             </div>
           </div>
           <div v-if="centrePerformer" class="sb-live-rank-slot">
             <div v-show="activeDiver && activeDiverRank" class="sb-live-rank">
-              Currently <strong>{{ activeDiverRank ? ordinal(activeDiverRank) : '' }}</strong>
+              {{ $msg('Currently') }} <strong>{{ activeDiverRank ? ordinal(activeDiverRank) : '' }}</strong>
             </div>
           </div>
           <!-- Catch-up projection: table per podium target with the average
@@ -1633,36 +1634,36 @@ onMounted(async () => {
           <div v-if="activeProjection" :class="['sb-projection', `sb-projection-${activeProjection.kind}`]">
             <template v-if="activeProjection.kind === 'chase'">
               <div class="sb-projection-head">
-                Catch-up
-                <template v-if="activeProjection.remaining === 0">— no dives left</template>
+                {{ $msg('Catch-up') }}
+                <template v-if="activeProjection.remaining === 0">{{ $msg('— no dives left') }}</template>
                 <template v-else-if="activeProjection.remaining != null">
                   — <strong>{{ activeProjection.remaining }}</strong>
-                  {{ activeProjection.remaining === 1 ? 'dive' : 'dives' }} left
+                  {{ activeProjection.remaining === 1 ? $msg('dive') : $msg('dives') }} {{ $msg('left') }}
                 </template>
-                · currently {{ ordinal(activeProjection.currentRank) }}
+                {{ $msg('· currently') }} {{ ordinal(activeProjection.currentRank) }}
               </div>
               <div v-for="t in activeProjection.targets" :key="`${t.rank}-${t.name}`" class="sb-catchup-row">
                 <span class="sb-catchup-rank">{{ ordinal(t.rank) }}</span>
                 <span class="sb-catchup-name">{{ t.name }}</span>
                 <span :class="['sb-catchup-target', t.possible === false ? 'sb-catchup-impossible' : '']">
                   <template v-if="t.possible === false">
-                    not possible
+                    {{ $msg('not possible') }}
                   </template>
                   <template v-else-if="t.avgJudge == null">
-                    +{{ t.gap.toFixed(1) }} pts
+                    +{{ t.gap.toFixed(1) }} {{ $msg('pts') }}
                   </template>
                   <template v-else-if="t.avgJudge === 0">
-                    already there
+                    {{ $msg('already there') }}
                   </template>
                   <template v-else>
-                    avg {{ t.avgJudge.toFixed(1) }}
+                    {{ $msg('avg') }} {{ t.avgJudge.toFixed(1) }}
                   </template>
                 </span>
               </div>
             </template>
             <template v-else-if="activeProjection.kind === 'lead'">
               <div class="sb-projection-head">
-                Leading by <strong>+{{ activeProjection.gap.toFixed(1) }}</strong>
+                {{ $msg('Leading by') }} <strong>+{{ activeProjection.gap.toFixed(1) }}</strong>
               </div>
               <div class="sb-catchup-row">
                 <span class="sb-catchup-rank">2nd</span>
@@ -1671,23 +1672,23 @@ onMounted(async () => {
                   <!-- possible first: a runner-up with no dives left has no
                        average to show, and still can't overtake -->
                   <template v-if="activeProjection.possible === false">
-                    can't overtake
+                    {{ $msg('can\'t overtake') }}
                   </template>
                   <template v-else-if="activeProjection.avgJudge == null">
-                    +{{ activeProjection.gap.toFixed(1) }} pts
+                    +{{ activeProjection.gap.toFixed(1) }} {{ $msg('pts') }}
                   </template>
                   <template v-else>
-                    needs avg {{ activeProjection.avgJudge.toFixed(1) }}
+                    {{ $msg('needs avg') }} {{ activeProjection.avgJudge.toFixed(1) }}
                   </template>
                 </span>
               </div>
             </template>
             <template v-else-if="activeProjection.kind === 'pre'">
-              No completed dives yet. {{ activeProjection.leaderName }} leads at
+              {{ $msg('No completed dives yet.') }} {{ activeProjection.leaderName }} {{ $msg('leads at') }}
               <strong>{{ activeProjection.leaderTotal.toFixed(1) }}</strong>.
             </template>
             <template v-else-if="activeProjection.kind === 'unopposed'">
-              {{ activeProjection.activeName }} unopposed — only diver entered.
+              {{ activeProjection.activeName }} {{ $msg('unopposed — only diver entered.') }}
             </template>
           </div>
 
@@ -1703,7 +1704,7 @@ onMounted(async () => {
                expands to the full upcoming list. -->
           <div v-if="upcomingDisplay.length" class="up-next">
             <div class="up-next-label">
-              Up Next · {{ upcomingDisplay.length }} remaining
+              {{ $msg('Up Next ·') }} {{ upcomingDisplay.length }} {{ $msg('remaining') }}
             </div>
             <div class="up-next-scroll">
               <!-- Same anchored-toggle pattern as the history
@@ -1746,8 +1747,8 @@ onMounted(async () => {
                 @click="upNextShowAll = !upNextShowAll"
               >
                 {{ upNextShowAll
-                    ? `Show fewer ↑`
-                    : `Show ${upcomingDisplay.length - UP_NEXT_PREVIEW_COUNT} more ↓` }}
+                    ? $msg('Show fewer ↑')
+                    : $msg('Show {0} more ↓', upcomingDisplay.length - UP_NEXT_PREVIEW_COUNT) }}
               </button>
               </template>
             </div>
@@ -1764,17 +1765,17 @@ onMounted(async () => {
             <button
               :class="['tab', standingsTab === 'final' ? 'tab-active' : '']"
               @click="standingsTab = 'final'"
-            >Final</button>
+            >{{ $msg('Final') }}</button>
             <button
               :class="['tab', standingsTab === 'by-round' ? 'tab-active' : '']"
               @click="standingsTab = 'by-round'"
-            >By Round</button>
+            >{{ $msg('By Round') }}</button>
           </div>
         </div>
         <div class="col-body">
           <!-- Final view (existing), augmented with movement vs previous round -->
           <template v-if="standingsTab === 'final'">
-            <p v-if="!standings.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">No standings yet</p>
+            <p v-if="!standings.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">{{ $msg('No standings yet') }}</p>
             <div v-for="(s, i) in standings" :key="i" class="standing">
               <div :class="['standing-rank', rankClass((s.rank ?? i + 1) - 1)]">{{ s.rank ?? i + 1 }}</div>
               <div class="standing-id">
@@ -1801,7 +1802,7 @@ onMounted(async () => {
                      share the placing (no tie-break) — the marker tells
                      spectators the identical totals are a genuine tie. -->
                 <span v-if="s.is_tied_on_total" class="tie-marker"
-                      v-tip="'Tied on total — shares this place (World Aquatics Art 4.1.5: equal totals are a tie)'">=</span>
+                      v-tip="$msg('Tied on total — shares this place (World Aquatics Art 4.1.5: equal totals are a tie)')">=</span>
                 {{ parseFloat(s.total).toFixed(1) }}
               </div>
             </div>
@@ -1809,13 +1810,13 @@ onMounted(async () => {
 
           <!-- Round-by-round view: cumulative rank with movement arrows -->
           <template v-else>
-            <p v-if="!leaderboardRounds.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">No rounds completed yet</p>
+            <p v-if="!leaderboardRounds.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">{{ $msg('No rounds completed yet') }}</p>
             <div v-for="round in leaderboardRounds" :key="round.round_number" class="round-block">
               <button
                 class="round-head"
                 @click="expandedRound = expandedRound === round.round_number ? null : round.round_number"
               >
-                <span>Round {{ round.round_number }}</span>
+                <span>{{ $msg('Round') }} {{ round.round_number }}</span>
                 <span class="round-caret">{{ expandedRound === round.round_number ? '▾' : '▸' }}</span>
               </button>
               <div v-if="expandedRound === round.round_number" class="round-body">
@@ -1853,10 +1854,10 @@ onMounted(async () => {
           <div class="meta-name">{{ currentEvent?.name }}</div>
           <div class="meta-tags">
             <span v-if="archiveResults?.event?.org_name" class="meta-tag meta-org">{{ archiveResults.event.org_name }}</span>
-            <span v-if="currentEvent?.gender" class="meta-tag">{{ currentEvent.gender }}</span>
+            <span v-if="currentEvent?.gender" class="meta-tag">{{ $msg(currentEvent.gender) }}</span>
             <span v-if="currentEvent?.height" class="meta-tag">{{ currentEvent.height }}</span>
-            <span v-if="currentEvent?.total_rounds" class="meta-tag">{{ currentEvent.total_rounds }} rounds</span>
-            <span v-if="currentEvent?.number_of_judges" class="meta-tag">{{ currentEvent.number_of_judges }} judges</span>
+            <span v-if="currentEvent?.total_rounds" class="meta-tag">{{ currentEvent.total_rounds }} {{ $msg('rounds') }}</span>
+            <span v-if="currentEvent?.number_of_judges" class="meta-tag">{{ currentEvent.number_of_judges }} {{ $msg('judges') }}</span>
             <span v-if="currentEvent?.created_at" class="meta-tag meta-date">{{ fmtDate(currentEvent.created_at) }}</span>
           </div>
         </div>
@@ -1872,7 +1873,7 @@ onMounted(async () => {
              class="btn btn-ghost btn-sm">CSV</a>
           <a :href="`/api/events/${currentEventId}/start-list.pdf`"
              target="_blank" rel="noopener"
-             class="btn btn-ghost btn-sm">Start list</a>
+             class="btn btn-ghost btn-sm">{{ $msg('Start list') }}</a>
         </div>
       </div>
 
@@ -1962,21 +1963,21 @@ onMounted(async () => {
              with movement arrows. -->
         <div class="recap-card">
           <div class="col-head">
-            <span>Final Leaderboard</span>
+            <span>{{ $msg('Final Leaderboard') }}</span>
             <div class="tabs">
               <button
                 :class="['tab', standingsTab === 'final' ? 'tab-active' : '']"
                 @click="standingsTab = 'final'"
-              >Final</button>
+              >{{ $msg('Final') }}</button>
               <button
                 :class="['tab', standingsTab === 'by-round' ? 'tab-active' : '']"
                 @click="standingsTab = 'by-round'"
-              >By Round</button>
+              >{{ $msg('By Round') }}</button>
             </div>
           </div>
           <div class="col-body">
             <template v-if="standingsTab === 'final'">
-              <p v-if="!divesByDiver.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">No dive data recorded</p>
+              <p v-if="!divesByDiver.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">{{ $msg('No dive data recorded') }}</p>
               <template v-else>
               <!-- Dive-by-dive toggle. ON by default → the recap
                    shows only the final standings (rank · diver ·
@@ -1987,12 +1988,12 @@ onMounted(async () => {
                 <label class="score-toggle">
                   <input type="checkbox" v-model="finalScoresOnly">
                   <span class="score-toggle-track"><span class="score-toggle-thumb"></span></span>
-                  <span class="score-toggle-text">Final scores only</span>
+                  <span class="score-toggle-text">{{ $msg('Final scores only') }}</span>
                 </label>
                 <span class="score-toggle-hint">
                   {{ finalScoresOnly
-                    ? 'Final standings only — switch off for each diver’s dives'
-                    : 'Showing every dive' }}
+                    ? $msg('Final standings only — switch off for each diver’s dives')
+                    : $msg('Showing every dive') }}
                 </span>
               </div>
 
@@ -2050,7 +2051,7 @@ onMounted(async () => {
                           <span v-if="block.partner_country" class="diver-country">{{ block.partner_country }}</span>
                         </template>
                       </div>
-                      <div class="diver-total" v-if="block.total != null">{{ parseFloat(block.total).toFixed(1) }} pts</div>
+                      <div class="diver-total" v-if="block.total != null">{{ parseFloat(block.total).toFixed(1) }} {{ $msg('pts') }}</div>
                     </div>
                     <div v-if="block.club" class="diver-club">{{ block.club }}</div>
                   </div>
@@ -2058,10 +2059,10 @@ onMounted(async () => {
                 <div class="dive-table">
                   <div class="dive-row dive-head-row">
                     <div class="dr-round">Rd</div>
-                    <div class="dr-code">Dive</div>
+                    <div class="dr-code">{{ $msg('Dive') }}</div>
                     <div class="dr-dd"><JargonTip term="DD" /></div>
-                    <div class="dr-judges">Judge Scores</div>
-                    <div class="dr-total">Total</div>
+                    <div class="dr-judges">{{ $msg('Judge Scores') }}</div>
+                    <div class="dr-total">{{ $msg('Total') }}</div>
                   </div>
                   <div v-for="d in block.dives" :key="d.round_number + (d.full_name || '')" class="dive-row">
                     <div class="dr-round">R{{ d.round_number }}</div>
@@ -2095,7 +2096,7 @@ onMounted(async () => {
                             </RouterLink>
                             <span v-else
                                   :class="['j-score', `j-${j.category}`, j.dropped ? 'j-dropped' : '']"
-                                  v-tip="j.dropped ? 'Dropped by trim rule' : 'Judge identity not available'">
+                                  v-tip="j.dropped ? $msg('Dropped by trim rule') : $msg('Judge identity not available')">
                               {{ j.value.toFixed(1) }}
                             </span>
                           </template>
@@ -2115,7 +2116,7 @@ onMounted(async () => {
                           </RouterLink>
                           <span v-else
                                 :class="['j-score', `j-${j.category}`, j.dropped ? 'j-dropped' : '']"
-                                v-tip="j.dropped ? 'Dropped by trim rule' : 'Judge identity not available'">
+                                v-tip="j.dropped ? $msg('Dropped by trim rule') : $msg('Judge identity not available')">
                             {{ j.value.toFixed(1) }}
                           </span>
                         </template>
@@ -2144,13 +2145,13 @@ onMounted(async () => {
 
             <!-- Round-by-round leaderboard with movement arrows -->
             <template v-else>
-              <p v-if="!leaderboardRounds.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">No round data available</p>
+              <p v-if="!leaderboardRounds.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:2rem">{{ $msg('No round data available') }}</p>
               <div v-for="round in leaderboardRounds" :key="round.round_number" class="round-block">
                 <button
                   class="round-head"
                   @click="expandedRound = expandedRound === round.round_number ? null : round.round_number"
                 >
-                  <span>Round {{ round.round_number }}</span>
+                  <span>{{ $msg('Round') }} {{ round.round_number }}</span>
                   <span class="round-caret">{{ expandedRound === round.round_number ? '▾' : '▸' }}</span>
                 </button>
                 <div v-if="expandedRound === round.round_number" class="round-body">
@@ -2189,7 +2190,7 @@ onMounted(async () => {
             class="col-head jra-toggle"
             type="button"
             @click="judgeRankingExpanded = !judgeRankingExpanded">
-            <span>Judge Ranking Analysis</span>
+            <span>{{ $msg('Judge Ranking Analysis') }}</span>
             <span class="jra-caret">{{ judgeRankingExpanded ? '▾' : '▸' }}</span>
           </button>
           <div v-if="judgeRankingExpanded" class="col-body">
@@ -2203,35 +2204,35 @@ onMounted(async () => {
         <!-- Meet highlights: sits below the leaderboard so it doesn't
              compete for attention with the per-diver results. -->
         <div v-if="eventStats" class="stats-panel">
-          <div class="stats-head">Meet Highlights</div>
+          <div class="stats-head">{{ $msg('Meet Highlights') }}</div>
           <div v-if="eventStats.margin != null" class="stat-row">
-            <span class="stat-label">Margin of victory</span>
+            <span class="stat-label">{{ $msg('Margin of victory') }}</span>
             <span class="stat-value">{{ eventStats.margin.toFixed(2) }}</span>
           </div>
           <div v-if="eventStats.highest" class="stat-row">
-            <span class="stat-label">Highest dive total</span>
+            <span class="stat-label">{{ $msg('Highest dive total') }}</span>
             <span class="stat-value">{{ eventStats.highest.total.toFixed(1) }}</span>
           </div>
           <div v-if="eventStats.highest" class="stat-sub">
             {{ eventStats.highest.diver }} · R{{ eventStats.highest.round }} · {{ eventStats.highest.code }}
           </div>
           <div v-if="eventStats.biggestDD" class="stat-row">
-            <span class="stat-label">Biggest DD attempted</span>
+            <span class="stat-label">{{ $msg('Biggest DD attempted') }}</span>
             <span class="stat-value">{{ eventStats.biggestDD.dd.toFixed(1) }}</span>
           </div>
           <div v-if="eventStats.biggestDD" class="stat-sub">
             {{ eventStats.biggestDD.diver }} · R{{ eventStats.biggestDD.round }} · {{ eventStats.biggestDD.code }}
           </div>
           <div class="stat-row">
-            <span class="stat-label">Perfect 10s awarded</span>
+            <span class="stat-label">{{ $msg('Perfect 10s awarded') }}</span>
             <span class="stat-value">{{ eventStats.perfectTens }}</span>
           </div>
           <div v-if="eventStats.avgJudgeScore != null" class="stat-row">
-            <span class="stat-label">Avg judge score</span>
+            <span class="stat-label">{{ $msg('Avg judge score') }}</span>
             <span class="stat-value">{{ eventStats.avgJudgeScore.toFixed(2) }}</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Competitors / dives</span>
+            <span class="stat-label">{{ $msg('Competitors / dives') }}</span>
             <span class="stat-value">{{ eventStats.competitors }} / {{ eventStats.totalDives }}</span>
           </div>
         </div>

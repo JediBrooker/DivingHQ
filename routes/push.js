@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // HTTP surface for the Web Push backend. Wraps lib/push.js with
 // the auth, rate-limiting, and payload validation an external
 // client (the SPA's service worker subscribe flow, the inbox
@@ -60,13 +61,13 @@ module.exports = function createPushRouter({ verifyToken, push }) {
   // -------------------------------------------------------------
   router.delete("/api/push/subscribe", verifyToken, async (req, res) => {
     const { endpoint } = req.body || {};
-    if (!endpoint) return res.status(400).json({ error: "endpoint required" });
+    if (!endpoint) return res.status(400).json({ error: serviceText('endpoint required') });
     try {
       await push.removeSubscription(req.user.id, endpoint);
       res.json({ ok: true });
     } catch (err) {
       console.error("[push unsubscribe]", err.message);
-      res.status(500).json({ error: "Failed to unsubscribe" });
+      res.status(500).json({ error: serviceText('Failed to unsubscribe') });
     }
   });
 
@@ -86,7 +87,7 @@ module.exports = function createPushRouter({ verifyToken, push }) {
     const limit = Number.isFinite(n) ? Math.min(Math.max(n, 1), 100) : 20;
     const beforeId = req.query.before_id || req.query.since_id || null;
     if (beforeId && !isUuid(beforeId)) {
-      return res.status(400).json({ error: "before_id must be a notification id" });
+      return res.status(400).json({ error: serviceText('before_id must be a notification id') });
     }
     try {
       const rows = await push.listForUser(req.user.id, { limit, beforeId });
@@ -104,14 +105,14 @@ module.exports = function createPushRouter({ verifyToken, push }) {
   // a system notification clears it from the inbox.
   // -------------------------------------------------------------
   router.post("/api/notifications/:id/acknowledge", verifyToken, async (req, res) => {
-    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Notification not found" });
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: serviceText('Notification not found') });
     try {
       const ok = await push.acknowledgeNotification(req.params.id, req.user.id);
-      if (!ok) return res.status(404).json({ error: "Notification not found" });
+      if (!ok) return res.status(404).json({ error: serviceText('Notification not found') });
       res.json({ ok: true });
     } catch (err) {
       console.error("[notifications ack]", err.message);
-      res.status(500).json({ error: "Failed to acknowledge" });
+      res.status(500).json({ error: serviceText('Failed to acknowledge') });
     }
   });
 
@@ -119,7 +120,7 @@ module.exports = function createPushRouter({ verifyToken, push }) {
   // auth perimeter; the revoke-only capability cannot enable or read anything.
   const nativeHandler = fn => async (req, res) => {
     try { res.json(await fn(req) || { ok: true }); }
-    catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'Notification service unavailable' }); }
+    catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : serviceText('Notification service unavailable') }); }
   };
   router.get('/api/push/native/:id', verifyToken, nativeHandler(req => push.native.status(req.user.id, req.params.id)));
   router.post('/api/push/native', verifyToken, nativeHandler(req => push.native.register(req.user, req.body)));

@@ -1,3 +1,4 @@
+const { joinNotice, noticeText, serviceText } = require('../lib/service-copy.js');
 // =============================================================
 // CLUB CHANGE REQUESTS + CROSS-ORG TRANSFERS  (migration 057)
 //
@@ -283,8 +284,8 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
     });
 
     await notify(client, [r.user_id], {
-      title: r.kind === "org_transfer" ? "Your transfer was approved" : "Your club change was approved",
-      body: "The change has been applied to your profile.",
+      title: r.kind === "org_transfer" ? noticeText('Your transfer was approved') : noticeText('Your club change was approved'),
+      body: noticeText('The change has been applied to your profile.'),
       action_url: "/profile",
       data: { request_id: r.id, kind: r.kind },
     });
@@ -294,9 +295,11 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
         const { ids, orphaned } = await whoIsLeft(client, scope, row);
         // The mover can still hold org_admin in the org they left.
         await notify(client, ids.filter((id) => id !== r.user_id), {
-          title: orphaned ? `${row.name} has no admin now` : `${row.name} has one admin fewer`,
-          body: `${fullName || "One of its admins"} transferred to another federation, so they no longer run ${row.name}.`
-            + (orphaned ? " Appoint a new admin so someone can run its meets." : ""),
+          title: orphaned ? noticeText('{0} has no admin now', row.name) : noticeText('{0} has one admin fewer', row.name),
+          body: joinNotice([
+                  noticeText('{0} transferred to another federation, so they no longer run {1}.', fullName || noticeText('One of its admins'), row.name),
+                  orphaned ? noticeText(' Appoint a new admin so someone can run its meets.') : "",
+                ]),
           action_url: orphaned ? "/clubs" : (scope === "club" ? "/club" : "/region"),
           data: { request_id: r.id, kind: r.kind, [`${scope}_id`]: row.id },
         });
@@ -311,8 +314,8 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
         : link.guardian_user_id;
       if (other === r.user_id) continue;
       await notify(client, [other], {
-        title: "A guardian link was ended",
-        body: `${fullName || "Someone you were linked to"} transferred to another federation, so the link between you was closed. You can request it again in the new federation.`,
+        title: noticeText('A guardian link was ended'),
+        body: noticeText('{0} transferred to another federation, so the link between you was closed. You can request it again in the new federation.', fullName || noticeText('Someone you were linked to')),
         action_url: "/guardians",
         data: { request_id: r.id, kind: r.kind, guardian_link_id: link.id },
       });
@@ -324,7 +327,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
   router.post("/api/club-change-requests", verifyToken, async (req, res) => {
     const { user_id, to_club_id, to_org_id, note } = req.body || {};
     for (const [name, v] of [["user_id", user_id], ["to_club_id", to_club_id], ["to_org_id", to_org_id]]) {
-      if (v != null && v !== "" && !isUuid(v)) return res.status(400).json({ error: `${name} must be an id` });
+      if (v != null && v !== "" && !isUuid(v)) return res.status(400).json({ error: serviceText('{0} must be an id', name) });
     }
     const targetId = user_id || req.user.id;
     const client = await pool.connect();
@@ -336,7 +339,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       );
       if (!uRes.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: serviceText('User not found') });
       }
       const u = uRes.rows[0];
       const toOrg = to_org_id || u.org_id;
@@ -347,7 +350,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       const isSelf = req.user.id === targetId;
       if (!isSelf && !isOrgAdminOf(req.user, u.org_id)) {
         await client.query("ROLLBACK");
-        return res.status(403).json({ error: "Not allowed to request a change for this diver" });
+        return res.status(403).json({ error: serviceText('Not allowed to request a change for this diver') });
       }
 
       // Validate the destination club belongs to the destination org,
@@ -360,13 +363,13 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
         );
         if (!c.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "Club does not belong to the destination organisation" });
+          return res.status(400).json({ error: serviceText('Club does not belong to the destination organisation') });
         }
       }
       // No-op guard.
       if (toOrg === u.org_id && (to_club_id || null) === (u.club_id || null)) {
         await client.query("ROLLBACK");
-        return res.status(400).json({ error: "That is already the diver's club" });
+        return res.status(400).json({ error: serviceText('That is already the diver\'s club') });
       }
 
       // Seed handshake stamps based on who initiated.
@@ -396,7 +399,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       } catch (err) {
         await client.query("ROLLBACK");
         if (err.code === "23505")
-          return res.status(409).json({ error: "This diver already has an open request" });
+          return res.status(409).json({ error: serviceText('This diver already has an open request') });
         throw err;
       }
       const r = insRes.rows[0];
@@ -421,8 +424,8 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       await client.query("COMMIT");
       await notify(pool, tellIds, {
         category: "club_join_request",
-        title: `${u.full_name} wants to join your club`,
-        body: "Approve or decline it on your club page.",
+        title: noticeText('{0} wants to join your club', u.full_name),
+        body: noticeText('Approve or decline it on your club page.'),
         action_url: "/club",
         data: { request_id: r.id, kind: r.kind },
       });
@@ -431,7 +434,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       await client.query("ROLLBACK").catch(() => {});
       if (err.refusal) return res.status(err.status).json(err.refusal);
       console.error("[club-change create]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -468,7 +471,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       res.json(r.rows);
     } catch (err) {
       console.error("[club-change list]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -485,8 +488,8 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
     )).rows[0];
     if (r && r.status === "pending") return r;
     await client.query("ROLLBACK");
-    if (!r) res.status(404).json({ error: "Request not found" });
-    else res.status(409).json({ error: "This request has already been decided", code: "already_decided" });
+    if (!r) res.status(404).json({ error: serviceText('Request not found') });
+    else res.status(409).json({ error: serviceText('This request has already been decided'), code: "already_decided" });
     return null;
   }
 
@@ -494,7 +497,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
   router.post("/api/club-change-requests/:id/review", verifyToken, async (req, res) => {
     const { decision } = req.body || {};
     if (!["approved", "rejected"].includes(decision))
-      return res.status(400).json({ error: "decision must be 'approved' or 'rejected'" });
+      return res.status(400).json({ error: serviceText('decision must be \'approved\' or \'rejected\'') });
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -508,7 +511,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       const canTarget = isOrgAdminOf(req.user, r.to_org_id);
       if (!canSource && !canTarget) {
         await client.query("ROLLBACK");
-        return res.status(403).json({ error: "Not an admin of either organisation in this request" });
+        return res.status(403).json({ error: serviceText('Not an admin of either organisation in this request') });
       }
       if (decision === "approved") {
         const who = (await client.query("SELECT org_id, deleted_at FROM users WHERE id = $1", [r.user_id])).rows[0];
@@ -517,11 +520,11 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
         // 'diver' there) and out of reach of claim-candidates.
         if (!who || who.deleted_at) {
           await client.query("ROLLBACK");
-          return res.status(409).json({ error: "That account has been deleted", code: "account_deleted" });
+          return res.status(409).json({ error: serviceText('That account has been deleted'), code: "account_deleted" });
         }
         if (r.kind === "club_change" && who.org_id !== r.to_org_id) {
           await client.query("ROLLBACK");
-          return res.status(409).json({ error: "That person has moved to another organisation" });
+          return res.status(409).json({ error: serviceText('That person has moved to another organisation') });
         }
       }
 
@@ -531,8 +534,8 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
           [req.user.id, r.id],
         );
         await notify(client, [r.user_id], {
-          title: "Your club change was declined",
-          body: "An administrator declined the request.",
+          title: noticeText('Your club change was declined'),
+          body: noticeText('An administrator declined the request.'),
           action_url: "/profile",
           data: { request_id: r.id },
         });
@@ -564,7 +567,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       await client.query("ROLLBACK").catch(() => {});
       if (err.refusal) return res.status(err.status).json(err.refusal);
       console.error("[club-change review]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -579,7 +582,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       if (!r) return;
       if (r.user_id !== req.user.id) {
         await client.query("ROLLBACK");
-        return res.status(403).json({ error: "Only the diver can confirm their own transfer" });
+        return res.status(403).json({ error: serviceText('Only the diver can confirm their own transfer') });
       }
       await client.query("UPDATE club_change_requests SET diver_confirmed_at=now() WHERE id=$1", [r.id]);
       const fresh = (await client.query("SELECT * FROM club_change_requests WHERE id=$1", [r.id])).rows[0];
@@ -590,7 +593,7 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       await client.query("ROLLBACK").catch(() => {});
       if (err.refusal) return res.status(err.status).json(err.refusal);
       console.error("[club-change confirm]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -602,9 +605,9 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
       const r = (await pool.query(
         "SELECT * FROM club_change_requests WHERE id=$1",
         [req.params.id])).rows[0];
-      if (!r) return res.status(404).json({ error: "Request not found" });
+      if (!r) return res.status(404).json({ error: serviceText('Request not found') });
       const allowed = r.user_id === req.user.id || isOrgAdminOf(req.user, r.from_org_id) || isOrgAdminOf(req.user, r.to_org_id);
-      if (!allowed) return res.status(403).json({ error: "Not allowed to cancel this request" });
+      if (!allowed) return res.status(403).json({ error: serviceText('Not allowed to cancel this request') });
       // Guarded on status, so a cancel that lands while an approval holds
       // the row waits for it and then touches nothing, rather than marking
       // a move that already happened as rejected.
@@ -612,12 +615,12 @@ module.exports = function createClubChangesRouter({ pool, verifyToken, bumpClaim
         "UPDATE club_change_requests SET status='rejected', reviewed_by=$1, reviewed_at=now(), note=COALESCE(note,'') WHERE id=$2 AND status='pending'",
         [req.user.id, r.id]);
       if (!done.rowCount) {
-        return res.status(409).json({ error: "This request has already been decided", code: "already_decided" });
+        return res.status(409).json({ error: serviceText('This request has already been decided'), code: "already_decided" });
       }
       res.json({ status: "cancelled" });
     } catch (err) {
       console.error("[club-change cancel]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

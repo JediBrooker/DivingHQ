@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 /* Event status pill: a single source of truth for the
  * Setup / Upcoming / Live / Completed visual vocabulary used by
  * the dashboard pulse strip, attention cards, control room,
@@ -21,11 +22,11 @@ const props = defineProps({
 const norm = computed(() => (props.status || '').toLowerCase().trim())
 const meta = computed(() => {
   switch (norm.value) {
-    case 'live':       return { label: 'Live',      icon: '🔴', cls: 'pill-live' }
-    case 'upcoming':   return { label: 'Upcoming',  icon: '📅', cls: 'pill-upcoming' }
-    case 'completed':  return { label: 'Completed', icon: '✓',  cls: 'pill-completed' }
-    case 'setup':      return { label: 'Setup',     icon: '🛠', cls: 'pill-setup' }
-    case 'cancelled':  return { label: 'Cancelled', icon: '✕',  cls: 'pill-cancelled' }
+    case 'live':       return { label: uiText('Live'),      icon: '🔴', cls: 'pill-live' }
+    case 'upcoming':   return { label: uiText('Upcoming'),  icon: '📅', cls: 'pill-upcoming' }
+    case 'completed':  return { label: uiText('Completed'), icon: '✓',  cls: 'pill-completed' }
+    case 'setup':      return { label: uiText('Setup'),     icon: '🛠', cls: 'pill-setup' }
+    case 'cancelled':  return { label: uiText('Cancelled'), icon: '✕',  cls: 'pill-cancelled' }
     default:           return { label: props.status || '—', icon: '•', cls: 'pill-other' }
   }
 })

@@ -11,7 +11,7 @@ import { useRoute, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { isValidPassword } from '@/lib/passwordPolicy'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''))
 
@@ -29,7 +29,7 @@ const done = ref(false)
 onMounted(async () => {
   if (!token.value) { gone.value = true; loading.value = false; return }
   try {
-    const r = await fetch(`/api/junior-handover/${encodeURIComponent(token.value)}`)
+    const r = await fetch(`/api/junior-handover/${encodeURIComponent(token.value)}`, { headers: { 'Accept-Language': locale.value } })
     if (!r.ok) { gone.value = true; return }
     who.value = await r.json()
   } catch {
@@ -48,7 +48,7 @@ async function submit() {
   try {
     const r = await fetch('/api/junior-handover', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({
         token: token.value, username: username.value.trim(), password: password.value, age_13_or_older: true,
       }),

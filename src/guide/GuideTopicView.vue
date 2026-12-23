@@ -83,7 +83,7 @@ watch([topic, locale, () => route.fullPath], ([t]) => {
 <template>
   <div class="gt-wrap" v-if="topic">
     <div class="gt-top">
-      <router-link to="/guide" class="btn btn-ghost btn-sm">← Guide</router-link>
+      <router-link to="/guide" class="btn btn-ghost btn-sm">{{ $msg('← Guide') }}</router-link>
       <div class="gt-top-actions">
         <ThemeToggle compact />
         <LocaleSwitcher />
@@ -92,7 +92,7 @@ watch([topic, locale, () => route.fullPath], ([t]) => {
 
     <div class="gt-shell">
       <nav class="gt-sidebar">
-        <router-link to="/guide" class="gt-home-link">User Guide</router-link>
+        <router-link to="/guide" class="gt-home-link">{{ $msg('User Guide') }}</router-link>
         <template v-for="section in sections" :key="section.label">
           <div class="gt-group-label">{{ section.label }}</div>
           <ul class="gt-group-list">
@@ -112,12 +112,12 @@ watch([topic, locale, () => route.fullPath], ([t]) => {
 
         <nav class="gt-pager">
           <router-link v-if="adjacent.prev" :to="`/guide/${adjacent.prev.slug}`" class="gt-pager-link gt-pager-prev">
-            <span class="gt-pager-dir">← Previous</span>
+            <span class="gt-pager-dir">{{ $msg('← Previous') }}</span>
             <span class="gt-pager-title">{{ adjacent.prev.title }}</span>
           </router-link>
           <span v-else></span>
           <router-link v-if="adjacent.next" :to="`/guide/${adjacent.next.slug}`" class="gt-pager-link gt-pager-next">
-            <span class="gt-pager-dir">Next →</span>
+            <span class="gt-pager-dir">{{ $msg('Next →') }}</span>
             <span class="gt-pager-title">{{ adjacent.next.title }}</span>
           </router-link>
         </nav>
@@ -126,8 +126,8 @@ watch([topic, locale, () => route.fullPath], ([t]) => {
   </div>
 
   <div v-else class="gt-wrap gt-not-found">
-    <p>Topic not found.</p>
-    <router-link to="/guide" class="btn btn-primary">Back to Guide</router-link>
+    <p>{{ $msg('Topic not found.') }}</p>
+    <router-link to="/guide" class="btn btn-primary">{{ $msg('Back to Guide') }}</router-link>
   </div>
 </template>
 

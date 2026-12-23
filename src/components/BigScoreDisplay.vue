@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
   <button class="big-score-display"
           type="button"
           @click="emit('close')"
-          :aria-label="`Score ${fmt(score)}. Tap to return.`">
+          :aria-label="$msg('Score {0}. Tap to return.', fmt(score))">
     <div class="big-score-judge">
       <span v-if="judgeNumber" class="big-score-judge-number">J{{ judgeNumber }}</span>
       <span v-if="judgeName" class="big-score-judge-name">{{ judgeName }}</span>

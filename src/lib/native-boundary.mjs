@@ -1,3 +1,4 @@
+import { uiText } from './copy.js'
 // Pure native transport rules, shared with the build gate and unit tests.
 export function validateApiOrigin(value) {
   let url;
@@ -10,7 +11,7 @@ export function validateApiOrigin(value) {
 export function nativeApiUrl(value, localBase, apiOrigin) {
   const local = new URL(localBase);
   const url = new URL(value, local);
-  if (url.username || url.password) throw new Error('Credentials in URLs are not supported');
+  if (url.username || url.password) throw new Error(uiText("Credentials in URLs are not supported"));
   // Custom schemes report an opaque origin ("null"); comparing that value
   // either rejects iOS or accidentally admits every other opaque origin.
   const localApp = url.protocol === local.protocol && url.host === local.host;

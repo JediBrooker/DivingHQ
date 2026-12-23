@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Platform kill switches (feature_flags, migration 085). System admin only,
 // enforced for real by requireSystemAdmin on the API; the route meta just
 // keeps the link out of everyone else's way.
@@ -95,7 +96,7 @@ async function load() {
     const { features: rows } = await auth.apiFetch('/api/features/admin')
     flags.value = rows
   } catch (err) {
-    showError(err.message || 'Could not load the feature flags.')
+    showError(err.message || uiText("Could not load the feature flags."))
   } finally {
     loading.value = false
   }
@@ -118,14 +119,14 @@ async function toggle(flag) {
     // Pick up updated_at / who, which only the server knows.
     load()
   } catch (err) {
-    showError(err.message || `Could not update ${flag.label}.`)
+    showError(err.message || uiText("Could not update {0}.", flag.label))
   } finally {
     saving.value = { ...saving.value, [flag.key]: false }
   }
 }
 
 function whenLine(flag) {
-  if (!flag.updated_at) return 'Never changed'
+  if (!flag.updated_at) return uiText("Never changed")
   const when = new Date(flag.updated_at).toLocaleString()
   return flag.updated_by_name ? `${when} by ${flag.updated_by_name}` : when
 }
@@ -137,14 +138,13 @@ onMounted(() => { load(); loadSettings() })
   <div class="ff-page">
     <div class="ff-wrap">
       <div class="ff-head">
-        <h1 class="ff-title">Feature Flags</h1>
+        <h1 class="ff-title">{{ $msg('Feature Flags') }}</h1>
         <p class="ff-sub">
-          Switch whole product areas on or off for every user on this deployment.
-          Changes take effect immediately, no restart. Each flip is written to the audit log.
+          {{ $msg('Switch whole product areas on or off for every user on this deployment. Changes take effect immediately, no restart. Each flip is written to the audit log.') }}
         </p>
       </div>
 
-      <p v-if="loading" class="ff-empty">Loading…</p>
+      <p v-if="loading" class="ff-empty">{{ $msg('Loading…') }}</p>
 
       <template v-else>
         <div v-for="flag in flags" :key="flag.key" class="card ff-row">
@@ -152,7 +152,7 @@ onMounted(() => { load(); loadSettings() })
             <div class="ff-row-head">
               <span class="ff-name">{{ flag.label }}</span>
               <span class="ff-state" :class="flag.enabled ? 'is-on' : 'is-off'">
-                {{ flag.enabled ? 'On' : 'Off' }}
+                {{ flag.enabled ? $msg('On') : $msg('Off') }}
               </span>
             </div>
             <p class="ff-desc">{{ flag.description }}</p>
@@ -166,14 +166,13 @@ onMounted(() => { load(); loadSettings() })
             :disabled="saving[flag.key]"
             @click="toggle(flag)"
           >
-            {{ saving[flag.key] ? 'Saving…' : (flag.enabled ? 'Turn off' : 'Turn on') }}
+            {{ saving[flag.key] ? $msg('Saving…') : (flag.enabled ? $msg('Turn off') : $msg('Turn on')) }}
           </button>
         </div>
 
         <p class="ff-foot">
-          Turning payments on also needs <code>STRIPE_SECRET_KEY</code> and
-          <code>STRIPE_WEBHOOK_SECRET</code> in the environment. Without them the
-          checkout routes stay dark whatever this switch says.
+          {{ $msg('Turning payments on also needs') }} <code>STRIPE_SECRET_KEY</code> {{ $msg('and') }}
+          <code>STRIPE_WEBHOOK_SECRET</code> {{ $msg('in the environment. Without them the checkout routes stay dark whatever this switch says.') }}
         </p>
 
         <div v-if="settings.length || settingsFailed" class="ff-head ff-section">

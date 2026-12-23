@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Club setup: what a club admin needs in their first week.
 //
 //   GET /api/clubs/:id/setup        the club's code, the parts of its invite
@@ -33,7 +34,7 @@ module.exports = function createClubSetupRouter({ pool, verifyToken }) {
   // that doesn't exist.
   async function loadClub(req, res) {
     if (!UUID_RE.test(String(req.params.id))) {
-      res.status(404).json({ error: "Club not found" });
+      res.status(404).json({ error: serviceText('Club not found') });
       return null;
     }
     const r = await pool.query(
@@ -46,18 +47,18 @@ module.exports = function createClubSetupRouter({ pool, verifyToken }) {
     );
     const club = r.rows[0];
     if (!club) {
-      res.status(404).json({ error: "Club not found" });
+      res.status(404).json({ error: serviceText('Club not found') });
       return null;
     }
     if (!club.caller_is_admin && !isOrgAdminOf(req.user, club.org_id)) {
-      res.status(403).json({ error: "Forbidden" });
+      res.status(403).json({ error: serviceText('Forbidden') });
       return null;
     }
     // No setup for a club still waiting on its federation: its invite link
     // would lead to a club signup refuses, and the approve dialog is where
     // its code gets fixed (migration 096).
     if (club.status === "pending") {
-      res.status(409).json({ error: "Approve or reject this club first", code: "club_pending" });
+      res.status(409).json({ error: serviceText('Approve or reject this club first'), code: "club_pending" });
       return null;
     }
     club.canEditCode = isOrgAdminOf(req.user, club.org_id)
@@ -97,14 +98,14 @@ module.exports = function createClubSetupRouter({ pool, verifyToken }) {
       });
     } catch (err) {
       console.error("[Club Setup Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.put("/api/clubs/:id/short-code", verifyToken, async (req, res) => {
     // Clearing is an explicit null or "", never a body that forgot the field.
     if (!req.body || !Object.prototype.hasOwnProperty.call(req.body, "short_code")) {
-      return res.status(400).json({ error: "short_code is required (null clears it)" });
+      return res.status(400).json({ error: serviceText('short_code is required (null clears it)') });
     }
     let code;
     try {
@@ -117,7 +118,7 @@ module.exports = function createClubSetupRouter({ pool, verifyToken }) {
       const club = await loadClub(req, res);
       if (!club) return;
       if (!club.canEditCode) {
-        return res.status(403).json({ error: "Your federation sets your club's code" });
+        return res.status(403).json({ error: serviceText('Your federation sets your club\'s code') });
       }
       // Check-then-write in one transaction under the per-org lock
       // (assertCodeFree), or two clubs saving the same code at the same
@@ -156,7 +157,7 @@ module.exports = function createClubSetupRouter({ pool, verifyToken }) {
       res.json({ ok: true, short_code: code });
     } catch (err) {
       console.error("[Club Short Code Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

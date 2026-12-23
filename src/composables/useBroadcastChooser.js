@@ -1,3 +1,4 @@
+import { uiText } from '../lib/copy.js'
 /* Broadcast chooser: state for the Control Room's Broadcast modal
  * (BroadcastModal, opened from the Tools drawer).
  *
@@ -98,7 +99,7 @@ export function useBroadcastChooser({ closeHeaderMenu = () => {} } = {}) {
       broadcastSelection.value = new Set(live.map((e) => String(e.id)))
       broadcastPickerOpen.value = true
     } catch (err) {
-      broadcastLiveError.value = err?.message || 'Failed to load Live events'
+      broadcastLiveError.value = err?.message || uiText("Failed to load Live events")
     } finally {
       broadcastLiveLoading.value = false
     }

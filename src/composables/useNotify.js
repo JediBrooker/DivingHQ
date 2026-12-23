@@ -1,3 +1,4 @@
+import { uiText } from '../lib/copy.js'
 // Global toast / notify composable. A small STACK of snackbars at the
 // bottom of the viewport (newest lowest); any view can fire one without
 // prop-drilling. A stack (not a single slot) is what lets two Live pools
@@ -139,7 +140,7 @@ export async function fireAction(id) {
     await t.onAction()
   } catch (err) {
     showNotify({
-      message: `${t.actionLabel || 'Action'} failed: ${err?.message || 'Unknown error'}`,
+      message: uiText('{0} failed: {1}', t.actionLabel || 'Action', err?.message || uiText("Unknown error")),
       kind:    'error',
       timeoutMs: 6000,
     })

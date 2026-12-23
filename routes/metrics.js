@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // routes/metrics.js, the Prometheus scrape target.
 //
 //   GET /metrics   text/plain; version=0.0.4 (prom-client's default, which
@@ -27,7 +28,7 @@ module.exports = function createMetricsRouter({ pool, metrics, logger, access = 
     if (verdict === 404) {
       // Worded like server.js's final 404, nothing to say there's a
       // door here at all.
-      return res.status(404).type("text/plain").send("Not found");
+      return res.status(404).type("text/plain").send(serviceText('Not found'));
     }
     if (verdict !== 200) {
       res.set("WWW-Authenticate", 'Bearer realm="metrics"');

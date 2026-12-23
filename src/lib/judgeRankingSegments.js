@@ -1,3 +1,4 @@
+import { uiText } from './copy.js'
 // Synchro sub-tables for the Judge Ranking Analysis
 // (JudgeRankingTable.vue). Pulled out of the component so the WA
 // trimming rules can be unit tested (test/judge-ranking-segments.test.js).
@@ -44,15 +45,15 @@ export function synchroSegmentsFor(judges, numJudges, eventType) {
     const r = synchroRoleFor(j.judge_number, numJudges, eventType)
     if (r && groups[r]) groups[r].push(j)
   }
-  const sync = { role: 'sync', label: 'Synchronisation', judges: groups.sync }
+  const sync = { role: 'sync', get label() { return uiText('Synchronisation') }, judges: groups.sync }
   const segments = numJudges === 9
     ? [
-        { role: 'exec', label: 'Execution — both divers', judges: [...groups.a, ...groups.b] },
+        { role: 'exec', get label() { return uiText('Execution — both divers') }, judges: [...groups.a, ...groups.b] },
         sync,
       ]
     : [
-        { role: 'a', label: 'Exec A — Diver A execution', judges: groups.a },
-        { role: 'b', label: 'Exec B — Diver B execution', judges: groups.b },
+        { role: 'a', get label() { return uiText('Exec A — Diver A execution') }, judges: groups.a },
+        { role: 'b', get label() { return uiText('Exec B — Diver B execution') }, judges: groups.b },
         sync,
       ]
   return segments.filter((g) => g.judges.length > 0)

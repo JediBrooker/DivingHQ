@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 import { openExternal } from '@/lib/documents'
 // Buyer-facing meet-bundle card on the public meet page. Shows the discounted
 // price plus which events it covers, with a coming-soon Buy action until
@@ -33,7 +34,7 @@ async function load() {
     bundle.value = r.fee
     enabled.value = r.payments_enabled !== false
   } catch (e) {
-    showError(e.message || 'Could not load the bundle')
+    showError(e.message || uiText('Could not load the bundle'))
   }
 }
 
@@ -44,7 +45,7 @@ async function pay() {
     const { url } = await auth.apiFetch(`/api/meets/${props.meetId}/bundle/checkout`, { method: 'POST', body: JSON.stringify({}) })
     await openExternal(url, { replace: true })
   } catch (e) {
-    showError(e.message || 'Could not start checkout')
+    showError(e.message || uiText('Could not start checkout'))
     busy.value = false
   }
 }
@@ -55,16 +56,16 @@ onMounted(load)
 <template>
   <div v-if="bundle && bundle.price" class="bundle-card">
     <div class="bc-head">
-      <strong>Full meet bundle</strong>
+      <strong>{{ $msg('Full meet bundle') }}</strong>
       <span class="bc-price">{{ money(bundle.price.amount_cents, bundle.currency) }}</span>
     </div>
     <p v-if="bundle.events && bundle.events.length" class="bc-events">
-      Enter {{ bundle.events.length }} event<span v-if="bundle.events.length !== 1">s</span> in one purchase: {{ eventNames }}
+      Enter {{ bundle.events.length }} {{ $msg('event') }}<span v-if="bundle.events.length !== 1">s</span> {{ $msg('in one purchase:') }} {{ eventNames }}
     </p>
-    <p v-if="owned" class="bc-owned">✓ Purchased</p>
+    <p v-if="owned" class="bc-owned">{{ $msg('✓ Purchased') }}</p>
     <template v-else>
       <button class="bc-pay" :disabled="!enabled || busy" @click="pay">
-        {{ !enabled ? 'Coming soon' : (busy ? 'Redirecting…' : 'Buy bundle') }}
+        {{ !enabled ? $msg('Coming soon') : (busy ? $msg('Redirecting…') : $msg('Buy bundle')) }}
       </button>
       <ComingSoonBanner v-if="!enabled" message="Online sales are coming soon." />
     </template>

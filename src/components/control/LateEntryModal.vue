@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* LateEntryModal, the "Add Late Diver" form, extracted from
  * ControlView.vue. One autocomplete input per round (the diver
  * competes every round), validated against the dive directory at
@@ -187,7 +188,7 @@ const lateTotalDD = computed(() =>
 
 async function submitLateEntry() {
   lateErr.value = ''
-  if (!lateCompetitorId.value) { lateErr.value = 'Pick a diver'; return }
+  if (!lateCompetitorId.value) { lateErr.value = uiText('Pick a diver'); return }
 
   // Re-resolve any rows where the operator typed but didn't click
   // a result, gives them one last chance before we error out.
@@ -198,17 +199,17 @@ async function submitLateEntry() {
     .map((s, i) => ({ s, i }))
     .filter(({ s }) => !s.dive)
   if (missing.length) {
-    lateErr.value = `Missing dive for round${missing.length > 1 ? 's' : ''} ` +
+    lateErr.value = uiText('Missing dive for round{0} ', missing.length > 1 ? 's' : '') +
       missing.map(m => m.i + 1).join(', ')
     return
   }
   // Synchro events need a partner; team events need a team.
   if (props.event?.event_type === 'synchro_pair' && !latePartnerId.value) {
-    lateErr.value = 'Synchronised events need a partner.'
+    lateErr.value = uiText('Synchronised events need a partner.')
     return
   }
   if (props.event?.event_type === 'team' && !lateTeamId.value) {
-    lateErr.value = 'Team events need a team.'
+    lateErr.value = uiText('Team events need a team.')
     return
   }
 
@@ -250,20 +251,20 @@ async function submitLateEntry() {
 <template>
   <BaseModal :open="open" max-width="600px" @close="$emit('close')">
     <template #default="{ titleId }">
-      <ModalHeader :title-id="titleId" title="Add Late Diver" :subtitle="event?.name" @close="$emit('close')" />
+      <ModalHeader :title-id="titleId" :title="$msg('Add Late Diver')" :subtitle="event?.name" @close="$emit('close')" />
     <div class="lb-body">
       <div class="field">
-        <label class="label">Diver</label>
+        <label class="label">{{ $msg('Diver') }}</label>
         <select class="select" v-model="lateCompetitorId" data-test-id="late-diver">
-          <option value="">— Pick a diver —</option>
+          <option value="">{{ $msg('— Pick a diver —') }}</option>
           <option v-for="d in lateEligible" :key="d.id" :value="d.id">{{ d.full_name }}</option>
         </select>
         <p v-if="lateDivers.length && !lateEligible.length" class="msg msg-error" style="margin-top:0.5rem" data-test-id="late-none-eligible">
-          None of the org's divers can enter this event.
+          {{ $msg('None of the org\'s divers can enter this event.') }}
         </p>
         <div v-if="lateIneligible.length" class="late-ineligible" data-test-id="late-ineligible">
           <button type="button" class="btn btn-ghost btn-sm" @click="lateShowIneligible = !lateShowIneligible">
-            {{ lateIneligible.length }} {{ lateIneligible.length === 1 ? 'diver' : 'divers' }} not eligible for this event {{ lateShowIneligible ? '▴' : '▾' }}
+            {{ lateIneligible.length }} {{ lateIneligible.length === 1 ? $msg('diver') : $msg('divers') }} {{ $msg('not eligible for this event') }} {{ lateShowIneligible ? '▴' : '▾' }}
           </button>
           <ul v-if="lateShowIneligible">
             <li v-for="d in lateIneligible" :key="d.id"><strong>{{ d.full_name }}</strong> — {{ d.entry_eligibility.reason }}</li>
@@ -273,9 +274,9 @@ async function submitLateEntry() {
 
       <!-- Synchro pair partner picker, only shown for synchro_pair events. -->
       <div v-if="event?.event_type === 'synchro_pair'" class="field">
-        <label class="label">Partner</label>
+        <label class="label">{{ $msg('Partner') }}</label>
         <select class="select" v-model="latePartnerId">
-          <option value="">— Pick partner —</option>
+          <option value="">{{ $msg('— Pick partner —') }}</option>
           <option v-for="d in lateEligible"
                   :key="d.id"
                   :value="d.id"
@@ -287,9 +288,9 @@ async function submitLateEntry() {
 
       <!-- Team picker, only shown for team events. -->
       <div v-if="event?.event_type === 'team'" class="field">
-        <label class="label">Team</label>
+        <label class="label">{{ $msg('Team') }}</label>
         <select class="select" v-model="lateTeamId">
-          <option value="">— Pick team —</option>
+          <option value="">{{ $msg('— Pick team —') }}</option>
           <option v-for="t in lateTeams" :key="t.id" :value="t.id">
             {{ t.name }}<span v-if="t.short_code"> ({{ t.short_code }})</span>
           </option>
@@ -299,10 +300,10 @@ async function submitLateEntry() {
       <div class="late-rounds">
         <div class="late-rounds-head">
           <span class="late-rounds-label">
-            {{ lateRounds.length }}-round dive list
-            <span v-if="event?.height" class="late-rounds-height">{{ event.height }} board</span>
+            {{ lateRounds.length }}{{ $msg('-round dive list') }}
+            <span v-if="event?.height" class="late-rounds-height">{{ event.height }} {{ $msg('board') }}</span>
           </span>
-          <span class="late-rounds-dd">Total DD <strong>{{ lateTotalDD }}</strong></span>
+          <span class="late-rounds-dd">{{ $msg('Total DD') }} <strong>{{ lateTotalDD }}</strong></span>
         </div>
         <div
           v-for="(slot, idx) in lateRounds"
@@ -323,7 +324,7 @@ async function submitLateEntry() {
               @focus="lateActiveSlot = idx"
               @blur="lateCloseDropdown(idx)"
             >
-            <span v-if="slot.dive" class="late-row-resolved" v-tip="'Dive matched in directory'">✓</span>
+            <span v-if="slot.dive" class="late-row-resolved" v-tip="$msg('Dive matched in directory')">✓</span>
             <ul v-if="lateActiveSlot === idx && lateMatchesFor(idx).length"
                 class="late-autocomplete">
               <li v-for="d in lateMatchesFor(idx)"
@@ -349,17 +350,17 @@ async function submitLateEntry() {
       </div>
 
       <p class="hint" v-if="lateDiveOptions.length">
-        {{ lateDiveOptions.length }} dives available at {{ event?.height }}. Type a dive code + position (e.g. <strong>5132D</strong>) and pick from the list, or hit ✓ when an exact match auto-resolves.
+        {{ lateDiveOptions.length }} {{ $msg('dives available at') }} {{ event?.height }}{{ $msg('. Type a dive code + position (e.g.') }} <strong>5132D</strong>{{ $msg(') and pick from the list, or hit ✓ when an exact match auto-resolves.') }}
       </p>
       <div v-if="lateErr" class="msg msg-error">{{ lateErr }}</div>
       <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1rem">
-        <button class="btn btn-ghost btn-sm" @click="$emit('close')">Cancel</button>
+        <button class="btn btn-ghost btn-sm" @click="$emit('close')">{{ $msg('Cancel') }}</button>
         <button class="btn btn-primary btn-sm"
                 :disabled="lateBusy || !lateAllFilled || !lateCompetitorId"
-                v-tip="!lateCompetitorId ? 'Pick a diver from the list above first'
-                  : (!lateAllFilled ? 'Fill in a dive for every round before submitting' : '')"
+                v-tip="!lateCompetitorId ? $msg('Pick a diver from the list above first')
+                  : (!lateAllFilled ? $msg('Fill in a dive for every round before submitting') : '')"
                 @click="submitLateEntry">
-          {{ lateBusy ? 'Adding…' : `Add ${lateRounds.length}-round list` }}
+          {{ lateBusy ? $msg('Adding…') : $msg('Add {0}-round list', lateRounds.length) }}
         </button>
       </div>
     </div>

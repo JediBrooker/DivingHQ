@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
@@ -60,19 +61,19 @@ const analyticsLoading = ref(false)
 // Catalog is the source of truth for labels + descriptions; the
 // backend validates against the same set of IDs.
 const WIDGET_CATALOG = [
-  { id: 'score_trend',       label: 'Score Trend',           desc: 'Total scores across meets over time, as a line chart.' },
-  { id: 'personal_bests',    label: 'Personal Bests',        desc: 'Best dive total per (code + position + height).' },
-  { id: 'recent_form',       label: 'Recent Form',           desc: 'Last 5 meets with finishing position and total.' },
-  { id: 'placings',          label: 'Medal Counts',          desc: 'Lifetime tally of gold / silver / bronze + finalist appearances.' },
-  { id: 'height_breakdown',  label: 'Height Breakdown',      desc: 'Average and best dive total per board height.' },
-  { id: 'round_stamina',     label: 'Round-by-Round Form',   desc: 'Average score by round number — do you fade in later rounds?' },
-  { id: 'quality_mix',       label: 'Score Quality Mix',     desc: 'Distribution of judge scores across the World Aquatics categories.' },
-  { id: 'dd_risk',           label: 'DD Risk Profile',       desc: 'Average + max DD attempted; how you score at the upper bound.' },
-  { id: 'frequent_dives',    label: 'Go-To Dives',           desc: 'Top 5 most-attempted dives with avg / best totals.' },
-  { id: 'streak',            label: 'Current Streak',        desc: 'Consecutive top-3 / top-1 finishes from your most recent meet.' },
-  { id: 'compare_peers',     label: 'Compare to Peers',      desc: 'Your average DD and dive scores vs. the rest of your organisation.' },
-  { id: 'event_type_splits', label: 'Synchro vs Individual', desc: 'Per-event-type split: meets, dive count, average + best totals.' },
-  { id: 'year_over_year',    label: 'Year-over-Year',        desc: 'Calendar-year deltas: meets, average, best, podiums per year.' },
+  { id: 'score_trend',       get label() { return uiText('Score Trend') },           get desc() { return uiText('Total scores across meets over time, as a line chart.') } },
+  { id: 'personal_bests',    get label() { return uiText('Personal Bests') },        get desc() { return uiText('Best dive total per (code + position + height).') } },
+  { id: 'recent_form',       get label() { return uiText('Recent Form') },           get desc() { return uiText('Last 5 meets with finishing position and total.') } },
+  { id: 'placings',          get label() { return uiText('Medal Counts') },          get desc() { return uiText('Lifetime tally of gold / silver / bronze + finalist appearances.') } },
+  { id: 'height_breakdown',  get label() { return uiText('Height Breakdown') },      get desc() { return uiText('Average and best dive total per board height.') } },
+  { id: 'round_stamina',     get label() { return uiText('Round-by-Round Form') },   get desc() { return uiText('Average score by round number — do you fade in later rounds?') } },
+  { id: 'quality_mix',       get label() { return uiText('Score Quality Mix') },     get desc() { return uiText('Distribution of judge scores across the World Aquatics categories.') } },
+  { id: 'dd_risk',           get label() { return uiText('DD Risk Profile') },       get desc() { return uiText('Average + max DD attempted; how you score at the upper bound.') } },
+  { id: 'frequent_dives',    get label() { return uiText('Go-To Dives') },           get desc() { return uiText('Top 5 most-attempted dives with avg / best totals.') } },
+  { id: 'streak',            get label() { return uiText('Current Streak') },        get desc() { return uiText('Consecutive top-3 / top-1 finishes from your most recent meet.') } },
+  { id: 'compare_peers',     get label() { return uiText('Compare to Peers') },      get desc() { return uiText('Your average DD and dive scores vs. the rest of your organisation.') } },
+  { id: 'event_type_splits', get label() { return uiText('Synchro vs Individual') }, get desc() { return uiText('Per-event-type split: meets, dive count, average + best totals.') } },
+  { id: 'year_over_year',    get label() { return uiText('Year-over-Year') },        get desc() { return uiText('Calendar-year deltas: meets, average, best, podiums per year.') } },
 ]
 // :id route param is optional, falls back to the logged-in user.
 const targetId = computed(() => route.params.id || auth.user?.id)
@@ -196,11 +197,11 @@ async function saveEmail() {
   emSuccess.value = ''
   const v = (emNew.value || '').trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
-    emError.value = 'Enter a valid email address'
+    emError.value = uiText('Enter a valid email address')
     return
   }
   if (!emPassword.value) {
-    emError.value = 'Current password is required to change your email'
+    emError.value = uiText('Current password is required to change your email')
     return
   }
   emSaving.value = true
@@ -213,10 +214,10 @@ async function saveEmail() {
       }),
     })
     emSuccess.value = body?.message
-      || 'Check your new email inbox for a confirmation link. It expires in 30 minutes.'
+      || uiText('Check your new email inbox for a confirmation link. It expires in 30 minutes.')
     emPassword.value = ''
   } catch (err) {
-    emError.value = err.message || 'Email change request failed'
+    emError.value = err.message || uiText('Email change request failed')
   } finally {
     emSaving.value = false
   }
@@ -275,7 +276,7 @@ async function refreshTfaStatus() {
   try {
     tfaStatus.value = await auth.apiFetch('/api/auth/2fa/status')
   } catch (err) {
-    tfaError.value = err.message || 'Could not load 2FA status'
+    tfaError.value = err.message || uiText('Could not load 2FA status')
   }
 }
 async function startTfaSetup() {
@@ -286,7 +287,7 @@ async function startTfaSetup() {
     tfaStage.value = 'setup'
     tfaCode.value = ''
   } catch (err) {
-    tfaError.value = err.message || 'Could not start 2FA setup'
+    tfaError.value = err.message || uiText('Could not start 2FA setup')
   } finally {
     tfaBusy.value = false
   }
@@ -294,7 +295,7 @@ async function startTfaSetup() {
 async function confirmTfaSetup() {
   tfaError.value = ''
   if (!/^\d{6}$/.test(tfaCode.value)) {
-    tfaError.value = 'Enter the 6-digit code from your authenticator'
+    tfaError.value = uiText('Enter the 6-digit code from your authenticator')
     return
   }
   tfaBusy.value = true
@@ -306,11 +307,11 @@ async function confirmTfaSetup() {
     // Confirm bumps token_version server-side, which invalidates
     // the current session JWT. Force a re-login so the next API
     // call doesn't 401 silently.
-    tfaToast.value = '2FA enabled. You\'ll be asked for a code on your next login.'
+    tfaToast.value = uiText('2FA enabled. You\'ll be asked for a code on your next login.')
     tfaStage.value = 'idle'
     setTimeout(() => { auth.clearSession(); window.location.assign('/login') }, 2000)
   } catch (err) {
-    tfaError.value = err.message || 'Could not confirm 2FA'
+    tfaError.value = err.message || uiText('Could not confirm 2FA')
   } finally {
     tfaBusy.value = false
   }
@@ -324,11 +325,11 @@ function startTfaDisable() {
 async function confirmTfaDisable() {
   tfaError.value = ''
   if (!tfaPassword.value) {
-    tfaError.value = 'Password is required'
+    tfaError.value = uiText('Password is required')
     return
   }
   if (!/^\d{6}$/.test(tfaCode.value) && !/^[0-9a-f]{5}-?[0-9a-f]{5}$/i.test(tfaCode.value)) {
-    tfaError.value = 'Enter a 6-digit TOTP code or a recovery code'
+    tfaError.value = uiText('Enter a 6-digit TOTP code or a recovery code')
     return
   }
   tfaBusy.value = true
@@ -345,12 +346,12 @@ async function confirmTfaDisable() {
     // and bounced the user to /login before the toast could be read,
     // which looked like the disable had failed. Say what happened, then
     // sign out on our own terms.
-    tfaToast.value = '2FA disabled. Sign in again to continue.'
+    tfaToast.value = uiText('2FA disabled. Sign in again to continue.')
     tfaStage.value = 'idle'
     tfaStatus.value = { enabled: false, recovery_codes_remaining: null }
     setTimeout(() => { auth.clearSession(); window.location.assign('/login') }, 2000)
   } catch (err) {
-    tfaError.value = err.message || 'Could not disable 2FA'
+    tfaError.value = err.message || uiText('Could not disable 2FA')
   } finally {
     tfaBusy.value = false
   }
@@ -366,7 +367,7 @@ async function savePassword() {
     return
   }
   if (pwNew.value !== pwConfirm.value) {
-    pwError.value = 'New passwords don\'t match'
+    pwError.value = uiText('New passwords don\'t match')
     return
   }
   pwSaving.value = true
@@ -382,7 +383,7 @@ async function savePassword() {
     pwSuccess.value = true
     setTimeout(() => { pwEditing.value = false; pwSuccess.value = false }, 1200)
   } catch (err) {
-    pwError.value = err.message || 'Password change failed'
+    pwError.value = err.message || uiText('Password change failed')
   } finally {
     pwSaving.value = false
   }
@@ -417,7 +418,7 @@ async function load() {
       profile.value = result.data
       fromCache.value = result.fromCache
     } else if (!profile.value) {
-      error.value = 'Offline and no cached profile yet'
+      error.value = uiText('Offline and no cached profile yet')
     }
   } catch (err) {
     error.value = err.message
@@ -603,7 +604,7 @@ async function openClaimDialog() {
     // Surface server errors as a transient warning; the danger
     // zone isn't a primary path so we don't take over the page.
     claimEmpty.value = false
-    showSuccess(err?.message || 'Failed to look up past entries')
+    showSuccess(err?.message || uiText('Failed to look up past entries'))
   } finally {
     claimChecking.value = false
   }
@@ -622,8 +623,8 @@ function onClaimed() {
   <div class="profile-wrap">
     <div class="page-header">
       <div>
-        <div class="page-label">Diver Profile</div>
-        <h1 class="page-title">{{ profile?.diver?.full_name || 'Loading…' }}</h1>
+        <div class="page-label">{{ $msg('Diver Profile') }}</div>
+        <h1 class="page-title">{{ profile?.diver?.full_name || $msg('Loading…') }}</h1>
         <div v-if="profile?.diver" class="page-sub">
           {{ profile.diver.org_name }}
           <span v-if="profile.diver.country_code"> · {{ profile.diver.country_code }}</span>
@@ -634,33 +635,33 @@ function onClaimed() {
       </div>
       <div class="header-actions">
         <button v-if="profile && isSelf" class="btn btn-ghost btn-sm" @click="customizing = true">
-          ⚙ Customize
+          {{ $msg('⚙ Customize') }}
         </button>
-        <button v-if="profile" class="btn btn-ghost btn-sm" @click="exportPDF" v-tip="'Open print dialog — choose \'Save as PDF\' to export.'">
-          📄 Export PDF
+        <button v-if="profile" class="btn btn-ghost btn-sm" @click="exportPDF" v-tip="$msg('Open print dialog — choose \'Save as PDF\' to export.')">
+          {{ $msg('📄 Export PDF') }}
         </button>
         <button v-if="profile && isSelf" class="btn btn-ghost btn-sm" @click="openClubEditor">
-          Change Club
+          {{ $msg('Change Club') }}
         </button>
         <button v-if="profile && isSelf" class="btn btn-ghost btn-sm" data-test-id="request-role-button"
                 @click="requestRoleOpen = true">
           {{ $t('request_role.button') }}
         </button>
         <button v-if="profile && isSelf" class="btn btn-ghost btn-sm" @click="openEmailEditor">
-          Change Email
+          {{ $msg('Change Email') }}
         </button>
         <button v-if="profile && isSelf" class="btn btn-ghost btn-sm" @click="openPasswordEditor">
-          Change Password
+          {{ $msg('Change Password') }}
         </button>
         <button v-if="profile && isSelf" class="btn btn-ghost btn-sm" @click="openTfa">
-          🔐 Two-Factor Auth
+          {{ $msg('🔐 Two-Factor Auth') }}
         </button>
         <!-- Public visitors land here from a scoreboard diver-link
              with no session. Send them somewhere useful instead of
              a Dashboard link they can't enter. -->
-        <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="btn btn-ghost btn-sm">← Dashboard</RouterLink>
-        <RouterLink v-else to="/scoreboard" class="btn btn-ghost btn-sm">← Scoreboard</RouterLink>
-        <RouterLink v-if="!auth.isLoggedIn" to="/login" class="btn btn-primary btn-sm">Sign in</RouterLink>
+        <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="btn btn-ghost btn-sm">{{ $msg('← Dashboard') }}</RouterLink>
+        <RouterLink v-else to="/scoreboard" class="btn btn-ghost btn-sm">{{ $msg('← Scoreboard') }}</RouterLink>
+        <RouterLink v-if="!auth.isLoggedIn" to="/login" class="btn btn-primary btn-sm">{{ $msg('Sign in') }}</RouterLink>
       </div>
     </div>
 
@@ -669,25 +670,25 @@ function onClaimed() {
          deliberately requires a click so partial input doesn't fire
          a request mid-edit. -->
     <div v-if="profile" class="filter-strip no-print">
-      <span class="filter-label">Date range</span>
-      <input type="date" class="filter-input" v-model="fromDate" :max="toDate || undefined" aria-label="From date">
+      <span class="filter-label">{{ $msg('Date range') }}</span>
+      <input type="date" class="filter-input" v-model="fromDate" :max="toDate || undefined" :aria-label="$msg('From date')">
       <span class="filter-sep">→</span>
-      <input type="date" class="filter-input" v-model="toDate" :min="fromDate || undefined" aria-label="To date">
+      <input type="date" class="filter-input" v-model="toDate" :min="fromDate || undefined" :aria-label="$msg('To date')">
       <button class="btn btn-primary btn-sm" @click="applyDateFilter" :disabled="loading">
-        Apply
+        {{ $msg('Apply') }}
       </button>
       <button v-if="fromDate || toDate" class="btn btn-ghost btn-sm" @click="clearDateFilter">
-        Clear
+        {{ $msg('Clear') }}
       </button>
       <span v-if="fromDate || toDate" class="filter-active">
-        Showing {{ fromDate || '…' }} → {{ toDate || 'today' }}
+        {{ $msg('Showing') }} {{ fromDate || '…' }} → {{ toDate || $msg('today') }}
       </span>
     </div>
 
-    <div v-if="loading && !profile" class="empty">Loading profile…</div>
+    <div v-if="loading && !profile" class="empty">{{ $msg('Loading profile…') }}</div>
     <div v-else-if="fromCache" class="cache-banner">
       <span class="cache-dot"></span>
-      Showing your last saved copy — refreshing in the background
+      {{ $msg('Showing your last saved copy — refreshing in the background') }}
     </div>
     <div v-else-if="error" class="msg msg-error">{{ error }}</div>
     <div v-else-if="profile" class="content">
@@ -695,23 +696,23 @@ function onClaimed() {
       <div class="stats-row" :style="{ order: -1 }">
         <div class="stat">
           <div class="stat-num">{{ profile.stats.total_meets || 0 }}</div>
-          <div class="stat-label">Meets Entered</div>
+          <div class="stat-label">{{ $msg('Meets Entered') }}</div>
         </div>
         <div class="stat">
           <div class="stat-num">{{ profile.stats.total_dives || 0 }}</div>
-          <div class="stat-label">Dives Performed</div>
+          <div class="stat-label">{{ $msg('Dives Performed') }}</div>
         </div>
         <div class="stat">
           <div class="stat-num">
             {{ profile.stats.avg_dd != null ? Number(profile.stats.avg_dd).toFixed(2) : '—' }}
           </div>
-          <div class="stat-label">Avg DD Attempted</div>
+          <div class="stat-label">{{ $msg('Avg DD Attempted') }}</div>
         </div>
         <div class="stat">
           <div class="stat-num">
             {{ profile.stats.best_single_dive != null ? Number(profile.stats.best_single_dive).toFixed(1) : '—' }}
           </div>
-          <div class="stat-label">Best Single Dive</div>
+          <div class="stat-label">{{ $msg('Best Single Dive') }}</div>
         </div>
       </div>
 
@@ -785,14 +786,14 @@ function onClaimed() {
          Surfaced here per the redesign; both controls persist
          globally (theme via the ui store, locale via vue-i18n). -->
     <section v-if="isSelf" class="pref-section" :style="{ order: 9000 }">
-      <h2 class="pref-title">Preferences</h2>
+      <h2 class="pref-title">{{ $msg('Preferences') }}</h2>
       <div class="pref-card">
         <div class="set-row">
           <div class="set-row-info">
             <div class="set-ic"><Palette /></div>
             <div>
-              <div class="set-title">Appearance</div>
-              <div class="set-desc">Choose a light or dark theme. Applies across DivingHQ on this device.</div>
+              <div class="set-title">{{ $msg('Appearance') }}</div>
+              <div class="set-desc">{{ $msg('Choose a light or dark theme. Applies across DivingHQ on this device.') }}</div>
             </div>
           </div>
           <div class="set-control"><ThemeToggle /></div>
@@ -801,8 +802,8 @@ function onClaimed() {
           <div class="set-row-info">
             <div class="set-ic"><Languages /></div>
             <div>
-              <div class="set-title">Language</div>
-              <div class="set-desc">Pick the language for the interface. Your choice is remembered on this device.</div>
+              <div class="set-title">{{ $msg('Language') }}</div>
+              <div class="set-desc">{{ $msg('Pick the language for the interface. Your choice is remembered on this device.') }}</div>
             </div>
           </div>
           <div class="set-control"><LocaleSwitcher /></div>
@@ -876,13 +877,12 @@ function onClaimed() {
   <div v-if="customizing" class="modal-backdrop" @click.self="customizing = false">
     <div class="modal customize-modal">
       <div class="modal-head">
-        <div class="modal-title">Customize Dashboard</div>
-        <button class="btn btn-ghost btn-sm" @click="customizing = false">Done</button>
+        <div class="modal-title">{{ $msg('Customize Dashboard') }}</div>
+        <button class="btn btn-ghost btn-sm" @click="customizing = false">{{ $msg('Done') }}</button>
       </div>
       <div class="modal-body">
         <p class="modal-hint" style="margin-top:0">
-          Toggle widgets on or off. Drag the ⋮⋮ handle to re-order.
-          Changes save automatically.
+          {{ $msg('Toggle widgets on or off. Drag the ⋮⋮ handle to re-order. Changes save automatically.') }}
         </p>
         <div class="widget-toggles" @dragend="onDragEnd">
           <div
@@ -898,7 +898,7 @@ function onClaimed() {
             @dragleave="onDragLeave(idx)"
             @drop="onDrop(idx, $event)"
           >
-            <span class="drag-handle" v-tip="isSelf ? 'Drag to re-order' : ''">⋮⋮</span>
+            <span class="drag-handle" v-tip="isSelf ? $msg('Drag to re-order') : ''">⋮⋮</span>
             <input type="checkbox"
                    :checked="isEnabled(w.id)"
                    :disabled="customizeSaving || !isSelf"
@@ -918,21 +918,20 @@ function onClaimed() {
   <div v-if="editing" class="modal-backdrop" @click.self="closeClubEditor">
     <div class="modal">
       <div class="modal-head">
-        <div class="modal-title">Change Club</div>
-        <button class="btn btn-ghost btn-sm" @click="closeClubEditor">Close ✕</button>
+        <div class="modal-title">{{ $msg('Change Club') }}</div>
+        <button class="btn btn-ghost btn-sm" @click="closeClubEditor">{{ $msg('Close ✕') }}</button>
       </div>
       <div class="modal-body">
         <div class="field">
-          <label class="label">Club ({{ profile?.diver?.org_name || 'your organisation' }})</label>
+          <label class="label">{{ $msg('Club (') }}{{ profile?.diver?.org_name || $msg('your organisation') }})</label>
           <select class="select" v-model="clubChoice">
-            <option value="">— No club / independent —</option>
+            <option value="">{{ $msg('— No club / independent —') }}</option>
             <option v-for="c in clubs" :key="c.id" :value="c.id">
               {{ c.name }}<template v-if="c.short_code"> ({{ c.short_code }})</template>
             </option>
           </select>
           <p v-if="!clubs.length" class="modal-hint">
-            No clubs are registered for your organisation yet. Ask your org admin to create one,
-            or <RouterLink to="/users">manage clubs from the User Manager</RouterLink> if you have access.
+            {{ $msg('No clubs are registered for your organisation yet. Ask your org admin to create one, or') }} <RouterLink to="/users">{{ $msg('manage clubs from the User Manager') }}</RouterLink> {{ $msg('if you have access.') }}
           </p>
         </div>
         <div v-if="saveError" class="msg msg-error">{{ saveError }}</div>
@@ -940,9 +939,9 @@ function onClaimed() {
           {{ $t('profile.club_request_sent') }}
         </div>
         <div class="modal-actions">
-          <button class="btn btn-ghost btn-sm" @click="closeClubEditor">Cancel</button>
+          <button class="btn btn-ghost btn-sm" @click="closeClubEditor">{{ $msg('Cancel') }}</button>
           <button v-if="!clubRequestSent" class="btn btn-primary btn-sm" :disabled="savingClub" @click="saveClub">
-            {{ savingClub ? 'Saving…' : 'Save' }}
+            {{ savingClub ? $msg('Saving…') : $msg('Save') }}
           </button>
         </div>
       </div>
@@ -953,30 +952,30 @@ function onClaimed() {
   <div v-if="pwEditing" class="modal-backdrop" @click.self="closePasswordEditor">
     <div class="modal">
       <div class="modal-head">
-        <div class="modal-title">Change Password</div>
-        <button class="btn btn-ghost btn-sm" @click="closePasswordEditor">Close ✕</button>
+        <div class="modal-title">{{ $msg('Change Password') }}</div>
+        <button class="btn btn-ghost btn-sm" @click="closePasswordEditor">{{ $msg('Close ✕') }}</button>
       </div>
       <div class="modal-body">
-        <div v-if="pwSuccess" class="msg msg-success">Password updated</div>
+        <div v-if="pwSuccess" class="msg msg-success">{{ $msg('Password updated') }}</div>
         <template v-else>
           <div class="field">
-            <label class="label">Current password</label>
+            <label class="label">{{ $msg('Current password') }}</label>
             <input class="input" type="password" autocomplete="current-password" v-model="pwCurrent">
           </div>
           <div class="field">
-            <label class="label">New password</label>
+            <label class="label">{{ $msg('New password') }}</label>
             <input class="input" type="password" autocomplete="new-password" v-model="pwNew">
             <p class="modal-hint">{{ $t('auth.reset.min_length_error') }}</p>
           </div>
           <div class="field">
-            <label class="label">Confirm new password</label>
+            <label class="label">{{ $msg('Confirm new password') }}</label>
             <input class="input" type="password" autocomplete="new-password" v-model="pwConfirm">
           </div>
           <div v-if="pwError" class="msg msg-error">{{ pwError }}</div>
           <div class="modal-actions">
-            <button class="btn btn-ghost btn-sm" @click="closePasswordEditor">Cancel</button>
+            <button class="btn btn-ghost btn-sm" @click="closePasswordEditor">{{ $msg('Cancel') }}</button>
             <button class="btn btn-primary btn-sm" :disabled="pwSaving" @click="savePassword">
-              {{ pwSaving ? 'Saving…' : 'Save Password' }}
+              {{ pwSaving ? $msg('Saving…') : $msg('Save Password') }}
             </button>
           </div>
         </template>
@@ -988,20 +987,17 @@ function onClaimed() {
   <div v-if="emEditing" class="modal-backdrop" @click.self="closeEmailEditor">
     <div class="modal">
       <div class="modal-head">
-        <div class="modal-title">Change Email</div>
-        <button class="btn btn-ghost btn-sm" @click="closeEmailEditor">Close ✕</button>
+        <div class="modal-title">{{ $msg('Change Email') }}</div>
+        <button class="btn btn-ghost btn-sm" @click="closeEmailEditor">{{ $msg('Close ✕') }}</button>
       </div>
       <div class="modal-body">
         <div v-if="emSuccess" class="msg msg-success">{{ emSuccess }}</div>
         <template v-else>
           <p class="modal-hint">
-            We'll send a confirmation link to the new address — your
-            email won't change until you click it. The link expires in
-            30 minutes. Once confirmed you'll be signed out of every
-            device for safety.
+            {{ $msg('We\'ll send a confirmation link to the new address — your email won\'t change until you click it. The link expires in 30 minutes. Once confirmed you\'ll be signed out of every device for safety.') }}
           </p>
           <div class="field">
-            <label class="label">New email address</label>
+            <label class="label">{{ $msg('New email address') }}</label>
             <input
               class="input"
               type="email"
@@ -1011,7 +1007,7 @@ function onClaimed() {
             >
           </div>
           <div class="field">
-            <label class="label">Current password</label>
+            <label class="label">{{ $msg('Current password') }}</label>
             <input
               class="input"
               type="password"
@@ -1021,9 +1017,9 @@ function onClaimed() {
           </div>
           <div v-if="emError" class="msg msg-error">{{ emError }}</div>
           <div class="modal-actions">
-            <button class="btn btn-ghost btn-sm" @click="closeEmailEditor">Cancel</button>
+            <button class="btn btn-ghost btn-sm" @click="closeEmailEditor">{{ $msg('Cancel') }}</button>
             <button class="btn btn-primary btn-sm" :disabled="emSaving" @click="saveEmail">
-              {{ emSaving ? 'Sending…' : 'Send confirmation link' }}
+              {{ emSaving ? $msg('Sending…') : $msg('Send confirmation link') }}
             </button>
           </div>
         </template>
@@ -1035,8 +1031,8 @@ function onClaimed() {
   <div v-if="tfaOpen" class="modal-backdrop" @click.self="closeTfa">
     <div class="modal tfa-modal">
       <div class="modal-head">
-        <div class="modal-title">Two-Factor Auth</div>
-        <button class="btn btn-ghost btn-sm" @click="closeTfa">Close ✕</button>
+        <div class="modal-title">{{ $msg('Two-Factor Auth') }}</div>
+        <button class="btn btn-ghost btn-sm" @click="closeTfa">{{ $msg('Close ✕') }}</button>
       </div>
       <div class="modal-body">
       <div v-if="tfaToast" class="msg msg-success">{{ tfaToast }}</div>
@@ -1044,64 +1040,55 @@ function onClaimed() {
       <!-- Stage: idle (status display + entry point) -->
       <template v-if="tfaStage === 'idle' && tfaStatus">
         <div v-if="tfaStatus.enabled" class="tfa-status tfa-status-on">
-          <span class="tfa-badge">ENABLED</span>
+          <span class="tfa-badge">{{ $msg('ENABLED') }}</span>
           <p>
-            Two-factor auth is on for this account. You'll be asked
-            for a 6-digit code from your authenticator app on every
-            login.
+            {{ $msg('Two-factor auth is on for this account. You\'ll be asked for a 6-digit code from your authenticator app on every login.') }}
             <span v-if="tfaStatus.recovery_codes_remaining != null">
               <strong>{{ tfaStatus.recovery_codes_remaining }}</strong>
-              recovery code{{ tfaStatus.recovery_codes_remaining === 1 ? '' : 's' }} remaining.
+              {{ tfaStatus.recovery_codes_remaining === 1 ? $msg('recovery code') : $msg('recovery codes') }} {{ $msg('remaining.') }}
             </span>
           </p>
         </div>
         <div v-else class="tfa-status tfa-status-off">
-          <span class="tfa-badge tfa-badge-off">OFF</span>
+          <span class="tfa-badge tfa-badge-off">{{ $msg('OFF') }}</span>
           <p>
-            Two-factor auth adds a 6-digit code (from an
-            authenticator app like 1Password, Authy, or Google
-            Authenticator) on top of your password at login. We
-            strongly recommend it for any account that runs meets.
+            {{ $msg('Two-factor auth adds a 6-digit code (from an authenticator app like 1Password, Authy, or Google Authenticator) on top of your password at login. We strongly recommend it for any account that runs meets.') }}
           </p>
         </div>
         <div v-if="tfaError" class="msg msg-error">{{ tfaError }}</div>
         <div class="modal-actions">
-          <button class="btn btn-ghost btn-sm" @click="closeTfa">Close</button>
+          <button class="btn btn-ghost btn-sm" @click="closeTfa">{{ $msg('Close') }}</button>
           <button v-if="tfaStatus.enabled"
                   class="btn btn-primary btn-sm tfa-disable-btn"
                   :disabled="tfaBusy"
-                  @click="startTfaDisable">Disable 2FA</button>
+                  @click="startTfaDisable">{{ $msg('Disable 2FA') }}</button>
           <button v-else
                   class="btn btn-primary btn-sm"
                   :disabled="tfaBusy"
-                  @click="startTfaSetup">{{ tfaBusy ? 'Starting…' : 'Enable 2FA' }}</button>
+                  @click="startTfaSetup">{{ tfaBusy ? $msg('Starting…') : $msg('Enable 2FA') }}</button>
         </div>
       </template>
 
       <!-- Stage: setup (show QR + recovery codes, ask for code) -->
       <template v-else-if="tfaStage === 'setup' && tfaSetup">
         <p class="tfa-step">
-          1. Scan this QR code with your authenticator app, or paste
-          the secret manually.
+          {{ $msg('1. Scan this QR code with your authenticator app, or paste the secret manually.') }}
         </p>
         <div class="tfa-qr">
-          <img :src="tfaSetup.qr_data_url" alt="2FA QR code" width="200" height="200">
+          <img :src="tfaSetup.qr_data_url" :alt="$msg('2FA QR code')" width="200" height="200">
           <div class="tfa-secret">
-            <div class="tfa-secret-label">SECRET</div>
+            <div class="tfa-secret-label">{{ $msg('SECRET') }}</div>
             <code class="tfa-secret-value">{{ tfaSetup.base32 }}</code>
           </div>
         </div>
         <p class="tfa-step">
-          2. Save these recovery codes somewhere safe. Each one is
-          single-use and lets you sign in if you lose access to your
-          authenticator. <strong>You'll only see them once.</strong>
+          {{ $msg('2. Save these recovery codes somewhere safe. Each one is single-use and lets you sign in if you lose access to your authenticator.') }} <strong>{{ $msg('You\'ll only see them once.') }}</strong>
         </p>
         <div class="tfa-recovery">
           <code v-for="code in tfaSetup.recovery_codes" :key="code">{{ code }}</code>
         </div>
         <p class="tfa-step">
-          3. Enter the current 6-digit code from your authenticator
-          to confirm.
+          {{ $msg('3. Enter the current 6-digit code from your authenticator to confirm.') }}
         </p>
         <div class="field">
           <input
@@ -1116,9 +1103,9 @@ function onClaimed() {
         </div>
         <div v-if="tfaError" class="msg msg-error">{{ tfaError }}</div>
         <div class="modal-actions">
-          <button class="btn btn-ghost btn-sm" @click="closeTfa">Cancel</button>
+          <button class="btn btn-ghost btn-sm" @click="closeTfa">{{ $msg('Cancel') }}</button>
           <button class="btn btn-primary btn-sm" :disabled="tfaBusy" @click="confirmTfaSetup">
-            {{ tfaBusy ? 'Confirming…' : 'Confirm + Enable' }}
+            {{ tfaBusy ? $msg('Confirming…') : $msg('Confirm + Enable') }}
           </button>
         </div>
       </template>
@@ -1126,29 +1113,28 @@ function onClaimed() {
       <!-- Stage: disable (password + code re-auth) -->
       <template v-else-if="tfaStage === 'disable'">
         <p class="tfa-step">
-          To turn 2FA off, confirm your password and a current
-          authenticator code (or a recovery code).
+          {{ $msg('To turn 2FA off, confirm your password and a current authenticator code (or a recovery code).') }}
         </p>
         <div class="field">
-          <label class="label">Password</label>
+          <label class="label">{{ $msg('Password') }}</label>
           <input class="input" type="password" autocomplete="current-password" v-model="tfaPassword">
         </div>
         <div class="field">
-          <label class="label">6-digit code or recovery code</label>
+          <label class="label">{{ $msg('6-digit code or recovery code') }}</label>
           <input
             class="input"
             type="text"
             inputmode="text"
-            placeholder="123456 or abcde-12345"
+            :placeholder="$msg('123456 or abcde-12345')"
             v-model="tfaCode"
             autocomplete="one-time-code"
           >
         </div>
         <div v-if="tfaError" class="msg msg-error">{{ tfaError }}</div>
         <div class="modal-actions">
-          <button class="btn btn-ghost btn-sm" @click="tfaStage = 'idle'; tfaError = ''">Back</button>
+          <button class="btn btn-ghost btn-sm" @click="tfaStage = 'idle'; tfaError = ''">{{ $msg('Back') }}</button>
           <button class="btn btn-primary btn-sm tfa-disable-btn" :disabled="tfaBusy" @click="confirmTfaDisable">
-            {{ tfaBusy ? 'Disabling…' : 'Disable 2FA' }}
+            {{ tfaBusy ? $msg('Disabling…') : $msg('Disable 2FA') }}
           </button>
         </div>
       </template>

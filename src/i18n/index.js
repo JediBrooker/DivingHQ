@@ -1,8 +1,7 @@
 // vue-i18n setup. Locales live in src/locales/{...}.json. Only the
 // English fallback is bundled synchronously; every other locale is
-// loaded on demand via dynamic import() so Vite emits one ~10–15 KB
-// gzipped chunk per language. Without this, all 25 dictionaries (~620 KB
-// of JSON) land in the main bundle and blow past Rollup's 500 KB warning.
+// loaded on demand via dynamic import(). Article dictionaries are loaded
+// separately on first use by MarkdownArticle.
 //
 // Boot sequence (see main.js):
 //   1. createApp(): synchronous, only `en` is in memory
@@ -111,6 +110,8 @@ const i18n = createI18n({
   messages: { en },
 })
 
+import { setCopy, uiText } from '../lib/copy.js'
+let switchId = 0
 const loaded = new Set([FALLBACK_LOCALE])
 
 async function ensureLoaded(code) {
@@ -135,10 +136,30 @@ function applyHtmlAttrs(code) {
 // network fetch; LocaleSwitcher awaits before clearing it's busy state.
 export async function setLocale(code) {
   if (!SUPPORTED_LOCALES.some(l => l.code === code)) return
-  await ensureLoaded(code)
+  const request = ++switchId
+  const [copy] = await Promise.all([
+    code === 'en' ? {} : import(`../../translations/ui/${code}.json`).then(m => m.default),
+    ensureLoaded(code),
+  ])
+  if (request !== switchId) return
+  setCopy(copy, code)
   i18n.global.locale.value = code
   try { localStorage.setItem('locale', code) } catch { /* ignore */ }
   applyHtmlAttrs(code)
+  if (typeof document !== 'undefined' && document.querySelector) {
+    const title = 'DivingHQ · ' + i18n.global.t('home.meta_title')
+    const description = uiText('Diving competition software for clubs, states and federations: dive lists, live judging on phones, a public scoreboard and results. Clubs can start today, no federation needed.')
+    for (const selector of ['[property="og:title"]', '[name="twitter:title"]']) {
+      const meta = document.querySelector('meta' + selector)
+      if (meta) meta.content = title
+    }
+    for (const selector of ['[name="description"]', '[property="og:description"]', '[name="twitter:description"]']) {
+      const meta = document.querySelector('meta' + selector)
+      if (meta) meta.content = description
+    }
+    const manifest = document.querySelector('link[rel="manifest"]')
+    if (manifest) manifest.href = code === 'en' ? '/manifest.webmanifest' : '/manifest.webmanifest?lang=' + code
+  }
 }
 
 // The locale the UI is showing right now. The auth store reads it to

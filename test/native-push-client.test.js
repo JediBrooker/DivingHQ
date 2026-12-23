@@ -17,6 +17,7 @@ async function harness(saved = null, platform = 'ios') {
     return {configured:{ios:configured,android:configured},environments:['production'],device:null};
   }};
   const bindings={
+    uiText:(await import('../src/lib/copy.js')).uiText,
     reactive: o=>o,
     Capacitor:{getPlatform:()=> platform},registerPlugin:()=>({
       getPushEnvironment:async()=>({environment:settings.environment}),
@@ -35,7 +36,7 @@ async function harness(saved = null, platform = 'ios') {
   const source=fs.readFileSync(require.resolve('../src/lib/native-push.js'),'utf8').replace(/^import .*$/gm,'');
   global.window={addEventListener(){}};
   global.fetch=async(url,options)=>{calls.push({url,options});if(!online)throw new Error('offline');return {ok:true}};
-  const module=await import(`data:text/javascript,${encodeURIComponent(`const {reactive,Capacitor,registerPlugin,Preferences,PushNotifications,App,handleNativeUrl}=globalThis.${key};\n${source}`)}`);
+  const module=await import(`data:text/javascript,${encodeURIComponent(`const {uiText,reactive,Capacitor,registerPlugin,Preferences,PushNotifications,App,handleNativeUrl}=globalThis.${key};\n${source}`)}`);
   await module.initNativePush(auth,()=>{});
   return {module,auth,handlers,calls,pending,settings,prefs,set online(v){online=v},set permission(v){permission=v},set configured(v){configured=v},set autoToken(v){autoToken=v},get saved(){return JSON.parse(prefs.get('divinghq.native-push.v1'))}};
 }

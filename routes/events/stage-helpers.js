@@ -1,3 +1,4 @@
+const { serviceText } = require('../../lib/service-copy.js');
 // SQL helpers the event routes share: the stage-chain writes (advance,
 // the three Super Final seeds, the synchro replacement), the lock
 // stamp and re-seed guard those share, and the prescribed round dives
@@ -144,7 +145,9 @@ async function refuseIfScoresExist(client, eventId) {
   );
   const n = r.rows[0]?.n || 0;
   if (n === 0) return null;
-  return `Cannot re-seed: ${n} score row${n === 1 ? "" : "s"} already exist on this event. Clear the scores first (admin tooling) or use a different event.`;
+  return n === 1
+    ? serviceText('Cannot re-seed: 1 score row already exists on this event. Clear the scores first (admin tooling) or use a different event.')
+    : serviceText('Cannot re-seed: {0} score rows already exist on this event. Clear the scores first (admin tooling) or use a different event.', n);
 }
 
 module.exports = {

@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../lib/service-copy.js');
 // Organisation + clubs routes.
 //
 //   GET    /api/orgs                    every org (sysadmin only)
@@ -67,7 +68,7 @@ module.exports = function createOrgsRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Orgs List Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -86,7 +87,7 @@ module.exports = function createOrgsRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Orgs Active Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -115,7 +116,7 @@ module.exports = function createOrgsRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Orgs By Country Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -140,33 +141,33 @@ module.exports = function createOrgsRouter({
       res.json(rows);
     } catch (err) {
       console.error("[Orgs Needs Country Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   // Give an org its country. Catalogue codes only: the point is that
   // /api/orgs/by-country can find it afterwards.
   router.put("/api/orgs/:id/country", requireSystemAdmin, async (req, res) => {
-    if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: "Org not found" });
+    if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: serviceText('Org not found') });
     if (req.params.id === ADMIN_ORG_ID) {
-      return res.status(400).json({ error: "The Administration org doesn't belong to a country" });
+      return res.status(400).json({ error: serviceText('The Administration org doesn\'t belong to a country') });
     }
     const raw = req.body?.country_code;
     const country = countryByCode(typeof raw === "string" ? raw.trim() : "");
     if (!country) {
-      return res.status(400).json({ error: "Pick a country from the list", code: "country_unknown" });
+      return res.status(400).json({ error: serviceText('Pick a country from the list'), code: "country_unknown" });
     }
     try {
       const prior = await pool.query(
         "SELECT name, country_code, claim_state FROM organisations WHERE id = $1",
         [req.params.id],
       );
-      if (!prior.rows.length) return res.status(404).json({ error: "Org not found" });
+      if (!prior.rows.length) return res.status(404).json({ error: serviceText('Org not found') });
       // An unclaimed org IS its country's account (named after it, regions
       // copied from its catalogue), so moving it would just corrupt it.
       if (prior.rows[0].claim_state === "unclaimed") {
         return res.status(409).json({
-          error: "This account was started by a country's clubs, so its country can't change",
+          error: serviceText('This account was started by a country\'s clubs, so its country can\'t change'),
           code: "unclaimed_country_fixed",
         });
       }
@@ -189,7 +190,7 @@ module.exports = function createOrgsRouter({
       res.json(r.rows[0]);
     } catch (err) {
       console.error("[Org Country Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -198,9 +199,9 @@ module.exports = function createOrgsRouter({
     // Anything else would reach postgres as a bad enum value and come
     // back as a 500.
     if (!["pending", "active", "suspended"].includes(status)) {
-      return res.status(400).json({ error: "status must be pending, active or suspended" });
+      return res.status(400).json({ error: serviceText('status must be pending, active or suspended') });
     }
-    if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: "Org not found" });
+    if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: serviceText('Org not found') });
     try {
       // Read the previous status so the audit row has a
       // before/after pair. Sysadmins reviewing the audit later
@@ -210,7 +211,7 @@ module.exports = function createOrgsRouter({
         "SELECT status, country_code FROM organisations WHERE id = $1",
         [req.params.id],
       );
-      if (!prior.rows.length) return res.status(404).json({ error: "Org not found" });
+      if (!prior.rows.length) return res.status(404).json({ error: serviceText('Org not found') });
       const previousStatus = prior.rows[0].status;
 
       // Approving a federation that registered the old way. Two things
@@ -219,7 +220,7 @@ module.exports = function createOrgsRouter({
         const code = prior.rows[0].country_code ? prior.rows[0].country_code.trim() : "";
         if (!code) {
           return res.status(400).json({
-            error: "Set this organisation's country before approving it. Signups find their federation by country, so nobody could join it.",
+            error: serviceText('Set this organisation\'s country before approving it. Signups find their federation by country, so nobody could join it.'),
             code: "country_required",
           });
         }
@@ -236,8 +237,8 @@ module.exports = function createOrgsRouter({
         if (clubsAccount.rows.length) {
           const where = clubsAccount.rows[0].name;
           return res.status(409).json({
-            error: `Clubs have already started ${where}'s account on DivingHQ. Approving this would give ${where} two, `
-              + "so deny it and have the federation claim that account from Register organisation instead.",
+            error: serviceText('Clubs have already started {0}\'s account on DivingHQ. Approving this would give {1} two, ', where, where)
+              + serviceText('so deny it and have the federation claim that account from Register organisation instead.'),
             code: "country_has_unclaimed_org",
           });
         }
@@ -247,7 +248,7 @@ module.exports = function createOrgsRouter({
         "UPDATE organisations SET status = $1 WHERE id = $2 RETURNING *",
         [status, req.params.id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Org not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Org not found') });
 
       if (previousStatus !== status) {
         await recordAudit(pool, {
@@ -287,11 +288,11 @@ module.exports = function createOrgsRouter({
               userIds: admins.rows.map((row) => row.id),
               category: "org_decision",
               title: status === "active"
-                ? `${org.name} has been approved`
-                : `${org.name} has been suspended`,
+                ? noticeText('{0} has been approved', org.name)
+                : noticeText('{0} has been suspended', org.name),
               body: status === "active"
-                ? "A system admin approved your federation. You can start setting up meets."
-                : "A system admin suspended your federation's access.",
+                ? noticeText('A system admin approved your federation. You can start setting up meets.')
+                : noticeText('A system admin suspended your federation\'s access.'),
               data:       { org_id: org.id, org_name: org.name, status },
               action_url: "/dashboard",
               email:      false,
@@ -303,7 +304,7 @@ module.exports = function createOrgsRouter({
       res.json(r.rows[0]);
     } catch (err) {
       console.error("[Org Status Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -314,7 +315,7 @@ module.exports = function createOrgsRouter({
     if (!req.user.is_system_admin && req.params.id !== req.user.org_id) {
       return res
         .status(403)
-        .json({ error: "Cannot list divers in other organisations" });
+        .json({ error: serviceText('Cannot list divers in other organisations') });
     }
     try {
       // Drop u.username from the projection. The synchro-partner
@@ -332,14 +333,14 @@ module.exports = function createOrgsRouter({
       let event = null;
       const eventId = req.query.event_id;
       if (eventId !== undefined) {
-        if (!UUID_RE.test(String(eventId))) return res.status(404).json({ error: "Event not found" });
+        if (!UUID_RE.test(String(eventId))) return res.status(404).json({ error: serviceText('Event not found') });
         const ev = await pool.query(
           `SELECT e.id, ${EVENT_ELIGIBILITY_COLUMNS}
              FROM events e LEFT JOIN meets m ON m.id = e.meet_id
             WHERE e.id = $1 AND e.org_id = $2`,
           [eventId, req.params.id],
         );
-        if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+        if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
         event = ev.rows[0];
       }
       const r = await pool.query(
@@ -369,7 +370,7 @@ module.exports = function createOrgsRouter({
   // credential-safe projection as /divers (no username).
   router.get("/api/orgs/:id/members", verifyToken, async (req, res) => {
     if (!req.user.is_system_admin && req.params.id !== req.user.org_id) {
-      return res.status(403).json({ error: "Cannot list members in other organisations" });
+      return res.status(403).json({ error: serviceText('Cannot list members in other organisations') });
     }
     try {
       const r = await pool.query(
@@ -467,21 +468,21 @@ module.exports = function createOrgsRouter({
   router.put("/api/clubs/:id", requireMeetEditor, async (req, res) => {
     const { name, short_code } = req.body || {};
     if (!name || !name.trim())
-      return res.status(400).json({ error: "Club name is required" });
+      return res.status(400).json({ error: serviceText('Club name is required') });
     try {
       const target = await pool.query(
         "SELECT org_id, status FROM clubs WHERE id = $1",
         [req.params.id],
       );
       if (!target.rows.length)
-        return res.status(404).json({ error: "Club not found" });
+        return res.status(404).json({ error: serviceText('Club not found') });
       if (
         !req.user.is_system_admin &&
         target.rows[0].org_id !== req.user.org_id
       ) {
         return res
           .status(403)
-          .json({ error: "Cannot edit clubs in other organisations" });
+          .json({ error: serviceText('Cannot edit clubs in other organisations') });
       }
       // The approve dialog is where a waiting club's details get fixed.
       if (target.rows[0].status === "pending") return pendingConflict(res);
@@ -523,7 +524,7 @@ module.exports = function createOrgsRouter({
         [req.params.id],
       );
       if (!target.rows.length)
-        return res.status(404).json({ error: "Club not found" });
+        return res.status(404).json({ error: serviceText('Club not found') });
       const club = target.rows[0];
       if (
         !req.user.is_system_admin &&
@@ -531,7 +532,7 @@ module.exports = function createOrgsRouter({
       ) {
         return res
           .status(403)
-          .json({ error: "Cannot delete clubs in other organisations" });
+          .json({ error: serviceText('Cannot delete clubs in other organisations') });
       }
       // Deleting a waiting club would be a rejection nobody hears about.
       // Reject says why, can move the founder, and tells them.
@@ -559,7 +560,7 @@ module.exports = function createOrgsRouter({
           if (err.code !== "23503") throw err;
           throw new clubApprovals.ClubApprovalError(
             409,
-            `This club has payments on record, so it can't be deleted. Contact ${supportContact()}.`,
+            serviceText('This club has payments on record, so it can\'t be deleted. Contact {0}.', supportContact()),
             "club_has_payments",
           );
         }
@@ -582,14 +583,14 @@ module.exports = function createOrgsRouter({
       if (closed.length) {
         await notices.insertInApp(pool, closed.map((r) => r.user_id), {
           category: "club_change",
-          title: "Your club change was declined",
-          body: `${club.name} was removed from DivingHQ, so your request to join it was closed.`,
+          title: noticeText('Your club change was declined'),
+          body: noticeText('{0} was removed from DivingHQ, so your request to join it was closed.', club.name),
           action_url: "/profile",
           data: { club_id: club.id },
         }).catch((err) => console.error("[Delete Club Notify]", err.message));
       }
       res.json({
-        message: "Club deleted",
+        message: serviceText('Club deleted'),
         unassigned_members: memberCount.rows[0].n,
       });
     } catch (err) {
@@ -605,11 +606,11 @@ module.exports = function createOrgsRouter({
     if (!req.user.is_system_admin && req.params.id !== req.user.org_id) {
       return res
         .status(403)
-        .json({ error: "Cannot create clubs in other organisations" });
+        .json({ error: serviceText('Cannot create clubs in other organisations') });
     }
     const { name, short_code } = req.body || {};
     if (!name || !name.trim())
-      return res.status(400).json({ error: "Club name is required" });
+      return res.status(400).json({ error: serviceText('Club name is required') });
     const client = await pool.connect();
     try {
       const code = clubApprovals.normaliseClubCode(short_code);
@@ -634,7 +635,7 @@ module.exports = function createOrgsRouter({
   // -------- Club approval (migration 096, lib/club-approvals.js) --------
 
   function pendingConflict(res) {
-    return res.status(409).json({ error: "Approve or reject this club first", code: "club_pending" });
+    return res.status(409).json({ error: serviceText('Approve or reject this club first'), code: "club_pending" });
   }
 
   function approvalError(res, err, label) {
@@ -642,7 +643,7 @@ module.exports = function createOrgsRouter({
       return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     }
     console.error(label, err.message);
-    return res.status(500).json({ error: "Internal server error" });
+    return res.status(500).json({ error: serviceText('Internal server error') });
   }
 
   // Body: { name?, short_code?, region_id?, make_founder_admin = true }.
@@ -687,8 +688,8 @@ module.exports = function createOrgsRouter({
   router.get("/api/orgs/:id/club-settings", orgAdminGate, async (req, res) => {
     try {
       const org = await clubApprovals.getSettings(pool, req.params.id);
-      if (!org) return res.status(404).json({ error: "Organisation not found" });
-      if (!isOrgAdminOf(req.user, org.id)) return res.status(403).json({ error: "Forbidden" });
+      if (!org) return res.status(404).json({ error: serviceText('Organisation not found') });
+      if (!isOrgAdminOf(req.user, org.id)) return res.status(403).json({ error: serviceText('Forbidden') });
       res.json({ auto_approve_clubs: org.auto_approve_clubs, claim_state: org.claim_state });
     } catch (err) {
       approvalError(res, err, "[Club Settings Error]");
@@ -728,7 +729,7 @@ module.exports = function createOrgsRouter({
     // A malformed id would reach postgres as a uuid cast error and come
     // back as a 500, so treat it as the missing club it is.
     if (!UUID_RE.test(req.params.id)) {
-      res.status(404).json({ error: "Club not found" });
+      res.status(404).json({ error: serviceText('Club not found') });
       return null;
     }
     const c = await pool.query(
@@ -742,14 +743,14 @@ module.exports = function createOrgsRouter({
       [req.params.id, req.user.id],
     );
     if (!c.rows.length) {
-      res.status(404).json({ error: "Club not found" });
+      res.status(404).json({ error: serviceText('Club not found') });
       return null;
     }
     const club = c.rows[0];
     // The club's own admins, or its region's admins one level up.
     if (!isOrgAdminOf(req.user, club.org_id)) {
       if (!(club.claim_state === "unclaimed" && (club.caller_is_admin || club.caller_is_region_admin))) {
-        res.status(403).json({ error: "Only your federation's admin can manage club admins" });
+        res.status(403).json({ error: serviceText('Only your federation\'s admin can manage club admins') });
         return null;
       }
       club.viaClubAdmin = true;
@@ -801,26 +802,26 @@ module.exports = function createOrgsRouter({
       });
     } catch (err) {
       console.error("[Club Admins List Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.post("/api/clubs/:id/admins", verifyToken, async (req, res) => {
     const userId = req.body?.user_id;
     if (typeof userId !== "string" || !UUID_RE.test(userId))
-      return res.status(400).json({ error: "user_id is required" });
+      return res.status(400).json({ error: serviceText('user_id is required') });
     try {
       const club = await loadClubForAdminGrant(req, res);
       if (!club) return;
       // Cross-org grant would be an IDOR, same rule as judges/managers.
       if (!(await isInSameOrg(pool, club.org_id, userId, "users"))) {
-        return res.status(400).json({ error: "That user isn't in this club's organisation" });
+        return res.status(400).json({ error: serviceText('That user isn\'t in this club\'s organisation') });
       }
       // A club admin promotes their own members, not strangers from
       // another club in the country.
       if (club.viaClubAdmin) {
         const m = await pool.query("SELECT 1 FROM users WHERE id = $1 AND club_id = $2", [userId, club.id]);
-        if (!m.rows.length) return res.status(400).json({ error: "Only members of this club can be its admins" });
+        if (!m.rows.length) return res.status(400).json({ error: serviceText('Only members of this club can be its admins') });
       }
       const ins = await pool.query(
         `INSERT INTO club_admins (club_id, user_id, org_id)
@@ -843,7 +844,7 @@ module.exports = function createOrgsRouter({
       res.status(ins.rows.length ? 201 : 200).json({ ok: true });
     } catch (err) {
       console.error("[Club Admin Grant Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -852,7 +853,7 @@ module.exports = function createOrgsRouter({
       const club = await loadClubForAdminGrant(req, res);
       if (!club) return;
       if (!UUID_RE.test(req.params.userId))
-        return res.status(404).json({ error: "Not a club admin" });
+        return res.status(404).json({ error: serviceText('Not a club admin') });
       // Club and region admins can't take the club down to no live admin
       // (lib/admin-rows.js has why the count and the lock matter).
       const out = await removeAdmin(pool, {
@@ -861,9 +862,9 @@ module.exports = function createOrgsRouter({
         userId: req.params.userId,
         keepOneLive: !!club.viaClubAdmin,
       });
-      if (out.status === 404) return res.status(404).json({ error: "Not a club admin" });
+      if (out.status === 404) return res.status(404).json({ error: serviceText('Not a club admin') });
       if (out.status === 409) {
-        return res.status(409).json({ error: "A club needs at least one admin. Add someone else first." });
+        return res.status(409).json({ error: serviceText('A club needs at least one admin. Add someone else first.') });
       }
       await recordAudit(pool, {
         ...auditFromReq(req),
@@ -877,7 +878,7 @@ module.exports = function createOrgsRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Club Admin Revoke Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

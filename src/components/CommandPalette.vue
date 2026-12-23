@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 /* Global Cmd-K command palette. Single instance mounted at the
  * app root. Opens on:
  *   - ⌘K / Ctrl-K (anywhere except inside text inputs that haven't
@@ -42,23 +43,23 @@ const inputEl = ref(null)
 // Static destinations available to everyone signed in. Role
 // gating happens in `availableStaticEntries`.
 const STATIC_ENTRIES = [
-  { kind:'go', label:'Dashboard',      sub:'Your home',                 to:'/dashboard',     roles:null,           icon:'🏠' },
-  { kind:'go', label:'Inbox',          sub:'Notifications + history',   to:'/inbox',         roles:null,           icon:'📬' },
-  { kind:'go', label:'My Profile',     sub:'Edit name + password',      to:'/profile',       roles:null,           icon:'👤' },
-  { kind:'go', label:'Setup Wizard',   sub:'Replay org-admin walkthrough', to:'/setup',       roles:['org_admin'],  icon:'🛠' },
-  { kind:'go', label:'Meet Manager',   sub:'Create + edit events',      to:'/manager',       roles:['org_admin','meet_manager'], icon:'📅' },
-  { kind:'go', label:'Control Room',   sub:'Run a live meet',           to:'/control',       roles:['meet_manager','org_admin','referee'], icon:'⚡' },
-  { kind:'go', label:'User Manager',   sub:'Roles + coach links',       to:'/users',         roles:['org_admin'],  icon:'👥' },
-  { kind:'go', label:'Audit Log',      sub:'Federation activity',       to:'/audit',         roles:['org_admin'],  icon:'📋' },
-  { kind:'go', label:'Clubs',          sub:'Federation registry',       to:'/clubs',         roles:['org_admin'],  icon:'🏛' },
-  { kind:'go', label:'Teams',          sub:'World Aquatics Team Event entries',   to:'/teams',         roles:['org_admin'],  icon:'🏆' },
-  { kind:'go', label:'Dive Directory', sub:'All diving codes + DD',     to:'/dive-directory', roles:null,          icon:'📖' },
-  { kind:'go', label:'Assign Judges',  sub:'Match panels to events',    to:'/assign-judges', roles:['org_admin','meet_manager'], icon:'⚖️' },
-  { kind:'go', label:'Replay tour',    sub:'See the role-specific intro again', to:null,    roles:null,           icon:'🎬',
+  { kind:'go', get label() { return uiText('Dashboard') },      get sub() { return uiText('Your home') },                 to:'/dashboard',     roles:null,           icon:'🏠' },
+  { kind:'go', get label() { return uiText('Inbox') },          get sub() { return uiText('Notifications + history') },   to:'/inbox',         roles:null,           icon:'📬' },
+  { kind:'go', get label() { return uiText('My Profile') },     get sub() { return uiText('Edit name + password') },      to:'/profile',       roles:null,           icon:'👤' },
+  { kind:'go', get label() { return uiText('Setup Wizard') },   get sub() { return uiText('Replay org-admin walkthrough') }, to:'/setup',       roles:['org_admin'],  icon:'🛠' },
+  { kind:'go', get label() { return uiText('Meet Manager') },   get sub() { return uiText('Create + edit events') },      to:'/manager',       roles:['org_admin','meet_manager'], icon:'📅' },
+  { kind:'go', get label() { return uiText('Control Room') },   get sub() { return uiText('Run a live meet') },           to:'/control',       roles:['meet_manager','org_admin','referee'], icon:'⚡' },
+  { kind:'go', get label() { return uiText('User Manager') },   get sub() { return uiText('Roles + coach links') },       to:'/users',         roles:['org_admin'],  icon:'👥' },
+  { kind:'go', get label() { return uiText('Audit Log') },      get sub() { return uiText('Federation activity') },       to:'/audit',         roles:['org_admin'],  icon:'📋' },
+  { kind:'go', get label() { return uiText('Clubs') },          get sub() { return uiText('Federation registry') },       to:'/clubs',         roles:['org_admin'],  icon:'🏛' },
+  { kind:'go', get label() { return uiText('Teams') },          get sub() { return uiText('World Aquatics Team Event entries') },   to:'/teams',         roles:['org_admin'],  icon:'🏆' },
+  { kind:'go', get label() { return uiText('Dive Directory') }, get sub() { return uiText('All diving codes + DD') },     to:'/dive-directory', roles:null,          icon:'📖' },
+  { kind:'go', get label() { return uiText('Assign Judges') },  get sub() { return uiText('Match panels to events') },    to:'/assign-judges', roles:['org_admin','meet_manager'], icon:'⚖️' },
+  { kind:'go', get label() { return uiText('Replay tour') },    get sub() { return uiText('See the role-specific intro again') }, to:null,    roles:null,           icon:'🎬',
     action: () => {
       replayRoleTour()
     } },
-  { kind:'go', label:'Sign Out',       sub:'End your session',          to:null,             roles:null,           icon:'🚪',
+  { kind:'go', get label() { return uiText('Sign Out') },       get sub() { return uiText('End your session') },          to:null,             roles:null,           icon:'🚪',
     action: () => { signOut(auth, router) } },
 ]
 
@@ -203,8 +204,8 @@ const results = computed(() => {
   for (const d of divers.value) {
     out.push({
       kind:'diver',
-      label: d.full_name || 'Diver',
-      sub: [d.club_name, d.country_code].filter(Boolean).join(' · ') || 'Diver',
+      label: d.full_name || uiText('Diver'),
+      sub: [d.club_name, d.country_code].filter(Boolean).join(' · ') || uiText('Diver'),
       icon:'🤿',
       to: `/profile/${d.id}`,
       _score: 50,
@@ -251,7 +252,7 @@ onBeforeUnmount(() => {
 <template>
   <!-- Teleport defensively (see notes in ConfirmModal). -->
   <Teleport to="body">
-  <div v-if="open" class="cmdk-backdrop" @mousedown.self="closePalette" role="dialog" aria-modal="true" aria-label="Quick search">
+  <div v-if="open" class="cmdk-backdrop" @mousedown.self="closePalette" role="dialog" aria-modal="true" :aria-label="$msg('Quick search')">
     <div class="cmdk-shell" @keydown="onPaletteKey">
       <div class="cmdk-input-row">
         <span class="cmdk-prefix" aria-hidden="true">⌘K</span>
@@ -260,11 +261,11 @@ onBeforeUnmount(() => {
           v-model="query"
           class="cmdk-input"
           type="text"
-          placeholder="Jump to anything — page, event, club, diver…"
+          :placeholder="$msg('Jump to anything — page, event, club, diver…')"
           autocomplete="off"
           spellcheck="false"
         >
-        <button class="cmdk-close" @click="closePalette" aria-label="Close">✕</button>
+        <button class="cmdk-close" @click="closePalette" :aria-label="$msg('Close')">✕</button>
       </div>
 
       <ul v-if="results.length" class="cmdk-results">
@@ -285,11 +286,11 @@ onBeforeUnmount(() => {
       </ul>
 
       <div v-else-if="query" class="cmdk-empty">
-        Nothing matches <strong>“{{ query }}”</strong>. Try a name, event, or page.
+        {{ $msg('Nothing matches') }} <strong>“{{ query }}”</strong>{{ $msg('. Try a name, event, or page.') }}
       </div>
 
       <div v-else class="cmdk-hint">
-        <kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>↵</kbd> to open · <kbd>Esc</kbd> to close
+        <kbd>↑</kbd><kbd>↓</kbd> {{ $msg('to move ·') }} <kbd>↵</kbd> {{ $msg('to open ·') }} <kbd>Esc</kbd> {{ $msg('to close') }}
       </div>
     </div>
   </div>

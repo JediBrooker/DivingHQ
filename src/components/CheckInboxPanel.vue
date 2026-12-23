@@ -16,6 +16,9 @@
 // not inviting a row of identical emails.
 import { ref, onMounted, onBeforeUnmount, useId } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+
+const { locale } = useI18n()
 
 const props = defineProps({
   email:    { type: String, required: true },
@@ -48,7 +51,7 @@ async function resend() {
   try {
     await fetch('/api/auth/resend-verification', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({ username: props.username.trim() }),
     })
   } catch {

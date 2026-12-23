@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../lib/service-copy.js');
 // Regions (states, provinces, home nations): migration 088, phase 2 of
 // docs/club-first-onboarding.md.
 //
@@ -46,7 +47,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
   // Region row + its org's claim state, or null after writing a 404.
   async function loadRegion(req, res) {
     if (!UUID_RE.test(String(req.params.id))) {
-      res.status(404).json({ error: "Region not found" });
+      res.status(404).json({ error: serviceText('Region not found') });
       return null;
     }
     const r = await pool.query(
@@ -59,7 +60,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       [req.params.id, req.user?.id || null],
     );
     if (!r.rows.length) {
-      res.status(404).json({ error: "Region not found" });
+      res.status(404).json({ error: serviceText('Region not found') });
       return null;
     }
     return r.rows[0];
@@ -103,18 +104,18 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       });
     } catch (err) {
       console.error("[Org Regions Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.post("/api/orgs/:id/regions/seed", verifyToken, async (req, res) => {
-    if (!UUID_RE.test(String(req.params.id))) return res.status(404).json({ error: "Organisation not found" });
-    if (!isOrgAdminOf(req.user, req.params.id)) return res.status(403).json({ error: "Forbidden" });
+    if (!UUID_RE.test(String(req.params.id))) return res.status(404).json({ error: serviceText('Organisation not found') });
+    if (!isOrgAdminOf(req.user, req.params.id)) return res.status(403).json({ error: serviceText('Forbidden') });
     try {
       const org = await pool.query("SELECT id, name, country_code FROM organisations WHERE id = $1", [req.params.id]);
-      if (!org.rows.length) return res.status(404).json({ error: "Organisation not found" });
+      if (!org.rows.length) return res.status(404).json({ error: serviceText('Organisation not found') });
       if (!catalogFor(org.rows[0].country_code)) {
-        return res.status(400).json({ error: "DivingHQ doesn't have a list of regions for this country yet" });
+        return res.status(400).json({ error: serviceText('DivingHQ doesn\'t have a list of regions for this country yet') });
       }
       const added = await materializeRegions(pool, org.rows[0].id, org.rows[0].country_code);
       await recordAudit(pool, {
@@ -125,7 +126,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       res.json({ added });
     } catch (err) {
       console.error("[Seed Regions Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -138,7 +139,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       .catch((err) => console.error("[region-request] notify failed:", err.message));
   }
 
-  const regionName = (rg) => rg?.claimed_name || rg?.name || "no region";
+  const regionName = (rg) => rg?.claimed_name || rg?.name || serviceText('no region');
 
   // Put a club in a region (or take it out with region_id: null). The
   // federation decides under a federation. Where the clubs started the
@@ -157,10 +158,10 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
   //     the same PUT. Otherwise a state body could annex any club in the
   //     country and take over its meets and its admin list.
   router.put("/api/clubs/:id/region", verifyToken, async (req, res) => {
-    if (!UUID_RE.test(String(req.params.id))) return res.status(404).json({ error: "Club not found" });
+    if (!UUID_RE.test(String(req.params.id))) return res.status(404).json({ error: serviceText('Club not found') });
     const raw = req.body?.region_id ?? null;
     if (raw !== null && !UUID_RE.test(String(raw))) {
-      return res.status(400).json({ error: "region_id must be a region id or null" });
+      return res.status(400).json({ error: serviceText('region_id must be a region id or null') });
     }
     // pg hands uuids back lower-case, so compare like with like.
     const regionId = raw === null ? null : String(raw).toLowerCase();
@@ -172,18 +173,18 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
           WHERE c.id = $1`,
         [req.params.id, req.user.id],
       );
-      if (!c.rows.length) return res.status(404).json({ error: "Club not found" });
+      if (!c.rows.length) return res.status(404).json({ error: serviceText('Club not found') });
       const club = c.rows[0];
       // A club waiting on its federation gets its region set in the
       // approve dialog (POST /api/clubs/:id/approve), and nobody else has
       // any say over it yet.
       if (club.status === "pending") {
-        if (!isOrgAdminOf(req.user, club.org_id)) return res.status(403).json({ error: "Forbidden" });
-        return res.status(409).json({ error: "Approve or reject this club first", code: "club_pending" });
+        if (!isOrgAdminOf(req.user, club.org_id)) return res.status(403).json({ error: serviceText('Forbidden') });
+        return res.status(409).json({ error: serviceText('Approve or reject this club first'), code: "club_pending" });
       }
       if (regionId) {
         const rg = await pool.query("SELECT 1 FROM regions WHERE id = $1 AND org_id = $2", [regionId, club.org_id]);
-        if (!rg.rows.length) return res.status(400).json({ error: "That region isn't in this club's organisation" });
+        if (!rg.rows.length) return res.status(400).json({ error: serviceText('That region isn\'t in this club\'s organisation') });
       }
       const moving = (club.region_id || null) !== regionId;
       const sides = (await pool.query(
@@ -200,7 +201,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       const to = sides.find((r) => r.id === regionId) || null;
 
       if (!isOrgAdminOf(req.user, club.org_id)) {
-        if (club.claim_state !== "unclaimed") return res.status(403).json({ error: "Forbidden" });
+        if (club.claim_state !== "unclaimed") return res.status(403).json({ error: serviceText('Forbidden') });
         // A claimed region only gets a say while someone is alive to use
         // it. Once every admin has gone it's up for claiming again (see
         // register-org), and until then its clubs shouldn't be stuck
@@ -208,18 +209,18 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
         const fromClaimed = from?.claim_state === "claimed" && from.has_live_admin;
         const toClaimed = to?.claim_state === "claimed" && to.has_live_admin;
         if (!moving) {
-          if (!club.caller_is_admin && !from?.caller_is_admin) return res.status(403).json({ error: "Forbidden" });
+          if (!club.caller_is_admin && !from?.caller_is_admin) return res.status(403).json({ error: serviceText('Forbidden') });
           return res.json({ ok: true });
         }
         if (fromClaimed && !from.caller_is_admin) {
           return res.status(403).json({
-            error: `${regionName(from)} decides which clubs leave it. Ask its admins to take the club out.`,
+            error: serviceText('{0} decides which clubs leave it. Ask its admins to take the club out.', regionName(from)),
             code: "region_admin_required",
           });
         }
         if (toClaimed) {
           if (!to.caller_is_admin) {
-            if (!club.caller_is_admin) return res.status(403).json({ error: "Forbidden" });
+            if (!club.caller_is_admin) return res.status(403).json({ error: serviceText('Forbidden') });
             // Asking again for the same region changes nothing, and
             // shouldn't ping its admins (or the audit log) a second time.
             if (club.requested_region_id === to.id) {
@@ -237,8 +238,8 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
             });
             await notifyUsers(await liveAdminIds(pool, "region", to.id, { except: req.user.id }), {
               category: "region_request",
-              title: `${club.name} wants to join ${regionName(to)}`,
-              body: "Accept or decline it on your region page.",
+              title: noticeText('{0} wants to join {1}', club.name, regionName(to)),
+              body: noticeText('Accept or decline it on your region page.'),
               action_url: "/region",
               data: { club_id: club.id, region_id: to.id },
             });
@@ -248,7 +249,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
           // asked (or when the person accepting runs the club too).
           if (!club.caller_is_admin && club.requested_region_id !== to.id) {
             return res.status(403).json({
-              error: "The club's admin has to ask to join first.",
+              error: serviceText('The club\'s admin has to ask to join first.'),
               code: "club_request_required",
             });
           }
@@ -256,7 +257,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
           // Nothing claimed on the receiving end, so it's the club's call.
           // A claimed region's admin can let a club go, not pick where it
           // lands.
-          return res.status(403).json({ error: "Forbidden" });
+          return res.status(403).json({ error: serviceText('Forbidden') });
         }
       }
       if (!moving) return res.json({ ok: true });
@@ -274,7 +275,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       if (!club.caller_is_admin) {
         await notifyUsers(await liveAdminIds(pool, "club", club.id, { except: req.user.id }), {
           category: "region_decision",
-          title: to ? `${club.name} is now in ${regionName(to)}` : `${club.name} was taken out of ${regionName(from)}`,
+          title: to ? noticeText('{0} is now in {1}', club.name, regionName(to)) : noticeText('{0} was taken out of {1}', club.name, regionName(from)),
           body: null,
           action_url: "/club",
           data: { club_id: club.id, region_id: regionId },
@@ -283,14 +284,14 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       res.json({ ok: true });
     } catch (err) {
       console.error("[Club Region Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   // Withdraw a club's ask to join a region (its admin), or turn it down
   // (the region's admin, or the federation).
   router.delete("/api/clubs/:id/region-request", verifyToken, async (req, res) => {
-    if (!UUID_RE.test(String(req.params.id))) return res.status(404).json({ error: "Club not found" });
+    if (!UUID_RE.test(String(req.params.id))) return res.status(404).json({ error: serviceText('Club not found') });
     try {
       const c = await pool.query(
         `SELECT c.id, c.org_id, c.name, c.requested_region_id, rg.name AS region_name, rg.claimed_name,
@@ -302,11 +303,11 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
         [req.params.id, req.user.id],
       );
       const club = c.rows[0];
-      if (!club) return res.status(404).json({ error: "Club not found" });
+      if (!club) return res.status(404).json({ error: serviceText('Club not found') });
       if (!club.caller_is_admin && !club.caller_is_region_admin && !isOrgAdminOf(req.user, club.org_id)) {
-        return res.status(403).json({ error: "Forbidden" });
+        return res.status(403).json({ error: serviceText('Forbidden') });
       }
-      if (!club.requested_region_id) return res.status(404).json({ error: "This club hasn't asked to join a region" });
+      if (!club.requested_region_id) return res.status(404).json({ error: serviceText('This club hasn\'t asked to join a region') });
       await pool.query(
         "UPDATE clubs SET requested_region_id = NULL, region_requested_at = NULL WHERE id = $1 AND requested_region_id = $2",
         [club.id, club.requested_region_id],
@@ -320,7 +321,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       if (!club.caller_is_admin) {
         await notifyUsers(await liveAdminIds(pool, "club", club.id, { except: req.user.id }), {
           category: "region_decision",
-          title: `${club.claimed_name || club.region_name} declined ${club.name}'s request to join`,
+          title: noticeText('{0} declined {1}\'s request to join', club.claimed_name || club.region_name, club.name),
           body: null,
           action_url: "/club",
           data: { club_id: club.id, region_id: club.requested_region_id },
@@ -329,7 +330,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       res.json({ ok: true });
     } catch (err) {
       console.error("[Club Region Request Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -340,7 +341,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       const region = await loadRegion(req, res);
       if (!region) return;
       if (!region.caller_is_admin && !isOrgAdminOf(req.user, region.org_id)) {
-        return res.status(403).json({ error: "Forbidden" });
+        return res.status(403).json({ error: serviceText('Forbidden') });
       }
       const clubs = await pool.query(
         `SELECT c.id, c.name, c.short_code,
@@ -377,7 +378,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       });
     } catch (err) {
       console.error("[Region Overview Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -387,7 +388,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       if (!region) return;
       const asOrgAdmin = isOrgAdminOf(req.user, region.org_id);
       const canManage = asOrgAdmin || viaRegionAdmin(region);
-      if (!canManage && !region.caller_is_admin) return res.status(403).json({ error: "Forbidden" });
+      if (!canManage && !region.caller_is_admin) return res.status(403).json({ error: serviceText('Forbidden') });
       // live + keep_one_live: My region greys out Remove on the last live
       // admin up front, so nobody has to click it to find out.
       const admins = await pool.query(
@@ -412,22 +413,22 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       res.json({ admins: admins.rows, candidates, can_manage: canManage, keep_one_live: !asOrgAdmin });
     } catch (err) {
       console.error("[Region Admins Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.post("/api/regions/:id/admins", verifyToken, async (req, res) => {
     const userId = req.body?.user_id;
     if (typeof userId !== "string" || !UUID_RE.test(userId)) {
-      return res.status(400).json({ error: "user_id is required" });
+      return res.status(400).json({ error: serviceText('user_id is required') });
     }
     try {
       const region = await loadRegion(req, res);
       if (!region) return;
       const asOrgAdmin = isOrgAdminOf(req.user, region.org_id);
-      if (!asOrgAdmin && !viaRegionAdmin(region)) return res.status(403).json({ error: "Forbidden" });
+      if (!asOrgAdmin && !viaRegionAdmin(region)) return res.status(403).json({ error: serviceText('Forbidden') });
       if (!(await isInSameOrg(pool, region.org_id, userId, "users"))) {
-        return res.status(400).json({ error: "That user isn't in this region's organisation" });
+        return res.status(400).json({ error: serviceText('That user isn\'t in this region\'s organisation') });
       }
       // Same limit a club admin has: their own people, here meaning a
       // live member of one of the region's clubs, not anyone in the country.
@@ -439,7 +440,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
           [userId, region.id],
         );
         if (!m.rows.length) {
-          return res.status(400).json({ error: "Only members of this region's clubs can be its admins" });
+          return res.status(400).json({ error: serviceText('Only members of this region\'s clubs can be its admins') });
         }
       }
       const ins = await pool.query(
@@ -457,7 +458,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       res.status(ins.rows.length ? 201 : 200).json({ ok: true });
     } catch (err) {
       console.error("[Region Admin Grant Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -466,17 +467,17 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       const region = await loadRegion(req, res);
       if (!region) return;
       const asOrgAdmin = isOrgAdminOf(req.user, region.org_id);
-      if (!asOrgAdmin && !viaRegionAdmin(region)) return res.status(403).json({ error: "Forbidden" });
-      if (!UUID_RE.test(String(req.params.userId))) return res.status(404).json({ error: "Not a region admin" });
+      if (!asOrgAdmin && !viaRegionAdmin(region)) return res.status(403).json({ error: serviceText('Forbidden') });
+      if (!UUID_RE.test(String(req.params.userId))) return res.status(404).json({ error: serviceText('Not a region admin') });
       const out = await removeAdmin(pool, {
         scope: "region",
         scopeId: region.id,
         userId: req.params.userId,
         keepOneLive: !asOrgAdmin,
       });
-      if (out.status === 404) return res.status(404).json({ error: "Not a region admin" });
+      if (out.status === 404) return res.status(404).json({ error: serviceText('Not a region admin') });
       if (out.status === 409) {
-        return res.status(409).json({ error: "A region needs at least one admin. Add someone else first." });
+        return res.status(409).json({ error: serviceText('A region needs at least one admin. Add someone else first.') });
       }
       await recordAudit(pool, {
         ...auditFromReq(req),
@@ -486,7 +487,7 @@ module.exports = function createRegionsRouter({ pool, verifyToken, isInSameOrg }
       res.json({ ok: true });
     } catch (err) {
       console.error("[Region Admin Revoke Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

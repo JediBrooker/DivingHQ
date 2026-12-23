@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 /* JudgeRankingTable: "what would the standings have been if every
  * judge had scored unanimously like one specific judge?"
  *
@@ -59,12 +60,12 @@ async function load() {
     const res = await fetch(`/api/events/${props.eventId}/judge-ranking-analysis`)
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))
-      throw new Error(body.error || `Failed (${res.status})`)
+      throw new Error(body.error || uiText('Failed ({0})', res.status))
     }
     localPayload.value = await res.json()
     emit('loaded', localPayload.value)
   } catch (err) {
-    error.value = err.message || 'Failed to load judge ranking analysis'
+    error.value = err.message || uiText('Failed to load judge ranking analysis')
   } finally {
     loading.value = false
   }
@@ -105,11 +106,11 @@ function segmentRows(segment) {
 // Tooltip for a synchro segment cell (role-scoped hypothetical).
 function segCellTip(diver, judge, cell, segment) {
   const role = segment.label.split(' — ')[0]
-  if (!cell || cell.rank == null) return `J${judge.judge_number} — no ${role} score`
+  if (!cell || cell.rank == null) return uiText('J{0} — no {1} score', judge.judge_number, role)
   return [
     `J${judge.judge_number}${judge.full_name ? ` — ${judge.full_name}` : ''} · ${role}`,
-    `If all ${role} judges scored like this → ranks ${entityLabel(diver)} ${ordinal(cell.rank)}`,
-    `${role} total: ${Number(cell.total).toFixed(2)}`,
+    uiText('If all {0} judges scored like this → ranks {1} {2}', role, entityLabel(diver), ordinal(cell.rank)),
+    uiText('{0} total: {1}', role, Number(cell.total).toFixed(2)),
   ].join('\n')
 }
 
@@ -143,22 +144,22 @@ function entityLabel(d) {
 // Tooltip composer for a per-judge cell. v-tip renders \n as
 // newlines (white-space: pre-line in src/styles/app.css).
 function cellTip(diver, judge, pj) {
-  if (!pj || pj.rank == null) return `J${judge.judge_number} — no score for this entity`
+  if (!pj || pj.rank == null) return uiText('J{0} — no score for this entity', judge.judge_number)
   const parts = []
   parts.push(`J${judge.judge_number}${judge.full_name ? ` — ${judge.full_name}` : ''}`)
-  parts.push(`Would rank ${entityLabel(diver)} ${ordinal(pj.rank)}`)
-  parts.push(`Hypothetical total: ${Number(pj.judge_total).toFixed(2)}`)
+  parts.push(uiText('Would rank {0} {1}', entityLabel(diver), ordinal(pj.rank)))
+  parts.push(uiText('Hypothetical total: {0}', Number(pj.judge_total).toFixed(2)))
   if (isOutlier(pj, diver.actual_rank)) {
     const delta = Math.abs(pj.rank - diver.actual_rank)
-    parts.push(`(differs from actual by ${delta} position${delta === 1 ? '' : 's'})`)
+    parts.push((delta === 1 ? uiText('(differs from actual by {0} position)', delta) : uiText('(differs from actual by {0} positions)', delta)))
   }
   return parts.join('\n')
 }
 
 // Tooltip for the Actual column, just explains it's the official total.
 function actualTip(diver) {
-  return `Official rank: ${ordinal(diver.actual_rank)}\n`
-    + `Panel-trimmed total: ${Number(diver.actual_total).toFixed(2)}`
+  return uiText('Official rank: {0}\n', ordinal(diver.actual_rank))
+    + uiText('Panel-trimmed total: {0}', Number(diver.actual_total).toFixed(2))
 }
 
 // URLs for the export buttons. CSV / PDF endpoints share the same
@@ -172,24 +173,22 @@ const pdfHref = computed(() => `/api/events/${props.eventId}/judge-ranking-analy
   <div class="jra-root">
     <div class="jra-header">
       <div class="jra-title-block">
-        <div class="jra-title">Judge Ranking Analysis</div>
+        <div class="jra-title">{{ $msg('Judge Ranking Analysis') }}</div>
         <div class="jra-subtitle">
-          Each column shows the rank each
-          {{ eventType === 'team' ? 'team' :
-             eventType === 'synchro_pair' ? 'pair' :
-             'diver' }} would hold if every judge had scored
-          unanimously like that one judge. Cells where a judge
-          disagrees with the actual rank are highlighted in blue.
+          {{ $msg('Each column shows the rank each') }}
+          {{ eventType === 'team' ? $msg('team') :
+             eventType === 'synchro_pair' ? $msg('pair') :
+             $msg('diver') }} {{ $msg('would hold if every judge had scored unanimously like that one judge. Cells where a judge disagrees with the actual rank are highlighted in blue.') }}
         </div>
       </div>
       <div class="jra-actions" v-if="payloadView && !error">
-        <a class="jra-btn" :href="csvHref" v-tip="'Download CSV'">CSV</a>
-        <a class="jra-btn" :href="pdfHref" v-tip="'Download PDF'">PDF</a>
+        <a class="jra-btn" :href="csvHref" v-tip="$msg('Download CSV')">CSV</a>
+        <a class="jra-btn" :href="pdfHref" v-tip="$msg('Download PDF')">PDF</a>
       </div>
     </div>
 
     <div v-if="loading" class="jra-skeleton" aria-live="polite">
-      Loading judge ranking analysis…
+      {{ $msg('Loading judge ranking analysis…') }}
     </div>
 
     <div v-else-if="error" class="jra-error">
@@ -197,7 +196,7 @@ const pdfHref = computed(() => `/api/events/${props.eventId}/judge-ranking-analy
     </div>
 
     <div v-else-if="!divers.length || !judges.length" class="jra-empty">
-      No scored dives to analyse.
+      {{ $msg('No scored dives to analyse.') }}
     </div>
 
     <!-- Synchro: three sub-tables, one per WA role group (Exec A
@@ -212,9 +211,9 @@ const pdfHref = computed(() => `/api/events/${props.eventId}/judge-ranking-analy
           <table class="jra-table">
             <thead>
               <tr>
-                <th class="jra-th jra-th-diver">Pair</th>
+                <th class="jra-th jra-th-diver">{{ $msg('Pair') }}</th>
                 <th class="jra-th jra-th-actual"
-                    v-tip.fixed="`Rank by this sub-panel's trimmed total — ${seg.label}`">Actual</th>
+                    v-tip.fixed="$msg('Rank by this sub-panel\'s trimmed total — {0}', seg.label)">{{ $msg('Actual') }}</th>
                 <th v-for="j in seg.judges" :key="j.judge_id"
                     class="jra-th jra-th-judge"
                     v-tip.fixed="`J${j.judge_number} — ${j.full_name || ''}${j.country_code ? ' · ' + j.country_code : ''}`">
@@ -274,10 +273,10 @@ const pdfHref = computed(() => `/api/events/${props.eventId}/judge-ranking-analy
         <thead>
           <tr>
             <th class="jra-th jra-th-diver">{{
-              eventType === 'team' ? 'Team' :
-              eventType === 'synchro_pair' ? 'Pair' : 'Diver'
+              eventType === 'team' ? $msg('Team') :
+              eventType === 'synchro_pair' ? $msg('Pair') : $msg('Diver')
             }}</th>
-            <th class="jra-th jra-th-actual" v-tip.fixed="'Official panel-trimmed standings'">Actual</th>
+            <th class="jra-th jra-th-actual" v-tip.fixed="$msg('Official panel-trimmed standings')">{{ $msg('Actual') }}</th>
             <th
               v-for="j in judges"
               :key="j.judge_id"

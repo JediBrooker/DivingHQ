@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -143,7 +144,7 @@ function requestSavePanel() {
   saveMsg.value = ''
   const filled = panel.value.filter(Boolean).length
   if (filled !== panelSize.value) {
-    saveMsg.value = `Panel requires exactly ${panelSize.value} judges. ${filled} assigned.`
+    saveMsg.value = uiText('Panel requires exactly {0} judges. {1} assigned.', panelSize.value, filled)
     saveMsgType.value = 'error'
     return
   }
@@ -159,7 +160,7 @@ async function savePanel() {
     })
     originalPanel.value = panel.value.map(j => j?.id || null)
     reviewOpen.value = false
-    saveMsg.value = `Panel saved. Judges numbered J1–J${panelSize.value}.`
+    saveMsg.value = uiText('Panel saved. Judges numbered J1–J{0}.', panelSize.value)
     saveMsgType.value = 'success'
     setTimeout(() => { saveMsg.value = '' }, 3000)
   } catch (err) {
@@ -199,27 +200,27 @@ onMounted(async () => {
 
 <template>
   <div class="page-header">
-    <h1 style="font-size:32px;font-style:italic">Assign Judges</h1>
+    <h1 style="font-size:32px;font-style:italic">{{ $msg('Assign Judges') }}</h1>
     <RouterLink to="/dashboard" class="btn btn-ghost">{{ $t('common.dashboard') }}</RouterLink>
   </div>
 
   <div class="main">
-    <div v-if="loading" class="empty-card">Loading events and judges…</div>
+    <div v-if="loading" class="empty-card">{{ $msg('Loading events and judges…') }}</div>
 
     <!-- Step 1: select event -->
     <div v-else class="card">
-      <label class="label" style="margin-bottom:0.75rem;display:block">Step 1 — Select Event</label>
+      <label class="label" style="margin-bottom:0.75rem;display:block">{{ $msg('Step 1 — Select Event') }}</label>
       <select class="select" v-model="selectedEventId" data-testid="assign-event-select" @change="onEventChange">
-        <option value="">— Choose Event —</option>
+        <option value="">{{ $msg('— Choose Event —') }}</option>
         <option v-for="ev in events" :key="ev.id" :value="ev.id">{{ ev.name }}</option>
       </select>
       <p v-if="!events.length" class="hint" style="margin-top:0.6rem">
         <template v-if="clubMode">
-          No events in the meets your club hosts yet — head to
-          <RouterLink to="/manager">Meet Manager</RouterLink> to set one up.
+          {{ $msg('No events in the meets your club hosts yet — head to') }}
+          <RouterLink to="/manager">{{ $msg('Meet Manager') }}</RouterLink> {{ $msg('to set one up.') }}
         </template>
         <template v-else>
-          No events have been created yet — head to <strong>Manager</strong> to set one up.
+          {{ $msg('No events have been created yet — head to') }} <strong>{{ $msg('Manager') }}</strong> {{ $msg('to set one up.') }}
         </template>
       </p>
     </div>
@@ -229,26 +230,26 @@ onMounted(async () => {
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
           <div>
-            <h2 style="font-size:20px;font-style:italic;margin-bottom:0.25rem">Step 2 — Build Panel</h2>
+            <h2 style="font-size:20px;font-style:italic;margin-bottom:0.25rem">{{ $msg('Step 2 — Build Panel') }}</h2>
             <div style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-3);letter-spacing:0.1em">
-              <span style="color:var(--cyan)">{{ assignedCount }}</span> of {{ panelSize }} judges assigned
+              <span style="color:var(--cyan)">{{ assignedCount }}</span> {{ $msg('of') }} {{ panelSize }} {{ $msg('judges assigned') }}
             </div>
           </div>
           <div style="display:flex;gap:0.75rem;align-items:center">
             <div v-if="saveMsg" :class="['msg', saveMsgType === 'success' ? 'msg-success' : 'msg-error']">{{ saveMsg }}</div>
-            <button class="btn btn-primary" @click="requestSavePanel">Save Panel</button>
+            <button class="btn btn-primary" @click="requestSavePanel">{{ $msg('Save Panel') }}</button>
           </div>
         </div>
 
         <div class="assign-grid">
           <!-- Left: available judges -->
           <div>
-            <div class="col-label">Available Judges</div>
+            <div class="col-label">{{ $msg('Available Judges') }}</div>
             <div class="search-wrap">
-              <input class="input" type="text" v-model="judgeSearch" placeholder="Search judges...">
+              <input class="input" type="text" v-model="judgeSearch" :placeholder="$msg('Search judges...')">
             </div>
             <div class="judge-list">
-              <div v-if="!filteredJudges.length" class="empty">No judges found</div>
+              <div v-if="!filteredJudges.length" class="empty">{{ $msg('No judges found') }}</div>
               <div
                 v-for="j in filteredJudges"
                 :key="j.id"
@@ -281,7 +282,7 @@ onMounted(async () => {
 
           <!-- Right: panel slots -->
           <div>
-            <div class="col-label">Panel Slots — click a judge to assign</div>
+            <div class="col-label">{{ $msg('Panel Slots — click a judge to assign') }}</div>
             <div class="panel-slots">
               <div
                 v-for="(judge, idx) in panel"
@@ -290,10 +291,10 @@ onMounted(async () => {
               >
                 <div class="slot-num" :style="judge ? {} : { color: 'var(--border-2)' }">J{{ idx + 1 }}</div>
                 <div v-if="judge" style="flex:1">
-                  <div class="slot-label">Judge {{ idx + 1 }}</div>
+                  <div class="slot-label">{{ $msg('Judge') }} {{ idx + 1 }}</div>
                   <div class="slot-name">{{ judge.full_name }}</div>
                 </div>
-                <div v-else class="slot-empty">Empty — click a judge to assign to this slot</div>
+                <div v-else class="slot-empty">{{ $msg('Empty — click a judge to assign to this slot') }}</div>
                 <button v-if="judge" class="slot-remove" @click="removeFromSlot(idx)">✕</button>
               </div>
             </div>
@@ -307,16 +308,16 @@ onMounted(async () => {
     <div class="panel-review-modal" @click.stop>
       <div class="panel-review-head">
         <div>
-          <div class="col-label">Panel Preview</div>
-          <h2>Confirm judge assignment</h2>
+          <div class="col-label">{{ $msg('Panel Preview') }}</div>
+          <h2>{{ $msg('Confirm judge assignment') }}</h2>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" @click="reviewOpen = false">Cancel ✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="reviewOpen = false">{{ $msg('Cancel ✕') }}</button>
       </div>
       <p class="hint">
-        Saving replaces the whole panel for {{ currentEvent?.name }} and renumbers judges J1–J{{ panelSize }} in slot order.
+        {{ $msg('Saving replaces the whole panel for') }} {{ currentEvent?.name }} {{ $msg('and renumbers judges J1–J') }}{{ panelSize }} {{ $msg('in slot order.') }}
       </p>
       <div v-if="!panelReviewRows.length" class="panel-review-empty">
-        No slot changes from the current saved panel.
+        {{ $msg('No slot changes from the current saved panel.') }}
       </div>
       <ul v-else class="panel-review-list">
         <li v-for="row in panelReviewRows" :key="row.slot" class="panel-review-row">
@@ -328,9 +329,9 @@ onMounted(async () => {
         </li>
       </ul>
       <div class="panel-review-actions">
-        <button type="button" class="btn btn-ghost" @click="reviewOpen = false">Back</button>
+        <button type="button" class="btn btn-ghost" @click="reviewOpen = false">{{ $msg('Back') }}</button>
         <button type="button" class="btn btn-primary" :disabled="savingPanel" @click="savePanel">
-          {{ savingPanel ? 'Saving…' : 'Confirm save' }}
+          {{ savingPanel ? $msg('Saving…') : $msg('Confirm save') }}
         </button>
       </div>
     </div>

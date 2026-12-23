@@ -8,24 +8,24 @@ defineProps({
 
 <template>
   <div class="card">
-    <div class="card-head">Medals &amp; Placings</div>
-    <div v-if="!data" class="empty-mini">Loading…</div>
+    <div class="card-head">{{ $msg('Medals &amp; Placings') }}</div>
+    <div v-if="!data" class="empty-mini">{{ $msg('Loading…') }}</div>
     <div v-else class="placings-row">
       <div class="placing-cell place-gold">
         <div class="placing-num">{{ data.gold }}</div>
-        <div class="placing-lbl">🥇 Gold</div>
+        <div class="placing-lbl">{{ $msg('🥇 Gold') }}</div>
       </div>
       <div class="placing-cell place-silver">
         <div class="placing-num">{{ data.silver }}</div>
-        <div class="placing-lbl">🥈 Silver</div>
+        <div class="placing-lbl">{{ $msg('🥈 Silver') }}</div>
       </div>
       <div class="placing-cell place-bronze">
         <div class="placing-num">{{ data.bronze }}</div>
-        <div class="placing-lbl">🥉 Bronze</div>
+        <div class="placing-lbl">{{ $msg('🥉 Bronze') }}</div>
       </div>
       <div class="placing-cell">
         <div class="placing-num">{{ data.finalist }}</div>
-        <div class="placing-lbl">Finalist (4–8)</div>
+        <div class="placing-lbl">{{ $msg('Finalist (4–8)') }}</div>
       </div>
       <div class="placing-cell">
         <div class="placing-num">{{ data.further }}</div>

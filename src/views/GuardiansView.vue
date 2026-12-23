@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { showSuccess, showError } from '@/composables/useNotify'
@@ -36,7 +37,7 @@ async function loadDependents() {
     const data = await auth.apiFetch('/api/guardians/my-dependents?include=pending')
     dependents.value = Array.isArray(data) ? data : []
   } catch (e) {
-    showError(e.message || 'Failed to load dependents')
+    showError(e.message || uiText('Failed to load dependents'))
   } finally {
     loading.value = false
   }
@@ -50,7 +51,7 @@ async function revoke(link) {
     showSuccess(t(pending ? 'guardians.withdraw' : 'guardians.revoke'))
     await loadDependents()
   } catch (e) {
-    showError(e.message || 'Revoke failed')
+    showError(e.message || uiText('Revoke failed'))
   }
 }
 
@@ -71,7 +72,7 @@ async function searchUsers(q) {
     searchResults.value = Array.isArray(rows) ? rows : []
     searchedFor.value = q
   } catch (e) {
-    showError(e.message || 'Search failed')
+    showError(e.message || uiText('Search failed'))
   }
 }
 
@@ -87,7 +88,7 @@ async function requestLink(user) {
     searchedFor.value = ''
     await loadDependents()
   } catch (e) {
-    showError(e.message || 'Request failed')
+    showError(e.message || uiText('Request failed'))
   }
 }
 

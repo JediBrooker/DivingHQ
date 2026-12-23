@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 import { saveDocument } from '@/lib/documents'
 /* MeetsBrowser: meets-first browse surface for /scoreboard.
  *
@@ -288,9 +289,9 @@ function clearFilters() {
 // in the filter, click Export.
 async function exportMeetsCsv() {
   const headers = [
-    'Name', 'Org', 'Country', 'Status', 'Date',
-    'Gender', 'Height', 'Type', 'Rounds', 'Judges',
-    'Competitors', 'Clubs',
+    uiText('Name'), uiText('Org'), uiText('Country'), uiText('Status'), uiText('Date'),
+    uiText('Gender'), uiText('Height'), uiText('Type'), uiText('Rounds'), uiText('Judges'),
+    uiText('Competitors'), uiText('Clubs'),
   ]
   const escape = (v) => {
     const s = v == null ? '' : String(v)
@@ -331,7 +332,7 @@ watch(countryFilter, (val) => {
          Disappears the moment fresh data arrives. -->
     <div v-if="meetsFromCache" class="cache-banner">
       <span class="cache-dot"></span>
-      Showing your last cached meets list — refreshing in the background
+      {{ $msg('Showing your last cached meets list — refreshing in the background') }}
     </div>
 
     <!-- LIVE strip: collapsible (open by default). Clickable chips
@@ -341,8 +342,8 @@ watch(countryFilter, (val) => {
     <div v-if="liveByMeet.length" class="live-strip">
       <button class="strip-head live-strip-head" :aria-expanded="liveExpanded" @click="liveExpanded = !liveExpanded">
         <span class="strip-caret" aria-hidden="true">{{ liveExpanded ? '▾' : '▸' }}</span>
-        <span class="live-pulse">● LIVE NOW</span>
-        <span class="live-strip-sub">{{ liveEvents.length }} broadcasting · click any to watch</span>
+        <span class="live-pulse">{{ $msg('● LIVE NOW') }}</span>
+        <span class="live-strip-sub">{{ liveEvents.length }} {{ $msg('broadcasting · click any to watch') }}</span>
       </button>
       <div v-if="liveExpanded" class="live-strip-groups">
         <div v-for="g in liveByMeet" :key="g.key" class="live-meet-group">
@@ -354,7 +355,7 @@ watch(countryFilter, (val) => {
               :to="`/meet/${g.meetId}`"
               class="live-meet-link"
               @click.stop
-              v-tip.fixed="'Open the full meet page'"
+              v-tip.fixed="$msg('Open the full meet page')"
             >↗</RouterLink>
           </div>
           <div class="live-meet-chips">
@@ -364,8 +365,8 @@ watch(countryFilter, (val) => {
               class="live-chip"
               @click="emit('select', ev.id)"
               v-tip="ev.last_diver_name
-                ? `Round ${ev.current_round}/${ev.total_rounds} · ${ev.last_diver_name} just scored`
-                : `Round ${ev.current_round || 1}/${ev.total_rounds}`"
+                ? $msg('Round {0}/{1} · {2} just scored', ev.current_round, ev.total_rounds, ev.last_diver_name)
+                : $msg('Round {0}/{1}', ev.current_round || 1, ev.total_rounds)"
             >
               <span class="live-chip-dot" aria-hidden="true"></span>
               <span class="live-chip-name">{{ ev.name }}</span>
@@ -385,8 +386,8 @@ watch(countryFilter, (val) => {
     <div v-if="upcomingByMeet.length" class="upcoming-strip">
       <button class="strip-head upcoming-strip-head" :aria-expanded="upcomingExpanded" @click="upcomingExpanded = !upcomingExpanded">
         <span class="strip-caret" aria-hidden="true">{{ upcomingExpanded ? '▾' : '▸' }}</span>
-        <span class="upcoming-pulse">◷ UPCOMING</span>
-        <span class="upcoming-strip-sub">{{ upcomingEvents.length }} scheduled next</span>
+        <span class="upcoming-pulse">{{ $msg('◷ UPCOMING') }}</span>
+        <span class="upcoming-strip-sub">{{ upcomingEvents.length }} {{ $msg('scheduled next') }}</span>
       </button>
       <div v-if="upcomingExpanded" class="live-strip-groups">
         <div v-for="g in upcomingByMeet" :key="g.key" class="live-meet-group">
@@ -398,7 +399,7 @@ watch(countryFilter, (val) => {
               :to="`/meet/${g.meetId}`"
               class="live-meet-link"
               @click.stop
-              v-tip.fixed="'Open the full meet page'"
+              v-tip.fixed="$msg('Open the full meet page')"
             >↗</RouterLink>
           </div>
           <div class="live-meet-chips">
@@ -407,7 +408,7 @@ watch(countryFilter, (val) => {
               :key="ev.id"
               class="upcoming-chip"
               @click="emit('select', ev.id)"
-              v-tip="'Not started yet — preview the board'"
+              v-tip="$msg('Not started yet — preview the board')"
             >
               <span class="upcoming-chip-dot" aria-hidden="true"></span>
               <span class="live-chip-name">{{ ev.name }}</span>
@@ -427,19 +428,19 @@ watch(countryFilter, (val) => {
           class="input sb-search-input"
           type="text"
           v-model="searchTerm"
-          placeholder="Search meet, event, host org, country…"
-          aria-label="Search meets"
+          :placeholder="$msg('Search meet, event, host org, country…')"
+          :aria-label="$msg('Search meets')"
         >
         <span class="sb-result-count">
-          {{ meetGroups.length.toLocaleString() }} {{ meetGroups.length === 1 ? 'meet' : 'meets' }}
-          · {{ filteredEvents.length.toLocaleString() }} {{ filteredEvents.length === 1 ? 'event' : 'events' }}
+          {{ meetGroups.length.toLocaleString() }} {{ meetGroups.length === 1 ? $msg('meet') : $msg('meets') }}
+          · {{ filteredEvents.length.toLocaleString() }} {{ filteredEvents.length === 1 ? $msg('event') : $msg('events') }}
         </span>
       </div>
       <div class="sb-tools-right">
-        <label class="sb-tool-label">Sort
+        <label class="sb-tool-label">{{ $msg('Sort') }}
           <select class="select sb-tool-select" v-model="sortBy">
-            <option value="recent">Most recent</option>
-            <option value="oldest">Oldest first</option>
+            <option value="recent">{{ $msg('Most recent') }}</option>
+            <option value="oldest">{{ $msg('Oldest first') }}</option>
             <option value="name">A–Z</option>
           </select>
         </label>
@@ -447,8 +448,8 @@ watch(countryFilter, (val) => {
           v-if="filteredEvents.length"
           class="btn btn-ghost btn-sm"
           @click="exportMeetsCsv"
-          v-tip.fixed="'Download the currently-filtered list as CSV'"
-        >Export CSV</button>
+          v-tip.fixed="$msg('Download the currently-filtered list as CSV')"
+        >{{ $msg('Export CSV') }}</button>
       </div>
     </div>
 
@@ -456,41 +457,41 @@ watch(countryFilter, (val) => {
          viewports rather than squeezing into one cramped line. -->
     <div v-if="events.length" class="sb-filter-row">
       <select class="select sb-filter-select" v-model="statusFilter">
-        <option value="">All statuses</option>
-        <option value="Live">Live now</option>
-        <option value="Completed">Completed</option>
+        <option value="">{{ $msg('All statuses') }}</option>
+        <option value="Live">{{ $msg('Live now') }}</option>
+        <option value="Completed">{{ $msg('Completed') }}</option>
       </select>
       <select class="select sb-filter-select" v-model="countryFilter">
-        <option value="">All countries ({{ countries.length }})</option>
+        <option value="">{{ $msg('All countries (') }}{{ countries.length }})</option>
         <option v-for="c in countries" :key="c.code" :value="c.code">
           {{ c.code }} — {{ c.org_name }}
         </option>
       </select>
       <select class="select sb-filter-select" v-model="yearFilter">
-        <option value="">All years</option>
+        <option value="">{{ $msg('All years') }}</option>
         <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
       </select>
       <select class="select sb-filter-select" v-model="heightFilter">
-        <option value="">All heights</option>
+        <option value="">{{ $msg('All heights') }}</option>
         <option v-for="h in heights" :key="h" :value="h">{{ h }}</option>
       </select>
       <select class="select sb-filter-select" v-model="clubFilter">
-        <option value="">All clubs ({{ visibleClubs.length }})</option>
+        <option value="">{{ $msg('All clubs (') }}{{ visibleClubs.length }})</option>
         <option v-for="c in visibleClubs" :key="c.id" :value="c.id">
           {{ c.name }}<template v-if="c.short_code"> ({{ c.short_code }})</template><template v-if="!countryFilter"> · {{ c.country_code }}</template>
         </option>
       </select>
       <button v-if="activeFilterCount" class="btn btn-ghost btn-sm" @click="clearFilters">
-        Clear ({{ activeFilterCount }})
+        {{ $msg('Clear (') }}{{ activeFilterCount }})
       </button>
     </div>
 
     <!-- Empty / loading states -->
-    <div v-if="loadingList" class="meets-empty">Loading meets…</div>
-    <div v-else-if="!events.length" class="meets-empty">No meets yet — check back when one starts.</div>
+    <div v-if="loadingList" class="meets-empty">{{ $msg('Loading meets…') }}</div>
+    <div v-else-if="!events.length" class="meets-empty">{{ $msg('No meets yet — check back when one starts.') }}</div>
     <div v-else-if="!meetGroups.length" class="meets-empty">
-      No meets match these filters.
-      <button class="btn btn-ghost btn-sm" style="margin-inline-start:0.5rem" @click="clearFilters">Clear</button>
+      {{ $msg('No meets match these filters.') }}
+      <button class="btn btn-ghost btn-sm" style="margin-inline-start:0.5rem" @click="clearFilters">{{ $msg('Clear') }}</button>
     </div>
 
     <!-- =========================================================
@@ -508,7 +509,7 @@ watch(countryFilter, (val) => {
         <!-- Year section header -->
         <div v-if="row.type === 'year'" class="sb-year-head">
           <span class="sb-year-label">{{ row.year }}</span>
-          <span class="sb-year-count">{{ row.count }} {{ row.count === 1 ? 'meet' : 'meets' }}</span>
+          <span class="sb-year-count">{{ row.count }} {{ row.count === 1 ? $msg('meet') : $msg('meets') }}</span>
         </div>
 
         <!-- Standalone (no-meet) event → one-click direct-select row -->
@@ -526,8 +527,8 @@ watch(countryFilter, (val) => {
             </span>
           </div>
           <div class="meet-acc-meta">
-            <span v-if="row.meet.isLive" class="meet-acc-livebadge">● LIVE</span>
-            <span v-else class="meet-acc-finalbadge">FINAL</span>
+            <span v-if="row.meet.isLive" class="meet-acc-livebadge">{{ $msg('● LIVE') }}</span>
+            <span v-else class="meet-acc-finalbadge">{{ $msg('FINAL') }}</span>
             <span v-if="row.meet.latestCreatedAt" class="meet-acc-date">{{ fmtDate(row.meet.latestCreatedAt) }}</span>
           </div>
         </button>
@@ -551,8 +552,8 @@ watch(countryFilter, (val) => {
               </span>
             </div>
             <div class="meet-acc-meta">
-              <span v-if="row.meet.liveCount" class="meet-acc-livebadge">● {{ row.meet.liveCount }} LIVE</span>
-              <span class="meet-acc-count">{{ row.meet.events.length }} {{ row.meet.events.length === 1 ? 'event' : 'events' }}</span>
+              <span v-if="row.meet.liveCount" class="meet-acc-livebadge">● {{ row.meet.liveCount }} {{ $msg('LIVE') }}</span>
+              <span class="meet-acc-count">{{ row.meet.events.length }} {{ row.meet.events.length === 1 ? $msg('event') : $msg('events') }}</span>
               <span v-if="meetDateLabel(row.meet)" class="meet-acc-date">{{ meetDateLabel(row.meet) }}</span>
             </div>
           </button>
@@ -571,8 +572,8 @@ watch(countryFilter, (val) => {
               :to="`/meet/${row.meet.meetId}`"
               class="meet-acc-pagelink"
               @click.stop
-              v-tip.fixed="'Full meet page — schedule, program export, sponsors'"
-            >Open full meet page ↗</RouterLink>
+              v-tip.fixed="$msg('Full meet page — schedule, program export, sponsors')"
+            >{{ $msg('Open full meet page ↗') }}</RouterLink>
           </div>
         </div>
       </template>

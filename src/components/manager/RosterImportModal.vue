@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* RosterImportModal handles per-event roster CSV import.
  * Extracted from ManagerView.vue. Manager pastes a CSV, backend
  * parses it, looks up each diver by username, validates dives in
@@ -38,7 +39,7 @@ const rosterPreviewReady = computed(() =>
 
 async function previewRosterImport() {
   if (!rosterCsv.value.trim()) {
-    rosterErr.value = 'Paste a CSV first'
+    rosterErr.value = uiText('Paste a CSV first')
     return
   }
   rosterBusy.value = true
@@ -60,7 +61,7 @@ async function previewRosterImport() {
 
 async function submitRosterImport() {
   if (!rosterPreviewReady.value) {
-    rosterErr.value = 'Preview the current CSV before importing'
+    rosterErr.value = uiText('Preview the current CSV before importing')
     return
   }
   rosterBusy.value = true
@@ -100,24 +101,22 @@ function rosterTemplateHeader(ev) {
       <ModalHeader :title-id="titleId" :title="$t('manager.modals.roster_import_section_label')" :subtitle="event?.name" @close="$emit('close')" />
       <div class="lb-body">
     <p class="hint" style="margin-bottom:0.75rem">
-      Paste a CSV with one diver per row. First row must be a header.
-      Required columns: <code>username</code>,
+      {{ $msg('Paste a CSV with one diver per row. First row must be a header. Required columns:') }} <code>{{ $msg('username') }}</code>,
       <code>round_1_code</code>, <code>round_1_pos</code>, …
       <span v-if="event?.event_type === 'synchro_pair'">
-        Synchro events also accept <code>partner_username</code>.
+        {{ $msg('Synchro events also accept') }} <code>partner_username</code>.
       </span>
-      Existing dive list rows for the same diver + round are
-      overwritten (idempotent re-runs).
+      {{ $msg('Existing dive list rows for the same diver + round are overwritten (idempotent re-runs).') }}
     </p>
 
     <div class="field">
-      <label class="label">Template header for this event</label>
+      <label class="label">{{ $msg('Template header for this event') }}</label>
       <input class="input mono"
              type="text"
              :value="rosterTemplateHeader(event)"
              readonly
              style="font-size:11px"
-             v-tip="'Click to select; copy as the first row of your CSV'">
+             v-tip="$msg('Click to select; copy as the first row of your CSV')">
     </div>
 
     <div class="field">
@@ -127,7 +126,7 @@ function rosterTemplateHeader(ev) {
         v-model="rosterCsv"
         rows="10"
         style="font-size:12px"
-        placeholder="username,round_1_code,round_1_pos,round_2_code,round_2_pos&#10;phoenix.patel,5132,D,107,B&#10;..."
+        :placeholder="'username,round_1_code,round_1_pos,round_2_code,round_2_pos\nphoenix.patel,5132,D,107,B\n...'"
       ></textarea>
     </div>
 
@@ -135,32 +134,32 @@ function rosterTemplateHeader(ev) {
 
     <div v-if="rosterPreview" class="roster-result roster-preview">
       <div class="msg msg-warn" v-if="!rosterPreviewReady">
-        CSV changed after preview — preview again before importing.
+        {{ $msg('CSV changed after preview — preview again before importing.') }}
       </div>
       <div class="msg msg-success" v-else>
-        Preview ready:
+        {{ $msg('Preview ready:') }}
         <strong>{{ rosterPreview.added }}</strong>
-        diver{{ rosterPreview.added === 1 ? '' : 's' }},
+        {{ rosterPreview.added === 1 ? $msg('diver') : $msg('divers') }},
         <strong>{{ rosterPreview.rounds_written }}</strong>
-        round{{ rosterPreview.rounds_written === 1 ? '' : 's' }} to write<span v-if="rosterPreview.skipped">, skipped {{ rosterPreview.skipped }}</span>.
+        {{ rosterPreview.rounds_written === 1 ? $msg('round') : $msg('rounds') }} {{ $msg('to write') }}<span v-if="rosterPreview.skipped">{{ $msg(', skipped') }} {{ rosterPreview.skipped }}</span>.
       </div>
       <div v-if="rosterPreview.rows?.length" class="roster-preview-list">
         <div v-for="(row, i) in rosterPreview.rows.slice(0, 8)" :key="`${row.username}-${i}`" class="roster-preview-row">
           <span class="roster-preview-name">
             {{ row.full_name || row.username }}
-            <em v-if="row.partner_name">with {{ row.partner_name }}</em>
+            <em v-if="row.partner_name">{{ $msg('with') }} {{ row.partner_name }}</em>
           </span>
           <span class="roster-preview-actions">
-            {{ row.rounds.filter(r => r.action === 'insert').length }} new ·
-            {{ row.rounds.filter(r => r.action === 'update').length }} update
+            {{ row.rounds.filter(r => r.action === 'insert').length }} {{ $msg('new ·') }}
+            {{ row.rounds.filter(r => r.action === 'update').length }} {{ $msg('update') }}
           </span>
         </div>
         <div v-if="rosterPreview.rows.length > 8" class="hint">
-          Showing first 8 of {{ rosterPreview.rows.length }} rows.
+          {{ $msg('Showing first 8 of') }} {{ rosterPreview.rows.length }} {{ $msg('rows.') }}
         </div>
       </div>
       <div v-if="rosterPreview.errors?.length" class="roster-errors">
-        <div class="teams-section-label" style="margin-top:0.6rem">{{ rosterPreview.errors.length }} preview error(s)</div>
+        <div class="teams-section-label" style="margin-top:0.6rem">{{ rosterPreview.errors.length }} {{ $msg('preview error(s)') }}</div>
         <ul class="roster-error-list">
           <li v-for="(e, i) in rosterPreview.errors" :key="i">
             <strong>{{ e.username }}</strong>: {{ e.error }}
@@ -171,13 +170,13 @@ function rosterTemplateHeader(ev) {
 
     <div v-if="rosterResult" class="roster-result">
       <div class="msg msg-success">
-        Added / updated rosters for <strong>{{ rosterResult.added }}</strong>
-        diver{{ rosterResult.added === 1 ? '' : 's' }}
-        and <strong>{{ rosterResult.rounds_written }}</strong>
-        round{{ rosterResult.rounds_written === 1 ? '' : 's' }}<span v-if="rosterResult.skipped">, skipped {{ rosterResult.skipped }}</span>.
+        {{ $msg('Added / updated rosters for') }} <strong>{{ rosterResult.added }}</strong>
+        {{ rosterResult.added === 1 ? $msg('diver') : $msg('divers') }}
+        {{ $msg('and') }} <strong>{{ rosterResult.rounds_written }}</strong>
+        {{ rosterResult.rounds_written === 1 ? $msg('round') : $msg('rounds') }}<span v-if="rosterResult.skipped">{{ $msg(', skipped') }} {{ rosterResult.skipped }}</span>.
       </div>
       <div v-if="rosterResult.errors?.length" class="roster-errors">
-        <div class="teams-section-label" style="margin-top:0.6rem">{{ rosterResult.errors.length }} row error(s)</div>
+        <div class="teams-section-label" style="margin-top:0.6rem">{{ rosterResult.errors.length }} {{ $msg('row error(s)') }}</div>
         <ul class="roster-error-list">
           <li v-for="(e, i) in rosterResult.errors" :key="i">
             <strong>{{ e.username }}</strong>: {{ e.error }}
@@ -191,12 +190,12 @@ function rosterTemplateHeader(ev) {
       <button class="btn btn-ghost btn-sm"
               :disabled="rosterBusy || !rosterCsv.trim()"
               @click="previewRosterImport">
-        {{ rosterBusy ? 'Checking…' : 'Preview changes' }}
+        {{ rosterBusy ? $msg('Checking…') : $msg('Preview changes') }}
       </button>
       <button class="btn btn-primary btn-sm"
               :disabled="rosterBusy || !rosterPreviewReady"
               @click="submitRosterImport">
-        {{ rosterBusy ? $t('manager.modals.roster_importing') : 'Confirm import' }}
+        {{ rosterBusy ? $t('manager.modals.roster_importing') : $msg('Confirm import') }}
       </button>
     </div>
       </div>

@@ -39,7 +39,7 @@ defineProps({
          better than refreshing the public scoreboard. -->
     <div v-if="diverLiveMeet" class="panel-section">
       <div class="panel-section-label">{{ $t('dashboard.sections.meet_day_live') }}</div>
-      <RouterLink :to="`/me/meet/${diverLiveMeet.id}`" class="diver-next-card md-cta">
+      <RouterLink :to="`/me/meet/${diverLiveMeet.id}`" class="diver-next-card md-cta" :data-live-label="$msg('🔴 LIVE')">
         <div class="diver-next-name">{{ diverLiveMeet.name }}</div>
         <div class="diver-next-meta">{{ $t('dashboard.diver_panel.live_meta') }}</div>
         <div class="diver-next-arrow" aria-hidden="true">→</div>

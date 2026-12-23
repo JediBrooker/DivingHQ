@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // Reusable fee-config editor. Drives both event entry fees and the
 // federation membership fee, just pass a load URL (full-config GET) and
 // a save URL (PUT). Amounts are entered in major units and sent as
@@ -14,7 +15,7 @@ import { dayStartIso, dayEndIso, localDay } from '@/lib/dayWindow'
 const props = defineProps({
   loadUrl: { type: String, required: true },
   saveUrl: { type: String, required: true },
-  title: { type: String, default: 'Fee' },
+  title: { type: String, default: uiText('Fee') },
   showMembershipPeriod: { type: Boolean, default: false },
   // Extra fields merged into the PUT body, so wrappers can send the fee's
   // identity qualifiers, e.g. { tier: 'junior' } or { discipline: '3m' }.

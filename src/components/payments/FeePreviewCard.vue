@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 import { openExternal } from '@/lib/documents'
 // End-user preview of an upcoming fee. Fetches the resolved fee from
 // `loadUrl` (server makes it member/tier/discipline-aware) and renders
@@ -18,8 +19,8 @@ const props = defineProps({
   checkoutUrl: { type: String, default: '' },    // POST -> { url }; only used once payments are live
   checkoutBody: { type: Object, default: () => ({}) }, // extra POST body (e.g. {kind}, {tier})
   subjectUserId: { type: String, default: '' },  // guardian paying for a dependent
-  title: { type: String, default: 'Fee' },
-  comingSoonMessage: { type: String, default: 'Online payments are coming soon.' },
+  title: { type: String, default: uiText('Fee') },
+  comingSoonMessage: { type: String, default: uiText('Online payments are coming soon.') },
   // When true, renders nothing if no fee's configured (keeps public pages
   // clean until a federation sets one). Default just shows a "not set" note.
   hideWhenUnset: { type: Boolean, default: false },

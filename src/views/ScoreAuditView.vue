@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { saveDocument } from '@/lib/documents'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
@@ -69,9 +70,9 @@ function fmtTime(iso) {
 }
 
 function actionLabel(a) {
-  if (a === 'insert') return 'Submitted'
-  if (a === 'update') return 'Edited'
-  if (a === 'delete') return 'Deleted'
+  if (a === 'insert') return uiText('Submitted')
+  if (a === 'update') return uiText('Edited')
+  if (a === 'delete') return uiText('Deleted')
   return a
 }
 
@@ -84,7 +85,7 @@ function actionClass(a) {
 
 async function exportCsv() {
   const rows = [
-    ['Time', 'Action', 'Competitor', 'Judge', 'Judge #', 'Round', 'Old Score', 'New Score', 'Actor', 'IP', 'User Agent'],
+    [uiText('Time'), uiText('Action'), uiText('Competitor'), uiText('Judge'), uiText('Judge #'), uiText('Round'), uiText('Old Score'), uiText('New Score'), uiText('Actor'), 'IP', uiText('User Agent')],
     ...filtered.value.map(e => [
       e.created_at,
       e.action,
@@ -112,65 +113,65 @@ onMounted(load)
     <div class="page-header">
       <div>
         <div class="page-label">{{ $t('score_audit.title') }}</div>
-        <h1 class="page-title">{{ eventInfo?.name || 'Event' }}</h1>
+        <h1 class="page-title">{{ eventInfo?.name || $msg('Event') }}</h1>
         <div class="page-tagline">{{ $t('score_audit.subtitle') }}</div>
         <div v-if="eventInfo" class="page-sub">
-          {{ eventInfo.gender }} · {{ eventInfo.height || '—' }} · {{ eventInfo.total_rounds }} rounds
+          {{ $msg(eventInfo.gender) }} · {{ eventInfo.height || '—' }} · {{ eventInfo.total_rounds }} {{ $msg('rounds') }}
         </div>
       </div>
       <div style="display:flex;gap:0.5rem">
-        <button class="btn btn-ghost btn-sm" @click="exportCsv" :disabled="!filtered.length">Export CSV</button>
-        <RouterLink to="/manager" class="btn btn-ghost btn-sm">← Manager</RouterLink>
+        <button class="btn btn-ghost btn-sm" @click="exportCsv" :disabled="!filtered.length">{{ $msg('Export CSV') }}</button>
+        <RouterLink to="/manager" class="btn btn-ghost btn-sm">{{ $msg('← Manager') }}</RouterLink>
       </div>
     </div>
 
     <!-- Filters -->
     <div class="filters">
       <div class="field-inline">
-        <label class="filter-label">Competitor</label>
+        <label class="filter-label">{{ $msg('Competitor') }}</label>
         <select v-model="filterCompetitor" class="select select-sm">
-          <option value="">All</option>
+          <option value="">{{ $msg('All') }}</option>
           <option v-for="c in competitors" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
       </div>
       <div class="field-inline">
-        <label class="filter-label">Judge</label>
+        <label class="filter-label">{{ $msg('Judge') }}</label>
         <select v-model="filterJudge" class="select select-sm">
-          <option value="">All</option>
+          <option value="">{{ $msg('All') }}</option>
           <option v-for="j in judges" :key="j.id" :value="j.id">
             {{ j.num ? `J${j.num} — ` : '' }}{{ j.name }}
           </option>
         </select>
       </div>
       <div class="field-inline">
-        <label class="filter-label">Action</label>
+        <label class="filter-label">{{ $msg('Action') }}</label>
         <select v-model="filterAction" class="select select-sm">
-          <option value="all">All</option>
-          <option value="insert">Submitted</option>
-          <option value="update">Edited</option>
-          <option value="delete">Deleted</option>
+          <option value="all">{{ $msg('All') }}</option>
+          <option value="insert">{{ $msg('Submitted') }}</option>
+          <option value="update">{{ $msg('Edited') }}</option>
+          <option value="delete">{{ $msg('Deleted') }}</option>
         </select>
       </div>
       <div class="result-count">
-        Showing {{ filtered.length }} of {{ entries.length }} entries
+        {{ $msg('Showing') }} {{ filtered.length }} {{ $msg('of') }} {{ entries.length }} {{ $msg('entries') }}
       </div>
     </div>
 
-    <div v-if="loading" class="empty">Loading audit log…</div>
+    <div v-if="loading" class="empty">{{ $msg('Loading audit log…') }}</div>
     <div v-else-if="error" class="msg msg-error">{{ error }}</div>
     <div v-else-if="!entries.length" class="empty">
-      No audit entries yet. Entries are created automatically as scores are submitted.
+      {{ $msg('No audit entries yet. Entries are created automatically as scores are submitted.') }}
     </div>
     <div v-else class="table-wrap"><table class="audit-table">
       <thead>
         <tr>
-          <th>Time</th>
-          <th>Action</th>
-          <th>Competitor</th>
-          <th>Round</th>
-          <th>Judge</th>
-          <th>Old → New</th>
-          <th>Actor</th>
+          <th>{{ $msg('Time') }}</th>
+          <th>{{ $msg('Action') }}</th>
+          <th>{{ $msg('Competitor') }}</th>
+          <th>{{ $msg('Round') }}</th>
+          <th>{{ $msg('Judge') }}</th>
+          <th>{{ $msg('Old → New') }}</th>
+          <th>{{ $msg('Actor') }}</th>
           <th>IP</th>
         </tr>
       </thead>

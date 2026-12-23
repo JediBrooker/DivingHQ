@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* SponsorLogosManager: multi-sponsor logo upload + reorder
  * for a single meet.
  *
@@ -69,7 +70,7 @@ async function load() {
       ? body.rotation_seconds
       : 8
   } catch (err) {
-    showError(`Failed to load sponsor logos: ${err.message || err}`)
+    showError(uiText('Failed to load sponsor logos: {0}', err.message || err))
     logos.value = []
   } finally {
     loading.value = false
@@ -97,13 +98,13 @@ async function onFilePicked(e) {
   if (!file) return
   if (!MIME_TO_EXT[file.type]) {
     showError(
-      `Unsupported file type "${file.type}". Use PNG, JPEG, or WebP.`,
+      uiText('Unsupported file type "{0}". Use PNG, JPEG, or WebP.', file.type),
     )
     return
   }
   if (file.size > MAX_BYTES) {
     showError(
-      `File is ${(file.size / 1024).toFixed(0)} KB — limit is 1 MB.`,
+      uiText('File is {0} KB — limit is 1 MB.', (file.size / 1024).toFixed(0)),
     )
     return
   }
@@ -121,10 +122,10 @@ async function onFilePicked(e) {
       headers: { 'Content-Type': file.type },
       body: buffer,
     })
-    showSuccess('Sponsor logo uploaded')
+    showSuccess(uiText('Sponsor logo uploaded'))
     await load()
   } catch (err) {
-    showError(`Upload failed: ${err.message || err}`)
+    showError(uiText('Upload failed: {0}', err.message || err))
   } finally {
     uploading.value = false
   }
@@ -145,7 +146,7 @@ async function saveMeta(logo, patch) {
     // image_url + updated_at refresh.
     Object.assign(logo, body)
   } catch (err) {
-    showError(`Save failed: ${err.message || err}`)
+    showError(uiText('Save failed: {0}', err.message || err))
     await load()
   } finally {
     const next = new Set(savingMeta.value)
@@ -170,7 +171,7 @@ function onLinkBlur(logo, e) {
 // =============================================================
 async function remove(logo) {
   if (!logo.id) return
-  if (!confirm(`Remove "${logo.alt_text || 'this logo'}"?`)) return
+  if (!confirm(uiText('Remove "{0}"?', logo.alt_text || uiText('this logo')))) return
   // Optimistic: drop locally first, restore on error.
   const before = logos.value.slice()
   logos.value = logos.value.filter((l) => l.id !== logo.id)
@@ -179,9 +180,9 @@ async function remove(logo) {
       `/api/meets/${props.meetId}/sponsor-logos/${logo.id}`,
       { method: 'DELETE' },
     )
-    showSuccess('Logo removed')
+    showSuccess(uiText('Logo removed'))
   } catch (err) {
-    showError(`Delete failed: ${err.message || err}`)
+    showError(uiText('Delete failed: {0}', err.message || err))
     logos.value = before
   }
 }
@@ -228,7 +229,7 @@ async function onDrop(idx, e) {
       },
     )
   } catch (err) {
-    showError(`Reorder failed: ${err.message || err}`)
+    showError(uiText('Reorder failed: {0}', err.message || err))
     logos.value = before
   }
 }
@@ -247,7 +248,7 @@ async function saveRotation(e) {
     )
     rotationSeconds.value = body.sponsor_rotation_seconds
   } catch (err) {
-    showError(`Rotation save failed: ${err.message || err}`)
+    showError(uiText('Rotation save failed: {0}', err.message || err))
   }
 }
 </script>
@@ -256,10 +257,9 @@ async function saveRotation(e) {
   <div class="sl-mgr">
     <div class="sl-mgr-head">
       <div>
-        <div class="sl-mgr-title">Sponsor logos</div>
+        <div class="sl-mgr-title">{{ $msg('Sponsor logos') }}</div>
         <div class="sl-mgr-sub">
-          Upload up to several logos — they rotate during the live
-          broadcast and appear on the public meet page.
+          {{ $msg('Upload up to several logos — they rotate during the live broadcast and appear on the public meet page.') }}
         </div>
       </div>
       <input
@@ -275,7 +275,7 @@ async function saveRotation(e) {
         :disabled="uploading"
         @click="pickFile"
       >
-        {{ uploading ? 'Uploading…' : '+ Upload logo' }}
+        {{ uploading ? $msg('Uploading…') : $msg('+ Upload logo') }}
       </button>
     </div>
 
@@ -286,20 +286,19 @@ async function saveRotation(e) {
       <div class="sl-legacy-row">
         <img v-if="logos[0].image_url"
              :src="logos[0].image_url"
-             :alt="logos[0].alt_text || 'Sponsor'"
+             :alt="logos[0].alt_text || $msg('Sponsor')"
              class="sl-legacy-img">
         <div class="sl-legacy-text">
-          <div class="sl-legacy-title">Legacy sponsor</div>
+          <div class="sl-legacy-title">{{ $msg('Legacy sponsor') }}</div>
           <div class="sl-legacy-desc">
-            "{{ logos[0].alt_text || 'Sponsor' }}" — set via the old
-            external URL. Upload a new logo to replace it.
+            "{{ logos[0].alt_text || $msg('Sponsor') }}{{ $msg('&quot; — set via the old external URL. Upload a new logo to replace it.') }}
           </div>
         </div>
       </div>
     </div>
 
     <div v-if="loading && !logos.length" class="sl-empty">
-      Loading…
+      {{ $msg('Loading…') }}
     </div>
 
     <ul v-else-if="realLogos.length" class="sl-list">
@@ -315,21 +314,21 @@ async function saveRotation(e) {
         @drop="onDrop(idx, $event)"
         @dragend="onDragEnd"
       >
-        <span class="sl-drag" aria-label="Drag to reorder" v-tip="'Drag to reorder'">⋮⋮</span>
-        <img :src="logo.image_url" :alt="logo.alt_text || 'Sponsor'" class="sl-thumb">
+        <span class="sl-drag" :aria-label="$msg('Drag to reorder')" v-tip="$msg('Drag to reorder')">⋮⋮</span>
+        <img :src="logo.image_url" :alt="logo.alt_text || $msg('Sponsor')" class="sl-thumb">
         <div class="sl-fields">
           <label class="sl-label">
-            <span class="sl-label-text">Alt text</span>
+            <span class="sl-label-text">{{ $msg('Alt text') }}</span>
             <input
               class="input sl-input"
               type="text"
               :value="logo.alt_text || ''"
-              placeholder="e.g. Speedo"
+              :placeholder="$msg('e.g. Speedo')"
               @blur="onAltBlur(logo, $event)"
             >
           </label>
           <label class="sl-label">
-            <span class="sl-label-text">Link (optional)</span>
+            <span class="sl-label-text">{{ $msg('Link (optional)') }}</span>
             <input
               class="input sl-input"
               type="url"
@@ -342,23 +341,23 @@ async function saveRotation(e) {
         <button
           type="button"
           class="btn btn-ghost btn-sm sl-remove"
-          v-tip="'Remove this logo'"
+          v-tip="$msg('Remove this logo')"
           @click="remove(logo)"
         >✕</button>
       </li>
     </ul>
 
     <div v-else-if="!hasLegacy" class="sl-empty">
-      No sponsor logos yet. Click <strong>+ Upload logo</strong> to add one.
+      {{ $msg('No sponsor logos yet. Click') }} <strong>{{ $msg('+ Upload logo') }}</strong> {{ $msg('to add one.') }}
     </div>
 
     <!-- Rotation cadence. Only relevant when there are 2+ logos
          (a single logo doesn't rotate). -->
     <div v-if="realLogos.length >= 2" class="sl-rotation">
       <label class="sl-rotation-label">
-        <span class="sl-rotation-title">Rotation cadence</span>
+        <span class="sl-rotation-title">{{ $msg('Rotation cadence') }}</span>
         <span class="sl-rotation-value">
-          {{ rotationSeconds === 0 ? 'No rotation' : `${rotationSeconds}s per logo` }}
+          {{ rotationSeconds === 0 ? $msg('No rotation') : $msg('{0}s per logo', rotationSeconds) }}
         </span>
       </label>
       <input
@@ -369,11 +368,10 @@ async function saveRotation(e) {
         :value="rotationSeconds"
         @change="saveRotation"
         class="sl-rotation-slider"
-        aria-label="Sponsor rotation cadence in seconds"
+        :aria-label="$msg('Sponsor rotation cadence in seconds')"
       >
       <div class="sl-rotation-hint">
-        How long each logo shows during the broadcast before
-        the next one slides in. 0 disables rotation.
+        {{ $msg('How long each logo shows during the broadcast before the next one slides in. 0 disables rotation.') }}
       </div>
     </div>
   </div>

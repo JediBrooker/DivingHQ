@@ -13,6 +13,8 @@
 //   B = Pike       (legs straight, hips bent)
 //   C = Tuck       (knees + hips bent, body folded)
 //   D = Free       (combination, common in twisting groups)
+import { uiText } from '../lib/copy.js'
+
 const POSITION_LABELS = {
   A: "Straight",
   B: "Pike",
@@ -22,7 +24,7 @@ const POSITION_LABELS = {
 
 export function positionLabel(position) {
   if (typeof position !== "string") return "";
-  return POSITION_LABELS[position.trim().toUpperCase()] || "";
+  return uiText(POSITION_LABELS[position.trim().toUpperCase()] || "");
 }
 
 // Combine description + position into a single audience-readable
@@ -51,12 +53,18 @@ export function diveDescription(row) {
   const desc = (row.description || "").trim();
   const pos  = positionLabel(row.position);
   if (!desc) return pos;
-  if (!pos)  return desc;
+  if (!pos)  return uiText(desc);
   // RegExp.escape isn't standard; pos values come from a fixed
   // POSITION_LABELS map (Straight/Pike/Tuck/Free) so escaping
   // isn't needed. Word-boundary + end-of-string anchor matches
   // a trailing position word regardless of case.
-  const trailing = new RegExp(`\\b${pos}\\b\\s*$`, "i");
-  if (trailing.test(desc)) return desc;
-  return `${desc} ${pos}`;
+  const canonical = POSITION_LABELS[row.position.trim().toUpperCase()];
+  const trailing = new RegExp(`\\b${canonical}\\b\\s*$`, "i");
+  if (trailing.test(desc)) {
+    const action = desc.replace(trailing, "").trim();
+    const local = uiText(action);
+    if (local === action && pos === canonical) return desc;
+    return local ? local + " " + pos : pos;
+  }
+  return `${uiText(desc)} ${pos}`;
 }

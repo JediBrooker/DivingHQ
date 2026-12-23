@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // Admin panel (event edit modal) to ISSUE and manage scratch / no-show
 // charges against an event's entrants. Lists existing charges with a waive
 // action, and a small form to issue a new one. Entrant list comes from
@@ -21,7 +22,7 @@ const loadError = ref(false)
 const entrantsError = ref(false)
 const form = ref({ entrant_user_id: '', kind: 'scratch' })
 
-const KIND_LABELS = { scratch: 'Scratch', no_show: 'No-show' }
+const KIND_LABELS = { scratch: uiText('Scratch'), no_show: 'No-show' }
 
 function money(cents, currency) {
   if (cents == null) return ''
@@ -42,7 +43,7 @@ async function loadCharges() {
     enabled.value = r.payments_enabled !== false
   } catch (e) {
     loadError.value = true
-    showError(e.message || 'Could not load charges')
+    showError(e.message || uiText('Could not load charges'))
   }
 }
 
@@ -71,11 +72,11 @@ async function issue() {
       method: 'POST',
       body: JSON.stringify({ entrant_user_id: form.value.entrant_user_id, kind: form.value.kind }),
     })
-    showSuccess('Charge issued')
+    showSuccess(uiText('Charge issued'))
     form.value.entrant_user_id = ''
     await loadCharges()
   } catch (e) {
-    showError(e.message || 'Could not issue the charge')
+    showError(e.message || uiText('Could not issue the charge'))
   } finally {
     busy.value = false
   }
@@ -85,10 +86,10 @@ async function waive(charge) {
   busy.value = true
   try {
     await auth.apiFetch(`/api/entry-charges/${charge.id}/waive`, { method: 'POST', body: JSON.stringify({}) })
-    showSuccess('Charge waived')
+    showSuccess(uiText('Charge waived'))
     await loadCharges()
   } catch (e) {
-    showError(e.message || 'Could not waive the charge')
+    showError(e.message || uiText('Could not waive the charge'))
   } finally {
     busy.value = false
   }
@@ -103,46 +104,46 @@ onMounted(async () => {
 
 <template>
   <section class="penalties-panel">
-    <h3>Issued penalties</h3>
+    <h3>{{ $msg('Issued penalties') }}</h3>
     <ComingSoonBanner
       v-if="!enabled"
       message="Penalty charges are coming soon. Set the prices above, then you'll be able to issue them here."
     />
-    <p v-if="loading" class="muted">Loading…</p>
-    <p v-else-if="loadError" class="err">Couldn't load charges. Close and reopen this event to retry.</p>
+    <p v-if="loading" class="muted">{{ $msg('Loading…') }}</p>
+    <p v-else-if="loadError" class="err">{{ $msg('Couldn\'t load charges. Close and reopen this event to retry.') }}</p>
     <template v-else>
       <!-- Issue a new charge -->
       <div class="issue-row">
         <select v-model="form.entrant_user_id" class="ctl" :disabled="!enabled">
-          <option value="">Select an entrant…</option>
+          <option value="">{{ $msg('Select an entrant…') }}</option>
           <option v-for="e in entrants" :key="e.id" :value="e.id">{{ e.name }}</option>
         </select>
         <select v-model="form.kind" class="ctl" :disabled="!enabled">
-          <option value="scratch">Scratch</option>
-          <option value="no_show">No-show</option>
+          <option value="scratch">{{ $msg('Scratch') }}</option>
+          <option value="no_show">{{ $msg('No-show') }}</option>
         </select>
-        <button type="button" class="btn" :disabled="!canIssue" @click="issue">Issue charge</button>
+        <button type="button" class="btn" :disabled="!canIssue" @click="issue">{{ $msg('Issue charge') }}</button>
       </div>
-      <p v-if="entrantsError" class="err">Couldn't load the entrant list — you may not have roster access for this event.</p>
+      <p v-if="entrantsError" class="err">{{ $msg('Couldn\'t load the entrant list — you may not have roster access for this event.') }}</p>
 
       <!-- Existing charges -->
       <table v-if="charges.length" class="charges">
         <thead>
-          <tr><th>Entrant</th><th>Kind</th><th>Amount</th><th>Status</th><th></th></tr>
+          <tr><th>{{ $msg('Entrant') }}</th><th>{{ $msg('Kind') }}</th><th>{{ $msg('Amount') }}</th><th>{{ $msg('Status') }}</th><th></th></tr>
         </thead>
         <tbody>
           <tr v-for="c in charges" :key="c.id">
             <td>{{ c.entrant_name }}</td>
             <td>{{ KIND_LABELS[c.kind] || c.kind }}</td>
             <td>{{ money(c.amount_cents, c.currency) }}</td>
-            <td><span :class="['status', c.status]">{{ c.status }}</span></td>
+            <td><span :class="['status', c.status]">{{ $msg(c.status) }}</span></td>
             <td>
-              <button v-if="c.status === 'owed'" type="button" class="link" :disabled="busy" @click="waive(c)">Waive</button>
+              <button v-if="c.status === 'owed'" type="button" class="link" :disabled="busy" @click="waive(c)">{{ $msg('Waive') }}</button>
             </td>
           </tr>
         </tbody>
       </table>
-      <p v-else class="muted">No charges issued for this event.</p>
+      <p v-else class="muted">{{ $msg('No charges issued for this event.') }}</p>
     </template>
   </section>
 </template>

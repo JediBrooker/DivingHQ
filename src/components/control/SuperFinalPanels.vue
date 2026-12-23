@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* SuperFinalPanels: Super Final operator surfaces extracted from
  * ControlView.vue, the synchro reserve-pool panel + modal
  * (Appendix 3 §5.1), the dive-offs panel + modal (Appendix 3 §6),
@@ -153,18 +154,18 @@ async function saveDiveOff() {
         `/api/events/${props.event.id}/dive-offs/${diveOffEditing.value.id}`,
         { method: 'PATCH', body: JSON.stringify(body) },
       )
-      showSuccess('Dive-off updated.')
+      showSuccess(uiText('Dive-off updated.'))
     } else {
       await auth.apiFetch(`/api/events/${props.event.id}/dive-offs`, {
         method: 'POST',
         body: JSON.stringify(body),
       })
-      showSuccess('Dive-off created.')
+      showSuccess(uiText('Dive-off created.'))
     }
     closeDiveOffModal()
     await loadDiveOffs()
   } catch (err) {
-    diveOffErr.value = err.message || 'Failed to save dive-off'
+    diveOffErr.value = err.message || uiText('Failed to save dive-off')
   } finally {
     diveOffBusy.value = false
   }
@@ -199,7 +200,7 @@ async function openSynchroPoolModal() {
     synchroPool.value = await auth.apiFetch(
       `/api/events/${props.event.id}/synchro-reserve-pool`)
   } catch (err) {
-    synchroPoolErr.value = err.message || 'Failed to load synchro pool'
+    synchroPoolErr.value = err.message || uiText('Failed to load synchro pool')
   }
 }
 function closeSynchroPoolModal() {
@@ -216,11 +217,11 @@ async function confirmSynchroReplacement() {
       method: 'POST',
       body: JSON.stringify(synchroSwapForm.value),
     })
-    showSuccess('Synchro replacement complete.')
+    showSuccess(uiText('Synchro replacement complete.'))
     closeSynchroPoolModal()
     emit('refresh')
   } catch (err) {
-    synchroPoolErr.value = err.message || 'Failed to replace from synchro pool'
+    synchroPoolErr.value = err.message || uiText('Failed to replace from synchro pool')
   } finally {
     synchroSwapBusy.value = false
   }
@@ -264,12 +265,12 @@ defineExpose({ reload })
        route through the standard reserve flow. -->
   <div v-if="isH2hUpcoming" class="reserves-panel">
     <div class="reserves-head" style="cursor:default">
-      <span class="reserves-head-label">🔄 Synchro reserve pool</span>
+      <span class="reserves-head-label">{{ $msg('🔄 Synchro reserve pool') }}</span>
       <button class="btn btn-primary btn-sm"
               style="margin-inline-start:auto"
               @click="openSynchroPoolModal"
-              v-tip="'Replace a Top-12 individual who withdrew with a synchro reserve from the same meet (Appendix 3 §5.1)'">
-        Replace from synchro pool
+              v-tip="$msg('Replace a Top-12 individual who withdrew with a synchro reserve from the same meet (Appendix 3 §5.1)')">
+        {{ $msg('Replace from synchro pool') }}
       </button>
     </div>
   </div>
@@ -280,17 +281,17 @@ defineExpose({ reload })
        dive-off" button that opens the modal. -->
   <div v-if="isSuperFinalH2hOrSemi" class="reserves-panel">
     <div class="reserves-head" style="cursor:default">
-      <span class="reserves-head-label">🥊 Dive-offs</span>
+      <span class="reserves-head-label">{{ $msg('🥊 Dive-offs') }}</span>
       <span class="reserves-head-count">{{ diveOffs.length }}</span>
       <button class="btn btn-primary btn-sm"
               style="margin-inline-start:auto"
               @click="openCreateDiveOff"
-              v-tip="'Record a tie-break dive-off (Appendix 3 §6)'">
-        + Create
+              v-tip="$msg('Record a tie-break dive-off (Appendix 3 §6)')">
+        {{ $msg('+ Create') }}
       </button>
     </div>
     <div v-if="tiedPairsSuggestion.length" class="hint" style="padding:0.5rem 0.75rem;color:var(--cyan)">
-      Tied pairs flagged by H2H results: {{ tiedPairsSuggestion.length }} — resolve before seeding SF.
+      {{ $msg('Tied pairs flagged by H2H results:') }} {{ tiedPairsSuggestion.length }} {{ $msg('— resolve before seeding SF.') }}
     </div>
     <div class="reserves-list">
       <div v-for="d in diveOffs" :key="d.id" class="reserves-row">
@@ -299,23 +300,23 @@ defineExpose({ reload })
             {{ d.resolved_at ? '✓' : '…' }}
           </span>
           <span class="reserves-row-name">
-            {{ d.competitor_a_name }} vs {{ d.competitor_b_name }}
+            {{ d.competitor_a_name }} {{ $msg('vs') }} {{ d.competitor_b_name }}
             <span v-if="d.score_a != null && d.score_b != null" class="hint">
               · {{ Number(d.score_a).toFixed(2) }} : {{ Number(d.score_b).toFixed(2) }}
             </span>
             <span v-if="d.winner_name" class="hint" style="color:var(--cyan)">
-              · winner: {{ d.winner_name }}
+              {{ $msg('· winner:') }} {{ d.winner_name }}
             </span>
           </span>
         </div>
         <div class="reserves-row-actions">
           <button type="button" class="btn btn-ghost btn-sm" @click="openEditDiveOff(d)">
-            {{ d.resolved_at ? 'View / edit' : 'Record result' }}
+            {{ d.resolved_at ? $msg('View / edit') : $msg('Record result') }}
           </button>
         </div>
       </div>
       <div v-if="!diveOffs.length" class="hint" style="padding:0.5rem 0.75rem">
-        No dive-offs yet. Create one when two divers tie at the end of the stage.
+        {{ $msg('No dive-offs yet. Create one when two divers tie at the end of the stage.') }}
       </div>
     </div>
   </div>
@@ -328,8 +329,8 @@ defineExpose({ reload })
     <template #default="{ titleId }">
       <ModalHeader
         :title-id="titleId"
-        title="🔄 Synchro reserve replacement"
-        subtitle="Appendix 3 §5.1 — pre-H2H replacement only."
+        :title="$msg('🔄 Synchro reserve replacement')"
+        :subtitle="$msg('Appendix 3 §5.1 — pre-H2H replacement only.')"
         @close="closeSynchroPoolModal"
       />
       <div class="lb-body">
@@ -337,8 +338,7 @@ defineExpose({ reload })
 
         <div v-if="synchroPool && synchroPool.reserve_pool" style="display:grid;gap:0.5rem;margin-bottom:1rem">
           <p class="hint" style="margin:0">
-            Eligible reserve federations (best synchro rank first;
-            already-2-individuals federations excluded):
+            {{ $msg('Eligible reserve federations (best synchro rank first; already-2-individuals federations excluded):') }}
           </p>
           <div v-for="entry in synchroPool.reserve_pool" :key="entry.org_id"
                style="border:1px solid var(--border, #333); padding:0.5rem 0.75rem; border-radius:6px">
@@ -348,7 +348,7 @@ defineExpose({ reload })
                 {{ entry.org_name }}
                 <span v-if="entry.country_code" class="hint">· {{ entry.country_code }}</span>
               </span>
-              <span class="hint">currently {{ entry.current_individual_count }} individual{{ entry.current_individual_count === 1 ? '' : 's' }}</span>
+              <span class="hint">{{ $msg('currently') }} {{ entry.current_individual_count }} {{ entry.current_individual_count === 1 ? $msg('individual') : $msg('individuals') }}</span>
             </div>
             <div v-for="d in entry.eligible_divers" :key="d.competitor_id"
                  style="display:flex;align-items:center;gap:0.5rem;padding:0.25rem 0">
@@ -357,23 +357,23 @@ defineExpose({ reload })
             </div>
           </div>
           <div v-if="!synchroPool.reserve_pool.length" class="hint">
-            No eligible synchro reserves at this meet.
+            {{ $msg('No eligible synchro reserves at this meet.') }}
           </div>
         </div>
 
         <label style="display:block;margin-bottom:0.75rem">
-          <span class="hint">Withdraw competitor (UUID of the Top-12 diver to remove)</span>
+          <span class="hint">{{ $msg('Withdraw competitor (UUID of the Top-12 diver to remove)') }}</span>
           <input class="input" type="text" v-model="synchroSwapForm.withdraw_competitor_id">
         </label>
 
         <div style="display:flex;justify-content:flex-end;gap:0.5rem">
-          <button class="btn btn-ghost btn-sm" @click="closeSynchroPoolModal">Cancel</button>
+          <button class="btn btn-ghost btn-sm" @click="closeSynchroPoolModal">{{ $msg('Cancel') }}</button>
           <button class="btn btn-primary btn-sm"
                   :disabled="synchroSwapBusy
                              || !synchroSwapForm.withdraw_competitor_id
                              || !synchroSwapForm.replacement_competitor_id"
                   @click="confirmSynchroReplacement">
-            {{ synchroSwapBusy ? 'Swapping…' : 'Confirm swap' }}
+            {{ synchroSwapBusy ? $msg('Swapping…') : $msg('Confirm swap') }}
           </button>
         </div>
       </div>
@@ -387,8 +387,8 @@ defineExpose({ reload })
     <template #default="{ titleId }">
       <ModalHeader
         :title-id="titleId"
-        :title="diveOffEditing ? 'Dive-off — record result' : 'Create dive-off'"
-        subtitle="Tie-break (Appendix 3 §6) — doesn't affect official scores."
+        :title="diveOffEditing ? $msg('Dive-off — record result') : $msg('Create dive-off')"
+        :subtitle="$msg('Tie-break (Appendix 3 §6) — doesn\'t affect official scores.')"
         @close="closeDiveOffModal"
       />
       <div class="lb-body">
@@ -397,86 +397,83 @@ defineExpose({ reload })
         <!-- Suggest tied pairs from H2H. -->
         <div v-if="!diveOffEditing && tiedPairsSuggestion.length"
              class="hint" style="margin-bottom:0.5rem">
-          Tied H2H pairs:
+          {{ $msg('Tied H2H pairs:') }}
           <button v-for="(p, i) in tiedPairsSuggestion" :key="i"
                   type="button"
                   class="btn btn-ghost btn-sm"
                   style="margin-block:0 0.25rem;margin-inline:0 0.25rem"
                   @click="diveOffForm.competitor_a_id = p.competitor_a_id;
                           diveOffForm.competitor_b_id = p.competitor_b_id">
-            {{ p.full_name_a }} vs {{ p.full_name_b }}
+            {{ p.full_name_a }} {{ $msg('vs') }} {{ p.full_name_b }}
           </button>
         </div>
 
         <div v-if="!diveOffEditing" style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.75rem">
           <label>
-            <span class="hint">Diver A (lower seed)</span>
+            <span class="hint">{{ $msg('Diver A (lower seed)') }}</span>
             <input class="input" type="text" v-model="diveOffForm.competitor_a_id"
-                   placeholder="competitor_id (UUID)">
+                   :placeholder="$msg('competitor_id (UUID)')">
           </label>
           <label>
-            <span class="hint">Diver B (higher seed)</span>
+            <span class="hint">{{ $msg('Diver B (higher seed)') }}</span>
             <input class="input" type="text" v-model="diveOffForm.competitor_b_id"
-                   placeholder="competitor_id (UUID)">
+                   :placeholder="$msg('competitor_id (UUID)')">
           </label>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.75rem">
           <label>
-            <span class="hint">Dive A id (optional)</span>
+            <span class="hint">{{ $msg('Dive A id (optional)') }}</span>
             <input class="input" type="text" v-model="diveOffForm.dive_a_id">
           </label>
           <label>
-            <span class="hint">Dive B id (optional)</span>
+            <span class="hint">{{ $msg('Dive B id (optional)') }}</span>
             <input class="input" type="text" v-model="diveOffForm.dive_b_id">
           </label>
         </div>
 
         <p v-if="!canRecordResult" class="hint" style="margin:0 0 0.5rem">
-          Only the meet managers of whoever is hosting this meet can record the dive-off's scores and winner.
+          {{ $msg('Only the meet managers of whoever is hosting this meet can record the dive-off\'s scores and winner.') }}
         </p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.75rem">
           <label>
-            <span class="hint">Score A</span>
+            <span class="hint">{{ $msg('Score A') }}</span>
             <input class="input" type="number" step="0.01" v-model="diveOffForm.score_a" :disabled="!canRecordResult">
           </label>
           <label>
-            <span class="hint">Score B</span>
+            <span class="hint">{{ $msg('Score B') }}</span>
             <input class="input" type="number" step="0.01" v-model="diveOffForm.score_b" :disabled="!canRecordResult">
           </label>
         </div>
 
         <label style="display:block;margin-bottom:0.75rem">
-          <span class="hint">Winner — defaults to higher score if blank</span>
+          <span class="hint">{{ $msg('Winner — defaults to higher score if blank') }}</span>
           <select class="select" v-model="diveOffForm.winner_id" :disabled="!canRecordResult">
-            <option value="">— Auto from scores —</option>
-            <option :value="diveOffForm.competitor_a_id">A wins</option>
-            <option :value="diveOffForm.competitor_b_id">B wins</option>
+            <option value="">{{ $msg('— Auto from scores —') }}</option>
+            <option :value="diveOffForm.competitor_a_id">{{ $msg('A wins') }}</option>
+            <option :value="diveOffForm.competitor_b_id">{{ $msg('B wins') }}</option>
           </select>
         </label>
 
         <label style="display:block;margin-bottom:0.75rem">
-          <span class="hint">Notes</span>
+          <span class="hint">{{ $msg('Notes') }}</span>
           <textarea class="input" rows="2" v-model="diveOffForm.notes"
-                    placeholder="Referee notes — chosen dive, witness, etc."></textarea>
+                    :placeholder="$msg('Referee notes — chosen dive, witness, etc.')"></textarea>
         </label>
 
         <label v-if="!diveOffEditing" style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.75rem">
           <input type="checkbox" v-model="diveOffForm.confirm_tied">
           <span class="hint">
-            Confirm these divers are tied (server otherwise refuses
-            if computed totals differ — useful when a corrective
-            re-score has just landed but the operator wants to
-            create the record anyway).
+            {{ $msg('Confirm these divers are tied (server otherwise refuses if computed totals differ — useful when a corrective re-score has just landed but the operator wants to create the record anyway).') }}
           </span>
         </label>
 
         <div style="display:flex;justify-content:flex-end;gap:0.5rem">
-          <button class="btn btn-ghost btn-sm" @click="closeDiveOffModal">Cancel</button>
+          <button class="btn btn-ghost btn-sm" @click="closeDiveOffModal">{{ $msg('Cancel') }}</button>
           <button class="btn btn-primary btn-sm"
                   :disabled="diveOffBusy"
                   @click="saveDiveOff">
-            {{ diveOffBusy ? 'Saving…' : (diveOffEditing ? 'Save' : 'Create') }}
+            {{ diveOffBusy ? $msg('Saving…') : (diveOffEditing ? $msg('Save') : $msg('Create')) }}
           </button>
         </div>
       </div>

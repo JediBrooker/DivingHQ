@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../lib/service-copy.js');
 // Competitor self-service routes: diver submits their own dive
 // list before a meet. Synchro events also resolve the partner here.
 //
@@ -79,14 +80,14 @@ module.exports = function createCompetitorRouter({
         // between "Submitted" and "Waiting for partner" toasts.
         if (result?.pairing?.status === "pending") {
           return res.json({
-            message: "Pairing request sent — waiting for partner",
+            message: serviceText('Pairing request sent — waiting for partner'),
             pairing: result.pairing,
             late_review: gate.lateReview,
           });
         }
         if (result?.pairing?.status === "auto_confirmed") {
           return res.json({
-            message: "Synchro pairing confirmed",
+            message: serviceText('Synchro pairing confirmed'),
             pairing: result.pairing,
             late_review: gate.lateReview,
           });
@@ -96,8 +97,8 @@ module.exports = function createCompetitorRouter({
         // of the plain success one.
         res.json({
           message: gate.lateReview
-            ? "Dive list submitted — flagged for referee review (arrived after the entry deadline; the meet manager will confirm or deny)"
-            : "Dive list submitted",
+            ? serviceText('Dive list submitted — flagged for referee review (arrived after the entry deadline; the meet manager will confirm or deny)')
+            : serviceText('Dive list submitted'),
           late_review: gate.lateReview,
         });
       } catch (err) {
@@ -113,7 +114,7 @@ module.exports = function createCompetitorRouter({
         console.error("[Submit List Error]", err.message);
         res
           .status(500)
-          .json({ error: err.detail || "Failed to submit dive list" });
+          .json({ error: err.detail || serviceText('Failed to submit dive list') });
       } finally {
         client.release();
       }
@@ -163,7 +164,7 @@ module.exports = function createCompetitorRouter({
   router.get("/api/competitor/list-status", verifyToken, async (req, res) => {
     const eventId = req.query.event_id;
     if (!eventId) {
-      return res.status(400).json({ error: "event_id query param required" });
+      return res.status(400).json({ error: serviceText('event_id query param required') });
     }
     try {
       const [meta, divesRes] = await Promise.all([
@@ -213,14 +214,14 @@ module.exports = function createCompetitorRouter({
       });
     } catch (err) {
       console.error("[List Status Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.post("/api/competitor/confirm-list", verifyToken, async (req, res) => {
     const { event_id } = req.body || {};
     if (!event_id) {
-      return res.status(400).json({ error: "event_id required" });
+      return res.status(400).json({ error: serviceText('event_id required') });
     }
     try {
       const r = await pool.query(
@@ -231,12 +232,12 @@ module.exports = function createCompetitorRouter({
         [event_id, req.user.id],
       );
       if (!r.rows.length) {
-        return res.status(404).json({ error: "You're not entered in this event" });
+        return res.status(404).json({ error: serviceText('You\'re not entered in this event') });
       }
       res.json({ confirmed: true, rounds: r.rows.length });
     } catch (err) {
       console.error("[Confirm List Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -255,7 +256,7 @@ module.exports = function createCompetitorRouter({
         [eventId],
       );
       if (!evRes.rows.length) {
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
       const event = evRes.rows[0];
       // The entry the caller dives in: their own, or the synchro pair
@@ -272,7 +273,7 @@ module.exports = function createCompetitorRouter({
       );
       if (!isMine.rows.length) {
         return res.status(403).json({
-          error: "You're not entered in this event",
+          error: serviceText('You\'re not entered in this event'),
         });
       }
       const entryId = isMine.rows[0].competitor_id;
@@ -537,7 +538,7 @@ module.exports = function createCompetitorRouter({
       });
     } catch (err) {
       console.error("[Meet Day Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -576,7 +577,7 @@ module.exports = function createCompetitorRouter({
         res.json(r.rows);
       } catch (err) {
         console.error("[Pending Pairings Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );
@@ -602,7 +603,7 @@ module.exports = function createCompetitorRouter({
         );
         if (!r.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Pairing not found" });
+          return res.status(404).json({ error: serviceText('Pairing not found') });
         }
         const pairing = r.rows[0];
         // Only the invitee may accept.
@@ -610,13 +611,13 @@ module.exports = function createCompetitorRouter({
           await client.query("ROLLBACK");
           return res
             .status(403)
-            .json({ error: "Only the invited diver can accept this pairing" });
+            .json({ error: serviceText('Only the invited diver can accept this pairing') });
         }
         if (pairing.status !== "pending") {
           await client.query("ROLLBACK");
           return res
             .status(409)
-            .json({ error: `Pairing already ${pairing.status}` });
+            .json({ error: serviceText('Pairing already {0}', pairing.status) });
         }
         // Accepting writes both divers' lists, so it has to pass the gate
         // a submit does (Upcoming, entries open, lists not locked).
@@ -650,8 +651,8 @@ module.exports = function createCompetitorRouter({
         if (push && typeof push.sendNotification === "function") {
           push.sendNotification([pairing.requester_id], {
             category: "synchro.partner_invite",
-            title: "Synchro partner confirmed",
-            body: `${req.user.full_name || "Your partner"} accepted your pairing request`,
+            title: noticeText('Synchro partner confirmed'),
+            body: noticeText('{0} accepted your pairing request', req.user.full_name || noticeText('Your partner')),
             data: {
               event_id:   pairing.event_id,
               pairing_id: pairing.id,
@@ -669,7 +670,7 @@ module.exports = function createCompetitorRouter({
           return res.status(err.status).json({ error: err.message });
         }
         console.error("[Pairing Accept Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -693,18 +694,18 @@ module.exports = function createCompetitorRouter({
           [pairingId],
         );
         if (!r.rows.length) {
-          return res.status(404).json({ error: "Pairing not found" });
+          return res.status(404).json({ error: serviceText('Pairing not found') });
         }
         const pairing = r.rows[0];
         if (pairing.partner_id !== req.user.id) {
           return res
             .status(403)
-            .json({ error: "Only the invited diver can decline this pairing" });
+            .json({ error: serviceText('Only the invited diver can decline this pairing') });
         }
         if (pairing.status !== "pending") {
           return res
             .status(409)
-            .json({ error: `Pairing already ${pairing.status}` });
+            .json({ error: serviceText('Pairing already {0}', pairing.status) });
         }
 
         await pool.query(
@@ -718,8 +719,8 @@ module.exports = function createCompetitorRouter({
         if (push && typeof push.sendNotification === "function") {
           push.sendNotification([pairing.requester_id], {
             category: "synchro.partner_invite",
-            title: "Synchro pairing declined",
-            body: `${req.user.full_name || "Your partner"} declined the pairing`,
+            title: noticeText('Synchro pairing declined'),
+            body: noticeText('{0} declined the pairing', req.user.full_name || noticeText('Your partner')),
             data: {
               event_id:   pairing.event_id,
               pairing_id: pairing.id,
@@ -733,7 +734,7 @@ module.exports = function createCompetitorRouter({
         res.json({ ok: true, pairing_id: pairing.id, status: "declined" });
       } catch (err) {
         console.error("[Pairing Decline Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );

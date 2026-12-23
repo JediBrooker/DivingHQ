@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -13,21 +14,21 @@ const props = defineProps({
 const qualityBuckets = computed(() => {
   const q = props.data || {}
   return [
-    { id: 'failed',         label: 'Failed (0)',             count: q.failed         || 0 },
-    { id: 'very_deficient', label: 'Very Deficient (≤2.0)',  count: q.very_deficient || 0 },
-    { id: 'deficient',      label: 'Deficient (≤4.5)',       count: q.deficient      || 0 },
-    { id: 'satisfactory',   label: 'Satisfactory (≤6.5)',    count: q.satisfactory   || 0 },
-    { id: 'good',           label: 'Good (≤8.0)',            count: q.good           || 0 },
-    { id: 'very_good',      label: 'Very Good (≤9.5)',       count: q.very_good      || 0 },
-    { id: 'excellent',      label: 'Excellent (10)',         count: q.excellent      || 0 },
+    { id: 'failed',         label: uiText('Failed (0)'),             count: q.failed         || 0 },
+    { id: 'very_deficient', label: uiText('Very Deficient (≤2.0)'),  count: q.very_deficient || 0 },
+    { id: 'deficient',      label: uiText('Deficient (≤4.5)'),       count: q.deficient      || 0 },
+    { id: 'satisfactory',   label: uiText('Satisfactory (≤6.5)'),    count: q.satisfactory   || 0 },
+    { id: 'good',           label: uiText('Good (≤8.0)'),            count: q.good           || 0 },
+    { id: 'very_good',      label: uiText('Very Good (≤9.5)'),       count: q.very_good      || 0 },
+    { id: 'excellent',      label: uiText('Excellent (10)'),         count: q.excellent      || 0 },
   ]
 })
 </script>
 
 <template>
   <div class="card">
-    <div class="card-head">Score Quality Mix</div>
-    <div v-if="!data || !data.total" class="empty-mini">No judge scores yet.</div>
+    <div class="card-head">{{ $msg('Score Quality Mix') }}</div>
+    <div v-if="!data || !data.total" class="empty-mini">{{ $msg('No judge scores yet.') }}</div>
     <template v-else>
       <div class="quality-bar">
         <div v-for="b in qualityBuckets" :key="b.id"

@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Team routes, the parallel grouping to clubs used for World Aquatics
 // Team Event entries. A diver can belong to multiple teams over
 // time, and a team enrols in events via event_teams.
@@ -34,11 +35,11 @@ async function loadOwnTeam(db, req, res, teamId, verb, cols = "org_id") {
   const r = await db.query(`SELECT ${cols} FROM teams WHERE id = $1`, [teamId]);
   const team = r.rows[0];
   if (!team) {
-    res.status(404).json({ error: "Team not found" });
+    res.status(404).json({ error: serviceText('Team not found') });
     return null;
   }
   if (!req.user.is_system_admin && team.org_id !== req.user.org_id) {
-    res.status(403).json({ error: `Cannot ${verb} teams in other organisations` });
+    res.status(403).json({ error: serviceText('Cannot {0} teams in other organisations', verb) });
     return null;
   }
   return team;
@@ -73,7 +74,7 @@ module.exports = function createTeamsRouter({
       [event.id, teamOrgId],
     );
     if (!part.rows.length) {
-      throw httpErr(403, "This team's federation isn't on the event's participating list");
+      throw httpErr(403, serviceText('This team\'s federation isn\'t on the event\'s participating list'));
     }
   }
 
@@ -84,19 +85,19 @@ module.exports = function createTeamsRouter({
     for (const raw of rawDives) {
       const rn = Number(raw?.round_number);
       if (!Number.isInteger(rn) || rn < 1) {
-        throw httpErr(400, "Each dive needs an integer round_number ≥ 1");
+        throw httpErr(400, serviceText('Each dive needs an integer round_number ≥ 1'));
       }
       if (totalRounds && rn > totalRounds) {
-        throw httpErr(400, `round_number ${rn} exceeds total_rounds ${totalRounds}`);
+        throw httpErr(400, serviceText('round_number {0} exceeds total_rounds {1}', rn, totalRounds));
       }
       if (!raw?.dive_id) {
-        throw httpErr(400, "Each dive needs a dive_id");
+        throw httpErr(400, serviceText('Each dive needs a dive_id'));
       }
       const key = raw.competitor_id;
       if (!seenByCompetitor.has(key)) seenByCompetitor.set(key, new Set());
       const seenRounds = seenByCompetitor.get(key);
       if (seenRounds.has(rn)) {
-        throw httpErr(400, `Duplicate round_number ${rn} for one team member`);
+        throw httpErr(400, serviceText('Duplicate round_number {0} for one team member', rn));
       }
       seenRounds.add(rn);
       rows.push({ ...raw, round_number: rn });
@@ -116,7 +117,7 @@ module.exports = function createTeamsRouter({
     const okMap = new Map(validIds.rows.map((row) => [row.id, row]));
     for (const d of rows) {
       if (!okMap.has(d.dive_id)) {
-        throw httpErr(400, `dive_id ${d.dive_id} is not in the dive directory at this event's height`);
+        throw httpErr(400, serviceText('dive_id {0} is not in the dive directory at this event\'s height', d.dive_id));
       }
     }
     // Custom dives only while their DD is inside the official range for
@@ -139,18 +140,18 @@ module.exports = function createTeamsRouter({
         const slot = byRound.get(d.round_number);
         if (!slot) continue;
         if (slot.dive_id && slot.dive_id !== d.dive_id) {
-          violations.push(`Round ${d.round_number} is operator-prescribed; submit the assigned dive only`);
+          violations.push(serviceText('Round {0} is operator-prescribed; submit the assigned dive only', d.round_number));
           continue;
         }
         if (!slot.dive_id && slot.height != null) {
           const dir = okMap.get(d.dive_id);
           if (dir && Number(dir.height) !== Number(slot.height)) {
-            violations.push(`Round ${d.round_number} requires a ${slot.height}m board dive`);
+            violations.push(serviceText("Round {0} requires a {1}m board dive", d.round_number, slot.height));
           }
         }
       }
       if (violations.length) {
-        throw httpErr(400, "Dive list violates the event's prescribed dives", violations);
+        throw httpErr(400, serviceText('Dive list violates the event\'s prescribed dives'), violations);
       }
     }
 
@@ -176,7 +177,7 @@ module.exports = function createTeamsRouter({
         });
         const check = validateDiveList(event.round_rules, enriched);
         if (!check.valid) {
-          throw httpErr(400, "Dive list violates the event's round rules", check.errors);
+          throw httpErr(400, serviceText('Dive list violates the event\'s round rules'), check.errors);
         }
       }
     } else {
@@ -194,11 +195,11 @@ module.exports = function createTeamsRouter({
       const partnersByCompetitor = new Map();
       for (const d of rows) {
         if (!d.partner_id || d.partner_id === d.competitor_id) {
-          throw httpErr(400, "A different partner is required for synchronised events");
+          throw httpErr(400, serviceText('A different partner is required for synchronised events'));
         }
         const prior = partnersByCompetitor.get(d.competitor_id);
         if (prior && prior !== d.partner_id) {
-          throw httpErr(400, "Synchro partner must be consistent across a diver's rounds");
+          throw httpErr(400, serviceText('Synchro partner must be consistent across a diver\'s rounds'));
         }
         partnersByCompetitor.set(d.competitor_id, d.partner_id);
       }
@@ -212,7 +213,7 @@ module.exports = function createTeamsRouter({
     if (!req.user.is_system_admin && req.params.id !== req.user.org_id) {
       return res
         .status(403)
-        .json({ error: "Cannot list teams in other organisations" });
+        .json({ error: serviceText('Cannot list teams in other organisations') });
     }
     try {
       const r = await pool.query(
@@ -237,11 +238,11 @@ module.exports = function createTeamsRouter({
     if (!req.user.is_system_admin && req.params.id !== req.user.org_id) {
       return res
         .status(403)
-        .json({ error: "Cannot create teams in other organisations" });
+        .json({ error: serviceText('Cannot create teams in other organisations') });
     }
     const { name, short_code } = req.body || {};
     if (!name || !name.trim())
-      return res.status(400).json({ error: "Team name is required" });
+      return res.status(400).json({ error: serviceText('Team name is required') });
     try {
       const r = await pool.query(
         `INSERT INTO teams (org_id, name, short_code)
@@ -252,14 +253,14 @@ module.exports = function createTeamsRouter({
       res.status(201).json(r.rows[0]);
     } catch (err) {
       console.error("[Create Team Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.put("/api/teams/:id", requireMeetEditor, async (req, res) => {
     const { name, short_code } = req.body || {};
     if (!name || !name.trim())
-      return res.status(400).json({ error: "Team name is required" });
+      return res.status(400).json({ error: serviceText('Team name is required') });
     try {
       if (!(await loadOwnTeam(pool, req, res, req.params.id, "edit"))) return;
       const r = await pool.query(
@@ -270,7 +271,7 @@ module.exports = function createTeamsRouter({
       res.json(r.rows[0]);
     } catch (err) {
       console.error("[Update Team Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -304,12 +305,12 @@ module.exports = function createTeamsRouter({
         },
       });
       res.json({
-        message: "Team deleted",
+        message: serviceText('Team deleted'),
         ...impact.rows[0],
       });
     } catch (err) {
       console.error("[Delete Team Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -349,7 +350,7 @@ module.exports = function createTeamsRouter({
     async (req, res) => {
       const { event_id, dives } = req.body || {};
       if (!event_id || !Array.isArray(dives) || !dives.length) {
-        return res.status(400).json({ error: "event_id and dives[] required" });
+        return res.status(400).json({ error: serviceText('event_id and dives[] required') });
       }
       const client = await pool.connect();
       try {
@@ -383,22 +384,22 @@ module.exports = function createTeamsRouter({
           if (!d.competitor_id || !memberIds.has(d.competitor_id)) {
             return res
               .status(400)
-              .json({ error: "Every dive must be assigned to a team member" });
+              .json({ error: serviceText('Every dive must be assigned to a team member') });
           }
           if (d.partner_id && !memberIds.has(d.partner_id)) {
             return res
               .status(400)
-              .json({ error: "Synchro partners must also be team members" });
+              .json({ error: serviceText('Synchro partners must also be team members') });
           }
           if (d.partner_id && d.partner_id === d.competitor_id) {
             return res
               .status(400)
-              .json({ error: "A diver can't pair with themselves" });
+              .json({ error: serviceText('A diver can\'t pair with themselves') });
           }
           if (!d.dive_id || !d.round_number) {
             return res
               .status(400)
-              .json({ error: "Each dive needs a dive_id and round_number" });
+              .json({ error: serviceText('Each dive needs a dive_id and round_number') });
           }
         }
         let validatedDives;
@@ -440,9 +441,9 @@ module.exports = function createTeamsRouter({
           const c = conflict.rows[0];
           return res.status(409).json({
             error:
-              `Cannot save: ${c.full_name} already has an entry for round ` +
-              `${c.round_number} of this event outside this team. Withdraw ` +
-              `that entry first, then re-save the team list.`,
+              serviceText('Cannot save: {0} already has an entry for round ', c.full_name) +
+              serviceText('{0} of this event outside this team. Withdraw ', c.round_number) +
+              serviceText('that entry first, then re-save the team list.'),
             competitor_id: c.competitor_id,
             round_number: c.round_number,
           });
@@ -477,7 +478,7 @@ module.exports = function createTeamsRouter({
           [event_id, req.params.teamId],
         );
         await client.query("COMMIT");
-        res.json({ message: "Team dive list saved", count: dives.length });
+        res.json({ message: serviceText('Team dive list saved'), count: dives.length });
       } catch (err) {
         await client.query("ROLLBACK").catch(() => {});
         // Backstop for the race the pre-check can't close: a row
@@ -487,13 +488,13 @@ module.exports = function createTeamsRouter({
         if (err.code === "23505") {
           return res.status(409).json({
             error:
-              "A diver on this team already has an entry for one of these " +
-              "rounds in this event outside this team. Withdraw that entry " +
-              "first, then re-save the team list.",
+              serviceText('A diver on this team already has an entry for one of these ') +
+              serviceText('rounds in this event outside this team. Withdraw that entry ') +
+              serviceText('first, then re-save the team list.'),
           });
         }
         console.error("[Team Dive List Error]", err);
-        res.status(500).json({ error: "Failed to save team dive list" });
+        res.status(500).json({ error: serviceText('Failed to save team dive list') });
       } finally {
         client.release();
       }
@@ -561,15 +562,15 @@ module.exports = function createTeamsRouter({
       if (!u.rows.length)
         return res
           .status(400)
-          .json({ error: "User must belong to the team's organisation" });
+          .json({ error: serviceText('User must belong to the team\'s organisation') });
       await pool.query(
         `INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)
          ON CONFLICT DO NOTHING`,
         [req.params.id, user_id],
       );
-      res.json({ message: "Member added" });
+      res.json({ message: serviceText('Member added') });
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -583,9 +584,9 @@ module.exports = function createTeamsRouter({
           "DELETE FROM team_members WHERE team_id = $1 AND user_id = $2",
           [req.params.id, req.params.userId],
         );
-        res.json({ message: "Member removed" });
+        res.json({ message: serviceText('Member removed') });
       } catch (err) {
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );
@@ -625,16 +626,16 @@ module.exports = function createTeamsRouter({
     const { team_id } = req.body || {};
     try {
       if (!(await isInSameOrg(pool, req.event.org_id, team_id, "teams"))) {
-        return res.status(400).json({ error: "Team is not in this event's organisation" });
+        return res.status(400).json({ error: serviceText('Team is not in this event\'s organisation') });
       }
       await pool.query(
         `INSERT INTO event_teams (event_id, team_id) VALUES ($1, $2)
          ON CONFLICT DO NOTHING`,
         [req.params.id, team_id],
       );
-      res.json({ message: "Team added to event" });
+      res.json({ message: serviceText('Team added to event') });
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -650,9 +651,9 @@ module.exports = function createTeamsRouter({
           "DELETE FROM event_teams WHERE event_id = $1 AND team_id = $2",
           [req.params.id, req.params.teamId],
         );
-        res.json({ message: "Team removed from event" });
+        res.json({ message: serviceText('Team removed from event') });
       } catch (err) {
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );

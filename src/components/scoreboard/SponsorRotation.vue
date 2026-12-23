@@ -143,7 +143,7 @@ watch(() => props.meetId, load)
 <template>
   <div v-if="logos.length"
        :class="['sponsor-rot', `sponsor-rot-${placement}`]"
-       :aria-label="visibleLogo ? `Sponsor: ${visibleLogo.alt_text || ''}` : 'Sponsors'"
+       :aria-label="visibleLogo ? $msg('Sponsor: {0}', visibleLogo.alt_text || '') : $msg('Sponsors')"
        :data-rotation-seconds="rotationSeconds">
     <!-- Inline placement: render all logos side by side. -->
     <template v-if="placement === 'inline'">
@@ -156,7 +156,7 @@ watch(() => props.meetId, load)
         rel="noopener"
         class="sponsor-rot-tile sponsor-rot-tile-inline"
       >
-        <img :src="logo.image_url" :alt="logo.alt_text || 'Sponsor'">
+        <img :src="logo.image_url" :alt="logo.alt_text || $msg('Sponsor')">
       </component>
     </template>
 
@@ -172,7 +172,7 @@ watch(() => props.meetId, load)
         rel="noopener"
         :class="['sponsor-rot-tile', fading ? 'is-fading' : '']"
       >
-        <img :src="visibleLogo.image_url" :alt="visibleLogo.alt_text || 'Sponsor'">
+        <img :src="visibleLogo.image_url" :alt="visibleLogo.alt_text || $msg('Sponsor')">
       </component>
     </template>
   </div>

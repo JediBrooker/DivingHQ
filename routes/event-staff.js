@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Event-staff routes: managers (people who can drive an event)
 // and judges (panel members) for a specific event, plus the
 // per-judge "what events am I on?" lookup.
@@ -49,7 +50,7 @@ module.exports = function createEventStaffRouter({
       );
       res.json(r.rows);
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -60,15 +61,15 @@ module.exports = function createEventStaffRouter({
       // Stops a meet manager from elevating a foreign-org user into
       // a managerial role on this event.
       if (!(await isInSameOrg(pool, req.event.org_id, user_id, "users"))) {
-        return res.status(400).json({ error: "User is not in this event's organisation" });
+        return res.status(400).json({ error: serviceText('User is not in this event\'s organisation') });
       }
       await pool.query(
         "INSERT INTO event_managers (event_id, user_id, added_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
         [req.params.id, user_id, req.user.id],
       );
-      res.json({ message: "Manager added" });
+      res.json({ message: serviceText('Manager added') });
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -78,9 +79,9 @@ module.exports = function createEventStaffRouter({
         "DELETE FROM event_managers WHERE event_id=$1 AND user_id=$2",
         [req.params.id, req.params.userId],
       );
-      res.json({ message: "Manager removed" });
+      res.json({ message: serviceText('Manager removed') });
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -108,7 +109,7 @@ module.exports = function createEventStaffRouter({
       );
       res.json(r.rows);
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -119,7 +120,7 @@ module.exports = function createEventStaffRouter({
   router.post("/api/events/:id/judges", requireEventManager(), async (req, res) => {
     const { judgeIds } = req.body || {};
     if (!Array.isArray(judgeIds)) {
-      return res.status(400).json({ error: "judgeIds must be an array" });
+      return res.status(400).json({ error: serviceText('judgeIds must be an array') });
     }
     const client = await pool.connect();
     try {
@@ -161,13 +162,13 @@ module.exports = function createEventStaffRouter({
         if (!orgId) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Each judge must hold the judge role in their federation",
+            error: serviceText('Each judge must hold the judge role in their federation'),
           });
         }
         if (!allowedOrgs.has(orgId)) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Each judge must be from the host org or a participating federation. Add the judge's federation via Federations… first.",
+            error: serviceText('Each judge must be from the host org or a participating federation. Add the judge\'s federation via Federations… first.'),
           });
         }
       }
@@ -181,10 +182,10 @@ module.exports = function createEventStaffRouter({
         );
       }
       await client.query("COMMIT");
-      res.json({ message: "Judges assigned" });
+      res.json({ message: serviceText('Judges assigned') });
     } catch (err) {
       await client.query("ROLLBACK");
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -199,10 +200,10 @@ module.exports = function createEventStaffRouter({
         [req.params.eventId, req.user.id],
       );
       if (!r.rows.length)
-        return res.status(404).json({ error: "Not assigned to this event" });
+        return res.status(404).json({ error: serviceText('Not assigned to this event') });
       res.json({ judge_number: r.rows[0].judge_number });
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -218,23 +219,23 @@ module.exports = function createEventStaffRouter({
     const { eventId } = req.params;
     const competitorId = req.query.competitor_id;
     const round = Number(req.query.round_number);
-    if (!isUuid(eventId)) return res.status(404).json({ error: "Not assigned to this event" });
+    if (!isUuid(eventId)) return res.status(404).json({ error: serviceText('Not assigned to this event') });
     if (!isUuid(competitorId) || !Number.isInteger(round) || round < 1) {
-      return res.status(400).json({ error: "competitor_id and round_number are required" });
+      return res.status(400).json({ error: serviceText('competitor_id and round_number are required') });
     }
     try {
       const seat = await pool.query(
         "SELECT judge_number FROM event_judges WHERE event_id = $1 AND judge_id = $2",
         [eventId, req.user.id],
       );
-      if (!seat.rows.length) return res.status(404).json({ error: "Not assigned to this event" });
+      if (!seat.rows.length) return res.status(404).json({ error: serviceText('Not assigned to this event') });
       res.json({
         judge_number: seat.rows[0].judge_number,
         scores: await storedDiveScores(pool, { eventId, competitorId, roundNumber: round }),
       });
     } catch (err) {
       console.error("[Dive Scores Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -280,7 +281,7 @@ module.exports = function createEventStaffRouter({
       );
       res.json(r.rows);
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

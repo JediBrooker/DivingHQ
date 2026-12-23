@@ -41,7 +41,7 @@ function signoffMeta(req) {
         :key="ev.event_id"
         :to="`/control?event=${ev.event_id}`"
         status="Live"
-        status-label="LIVE"
+        :status-label="$msg('LIVE')"
         :name="ev.event_name"
         :meta="$t('dashboard.actions.open_control')"
       />

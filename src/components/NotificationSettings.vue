@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { computed, onMounted, ref } from 'vue'
 import { isNativeApp } from '@/lib/native-platform'
 import { usePush } from '@/composables/usePush'
@@ -11,15 +12,15 @@ const message = ref('')
 const browserEnabled = ref(false)
 const status = computed(() => {
   if (native) {
-    if (!state.value) return 'Checking notification settings…'
-    if (state.value.configured === null) return state.value.error ? 'Unable to check notification delivery' : 'Checking notification settings…'
-    if (!state.value.configured) return 'Push delivery is not configured yet'
-    if (state.value.permission === 'denied') return 'Blocked in device settings'
-    return state.value.enabled ? 'On for this device' : 'Off for this device'
+    if (!state.value) return uiText('Checking notification settings…')
+    if (state.value.configured === null) return state.value.error ? uiText('Unable to check notification delivery') : uiText('Checking notification settings…')
+    if (!state.value.configured) return uiText('Push delivery is not configured yet')
+    if (state.value.permission === 'denied') return uiText('Blocked in device settings')
+    return state.value.enabled ? uiText('On for this device') : uiText('Off for this device')
   }
-  if (permission.value === 'unsupported') return 'Not supported by this browser'
-  if (permission.value === 'denied') return 'Blocked in browser settings'
-  return browserEnabled.value ? 'On for this browser' : 'Off for this browser'
+  if (permission.value === 'unsupported') return uiText('Not supported by this browser')
+  if (permission.value === 'denied') return uiText('Blocked in browser settings')
+  return browserEnabled.value ? uiText('On for this browser') : uiText('Off for this browser')
 })
 async function run(action) {
   busy.value = true; message.value = ''
@@ -29,15 +30,15 @@ async function run(action) {
 async function enable() {
   const result = await subscribe()
   if (!result.ok) message.value = result.reason
-  else { browserEnabled.value = true; message.value = 'Notifications enabled.' }
+  else { browserEnabled.value = true; message.value = uiText('Notifications enabled.') }
 }
 async function disable() {
   await unsubscribe(); browserEnabled.value = false
-  message.value = state.value?.error || 'Notifications disabled on this device.'
+  message.value = state.value?.error || uiText('Notifications disabled on this device.')
 }
 async function test() {
   await controller.value.testNativePush()
-  message.value = 'Test accepted by the notification service. Look for a DivingHQ notification on this device.'
+  message.value = uiText('Test accepted by the notification service. Look for a DivingHQ notification on this device.')
 }
 onMounted(async () => {
   if (native) controller.value = await import('@/lib/native-push')
@@ -51,21 +52,21 @@ onMounted(async () => {
 <template>
   <section aria-labelledby="notification-settings-title" class="notification-settings">
     <div>
-      <h2 id="notification-settings-title">Notifications</h2>
-      <p>Receive meet updates, requests and account activity when DivingHQ is closed.</p>
+      <h2 id="notification-settings-title">{{ $msg('Notifications') }}</h2>
+      <p>{{ $msg('Receive meet updates, requests and account activity when DivingHQ is closed.') }}</p>
     </div>
     <p class="notification-status" role="status">{{ status }}</p>
-    <p v-if="native" class="notification-detail">Lock-screen notifications keep details private. Open the app to read them. Notifications pause when you sign out or your session expires.</p>
+    <p v-if="native" class="notification-detail">{{ $msg('Lock-screen notifications keep details private. Open the app to read them. Notifications pause when you sign out or your session expires.') }}</p>
     <div class="notification-actions">
-      <button v-if="!(native ? state?.enabled : browserEnabled)" class="btn btn-primary" :disabled="busy || state?.busy || permission === 'unsupported'" @click="run(enable)">Enable notifications</button>
-      <button v-else class="btn btn-ghost" :disabled="busy" @click="run(disable)">Turn off on this device</button>
-      <button v-if="native" class="btn btn-ghost" :disabled="busy || !state?.enabled" @click="run(test)">Send test notification</button>
-      <button v-if="native" class="btn btn-ghost" :disabled="busy || !controller" @click="run(() => controller.openNativeNotificationSettings())">Device notification settings</button>
-      <button v-if="native" class="btn btn-ghost" :disabled="busy || !controller" @click="run(() => controller.refreshNativePush())">Refresh status</button>
+      <button v-if="!(native ? state?.enabled : browserEnabled)" class="btn btn-primary" :disabled="busy || state?.busy || permission === 'unsupported'" @click="run(enable)">{{ $msg('Enable notifications') }}</button>
+      <button v-else class="btn btn-ghost" :disabled="busy" @click="run(disable)">{{ $msg('Turn off on this device') }}</button>
+      <button v-if="native" class="btn btn-ghost" :disabled="busy || !state?.enabled" @click="run(test)">{{ $msg('Send test notification') }}</button>
+      <button v-if="native" class="btn btn-ghost" :disabled="busy || !controller" @click="run(() => controller.openNativeNotificationSettings())">{{ $msg('Device notification settings') }}</button>
+      <button v-if="native" class="btn btn-ghost" :disabled="busy || !controller" @click="run(() => controller.refreshNativePush())">{{ $msg('Refresh status') }}</button>
     </div>
     <p v-if="message || state?.error" role="status" class="notification-detail">{{ message || state?.error }}</p>
-    <p v-if="native && state?.lastAccepted" class="notification-detail">Last accepted by the notification service: {{ new Date(state.lastAccepted).toLocaleString() }}. Delivery depends on your device connection and notification settings.</p>
-    <RouterLink to="/inbox" class="notification-inbox">Open notification inbox</RouterLink>
+    <p v-if="native && state?.lastAccepted" class="notification-detail">{{ $msg('Last accepted by the notification service:') }} {{ new Date(state.lastAccepted).toLocaleString() }}{{ $msg('. Delivery depends on your device connection and notification settings.') }}</p>
+    <RouterLink to="/inbox" class="notification-inbox">{{ $msg('Open notification inbox') }}</RouterLink>
   </section>
 </template>
 <style scoped>

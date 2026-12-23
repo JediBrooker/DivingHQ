@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 /* Diver meet-day view: phone-deck experience for athletes
  * mid-competition. Three blocks composed from data the rest of
  * the system already has:
@@ -58,7 +59,7 @@ async function load() {
     }
     data.value = fresh
   } catch (err) {
-    error.value = err.message || 'Failed to load meet day data'
+    error.value = err.message || uiText('Failed to load meet day data')
   } finally {
     loading.value = false
   }
@@ -136,17 +137,17 @@ function ordinal(n) {
 function formatTarget(t, label) {
   if (!t) return null
   if (t.achieved) {
-    return { label, body: 'Already achieved', tone: 'achieved' }
+    return { label, body: uiText('Already achieved'), tone: 'achieved' }
   }
   if (t.possible === false) {
-    return { label, body: 'Out of reach — gap too large', tone: 'impossible' }
+    return { label, body: uiText('Out of reach — gap too large'), tone: 'impossible' }
   }
   if (t.needs_avg == null) {
-    return { label, body: `Need ${t.gap.toFixed(1)} more pts (no remaining dives)`, tone: 'impossible' }
+    return { label, body: uiText('Need {0} more pts (no remaining dives)', t.gap.toFixed(1)), tone: 'impossible' }
   }
   return {
     label,
-    body: `Need avg ${t.needs_avg.toFixed(1)} from each judge on every remaining dive (${t.gap.toFixed(1)} pts behind)`,
+    body: uiText('Need avg {0} from each judge on every remaining dive ({1} pts behind)', t.needs_avg.toFixed(1), t.gap.toFixed(1)),
     tone: 'reachable',
   }
 }
@@ -154,9 +155,9 @@ function formatTarget(t, label) {
 const targetRows = computed(() => {
   if (!data.value) return []
   return [
-    formatTarget(data.value.targets.gold,   'Gold'),
-    formatTarget(data.value.targets.silver, 'Silver'),
-    formatTarget(data.value.targets.bronze, 'Bronze'),
+    formatTarget(data.value.targets.gold,   uiText('Gold')),
+    formatTarget(data.value.targets.silver, uiText('Silver')),
+    formatTarget(data.value.targets.bronze, uiText('Bronze')),
   ].filter(Boolean)
 })
 
@@ -165,12 +166,12 @@ const queueLabel = computed(() => {
   const q = data.value.queue
   if (q.divers_until_me == null) {
     return data.value.event.status === 'Upcoming'
-      ? 'Pre-meet — entries still locking'
+      ? uiText('Pre-meet — entries still locking')
       : null
   }
-  if (q.divers_until_me === 0) return "YOU'RE UP"
-  if (q.divers_until_me === 1) return "1 diver until you're up"
-  return `${q.divers_until_me} divers until you're up`
+  if (q.divers_until_me === 0) return uiText('YOU\'RE UP')
+  if (q.divers_until_me === 1) return uiText('1 diver until you\'re up')
+  return uiText('{0} divers until you\'re up', q.divers_until_me)
 })
 
 const eventNotLive = computed(() => {
@@ -183,17 +184,17 @@ const eventNotLive = computed(() => {
     <div class="page-header">
       <div>
         <div class="page-label">{{ $t('meet_day.page_label') }}</div>
-        <h1 class="page-title">{{ data?.event?.name || 'Loading…' }}</h1>
+        <h1 class="page-title">{{ data?.event?.name || $msg('Loading…') }}</h1>
         <div class="page-sub" v-if="data">
           <StatusPill :status="data.event.status" size="sm" />
           <span v-if="data.event.height"> · {{ data.event.height }}</span>
-          <span v-if="data.event.total_rounds"> · {{ data.event.total_rounds }} rounds</span>
+          <span v-if="data.event.total_rounds"> · {{ data.event.total_rounds }} {{ $msg('rounds') }}</span>
         </div>
       </div>
-      <RouterLink to="/dashboard" class="btn btn-ghost btn-sm">← Dashboard</RouterLink>
+      <RouterLink to="/dashboard" class="btn btn-ghost btn-sm">{{ $msg('← Dashboard') }}</RouterLink>
     </div>
 
-    <div v-if="loading" class="md-loading">Loading your meet day…</div>
+    <div v-if="loading" class="md-loading">{{ $msg('Loading your meet day…') }}</div>
     <div v-else-if="error" class="md-error">{{ error }}</div>
 
     <template v-else-if="data">
@@ -202,7 +203,7 @@ const eventNotLive = computed(() => {
         {{ $t('meet_day.waiting') }}
       </div>
       <div v-else-if="eventNotLive && data.event.status === 'Completed'" class="md-hint">
-        This event is over — no more dives. Tap the link below to view the recap.
+        {{ $msg('This event is over — no more dives. Tap the link below to view the recap.') }}
       </div>
 
       <!-- BLOCK 1: Your next dive ----------------------------- -->
@@ -218,13 +219,13 @@ const eventNotLive = computed(() => {
             {{ data.next_dive.dive_code }}{{ data.next_dive.position || '' }}
           </div>
           <div v-if="data.next_dive.description" class="md-dive-desc">
-            {{ data.next_dive.description }}
+            {{ $msg(data.next_dive.description) }}
           </div>
           <div class="md-dive-meta">
             <span v-if="data.next_dive.dive_height">{{ data.next_dive.dive_height }}</span>
             <span v-if="data.next_dive.dd != null"> · DD {{ data.next_dive.dd.toFixed(1) }}</span>
             <span v-if="data.completed_dives != null">
-               · {{ data.completed_dives }} done / {{ data.total_dives }} total
+               · {{ data.completed_dives }} {{ $msg('done /') }} {{ data.total_dives }} {{ $msg('total') }}
             </span>
           </div>
           <div
@@ -236,29 +237,29 @@ const eventNotLive = computed(() => {
         </div>
         <div v-else class="md-next-empty">
           {{ data.event.status === 'Completed'
-              ? 'All your dives complete — meet finished.'
-              : "You've completed every dive on your list." }}
+              ? $msg('All your dives complete — meet finished.')
+              : $msg('You\'ve completed every dive on your list.') }}
         </div>
       </section>
 
       <!-- BLOCK 2: Current standing ---------------------------- -->
       <section class="md-card md-standing">
         <header class="md-card-head">
-          <span class="md-card-label">Current standing</span>
-          <span class="md-round-pip">{{ data.standing.total_competitors }} divers</span>
+          <span class="md-card-label">{{ $msg('Current standing') }}</span>
+          <span class="md-round-pip">{{ data.standing.total_competitors }} {{ $msg('divers') }}</span>
         </header>
         <div class="md-standing-body">
           <div class="md-rank-block">
             <div class="md-rank">
               {{ ordinal(data.standing.rank) }}
-              <span v-if="movement === 'up'"   class="md-mv mv-up"   v-tip="'Up vs last'">↑</span>
-              <span v-if="movement === 'down'" class="md-mv mv-down" v-tip="'Down vs last'">↓</span>
+              <span v-if="movement === 'up'"   class="md-mv mv-up"   v-tip="$msg('Up vs last')">↑</span>
+              <span v-if="movement === 'down'" class="md-mv mv-down" v-tip="$msg('Down vs last')">↓</span>
             </div>
-            <div class="md-rank-sub">place</div>
+            <div class="md-rank-sub">{{ $msg('place') }}</div>
           </div>
           <div class="md-total-block">
             <div class="md-total">{{ data.standing.total.toFixed(1) }}</div>
-            <div class="md-total-sub">points</div>
+            <div class="md-total-sub">{{ $msg('points') }}</div>
           </div>
           <!-- No total of their own yet (before the start, or before
                their first dive), so no place to be behind or ahead in.
@@ -268,11 +269,11 @@ const eventNotLive = computed(() => {
           </div>
           <div v-else-if="data.standing.rank > 1" class="md-gap-block">
             <div class="md-gap">{{ data.standing.behind_leader.toFixed(1) }}</div>
-            <div class="md-gap-sub">behind leader</div>
+            <div class="md-gap-sub">{{ $msg('behind leader') }}</div>
           </div>
           <div v-else class="md-gap-block md-gap-leader">
             <div class="md-gap-icon">🥇</div>
-            <div class="md-gap-sub">in the lead</div>
+            <div class="md-gap-sub">{{ $msg('in the lead') }}</div>
           </div>
         </div>
       </section>
@@ -280,7 +281,7 @@ const eventNotLive = computed(() => {
       <!-- BLOCK 3: What you need ------------------------------- -->
       <section v-if="targetRows.length" class="md-card md-targets">
         <header class="md-card-head">
-          <span class="md-card-label">What you need</span>
+          <span class="md-card-label">{{ $msg('What you need') }}</span>
         </header>
         <ul class="md-target-list">
           <li v-for="t in targetRows" :key="t.label" :class="['md-target-row', `tone-${t.tone}`]">
@@ -289,14 +290,14 @@ const eventNotLive = computed(() => {
           </li>
         </ul>
         <p class="md-targets-foot">
-          Average shown is per-judge across every remaining dive — judges only score in halves, so the figure is rounded UP to the next 0.5.
+          {{ $msg('Average shown is per-judge across every remaining dive — judges only score in halves, so the figure is rounded UP to the next 0.5.') }}
         </p>
       </section>
 
       <!-- Footer link out -->
       <div class="md-footer">
         <RouterLink :to="`/scoreboard/${data.event.id}`" class="btn btn-ghost btn-sm">
-          Open full scoreboard →
+          {{ $msg('Open full scoreboard →') }}
         </RouterLink>
       </div>
     </template>

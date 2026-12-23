@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../../lib/service-copy.js');
 // International participation: which federations other than the host
 // can enter divers in an event, and how they get onto that list (an
 // invite the federation accepts, or the host adding them outright).
@@ -75,14 +76,14 @@ module.exports = function createParticipationRoutes({
     );
     const ev = evRes.rows[0];
     if (!ev) {
-      res.status(404).json({ error: "Event not found" });
+      res.status(404).json({ error: serviceText('Event not found') });
       return null;
     }
     // Only the HOST org's admin (or sysadmin) can bring other
     // federations in. requireOrgAdmin already confirmed `org_admin`
     // somewhere; this tightens it to "this event's host org".
     if (!req.user.is_system_admin && ev.org_id !== req.user.org_id) {
-      res.status(403).json({ error: "You don't host this event" });
+      res.status(403).json({ error: serviceText('You don\'t host this event') });
       return null;
     }
     // Inviting a federation post-Completed sends a stale "your divers
@@ -91,7 +92,7 @@ module.exports = function createParticipationRoutes({
     // toggling Completed -> Upcoming and back.
     if (ev.status === "Completed") {
       res.status(409).json({
-        error: "Event is already Completed — re-open it before inviting more federations",
+        error: serviceText('Event is already Completed — re-open it before inviting more federations'),
       });
       return null;
     }
@@ -99,7 +100,7 @@ module.exports = function createParticipationRoutes({
     // participating-org row.
     if (orgId === ev.org_id) {
       res.status(400).json({
-        error: "Host org is implicit — don't list it as a participating org",
+        error: serviceText('Host org is implicit — don\'t list it as a participating org'),
       });
       return null;
     }
@@ -110,12 +111,12 @@ module.exports = function createParticipationRoutes({
     );
     const target = targetRes.rows[0];
     if (!target) {
-      res.status(404).json({ error: "Target org not found" });
+      res.status(404).json({ error: serviceText('Target org not found') });
       return null;
     }
     if (target.status !== "active") {
       res.status(409).json({
-        error: `${target.name} is ${target.status}; only active orgs can participate`,
+        error: serviceText('{0} is {1}; only active orgs can participate', target.name, target.status),
       });
       return null;
     }
@@ -155,7 +156,7 @@ module.exports = function createParticipationRoutes({
         "SELECT id, org_id, status FROM events WHERE id = $1",
         [req.params.id],
       );
-      if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       // Host, sysadmin, or a federation already on the list (it's been
       // told it's in, so it may see who else is).
       if (!(await canSeeEvent(pool, ev.rows[0], req.user))) {
@@ -183,7 +184,7 @@ module.exports = function createParticipationRoutes({
         "SELECT id, org_id, name FROM events WHERE id = $1",
         [req.params.id],
       );
-      if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const isSysAdmin = !!req.user.is_system_admin;
       const isHostAdmin = ev.rows[0].org_id === req.user.org_id;
       // Visiting org admins can only see their own invite row. If
@@ -218,7 +219,7 @@ module.exports = function createParticipationRoutes({
 
   router.post("/api/events/:id/participation-requests", requireOrgAdmin, async (req, res) => {
     const { org_id, note } = req.body || {};
-    if (!org_id) return res.status(400).json({ error: "org_id is required" });
+    if (!org_id) return res.status(400).json({ error: serviceText('org_id is required') });
     try {
       const ctx = await loadInviteContext(req, res, org_id);
       if (!ctx) return;
@@ -228,7 +229,7 @@ module.exports = function createParticipationRoutes({
         [req.params.id, org_id],
       );
       if (accepted.rows.length) {
-        return res.status(409).json({ error: `${target.name} is already participating` });
+        return res.status(409).json({ error: serviceText('{0} is already participating', target.name) });
       }
       const request = await pool.query(
         `INSERT INTO event_participation_requests
@@ -264,8 +265,8 @@ module.exports = function createParticipationRoutes({
       try {
         await notifyOrgAdmins(org_id, async () => ({
           category: "international_invite",
-          title: `${(await orgName(ev.org_id)) || "A host federation"} invited you to "${ev.name}"`,
-          body: "Open Meet Manager to accept or decline participation.",
+          title: noticeText('{0} invited you to "{1}"', (await orgName(ev.org_id)) || noticeText('A host federation'), ev.name),
+          body: noticeText('Open Meet Manager to accept or decline participation.'),
           data: {
             request_id: request.rows[0].id,
             event_id: ev.id,
@@ -279,14 +280,14 @@ module.exports = function createParticipationRoutes({
       res.status(201).json(request.rows[0]);
     } catch (err) {
       console.error("[Create Participation Request Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.post("/api/events/:id/participation-requests/:request_id/respond", requireOrgAdmin, async (req, res) => {
     const decision = String(req.body?.decision || "").toLowerCase();
     if (!["accepted", "declined"].includes(decision)) {
-      return res.status(400).json({ error: "decision must be accepted or declined" });
+      return res.status(400).json({ error: serviceText('decision must be accepted or declined') });
     }
     const client = await pool.connect();
     try {
@@ -303,16 +304,16 @@ module.exports = function createParticipationRoutes({
       );
       if (!reqRow.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Participation request not found" });
+        return res.status(404).json({ error: serviceText('Participation request not found') });
       }
       const row = reqRow.rows[0];
       if (!req.user.is_system_admin && row.org_id !== req.user.org_id) {
         await client.query("ROLLBACK");
-        return res.status(403).json({ error: "Only the invited federation can respond" });
+        return res.status(403).json({ error: serviceText('Only the invited federation can respond') });
       }
       if (row.status !== "pending") {
         await client.query("ROLLBACK");
-        return res.status(409).json({ error: `Request is already ${row.status}` });
+        return res.status(409).json({ error: serviceText('Request is already {0}', row.status) });
       }
       const updated = await client.query(
         `UPDATE event_participation_requests
@@ -350,8 +351,8 @@ module.exports = function createParticipationRoutes({
           category: "international_invite",
           title: `${row.org_name} ${decision === "accepted" ? "accepted" : "declined"} "${row.event_name}"`,
           body: decision === "accepted"
-            ? "Their divers can now enter under their home federation."
-            : "They will not participate unless you send a new invite.",
+            ? noticeText('Their divers can now enter under their home federation.')
+            : noticeText('They will not participate unless you send a new invite.'),
           data: {
             request_id: row.id,
             event_id: row.event_id,
@@ -367,7 +368,7 @@ module.exports = function createParticipationRoutes({
     } catch (err) {
       await client.query("ROLLBACK");
       console.error("[Participation Request Response Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -378,7 +379,7 @@ module.exports = function createParticipationRoutes({
   // confirm host-org match.
   router.post("/api/events/:id/participating-orgs", requireOrgAdmin, async (req, res) => {
     const { org_id } = req.body || {};
-    if (!org_id) return res.status(400).json({ error: "org_id is required" });
+    if (!org_id) return res.status(400).json({ error: serviceText('org_id is required') });
     try {
       const ctx = await loadInviteContext(req, res, org_id);
       if (!ctx) return;
@@ -415,8 +416,8 @@ module.exports = function createParticipationRoutes({
         try {
           await notifyOrgAdmins(org_id, async () => ({
             category:  "international_invite",
-            title:     `${(await orgName(ev.org_id)) || "A host federation"} invited you to "${ev.name}"`,
-            body:      "Your divers can now self-enter this event. Open Meet Manager to see who's competing.",
+            title:     noticeText('{0} invited you to "{1}"', (await orgName(ev.org_id)) || noticeText('A host federation'), ev.name),
+            body:      noticeText('Your divers can now self-enter this event. Open Meet Manager to see who\'s competing.'),
             data:      { event_id: ev.id, host_org_id: ev.org_id },
             action_url: `/manager?event=${ev.id}`,
           }));
@@ -427,7 +428,7 @@ module.exports = function createParticipationRoutes({
       res.status(201).json({ ok: true });
     } catch (err) {
       console.error("[Add Participating Org Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -450,26 +451,26 @@ module.exports = function createParticipationRoutes({
       const eventId = (req.params.id || "").toLowerCase();
       const orgId   = (req.params.org_id || "").toLowerCase();
       if (!UUID_RE.test(eventId) || !UUID_RE.test(orgId)) {
-        return res.status(400).json({ error: "Invalid event_id or org_id (must be UUID)" });
+        return res.status(400).json({ error: serviceText('Invalid event_id or org_id (must be UUID)') });
       }
       const ev = await pool.query(
         "SELECT id, org_id, name FROM events WHERE id = $1",
         [eventId],
       );
-      if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const isSysAdmin = !!req.user.is_system_admin;
       const isHostAdmin = ev.rows[0].org_id === req.user.org_id;
       const isSelfWithdraw = orgId === (req.user.org_id || "").toLowerCase();
       if (!isSysAdmin && !isHostAdmin && !isSelfWithdraw) {
         return res.status(403).json({
-          error: "Only the host federation can remove other federations, and only the visiting federation can withdraw itself",
+          error: serviceText('Only the host federation can remove other federations, and only the visiting federation can withdraw itself'),
         });
       }
       const r = await pool.query(
         "DELETE FROM event_participating_orgs WHERE event_id = $1 AND org_id = $2 RETURNING org_id",
         [eventId, orgId],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Not on the participating list" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Not on the participating list') });
       try {
         await recordAudit(pool, {
           ...auditFromReq(req),
@@ -498,8 +499,8 @@ module.exports = function createParticipationRoutes({
         try {
           await notifyOrgAdmins(ev.rows[0].org_id, async () => ({
             category:  "international_invite",
-            title:     `${(await orgName(orgId)) || "A federation"} withdrew from "${ev.rows[0].name}"`,
-            body:      "Their divers will no longer be able to enter new dive lists. Existing entries stay intact.",
+            title:     noticeText('{0} withdrew from "{1}"', (await orgName(orgId)) || "A federation", ev.rows[0].name),
+            body:      noticeText('Their divers will no longer be able to enter new dive lists. Existing entries stay intact.'),
             data:      { event_id: ev.rows[0].id, withdrawing_org_id: orgId },
             action_url: `/manager?event=${ev.rows[0].id}`,
           }));
@@ -510,7 +511,7 @@ module.exports = function createParticipationRoutes({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Remove Participating Org Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -537,7 +538,7 @@ module.exports = function createParticipationRoutes({
         [req.params.id],
       );
       if (!evRow.rows.length) {
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
       const eventOrgId = evRow.rows[0].org_id;
       const isSysAdmin   = !!req.user.is_system_admin;
@@ -552,7 +553,7 @@ module.exports = function createParticipationRoutes({
       }
       if (!isSysAdmin && !isEligibleOrg) {
         return res.status(403).json({
-          error: "Your federation is not eligible for this event",
+          error: serviceText('Your federation is not eligible for this event'),
         });
       }
       const r = await pool.query(

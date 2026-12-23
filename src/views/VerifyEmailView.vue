@@ -14,7 +14,7 @@ import { useI18n } from 'vue-i18n'
 // straight away, rather than sending people back to register again.
 
 const route = useRoute()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''))
 const state = ref('working') // working | done | failed
@@ -40,7 +40,7 @@ async function verify() {
   try {
     const r = await fetch('/api/auth/verify-email', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({ token: token.value }),
     })
     const body = await r.json().catch(() => ({}))
@@ -59,7 +59,7 @@ async function resend() {
   try {
     await fetch('/api/auth/resend-verification', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify(who.value.includes('@') ? { email: who.value.trim() } : { username: who.value.trim() }),
     })
   } catch {

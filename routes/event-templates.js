@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Saved event templates for the Meet Manager's create form.
 //
 //   GET    /api/event-templates            the scope's templates, by name
@@ -74,13 +75,13 @@ module.exports = function createEventTemplatesRouter({ pool, verifyToken, requir
     const sysadmin = !!req.user.is_system_admin;
 
     if (present(clubId) && present(regionId)) {
-      res.status(400).json({ error: "Pick a club or a region, not both" });
+      res.status(400).json({ error: serviceText('Pick a club or a region, not both') });
       return null;
     }
 
     if (present(clubId)) {
       if (!isUuid(clubId)) {
-        res.status(400).json({ error: "club_id must be a valid id" });
+        res.status(400).json({ error: serviceText('club_id must be a valid id') });
         return null;
       }
       const r = await pool.query(
@@ -95,14 +96,14 @@ module.exports = function createEventTemplatesRouter({ pool, verifyToken, requir
         return null;
       }
       if (!club) {
-        res.status(404).json({ error: "Club not found" });
+        res.status(404).json({ error: serviceText('Club not found') });
         return null;
       }
       // A club still waiting on its federation isn't anybody's to run yet
       // (migration 096), so it doesn't get templates either.
       if (club.status === "pending") {
         res.status(409).json({
-          error: "This club is still waiting for its federation to approve it",
+          error: serviceText('This club is still waiting for its federation to approve it'),
           code: "club_pending",
         });
         return null;
@@ -112,7 +113,7 @@ module.exports = function createEventTemplatesRouter({ pool, verifyToken, requir
 
     if (present(regionId)) {
       if (!isUuid(regionId)) {
-        res.status(400).json({ error: "region_id must be a valid id" });
+        res.status(400).json({ error: serviceText('region_id must be a valid id') });
         return null;
       }
       const r = await pool.query(
@@ -125,7 +126,7 @@ module.exports = function createEventTemplatesRouter({ pool, verifyToken, requir
         return null;
       }
       if (!region) {
-        res.status(404).json({ error: "Region not found" });
+        res.status(404).json({ error: serviceText('Region not found') });
         return null;
       }
       return { kind: "region", id: regionId };
@@ -154,21 +155,21 @@ module.exports = function createEventTemplatesRouter({ pool, verifyToken, requir
       res.json(r.rows);
     } catch (err) {
       console.error("[Event Templates List Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.post("/api/event-templates", gate, async (req, res) => {
     const { name, config } = req.body || {};
     const trimmed = typeof name === "string" ? name.trim() : "";
-    if (!trimmed) return res.status(400).json({ error: "Template name is required" });
-    if (trimmed.length > 255) return res.status(400).json({ error: "Template name is too long" });
+    if (!trimmed) return res.status(400).json({ error: serviceText('Template name is required') });
+    if (trimmed.length > 255) return res.status(400).json({ error: serviceText('Template name is too long') });
     if (!config || typeof config !== "object" || Array.isArray(config)) {
-      return res.status(400).json({ error: "config must be an object" });
+      return res.status(400).json({ error: serviceText('config must be an object') });
     }
     const json = JSON.stringify(config);
     if (Buffer.byteLength(json) > MAX_CONFIG_BYTES) {
-      return res.status(400).json({ error: "config is too large" });
+      return res.status(400).json({ error: serviceText('config is too large') });
     }
     try {
       const scope = await resolveScope(req, res);
@@ -189,13 +190,13 @@ module.exports = function createEventTemplatesRouter({ pool, verifyToken, requir
       res.status(201).json(r.rows[0]);
     } catch (err) {
       console.error("[Event Template Save Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.delete("/api/event-templates/:id", gate, async (req, res) => {
     if (!isUuid(req.params.id)) {
-      return res.status(404).json({ error: "Template not found" });
+      return res.status(404).json({ error: serviceText('Template not found') });
     }
     try {
       const scope = await resolveScope(req, res);
@@ -209,11 +210,11 @@ module.exports = function createEventTemplatesRouter({ pool, verifyToken, requir
           RETURNING id`,
         [req.params.id, !!req.user.is_system_admin, scope.id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Template not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Template not found') });
       res.json({ ok: true });
     } catch (err) {
       console.error("[Event Template Delete Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

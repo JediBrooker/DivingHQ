@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Manual-entry score path (P5 manual fallback mode).
 //
 // During an extended outage the operator can type each judge's score
@@ -69,14 +70,14 @@ module.exports = function createManualScoresRouter({
       // Basic input checks. Score has to fit the same 0.0-10.0 /
       // 0.5-step constraint the scores table enforces.
       if (!event_id || !competitor_id || !judge_id) {
-        return res.status(400).json({ error: "event_id, competitor_id, judge_id all required" });
+        return res.status(400).json({ error: serviceText('event_id, competitor_id, judge_id all required') });
       }
       if (![event_id, competitor_id, judge_id].every(isUuid)) {
-        return res.status(400).json({ error: "event_id, competitor_id and judge_id must be UUIDs" });
+        return res.status(400).json({ error: serviceText('event_id, competitor_id and judge_id must be UUIDs') });
       }
       const round = Number(round_number);
       if (!Number.isInteger(round) || round < 1) {
-        return res.status(400).json({ error: "round_number must be a positive integer" });
+        return res.status(400).json({ error: serviceText('round_number must be a positive integer') });
       }
       const scoreErr = scoreBodyError(score, "score");
       if (scoreErr) return res.status(400).json({ error: scoreErr });
@@ -100,7 +101,7 @@ module.exports = function createManualScoresRouter({
         const authority = await scoreAuthority(client, event_id, req.user);
         if (!authority.found) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         if (!authority.allowed) {
           await client.query("ROLLBACK");
@@ -117,7 +118,7 @@ module.exports = function createManualScoresRouter({
         if (!panel.rows.length) {
           await client.query("ROLLBACK");
           return res.status(409).json({
-            error: "That user is not on this event's judging panel",
+            error: serviceText('That user is not on this event\'s judging panel'),
           });
         }
 
@@ -176,7 +177,7 @@ module.exports = function createManualScoresRouter({
           if (existing.score_source === "judge_direct" && !wasRedive) {
             await client.query("ROLLBACK");
             return res.status(409).json({
-              error: "Judge has already submitted a score for this round. Use the score-correction flow to amend.",
+              error: serviceText('Judge has already submitted a score for this round. Use the score-correction flow to amend.'),
               existing_score: oldScore,
               existing_source: existing.score_source,
             });
@@ -264,7 +265,7 @@ module.exports = function createManualScoresRouter({
       } catch (err) {
         if (!released) await client.query("ROLLBACK").catch(() => {});
         console.error("[Manual Score Entry]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         release();
       }

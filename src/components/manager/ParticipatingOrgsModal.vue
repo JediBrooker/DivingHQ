@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* ParticipatingOrgsModal: lets OTHER federations' divers into
  * an event (international event support, migration 036).
  * Extracted from ManagerView.vue. Lists current participants,
@@ -87,7 +88,7 @@ async function addPartOrg() {
       .map(r => r.org_id))
     partOrgsAvailable.value = partOrgsAvailable.value.filter(o => !pendingSet.has(o.id))
     partOrgsToAdd.value = ''
-    showSuccess('Invite sent — waiting for the federation to accept')
+    showSuccess(uiText('Invite sent — waiting for the federation to accept'))
   } catch (err) {
     showError(err.message)
   } finally {
@@ -109,7 +110,7 @@ async function respondPartOrgRequest(request, decision) {
     partOrgsInEvent.value = invited
     partOrgRequests.value = requests
     emit('count-changed', partOrgsInEvent.value.length)
-    showSuccess(decision === 'accepted' ? 'Participation accepted' : 'Participation declined')
+    showSuccess(decision === 'accepted' ? uiText('Participation accepted') : uiText('Participation declined'))
   } catch (err) {
     showError(err.message)
   } finally {
@@ -119,13 +120,13 @@ async function respondPartOrgRequest(request, decision) {
 
 async function removePartOrg(org) {
   if (!await confirmAction({
-    title: `Remove ${org.org_name} from this event?`,
-    body:  `Divers from ${org.country_code || org.org_name} can no longer self-enter. Existing dive list rows from their divers stay intact.`,
+    title: uiText('Remove {0} from this event?', org.org_name),
+    body:  uiText('Divers from {0} can no longer self-enter. Existing dive list rows from their divers stay intact.', org.country_code || org.org_name),
     consequences: [
-      'Their divers stay on the roster if already entered',
-      'New entries from this federation will be rejected after removal',
+      uiText('Their divers stay on the roster if already entered'),
+      uiText('New entries from this federation will be rejected after removal'),
     ],
-    confirmLabel: 'Remove federation',
+    confirmLabel: uiText('Remove federation'),
     confirmKind:  'danger',
   })) return
   partOrgsBusy.value = true
@@ -140,7 +141,7 @@ async function removePartOrg(org) {
       { id: org.org_id, name: org.org_name, country_code: org.country_code },
     ].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
     emit('count-changed', partOrgsInEvent.value.length)
-    showSuccess(`Removed ${org.org_name}`)
+    showSuccess(uiText('Removed {0}', org.org_name))
   } catch (err) {
     showError(err.message)
   } finally {
@@ -152,13 +153,13 @@ async function removePartOrg(org) {
 <template>
   <BaseModal max-width="560px" @close="$emit('close')">
     <template #default="{ titleId }">
-      <ModalHeader :title-id="titleId" title="Participating Federations" :subtitle="event?.name" @close="$emit('close')" />
+      <ModalHeader :title-id="titleId" :title="$msg('Participating Federations')" :subtitle="event?.name" @close="$emit('close')" />
       <div class="lb-body">
     <p class="hint" style="margin-bottom:1rem;line-height:1.5">
-      Accepted federations can self-enter divers without a shadow account. Their results count toward <strong>their home federation's</strong> records, not yours. The host federation ({{ event?.org_name || 'this org' }}) is implicit — don't add it.
+      {{ $msg('Accepted federations can self-enter divers without a shadow account. Their results count toward') }} <strong>{{ $msg('their home federation\'s') }}</strong> {{ $msg('records, not yours. The host federation (') }}{{ event?.org_name || $msg('this org') }}{{ $msg(') is implicit — don\'t add it.') }}
     </p>
 
-    <div class="teams-section-label">Currently participating ({{ partOrgsInEvent.length }})</div>
+    <div class="teams-section-label">{{ $msg('Currently participating (') }}{{ partOrgsInEvent.length }})</div>
     <ul v-if="partOrgsInEvent.length" class="enrolled-list">
       <li v-for="o in partOrgsInEvent" :key="o.org_id" class="enrolled-row">
         <span class="enrolled-name">
@@ -166,58 +167,58 @@ async function removePartOrg(org) {
           <span v-if="o.country_code" class="enrolled-code">{{ o.country_code }}</span>
         </span>
         <button class="btn btn-danger btn-sm" :disabled="partOrgsBusy"
-                @click="removePartOrg(o)">Remove</button>
+                @click="removePartOrg(o)">{{ $msg('Remove') }}</button>
       </li>
     </ul>
     <div v-else class="enrolled-empty">
-      Domestic-only event — only {{ event?.org_name || 'host' }} divers can enter.
+      {{ $msg('Domestic-only event — only') }} {{ event?.org_name || $msg('host') }} {{ $msg('divers can enter.') }}
     </div>
 
-    <div class="teams-section-label" style="margin-top:1.25rem">Pending invitations ({{ partOrgPendingRequests.length }})</div>
+    <div class="teams-section-label" style="margin-top:1.25rem">{{ $msg('Pending invitations (') }}{{ partOrgPendingRequests.length }})</div>
     <ul v-if="partOrgPendingRequests.length" class="enrolled-list">
       <li v-for="req in partOrgPendingRequests" :key="req.id" class="enrolled-row pending-invite-row">
         <span class="enrolled-name">
           {{ req.org_name }}
           <span v-if="req.country_code" class="enrolled-code">{{ req.country_code }}</span>
-          <span class="invite-status-chip">waiting</span>
+          <span class="invite-status-chip">{{ $msg('waiting') }}</span>
         </span>
-        <span v-if="req.org_id !== auth.user?.org_id" class="hint-line">Sent {{ req.requested_at ? new Date(req.requested_at).toLocaleDateString() : '' }}</span>
+        <span v-if="req.org_id !== auth.user?.org_id" class="hint-line">{{ $msg('Sent') }} {{ req.requested_at ? new Date(req.requested_at).toLocaleDateString() : '' }}</span>
         <span v-else class="invite-response-actions">
           <button class="btn btn-primary btn-sm" :disabled="partOrgsBusy"
-                  @click="respondPartOrgRequest(req, 'accepted')">Accept</button>
+                  @click="respondPartOrgRequest(req, 'accepted')">{{ $msg('Accept') }}</button>
           <button class="btn btn-ghost btn-sm" :disabled="partOrgsBusy"
-                  @click="respondPartOrgRequest(req, 'declined')">Decline</button>
+                  @click="respondPartOrgRequest(req, 'declined')">{{ $msg('Decline') }}</button>
         </span>
       </li>
     </ul>
-    <div v-else class="enrolled-empty">No pending federation invitations.</div>
+    <div v-else class="enrolled-empty">{{ $msg('No pending federation invitations.') }}</div>
 
-    <div v-if="partOrgPastRequests.length" class="teams-section-label" style="margin-top:1.25rem">Recent responses</div>
+    <div v-if="partOrgPastRequests.length" class="teams-section-label" style="margin-top:1.25rem">{{ $msg('Recent responses') }}</div>
     <ul v-if="partOrgPastRequests.length" class="enrolled-list">
       <li v-for="req in partOrgPastRequests.slice(0, 4)" :key="req.id" class="enrolled-row">
         <span class="enrolled-name">
           {{ req.org_name }}
           <span v-if="req.country_code" class="enrolled-code">{{ req.country_code }}</span>
-          <span :class="['invite-status-chip', req.status]">{{ req.status }}</span>
+          <span :class="['invite-status-chip', req.status]">{{ $msg(req.status) }}</span>
         </span>
         <span class="hint-line">{{ req.responded_at ? new Date(req.responded_at).toLocaleDateString() : '' }}</span>
       </li>
     </ul>
 
-    <div class="teams-section-label" style="margin-top:1.25rem">Invite a federation</div>
+    <div class="teams-section-label" style="margin-top:1.25rem">{{ $msg('Invite a federation') }}</div>
     <div class="add-team-row">
       <select class="select" v-model="partOrgsToAdd" :disabled="partOrgsBusy">
-        <option value="">— Select a federation —</option>
+        <option value="">{{ $msg('— Select a federation —') }}</option>
         <option v-for="o in partOrgsAvailable" :key="o.id" :value="o.id">
           {{ o.name }}{{ o.country_code ? ` (${o.country_code})` : '' }}
         </option>
       </select>
       <button class="btn btn-primary btn-sm"
               :disabled="!partOrgsToAdd || partOrgsBusy"
-              @click="addPartOrg">Send invite</button>
+              @click="addPartOrg">{{ $msg('Send invite') }}</button>
     </div>
     <p v-if="!partOrgsAvailable.length && !partOrgsBusy" class="hint-line">
-      Every active federation is already participating, pending a response, or there are no other federations on this server.
+      {{ $msg('Every active federation is already participating, pending a response, or there are no other federations on this server.') }}
     </p>
       </div>
     </template>

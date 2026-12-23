@@ -303,7 +303,7 @@ defineExpose({ open })
                      @change="toggleBroadcastSelection(ev.id)">
               <span class="broadcast-picker-name">{{ ev.name }}</span>
               <span v-if="ev.height" class="broadcast-picker-meta">{{ ev.height }}</span>
-              <span v-if="ev.gender" class="broadcast-picker-meta">{{ ev.gender }}</span>
+              <span v-if="ev.gender" class="broadcast-picker-meta">{{ $msg(ev.gender) }}</span>
             </label>
           </li>
         </ul>

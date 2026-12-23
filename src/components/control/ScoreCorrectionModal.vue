@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* ScoreCorrectionModal, manager-amend on a finalised dive,
  * extracted from the old all-in-one ControlView. Judge picker + new-score input
  * with a live trim-sum / dive-points preview; the PUT routes
@@ -23,7 +24,7 @@ import ModalHeader from '@/components/control/ModalHeader.vue'
 const props = defineProps({
   card:  { type: Object, required: true },  // historyCard the operator clicked
   saveScore: { type: Function, required: true },
-  reasonLabel: { type: String, default: 'Reason (logged in audit trail)' },
+  reasonLabel: { type: String, default: uiText('Reason (logged in audit trail)') },
   event: { type: Object, default: null },
 })
 const emit = defineEmits(['close', 'saved'])
@@ -67,11 +68,11 @@ async function submitCorrection() {
   correctErr.value = ''
   const newVal = parseFloat(correctNewScore.value)
   if (Number.isNaN(newVal) || newVal < 0 || newVal > 10 || ((newVal * 2) % 1) !== 0) {
-    correctErr.value = 'Score must be 0–10 in 0.5 increments'
+    correctErr.value = uiText('Score must be 0–10 in 0.5 increments')
     return
   }
   if (!props.card?.score_ids?.[correctJudgeIdx.value]) {
-    correctErr.value = 'Score id missing — refresh and try again'
+    correctErr.value = uiText('Score id missing — refresh and try again')
     return
   }
   correctBusy.value = true
@@ -90,20 +91,20 @@ async function submitCorrection() {
 <template>
   <BaseModal max-width="520px" @close="$emit('close')">
     <template #default="{ titleId }">
-      <ModalHeader :title-id="titleId" title="Amend Score" @close="$emit('close')">
-        {{ card.name }} · Round {{ card.round }} · {{ card.dive_code }}{{ card.position }}
+      <ModalHeader :title-id="titleId" :title="$msg('Amend Score')" @close="$emit('close')">
+        {{ card.name }} {{ $msg('· Round') }} {{ card.round }} · {{ card.dive_code }}{{ card.position }}
       </ModalHeader>
     <div class="lb-body">
       <div class="field">
-        <label class="label">Judge</label>
+        <label class="label">{{ $msg('Judge') }}</label>
         <select class="select" v-model="correctJudgeIdx">
           <option v-for="(s, i) in card.scores" :key="i" :value="i">
-            {{ judgeLabel(i) }} — currently {{ s.toFixed(1) }}
+            {{ judgeLabel(i) }} {{ $msg('— currently') }} {{ s.toFixed(1) }}
           </option>
         </select>
       </div>
       <div class="field">
-        <label class="label">New score (0–10, 0.5 increments)</label>
+        <label class="label">{{ $msg('New score (0–10, 0.5 increments)') }}</label>
         <input class="input" type="number" min="0" max="10" step="0.5"
                v-model="correctNewScore"
                @keyup.enter="submitCorrection">
@@ -115,19 +116,19 @@ async function submitCorrection() {
       <div v-if="correctPreview" class="correct-preview"
            :class="{ 'correct-preview-noop': correctPreview.unchanged }">
         <div class="correct-preview-row">
-          <span class="correct-preview-label">Judge {{ correctPreview.judgeNumber }}</span>
+          <span class="correct-preview-label">{{ $msg('Judge') }} {{ correctPreview.judgeNumber }}</span>
           <span class="correct-preview-old">{{ correctPreview.oldScore.toFixed(1) }}</span>
           <span class="correct-preview-arrow">→</span>
           <span class="correct-preview-new">{{ correctPreview.newScore.toFixed(1) }}</span>
         </div>
         <div class="correct-preview-row">
-          <span class="correct-preview-label">Trim sum</span>
+          <span class="correct-preview-label">{{ $msg('Trim sum') }}</span>
           <span class="correct-preview-old">{{ correctPreview.oldTrim.toFixed(1) }}</span>
           <span class="correct-preview-arrow">→</span>
           <span class="correct-preview-new">{{ correctPreview.newTrim.toFixed(1) }}</span>
         </div>
         <div class="correct-preview-row preview-points">
-          <span class="correct-preview-label">Dive points <span class="correct-preview-dd">× DD {{ correctPreview.dd.toFixed(1) }}</span></span>
+          <span class="correct-preview-label">{{ $msg('Dive points') }} <span class="correct-preview-dd">× DD {{ correctPreview.dd.toFixed(1) }}</span></span>
           <span class="correct-preview-old">{{ correctPreview.oldPoints.toFixed(2) }}</span>
           <span class="correct-preview-arrow">→</span>
           <span class="correct-preview-new">{{ correctPreview.newPoints.toFixed(2) }}</span>
@@ -139,23 +140,23 @@ async function submitCorrection() {
           </span>
         </div>
         <div v-if="correctPreview.dropChanged" class="correct-preview-note">
-          ↻ The trim selection changes — a different judge's score is now dropped.
+          {{ $msg('↻ The trim selection changes — a different judge\'s score is now dropped.') }}
         </div>
         <div v-if="correctPreview.unchanged" class="correct-preview-note">
-          No change — score matches the existing value.
+          {{ $msg('No change — score matches the existing value.') }}
         </div>
       </div>
 
       <div class="field">
         <label class="label">{{ reasonLabel }}</label>
         <input class="input" type="text" v-model="correctReason"
-               placeholder='e.g. "Judge typo — verified with video"'>
+               :placeholder="$msg('e.g. &quot;Judge typo — verified with video&quot;')">
       </div>
       <div v-if="correctErr" class="msg msg-error">{{ correctErr }}</div>
       <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1rem">
-        <button class="btn btn-ghost btn-sm" @click="$emit('close')">Cancel</button>
+        <button class="btn btn-ghost btn-sm" @click="$emit('close')">{{ $msg('Cancel') }}</button>
         <button class="btn btn-primary btn-sm" :disabled="correctBusy" @click="submitCorrection">
-          {{ correctBusy ? 'Saving…' : 'Save correction' }}
+          {{ correctBusy ? $msg('Saving…') : $msg('Save correction') }}
         </button>
       </div>
     </div>

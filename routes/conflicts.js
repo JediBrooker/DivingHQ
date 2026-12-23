@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Conflict-pending resolution endpoint.
 //
 // Companion to the `conflict_pending` socket event the P5
@@ -78,14 +79,14 @@ module.exports = function createConflictsRouter({
       // scores.id as conflict_id, which is a UUID (any version), so
       // we accept the broader pattern here, not just v4.
       if (!isUuid(conflict_id)) {
-        return res.status(400).json({ error: "conflict_id must be a UUID" });
+        return res.status(400).json({ error: serviceText('conflict_id must be a UUID') });
       }
 
       const validDecisions = ["keep_existing", "accept_proposed"];
       if (!validDecisions.includes(decision)) {
         return res.status(400).json({
-          error: `decision must be one of ${validDecisions.join(", ")}`,
-          note: "discard_both is not supported — use the withdraw flow if a score should be removed entirely",
+          error: serviceText('decision must be one of {0}', validDecisions.join(", ")),
+          note: serviceText("discard_both is not supported — use the withdraw flow if a score should be removed entirely"),
         });
       }
 
@@ -109,7 +110,7 @@ module.exports = function createConflictsRouter({
         );
         if (!r.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Score not found" });
+          return res.status(404).json({ error: serviceText('Score not found') });
         }
         const row = r.rows[0];
 
@@ -136,12 +137,12 @@ module.exports = function createConflictsRouter({
           : null;
         if (!rejected) {
           await client.query("ROLLBACK");
-          return res.status(409).json({ error: "There's no open conflict on this score" });
+          return res.status(409).json({ error: serviceText('There\'s no open conflict on this score') });
         }
         if (decision === "accept_proposed" && Number(proposedScore) !== Number(rejected.new_score)) {
           await client.query("ROLLBACK");
           return res.status(409).json({
-            error: "proposed_score has to be the judge's synced value",
+            error: serviceText('proposed_score has to be the judge\'s synced value'),
             judge_score: Number(rejected.new_score),
           });
         }
@@ -163,7 +164,7 @@ module.exports = function createConflictsRouter({
             judgeId: row.judge_id, round: row.round_number,
             action: "reconcile_manual", oldScore, newScore: oldScore,
             actorId: req.user.id, ip: req.ip, userAgent: req.headers["user-agent"] || null,
-            reason: reason || "operator confirmed manual entry (conflict resolved)",
+            reason: reason || serviceText('operator confirmed manual entry (conflict resolved)'),
             committedNow: true,
           });
 
@@ -201,7 +202,7 @@ module.exports = function createConflictsRouter({
           judgeId: row.judge_id, round: row.round_number,
           action: "update", oldScore, newScore,
           actorId: req.user.id, ip: req.ip, userAgent: req.headers["user-agent"] || null,
-          reason: reason || "operator accepted judge's digital sync value over manual entry",
+          reason: reason || serviceText('operator accepted judge\'s digital sync value over manual entry'),
           committedNow: true,
         });
 
@@ -218,7 +219,7 @@ module.exports = function createConflictsRouter({
             score_id: row.id,
             old_score: oldScore,
             new_score: newScore,
-            reason: reason || "conflict resolved",
+            reason: reason || serviceText('conflict resolved'),
             actor_user_id: req.user.id,
           });
         }
@@ -243,7 +244,7 @@ module.exports = function createConflictsRouter({
       } catch (err) {
         await client.query("ROLLBACK").catch(() => {});
         console.error("[Conflict Resolve]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
