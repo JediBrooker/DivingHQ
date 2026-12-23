@@ -144,7 +144,7 @@ ANTHROPIC_API_KEY=sk-… npm run translate -- --locales fr,de,zh
 ANTHROPIC_API_KEY=sk-… npm run translate -- --diff
 ```
 
-Behavior:
+When a translation matches the English source, the script normally checks it again. For shared words such as French “Contact” and product names such as “All Sport Pro”, `scripts/reviewed-translations.json` records the exact key, wording, and languages that have been checked. A new key, different English wording, or a missing translation still goes through the normal checks.
 
 - **Idempotent** — already-translated keys are skipped unless `--force` is passed.
 - **Atomic per locale** — if the model returns malformed JSON for one locale the script aborts that locale only; other locales aren't affected.

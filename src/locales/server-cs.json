@@ -77,12 +77,12 @@
   },
   "guide": {
     "next": {
-      "bookmark_payments": "Payments",
-      "bookmark_payments_desc": "fees, memberships, payouts, fines, and guardian payments",
-      "bookmark_classes": "Classes",
-      "bookmark_classes_desc": "set up and manage training classes for your club",
-      "bookmark_offline": "Offline competitions",
-      "bookmark_offline_desc": "how DivingHQ keeps running when venue Wi-Fi drops"
+      "bookmark_payments": "Platby",
+      "bookmark_payments_desc": "poplatky, členství, výplaty, pokuty a platby zákonných zástupců",
+      "bookmark_classes": "Tréninky",
+      "bookmark_classes_desc": "nastavte a spravujte tréninkové skupiny pro váš klub",
+      "bookmark_offline": "Offline soutěže",
+      "bookmark_offline_desc": "jak DivingHQ funguje, když vypadne Wi-Fi v hale"
     }
   }
 }

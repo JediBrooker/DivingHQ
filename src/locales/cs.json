@@ -257,7 +257,7 @@
       "title": "Seznamy skoků",
       "load_failed": "Seznamy skoků se nepodařilo načíst",
       "load_failed_title": "Seznamy skoků nelze načíst",
-      "synchro": "Synchro",
+      "synchro": "Synchronní skoky",
       "rounds_count": "{n} kol",
       "eligibility_aria": "Oprávnění trenéra k úpravám",
       "back_to_coach": "← Trenér",

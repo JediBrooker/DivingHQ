@@ -57,32 +57,32 @@
   },
   "pdf": {
     "program": {
-      "col_event": "Event",
-      "col_height": "Height",
-      "col_rounds": "Rounds",
-      "col_judges": "Judges",
+      "col_event": "Kaganapan",
+      "col_height": "Taas",
+      "col_rounds": "Mga Ronda",
+      "col_judges": "Mga Hukom",
       "col_scheduled": "Schedule",
       "col_competitor": "Kalahok",
-      "col_round": "Round",
-      "col_dive_code": "Dive Code",
-      "col_position": "Position",
+      "col_round": "Ronda",
+      "col_dive_code": "Kodigo ng Dive",
+      "col_position": "Posisyon",
       "col_dd": "DD",
       "col_description": "Deskripsyon",
       "header_program": "Programa ng Meet",
-      "header_dive_lists": "Dive Lists",
-      "header_judge_panel": "Judge Panel",
-      "header_event_schedule": "Iskedyul ng Event",
+      "header_dive_lists": "Mga Listahan ng Dive",
+      "header_judge_panel": "Panel ng mga Hukom",
+      "header_event_schedule": "Iskedyul ng Kaganapan",
       "header_reserves": "Reserba"
     }
   },
   "guide": {
     "next": {
-      "bookmark_payments": "Payments",
-      "bookmark_payments_desc": "fees, memberships, payouts, fines, and guardian payments",
-      "bookmark_classes": "Classes",
-      "bookmark_classes_desc": "set up and manage training classes for your club",
-      "bookmark_offline": "Offline competitions",
-      "bookmark_offline_desc": "how DivingHQ keeps running when venue Wi-Fi drops"
+      "bookmark_payments": "Mga Pagbabayad",
+      "bookmark_payments_desc": "mga bayad, membership, payout, multa, at mga pagbabayad ng tagapag-alaga",
+      "bookmark_classes": "Mga Klase",
+      "bookmark_classes_desc": "mag-set up at pamahalaan ang mga klase ng pagsasanay para sa inyong club",
+      "bookmark_offline": "Offline na mga kompetisyon",
+      "bookmark_offline_desc": "kung paano patuloy na gumagana ang DivingHQ kahit mawala ang Wi-Fi sa venue"
     }
   }
 }
