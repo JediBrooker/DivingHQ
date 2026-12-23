@@ -77,12 +77,12 @@
   },
   "guide": {
     "next": {
-      "bookmark_payments": "Payments",
-      "bookmark_payments_desc": "fees, memberships, payouts, fines, and guardian payments",
-      "bookmark_classes": "Classes",
-      "bookmark_classes_desc": "set up and manage training classes for your club",
-      "bookmark_offline": "Offline competitions",
-      "bookmark_offline_desc": "how DivingHQ keeps running when venue Wi-Fi drops"
+      "bookmark_payments": "Ödemeler",
+      "bookmark_payments_desc": "ücretler, üyelikler, ödemeler, cezalar ve veli ödemeleri",
+      "bookmark_classes": "Sınıflar",
+      "bookmark_classes_desc": "kulübünüz için antrenman sınıfları oluşturun ve yönetin",
+      "bookmark_offline": "Çevrimdışı yarışmalar",
+      "bookmark_offline_desc": "mekan Wi-Fi'si kesildiğinde DivingHQ nasıl çalışmaya devam eder"
     }
   }
 }

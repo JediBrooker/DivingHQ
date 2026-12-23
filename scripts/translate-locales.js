@@ -31,9 +31,8 @@
 //   1. Keys that are entirely absent from a locale file (rare, the
 //      seed script copies the en.json structure into every locale).
 //   2. Keys whose value EQUALS the English source, i.e. an English
-//      placeholder still waiting to be translated. The detector
-//      treats these as untranslated and re-fills them on the next
-//      run.
+//      placeholder, unless this exact key, wording, and locale have
+//      been reviewed as identical in both languages.
 //
 // Anything else (a hand-translated value that happens not to match
 // the English) gets left alone unless --force is passed.
@@ -80,6 +79,7 @@ try {
   }
 } catch { /* dotenv not installed, fall through, shell env still works fine */ }
 
+const reviewed = require("./reviewed-translations.json");
 const LOCALES_DIR = path.join(__dirname, "..", "src", "locales");
 const SOURCE_LOCALE = "en";
 const TARGET_LANGUAGES = {
@@ -159,7 +159,7 @@ async function main() {
       //     the hand-done work.
       const existing = safeParse(outFile);
       const missing = findMissingKeys(sourceJson, existing);
-      const englishStuck = findEnglishStuckKeys(sourceJson, existing);
+      const englishStuck = findEnglishStuckKeys(sourceJson, existing, code);
       const todo = [...missing, ...englishStuck];
       if (!todo.length) {
         console.log(`✓ ${code}.json — fully translated (${countLeaves(existing)} keys)`);
@@ -558,13 +558,18 @@ function findMissingKeys(source, target) {
 // source, i.e. an English placeholder still waiting to be translated.
 // Skips keys that don't exist in the target at all since those are
 // already caught by findMissingKeys, so don't double-report.
-function findEnglishStuckKeys(source, target) {
+function findEnglishStuckKeys(source, target, locale) {
   const stuck = [];
   walk(source, (pathArr, sourceVal) => {
     const targetVal = getAtPath(target, pathArr);
     if (targetVal === undefined) return;
     if (typeof sourceVal === "string" && isSymbolOnly(sourceVal)) return;
-    if (targetVal === sourceVal) stuck.push(pathArr);
+    if (targetVal !== sourceVal) return;
+    // A translation can legitimately match English (French "Contact",
+    // product names). A new label or a change of wording needs fresh review.
+    const locales = reviewed[pathArr.join(".")]?.[sourceVal];
+    if (Array.isArray(locales) && locales.includes(locale)) return;
+    stuck.push(pathArr);
   });
   return stuck;
 }

@@ -999,7 +999,7 @@
       "dak_url_hint": "Прво отворите овај URL да бисте потврдили да изабрано такмичење објављује стање дворане пре него што усмерите таблу на њега.",
       "dak_block1_title": "1. Тест излаза",
       "dak_block1_desc": "Испишите један RTD оквир у Terminal-у без дирања табле.",
-      "dak_block2_title": "2. Алл Спорт Про / ЕРТД УДП",
+      "dak_block2_title": "2. All Sport Pro / ERTD UDP",
       "dak_block2_desc": "Подразумевани дворански режим табле. Промените host и data-source да одговарају Daktronics подешавањима.",
       "dak_block3_title": "Опционо: JSON преко TCP-а",
       "dak_block3_desc": "Користите само ако Data Studio радни ток дворане очекује JSON поља.",
