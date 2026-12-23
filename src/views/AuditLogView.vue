@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { saveDocument } from '@/lib/documents'
 // Federation-wide audit log. Three tabs:
 //
@@ -104,7 +105,7 @@ async function loadRecent() {
       `/api/audit/recent?days=${recentDays.value}&limit=${PAGE}${orgQueryParam()}`,
     )
   } catch (err) {
-    showError(`Failed to load recent activity: ${err.message}`)
+    showError(uiText('Failed to load recent activity: {0}', err.message))
   } finally {
     recentBusy.value = false
   }
@@ -137,7 +138,7 @@ function pagedAudit(endpoint, what, filters, setFilterParams) {
       offset += page.length
       hasMore.value = page.length === PAGE
     } catch (err) {
-      showError(`Failed to load ${what}: ${err.message}`)
+      showError(uiText('Failed to load {0}: {1}', what, err.message))
     } finally {
       busy.value = false
     }
@@ -147,7 +148,7 @@ function pagedAudit(endpoint, what, filters, setFilterParams) {
 
 const {
   rows: scoreRows, busy: scoreBusy, hasMore: scoreHasMore, load: loadScores,
-} = pagedAudit('/api/audit/scores', 'score audit', scoreFilters, (f, params) => {
+} = pagedAudit('/api/audit/scores', uiText('score audit'), scoreFilters, (f, params) => {
   if (f.action !== 'all') params.set('action', f.action)
   if (f.q.trim())         params.set('q',      f.q.trim())
   if (f.from)             params.set('from',   f.from)
@@ -156,7 +157,7 @@ const {
 
 const {
   rows: roleRows, busy: roleBusy, hasMore: roleHasMore, load: loadRoles,
-} = pagedAudit('/api/audit/roles', 'role audit', roleFilters, (f, params) => {
+} = pagedAudit('/api/audit/roles', uiText('role audit'), roleFilters, (f, params) => {
   if (f.action !== 'all') params.set('action', f.action)
   if (f.role !== 'all')   params.set('role',   f.role)
   if (f.from)             params.set('from',   f.from)
@@ -165,7 +166,7 @@ const {
 
 const {
   rows: activityRows, busy: activityBusy, hasMore: activityHasMore, load: loadActivity,
-} = pagedAudit('/api/audit/activity', 'activity audit', activityFilters, (f, params) => {
+} = pagedAudit('/api/audit/activity', uiText('activity audit'), activityFilters, (f, params) => {
   if (f.action_prefix !== 'all') params.set('action_prefix', f.action_prefix)
   if (f.from)                    params.set('from',          f.from)
   if (f.to)                      params.set('to',            f.to)
@@ -341,20 +342,20 @@ async function exportCsv(rows, kind) {
   if (!rows.length) return
   let header, body
   if (kind === 'score') {
-    header = ['Time','Action','Event','Org','Round','Competitor','Judge','Old','New','Actor','Reason']
+    header = [uiText('Time'),uiText('Action'),uiText('Event'),uiText('Org'),uiText('Round'),uiText('Competitor'),uiText('Judge'),uiText('Old'),uiText('New'),uiText('Actor'),uiText('Reason')]
     body = rows.map(r => [
       r.created_at, r.action, r.event_name || '', r.org_name || '', r.round_number,
       r.competitor_name || '', r.judge_name || '', r.old_score ?? '', r.new_score ?? '',
       r.actor_name || '', r.reason || '',
     ])
   } else if (kind === 'role') {
-    header = ['Time','Action','Role','Target','Org','Actor','Note']
+    header = [uiText('Time'),uiText('Action'),uiText('Role'),uiText('Target'),uiText('Org'),uiText('Actor'),uiText('Note')]
     body = rows.map(r => [
       r.created_at, r.action, r.role, r.target_name || '',
       r.org_name || '', r.actor_name || '', r.note || '',
     ])
   } else if (kind === 'activity') {
-    header = ['Time','Action','Entity','Name','Org','Actor','Detail','Metadata']
+    header = [uiText('Time'),uiText('Action'),uiText('Entity'),uiText('Name'),uiText('Org'),uiText('Actor'),uiText('Detail'),uiText('Metadata')]
     body = rows.map(r => [
       r.created_at, r.action, r.entity_type, r.entity_name || '',
       r.org_name || '', r.actor_name || '',
@@ -363,7 +364,7 @@ async function exportCsv(rows, kind) {
     ])
   } else {
     // recent (mixed)
-    header = ['Time','Kind','Action','Subject','Org','Actor','Detail']
+    header = [uiText('Time'),uiText('Kind'),uiText('Action'),uiText('Subject'),uiText('Org'),uiText('Actor'),uiText('Detail')]
     body = rows.map(r => {
       let subject = ''
       let detail  = ''
@@ -481,7 +482,7 @@ onMounted(async () => {
             <td>
               <template v-if="r.kind === 'score'">
                 <strong>{{ r.competitor_name || $t('audit.fallback_competitor') }}</strong>
-                <span class="dim"> in </span>
+                <span class="dim"> {{ $msg('in') }} </span>
                 <RouterLink :to="`/events/${r.event_id}/audit`" class="event-link">
                   {{ r.event_name || $t('audit.fallback_event') }}
                 </RouterLink>

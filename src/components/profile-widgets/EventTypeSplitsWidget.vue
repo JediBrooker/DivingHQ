@@ -9,29 +9,29 @@ defineProps({
 
 <template>
   <div class="card">
-    <div class="card-head">Synchro vs Individual</div>
+    <div class="card-head">{{ $msg('Synchro vs Individual') }}</div>
     <div v-if="!data?.length" class="empty-mini">
-      No events to compare yet.
+      {{ $msg('No events to compare yet.') }}
     </div>
     <div v-else class="pb-scroll">
       <table class="pb-table">
         <thead>
           <tr>
-            <th>Event type</th>
-            <th>Meets</th>
-            <th>Dives</th>
-            <th>Avg dive</th>
-            <th>Best dive</th>
-            <th>Avg meet</th>
-            <th>Best meet</th>
+            <th>{{ $msg('Event type') }}</th>
+            <th>{{ $msg('Meets') }}</th>
+            <th>{{ $msg('Dives') }}</th>
+            <th>{{ $msg('Avg dive') }}</th>
+            <th>{{ $msg('Best dive') }}</th>
+            <th>{{ $msg('Avg meet') }}</th>
+            <th>{{ $msg('Best meet') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="r in data" :key="r.event_type">
             <td class="strong">
-              {{ r.event_type === 'synchro_pair' ? 'Synchro'
-               : r.event_type === 'team' ? 'Team'
-               : r.event_type === 'individual' ? 'Individual'
+              {{ r.event_type === 'synchro_pair' ? $msg('Synchro')
+               : r.event_type === 'team' ? $msg('Team')
+               : r.event_type === 'individual' ? $msg('Individual')
                : r.event_type }}
             </td>
             <td class="mono dim">{{ r.meets }}</td>

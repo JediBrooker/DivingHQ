@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Claims API (migration 089, lib/claims.js has the rules).
 //
 //   GET  /api/claims               claims this user can see: their own,
@@ -29,14 +30,14 @@ module.exports = function createClaimsRouter({ pool, push, email, verifyToken, r
       return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     }
     console.error(`[${label}]`, err.message);
-    return res.status(500).json({ error: "Internal server error" });
+    return res.status(500).json({ error: serviceText('Internal server error') });
   }
 
   router.get("/api/claims", verifyToken, async (req, res) => {
     try {
       res.json(await claims.listForUser(pool, req.user));
     } catch (err) {
-      fail(res, err, "Claims List Error");
+      fail(res, err, serviceText('Claims List Error'));
     }
   });
 
@@ -48,7 +49,7 @@ module.exports = function createClaimsRouter({ pool, push, email, verifyToken, r
       }, deps);
       res.json({ ok: true, status });
     } catch (err) {
-      fail(res, err, "Claim Vote Error");
+      fail(res, err, serviceText('Claim Vote Error'));
     }
   });
 
@@ -59,7 +60,7 @@ module.exports = function createClaimsRouter({ pool, push, email, verifyToken, r
       }, deps);
       res.json({ ok: true });
     } catch (err) {
-      fail(res, err, "Claim Decide Error");
+      fail(res, err, serviceText('Claim Decide Error'));
     }
   });
 
@@ -73,7 +74,7 @@ module.exports = function createClaimsRouter({ pool, push, email, verifyToken, r
       );
       res.json({ ok: true, removed, activated_clubs: activatedClubs });
     } catch (err) {
-      fail(res, err, "Claim Revoke Error");
+      fail(res, err, serviceText('Claim Revoke Error'));
     }
   });
 
@@ -81,7 +82,7 @@ module.exports = function createClaimsRouter({ pool, push, email, verifyToken, r
     try {
       res.json(await settingsLib.describeAll(pool));
     } catch (err) {
-      fail(res, err, "Settings List Error");
+      fail(res, err, serviceText('Settings List Error'));
     }
   });
 
@@ -96,7 +97,7 @@ module.exports = function createClaimsRouter({ pool, push, email, verifyToken, r
       res.json({ key: req.params.key, value });
     } catch (err) {
       if (err.status) return res.status(err.status).json({ error: err.message });
-      fail(res, err, "Settings Update Error");
+      fail(res, err, serviceText('Settings Update Error'));
     }
   });
 

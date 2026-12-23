@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // User & role management routes.
 //
 //   GET  /api/users                  list (org_admin within org;
@@ -156,7 +157,7 @@ module.exports = function createUsersRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Users List Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -168,13 +169,13 @@ module.exports = function createUsersRouter({
     // INSERT enum cast, which is bad UX and hands an attacker a
     // clean signal they hit a real endpoint.
     if (!Array.isArray(roles)) {
-      return res.status(400).json({ error: "roles must be an array of role strings" });
+      return res.status(400).json({ error: serviceText('roles must be an array of role strings') });
     }
     const invalid = roles.filter((r) => typeof r !== "string" || !VALID_ORG_ROLES.has(r));
     if (invalid.length) {
       return res.status(400).json({
-        error: `Invalid role(s): ${invalid.join(", ")}. ` +
-               `Valid: ${[...VALID_ORG_ROLES].join(", ")}.`,
+        error: serviceText('Invalid role(s): {0}. ', invalid.join(", ")) +
+               serviceText('Valid: {0}.', [...VALID_ORG_ROLES].join(", ")),
       });
     }
     const client = await pool.connect();
@@ -188,13 +189,13 @@ module.exports = function createUsersRouter({
         [req.params.id],
       );
       if (!target.rows.length)
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: serviceText('User not found') });
       const targetOrgId = target.rows[0].org_id;
 
       if (!req.user.is_system_admin && targetOrgId !== req.user.org_id) {
         return res
           .status(403)
-          .json({ error: "Cannot modify users in other organisations" });
+          .json({ error: serviceText('Cannot modify users in other organisations') });
       }
 
       await client.query("BEGIN");
@@ -274,11 +275,11 @@ module.exports = function createUsersRouter({
       }
 
       await client.query("COMMIT");
-      res.json({ message: "Roles updated" });
+      res.json({ message: serviceText('Roles updated') });
     } catch (err) {
       await client.query("ROLLBACK");
       console.error("[Role Update Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -304,9 +305,9 @@ module.exports = function createUsersRouter({
         if (r.rows.length) return next();
       } catch (err) {
         console.error("[requireRequestReviewer]", err.message);
-        return res.status(500).json({ error: "Internal server error" });
+        return res.status(500).json({ error: serviceText('Internal server error') });
       }
-      res.status(403).json({ error: "Forbidden" });
+      res.status(403).json({ error: serviceText('Forbidden') });
     }),
     // requireOrgAdmin's second half is the 2FA gate; keep it.
     ...(Array.isArray(requireOrgAdmin) ? requireOrgAdmin.slice(1) : []),
@@ -319,14 +320,14 @@ module.exports = function createUsersRouter({
         : await roleRequests.listForDelegate(pool, req.user.id);
       res.json(rows);
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.post("/api/role-requests/:id/review", requireRequestReviewer, async (req, res) => {
     const { decision } = req.body || {}; // 'approved' | 'rejected'
     if (!["approved", "rejected"].includes(decision)) {
-      return res.status(400).json({ error: "decision must be 'approved' or 'rejected'" });
+      return res.status(400).json({ error: serviceText('decision must be \'approved\' or \'rejected\'') });
     }
     const client = await pool.connect();
     try {
@@ -348,23 +349,23 @@ module.exports = function createUsersRouter({
       );
       if (!rqRes.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Request not found" });
+        return res.status(404).json({ error: serviceText('Request not found') });
       }
       const rq = rqRes.rows[0];
       if (rq.status !== "pending") {
         await client.query("ROLLBACK");
-        return res.status(409).json({ error: "This request has already been decided", code: "already_decided" });
+        return res.status(409).json({ error: serviceText('This request has already been decided'), code: "already_decided" });
       }
 
       if (!req.user.is_system_admin && rq.org_id !== req.user.org_id) {
         await client.query("ROLLBACK");
         return res
           .status(403)
-          .json({ error: "Cannot review requests in other organisations" });
+          .json({ error: serviceText('Cannot review requests in other organisations') });
       }
       if (!isOrgAdminUser(req.user) && !(await roleRequests.delegateCanReview(client, req.user.id, rq))) {
         await client.query("ROLLBACK");
-        return res.status(403).json({ error: "Only your own club members' requests" });
+        return res.status(403).json({ error: serviceText('Only your own club members\' requests') });
       }
       // Roles only count in the org someone belongs to. A request they left
       // behind when they transferred out (a transfer closes them now, older
@@ -378,7 +379,7 @@ module.exports = function createUsersRouter({
         if (!who || who.deleted_at || who.org_id !== rq.org_id) {
           await client.query("ROLLBACK");
           return res.status(409).json({
-            error: "That person isn't a member of this organisation any more",
+            error: serviceText('That person isn\'t a member of this organisation any more'),
             code: "not_a_member",
           });
         }
@@ -412,11 +413,11 @@ module.exports = function createUsersRouter({
 
       await client.query("COMMIT");
       sendRoleDecisionEmail(rq.user_id, decision, rq.requested_role);
-      res.json({ message: `Request ${decision}` });
+      res.json({ message: serviceText('Request {0}', decision) });
     } catch (err) {
       await client.query("ROLLBACK");
       console.error("[Review Request Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -453,7 +454,7 @@ module.exports = function createUsersRouter({
   router.get("/api/role-requests/mine", verifyToken, async (req, res) => {
     try {
       const ctx = await requestContext(req.user.id);
-      if (!ctx) return res.status(404).json({ error: "User not found" });
+      if (!ctx) return res.status(404).json({ error: serviceText('User not found') });
       const mine = await pool.query(
         `SELECT id, requested_role::text AS requested_role, status::text AS status,
                 note, created_at, reviewed_at
@@ -471,7 +472,7 @@ module.exports = function createUsersRouter({
       });
     } catch (err) {
       console.error("[My Role Requests Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -482,12 +483,12 @@ module.exports = function createUsersRouter({
       : null;
     try {
       const ctx = await requestContext(req.user.id);
-      if (!ctx) return res.status(404).json({ error: "User not found" });
+      if (!ctx) return res.status(404).json({ error: serviceText('User not found') });
       if (typeof role !== "string" || !ctx.requestable.includes(role)) {
-        return res.status(400).json({ error: "That role can't be requested here", code: "role_not_requestable" });
+        return res.status(400).json({ error: serviceText('That role can\'t be requested here'), code: "role_not_requestable" });
       }
       if (ctx.held.includes(role)) {
-        return res.status(409).json({ error: "You already have that role", code: "already_held" });
+        return res.status(409).json({ error: serviceText('You already have that role'), code: "already_held" });
       }
       // Someone told no yesterday gets a day before asking again, so a
       // club admin's inbox can't be flooded by one person re-asking.
@@ -500,7 +501,7 @@ module.exports = function createUsersRouter({
       );
       if (recent.rows.length) {
         return res.status(409).json({
-          error: "That request was declined recently. You can ask again tomorrow.",
+          error: serviceText('That request was declined recently. You can ask again tomorrow.'),
           code: "recently_declined",
         });
       }
@@ -515,7 +516,7 @@ module.exports = function createUsersRouter({
       } catch (err) {
         // role_requests_one_pending (migration 097): already waiting.
         if (err.code === "23505") {
-          return res.status(409).json({ error: "You've already asked for that role", code: "already_pending" });
+          return res.status(409).json({ error: serviceText('You\'ve already asked for that role'), code: "already_pending" });
         }
         throw err;
       }
@@ -529,7 +530,7 @@ module.exports = function createUsersRouter({
       res.status(201).json(created);
     } catch (err) {
       console.error("[Create Role Request Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -551,7 +552,7 @@ module.exports = function createUsersRouter({
         [targetId],
       );
       if (!target.rows.length)
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: serviceText('User not found') });
       const targetOrgId = target.rows[0].org_id;
 
       const isSelf = req.user.id === targetId;
@@ -560,7 +561,7 @@ module.exports = function createUsersRouter({
       if (!isSelf && !isAdmin) {
         return res
           .status(403)
-          .json({ error: "Cannot change another user's club" });
+          .json({ error: serviceText('Cannot change another user\'s club') });
       }
       // Migration 021: tighten self-edit. Diver can drop their club
       // (say they left it) but can't move into a different one
@@ -568,7 +569,7 @@ module.exports = function createUsersRouter({
       // Foo divers" could get polluted by anyone in the org.
       if (isSelf && !isAdmin && club_id) {
         return res.status(403).json({
-          error: "Joining or switching clubs needs approval: send a club change request (Change Club on your profile). You can clear your club yourself.",
+          error: serviceText('Joining or switching clubs needs approval: send a club change request (Change Club on your profile). You can clear your club yourself.'),
         });
       }
 
@@ -584,7 +585,7 @@ module.exports = function createUsersRouter({
         if (!club.rows.length)
           return res
             .status(400)
-            .json({ error: "Club not in your organisation" });
+            .json({ error: serviceText('Club not in your organisation') });
       }
 
       // Grab the previous club for the audit trail.
@@ -609,10 +610,10 @@ module.exports = function createUsersRouter({
           metadata: { from_club_id: prev.rows[0]?.club_id || null, to_club_id: club_id || null, direct: true },
         });
       }
-      res.json({ message: "Club updated" });
+      res.json({ message: serviceText('Club updated') });
     } catch (err) {
       console.error("[Update Club Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -625,14 +626,14 @@ module.exports = function createUsersRouter({
         [req.params.id],
       );
       if (!target.rows.length)
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: serviceText('User not found') });
       if (
         !req.user.is_system_admin &&
         target.rows[0].org_id !== req.user.org_id
       ) {
         return res
           .status(403)
-          .json({ error: "Cannot view users in other organisations" });
+          .json({ error: serviceText('Cannot view users in other organisations') });
       }
 
       const r = await pool.query(
@@ -654,7 +655,7 @@ module.exports = function createUsersRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Role Audit Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -683,7 +684,7 @@ module.exports = function createUsersRouter({
   router.post("/api/users/me/delete", writeLimiter, verifyToken, async (req, res) => {
     const { password } = req.body || {};
     if (typeof password !== "string" || !password) {
-      return res.status(400).json({ error: "Password is required" });
+      return res.status(400).json({ error: serviceText('Password is required') });
     }
     const client = await pool.connect();
     try {
@@ -699,18 +700,18 @@ module.exports = function createUsersRouter({
       );
       const user = u.rows[0];
       if (!user || user.deleted_at != null) {
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: serviceText('User not found') });
       }
       if (!user.password) {
         // No password hash on the row: that user signed up
         // pre-bcrypt, or had their password column wiped already.
         // Treat it as an auth failure rather than letting them
         // delete without proving identity.
-        return res.status(401).json({ error: "Password incorrect" });
+        return res.status(401).json({ error: serviceText('Password incorrect') });
       }
       const ok = await bcrypt.compare(password, user.password);
       if (!ok) {
-        return res.status(401).json({ error: "Password incorrect" });
+        return res.status(401).json({ error: serviceText('Password incorrect') });
       }
 
       await client.query("BEGIN");
@@ -859,7 +860,7 @@ module.exports = function createUsersRouter({
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("[User Self-Delete Error]", err.message);
-      res.status(500).json({ error: "Account deletion failed" });
+      res.status(500).json({ error: serviceText('Account deletion failed') });
     } finally {
       client.release();
     }
@@ -895,7 +896,7 @@ module.exports = function createUsersRouter({
       );
       const me = meRes.rows[0];
       if (!me || me.deleted_at != null) {
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: serviceText('User not found') });
       }
       // Look up every deleted user in the same org with the
       // same full_name. The partial index on
@@ -937,7 +938,7 @@ module.exports = function createUsersRouter({
       res.json({ candidates: r.rows });
     } catch (err) {
       console.error("[Claim Candidates Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -967,15 +968,15 @@ module.exports = function createUsersRouter({
   router.post("/api/users/me/claim", writeLimiter, verifyToken, async (req, res) => {
     const { old_user_ids, password } = req.body || {};
     if (!Array.isArray(old_user_ids) || old_user_ids.length === 0) {
-      return res.status(400).json({ error: "old_user_ids must be a non-empty array" });
+      return res.status(400).json({ error: serviceText('old_user_ids must be a non-empty array') });
     }
     if (typeof password !== "string" || !password) {
-      return res.status(400).json({ error: "Password is required" });
+      return res.status(400).json({ error: serviceText('Password is required') });
     }
     // Cap the batch so a runaway client (or a malicious one) cant
     // ask us to merge thousands of rows in one transaction.
     if (old_user_ids.length > 50) {
-      return res.status(400).json({ error: "Too many candidates in one request (max 50)" });
+      return res.status(400).json({ error: serviceText('Too many candidates in one request (max 50)') });
     }
     const client = await pool.connect();
     try {
@@ -986,11 +987,11 @@ module.exports = function createUsersRouter({
       );
       const me = meRes.rows[0];
       if (!me || me.deleted_at != null || !me.password) {
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: serviceText('User not found') });
       }
       const ok = await bcrypt.compare(password, me.password);
       if (!ok) {
-        return res.status(401).json({ error: "Password incorrect" });
+        return res.status(401).json({ error: serviceText('Password incorrect') });
       }
 
       await client.query("BEGIN");
@@ -1034,8 +1035,8 @@ module.exports = function createUsersRouter({
           await client.query("ROLLBACK");
           return res.status(409).json({
             error:
-              "Cannot merge: the old account and your current account both have entries for the same event and round. " +
-              `Untick that one, or contact ${supportContact()} to merge them by hand.`,
+              serviceText('Cannot merge: the old account and your current account both have entries for the same event and round. ') +
+              serviceText('Untick that one, or contact {0} to merge them by hand.', supportContact()),
             old_user_id: oldId,
           });
         }
@@ -1251,12 +1252,12 @@ module.exports = function createUsersRouter({
       // for a person to look at, not a server fault.
       if (err.code === "23505" || err.code === "23503") {
         return res.status(409).json({
-          error: `Cannot merge these accounts automatically: they overlap in ${err.table || "a record"}. `
-            + `Untick that one, or contact ${supportContact()} to merge them by hand.`,
+          error: serviceText('Cannot merge these accounts automatically: they overlap in {0}. ', err.table || "a record")
+            + serviceText('Untick that one, or contact {0} to merge them by hand.', supportContact()),
           code: "claim_conflict",
         });
       }
-      res.status(500).json({ error: "Claim failed" });
+      res.status(500).json({ error: serviceText('Claim failed') });
     } finally {
       client.release();
     }
@@ -1283,7 +1284,7 @@ module.exports = function createUsersRouter({
       );
       res.json(r.rows);
     } catch (err) {
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1297,10 +1298,10 @@ module.exports = function createUsersRouter({
   async function loadEditableTarget(req, res, cols = "org_id, full_name") {
     const t = await pool.query(
       `SELECT ${cols} FROM users WHERE id = $1`, [req.params.id]);
-    if (!t.rows.length) { res.status(404).json({ error: "User not found" }); return null; }
+    if (!t.rows.length) { res.status(404).json({ error: serviceText('User not found') }); return null; }
     const target = t.rows[0];
     if (!req.user.is_system_admin && target.org_id !== req.user.org_id) {
-      res.status(403).json({ error: "Cannot manage a user in another organisation" });
+      res.status(403).json({ error: serviceText('Cannot manage a user in another organisation') });
       return null;
     }
     return target;
@@ -1316,7 +1317,7 @@ module.exports = function createUsersRouter({
       if (full_name !== undefined) {
         const fn = String(full_name || "").trim();
         if (!fn || fn.length > 100)
-          return res.status(400).json({ error: "Name must be 1–100 characters" });
+          return res.status(400).json({ error: serviceText('Name must be 1–100 characters') });
         sets.push(`full_name = $${i++}`); vals.push(fn);
       }
       if (date_of_birth !== undefined) {
@@ -1336,10 +1337,10 @@ module.exports = function createUsersRouter({
       if (nationality !== undefined) {
         const nat = nationality ? String(nationality).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3) : null;
         if (nat && nat.length !== 3)
-          return res.status(400).json({ error: "Nationality must be a 3-letter country code" });
+          return res.status(400).json({ error: serviceText('Nationality must be a 3-letter country code') });
         sets.push(`nationality = $${i++}`); vals.push(nat);
       }
-      if (!sets.length) return res.status(400).json({ error: "No fields to update" });
+      if (!sets.length) return res.status(400).json({ error: serviceText('No fields to update') });
       vals.push(req.params.id);
       await withTx(pool, async (client) => {
         await client.query(`UPDATE users SET ${sets.join(", ")} WHERE id = $${i}`, vals);
@@ -1358,10 +1359,10 @@ module.exports = function createUsersRouter({
         action: "user.profile_updated",
         metadata: { full_name, date_of_birth, gender, nationality },
       });
-      res.json({ message: "Profile updated" });
+      res.json({ message: serviceText('Profile updated') });
     } catch (err) {
       console.error("[Profile Update]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1371,9 +1372,9 @@ module.exports = function createUsersRouter({
       const target = await loadEditableTarget(req, res, "org_id, full_name, is_system_admin");
       if (!target) return;
       if (target.is_system_admin)
-        return res.status(403).json({ error: "Cannot suspend a system administrator" });
+        return res.status(403).json({ error: serviceText('Cannot suspend a system administrator') });
       if (req.params.id === req.user.id)
-        return res.status(400).json({ error: "You can't suspend your own account" });
+        return res.status(400).json({ error: serviceText('You can\'t suspend your own account') });
       // Whoever does this is an org admin themselves, so one is always left,
       // except when two admins suspend each other at the same moment. The
       // lock makes the second one wait and then see the first's suspension.
@@ -1405,10 +1406,10 @@ module.exports = function createUsersRouter({
         ...auditFromReq(req), org_id: target.org_id, entity_type: "user",
         entity_id: req.params.id, entity_name: target.full_name, action: "user.suspended",
       });
-      res.json({ message: "Account suspended" });
+      res.json({ message: serviceText('Account suspended') });
     } catch (err) {
       console.error("[Suspend]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1422,10 +1423,10 @@ module.exports = function createUsersRouter({
         ...auditFromReq(req), org_id: target.org_id, entity_type: "user",
         entity_id: req.params.id, entity_name: target.full_name, action: "user.reactivated",
       });
-      res.json({ message: "Account reactivated" });
+      res.json({ message: serviceText('Account reactivated') });
     } catch (err) {
       console.error("[Reactivate]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1434,11 +1435,11 @@ module.exports = function createUsersRouter({
     try {
       const target = await loadEditableTarget(req, res, "org_id, full_name, email, email_verified_at, deleted_at");
       if (!target) return;
-      if (target.deleted_at) return res.status(404).json({ error: "User not found" });
-      if (!target.email) return res.status(400).json({ error: "This user has no email on file" });
-      if (target.email_verified_at) return res.status(400).json({ error: "This email is already verified" });
+      if (target.deleted_at) return res.status(404).json({ error: serviceText('User not found') });
+      if (!target.email) return res.status(400).json({ error: serviceText('This user has no email on file') });
+      if (target.email_verified_at) return res.status(400).json({ error: serviceText('This email is already verified') });
       if (!JWT_SECRET || typeof sendVerifyEmailEmail !== "function")
-        return res.status(503).json({ error: "Email is not configured on this server" });
+        return res.status(503).json({ error: serviceText('Email is not configured on this server') });
       // No { req }: that's the admin's browser language. With no options
       // the mail goes out in the member's own saved locale.
       sendVerifyEmailEmail(req.params.id, mintVerifyToken(req.params.id), {}).catch(() => {});
@@ -1446,10 +1447,10 @@ module.exports = function createUsersRouter({
         ...auditFromReq(req), org_id: target.org_id, entity_type: "user",
         entity_id: req.params.id, entity_name: target.full_name, action: "user.verification_resent",
       });
-      res.json({ message: "Verification email sent" });
+      res.json({ message: serviceText('Verification email sent') });
     } catch (err) {
       console.error("[Resend Verification]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1458,10 +1459,10 @@ module.exports = function createUsersRouter({
     try {
       const target = await loadEditableTarget(req, res, "org_id, full_name, email, password, deleted_at, locale");
       if (!target) return;
-      if (target.deleted_at) return res.status(404).json({ error: "User not found" });
-      if (!target.email) return res.status(400).json({ error: "This user has no email on file" });
+      if (target.deleted_at) return res.status(404).json({ error: serviceText('User not found') });
+      if (!target.email) return res.status(400).json({ error: serviceText('This user has no email on file') });
       if (!JWT_SECRET || typeof sendPasswordResetEmail !== "function" || typeof hashFingerprint !== "function")
-        return res.status(503).json({ error: "Email is not configured on this server" });
+        return res.status(503).json({ error: serviceText('Email is not configured on this server') });
       const token = mintResetToken(req.params.id, hashFingerprint(target.password));
       // The member's language, not the admin's (which is what { req } gave).
       sendPasswordResetEmail(
@@ -1471,10 +1472,10 @@ module.exports = function createUsersRouter({
         ...auditFromReq(req), org_id: target.org_id, entity_type: "user",
         entity_id: req.params.id, entity_name: target.full_name, action: "user.password_reset_sent",
       });
-      res.json({ message: "Password reset email sent" });
+      res.json({ message: serviceText('Password reset email sent') });
     } catch (err) {
       console.error("[Admin Reset Password]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1517,7 +1518,7 @@ module.exports = function createUsersRouter({
       res.json(rows);
     } catch (err) {
       console.error("[Guardians]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1548,7 +1549,7 @@ module.exports = function createUsersRouter({
       res.json(rows);
     } catch (err) {
       console.error("[Guardians]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1556,24 +1557,24 @@ module.exports = function createUsersRouter({
   // decides it (lib/guardian-requests.js).
   router.post("/api/guardians/request", writeLimiter, verifyToken, async (req, res) => {
     const { dependent_user_id } = req.body || {};
-    if (!dependent_user_id) return res.status(400).json({ error: "dependent_user_id is required" });
-    if (!isUuid(dependent_user_id)) return res.status(404).json({ error: "User not found" });
-    if (dependent_user_id === req.user.id) return res.status(400).json({ error: "Cannot link to yourself" });
+    if (!dependent_user_id) return res.status(400).json({ error: serviceText('dependent_user_id is required') });
+    if (!isUuid(dependent_user_id)) return res.status(404).json({ error: serviceText('User not found') });
+    if (dependent_user_id === req.user.id) return res.status(400).json({ error: serviceText('Cannot link to yourself') });
     try {
       const dep = (await pool.query(
         "SELECT id, org_id, date_of_birth, full_name FROM users WHERE id = $1",
         [dependent_user_id],
       )).rows[0];
-      if (!dep) return res.status(404).json({ error: "User not found" });
+      if (!dep) return res.status(404).json({ error: serviceText('User not found') });
       if (dep.org_id !== req.user.org_id) {
-        return res.status(400).json({ error: "Guardian and dependent must be in the same organisation" });
+        return res.status(400).json({ error: serviceText('Guardian and dependent must be in the same organisation') });
       }
       if (!dep.date_of_birth) {
-        return res.status(400).json({ error: "Dependent's date of birth must be set before linking" });
+        return res.status(400).json({ error: serviceText('Dependent\'s date of birth must be set before linking') });
       }
       const age = Math.floor((Date.now() - new Date(dep.date_of_birth).getTime()) / (365.25 * 86400000));
       if (age >= 18) {
-        return res.status(400).json({ error: "Dependent must be under 18" });
+        return res.status(400).json({ error: serviceText('Dependent must be under 18') });
       }
       // Turned down in the last day? Same wait as a declined role request,
       // so one parent can't keep a club admin's inbox busy asking again.
@@ -1586,7 +1587,7 @@ module.exports = function createUsersRouter({
       );
       if (recent.rows.length) {
         return res.status(409).json({
-          error: "That request was turned down recently. You can ask again tomorrow.",
+          error: serviceText('That request was turned down recently. You can ask again tomorrow.'),
           code: "recently_declined",
         });
       }
@@ -1600,11 +1601,11 @@ module.exports = function createUsersRouter({
       // and it sits in their queue whether or not the notice got there.
       await guardianRequests.notifyReviewers(pool, noticeDeps, link)
         .catch((err) => console.error("[Guardians] notify", err.message));
-      res.status(201).json({ message: "Request submitted for admin approval" });
+      res.status(201).json({ message: serviceText('Request submitted for admin approval') });
     } catch (err) {
-      if (err.code === "23505") return res.status(409).json({ error: "A pending or approved link already exists" });
+      if (err.code === "23505") return res.status(409).json({ error: serviceText('A pending or approved link already exists') });
       console.error("[Guardians]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1616,28 +1617,28 @@ module.exports = function createUsersRouter({
       res.json(rows);
     } catch (err) {
       console.error("[Guardians]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
   router.post("/api/guardian-requests/:id/review", requireRequestReviewer, async (req, res) => {
     const { decision } = req.body || {};
     if (!["approved", "rejected"].includes(decision)) {
-      return res.status(400).json({ error: "decision must be 'approved' or 'rejected'" });
+      return res.status(400).json({ error: serviceText('decision must be \'approved\' or \'rejected\'') });
     }
     try {
       const g = (await pool.query(
         "SELECT * FROM guardians WHERE id = $1",
         [req.params.id],
       )).rows[0];
-      if (!g) return res.status(404).json({ error: "Request not found" });
+      if (!g) return res.status(404).json({ error: serviceText('Request not found') });
       if (!req.user.is_system_admin && g.org_id !== req.user.org_id) {
-        return res.status(403).json({ error: "Cannot review requests in other organisations" });
+        return res.status(403).json({ error: serviceText('Cannot review requests in other organisations') });
       }
       // A club or region admin: only children in a club they run, where
       // there's no federation, and never a request they're part of.
       if (!isOrgAdminUser(req.user) && !(await guardianRequests.delegateCanReview(pool, req.user, g))) {
-        return res.status(403).json({ error: "Only requests for children in a club you run" });
+        return res.status(403).json({ error: serviceText('Only requests for children in a club you run') });
       }
       // Only a link that's still pending changes, so an approve racing a
       // reject (or a revoke) can't overwrite a decision already made.
@@ -1647,14 +1648,14 @@ module.exports = function createUsersRouter({
         [decision, req.user.id, g.id],
       );
       if (!done.rowCount) {
-        return res.status(409).json({ error: "This request has already been decided", code: "already_decided" });
+        return res.status(409).json({ error: serviceText('This request has already been decided'), code: "already_decided" });
       }
       await guardianRequests.notifyDecision(pool, noticeDeps, g, decision)
         .catch((err) => console.error("[Guardians] notify", err.message));
-      res.json({ message: `Guardian request ${decision}` });
+      res.json({ message: serviceText('Guardian request {0}', decision) });
     } catch (err) {
       console.error("[Guardians]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1667,19 +1668,19 @@ module.exports = function createUsersRouter({
         "SELECT * FROM guardians WHERE id = $1 AND status IN ('approved', 'pending')",
         [req.params.id],
       )).rows[0];
-      if (!g) return res.status(404).json({ error: "Guardian link not found" });
+      if (!g) return res.status(404).json({ error: serviceText('Guardian link not found') });
       const isGuardian = g.guardian_user_id === req.user.id;
       const isAdmin = isOrgAdminOf(req.user, g.org_id);
-      if (!isGuardian && !isAdmin) return res.status(403).json({ error: "Forbidden" });
+      if (!isGuardian && !isAdmin) return res.status(403).json({ error: serviceText('Forbidden') });
       await pool.query(
         `UPDATE guardians SET status = 'revoked', reviewed_by = $1, reviewed_at = now()
           WHERE id = $2 AND status IN ('approved', 'pending')`,
         [req.user.id, g.id],
       );
-      res.json({ message: "Guardian link revoked" });
+      res.json({ message: serviceText('Guardian link revoked') });
     } catch (err) {
       console.error("[Guardians]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

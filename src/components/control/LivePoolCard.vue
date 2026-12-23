@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // One Live pool's control card. Rendered once per Live event in the
 // multi-pool grid, so each card is fully self-contained: it owns its own
 // shot clock, auto-advance countdown, and meet-hold (all keyed to this
@@ -84,16 +85,16 @@ const nextBtnText = computed(() =>
 )
 const nextBtnTitle = computed(() => {
   if (!props.canProgress) return t('control.control_required')
-  if (isHeld.value) return 'Meet held — resume to continue'
+  if (isHeld.value) return uiText('Meet held — resume to continue')
   if (!nextBtnDisabled.value) {
     return nextBtnComplete.value
-      ? 'All rounds complete — finalise the event'
-      : 'Advance to the next diver'
+      ? uiText('All rounds complete — finalise the event')
+      : uiText('Advance to the next diver')
   }
-  if (!props.pool?.currentActive) return 'Pick an active diver from the queue first'
+  if (!props.pool?.currentActive) return uiText('Pick an active diver from the queue first')
   const need = props.totalJudges || 5
   const remaining = Math.max(0, need - scoresIn.value)
-  return remaining === 0 ? 'Loading…' : `Waiting for ${remaining} more judge score${remaining === 1 ? '' : 's'}`
+  return remaining === 0 ? uiText('Loading…') : (remaining === 1 ? uiText('Waiting for {0} more judge score', remaining) : uiText('Waiting for {0} more judge scores', remaining))
 })
 
 const blockers = computed(() => {
@@ -103,10 +104,10 @@ const blockers = computed(() => {
   const total = props.totalJudges || 0
   if (total > 0 && scoresIn.value > 0 && scoresIn.value < total) {
     const remaining = total - scoresIn.value
-    out.push({ kind: 'partial', label: `Waiting for ${remaining} more judge score${remaining === 1 ? '' : 's'}` })
+    out.push({ kind: 'partial', label: (remaining === 1 ? uiText('Waiting for {0} more judge score', remaining) : uiText('Waiting for {0} more judge scores', remaining)) })
   }
   const sig = (p.judgeTiles || []).filter((tile) => tile.signaled).map((tile) => tile.judgeIndex)
-  if (sig.length) out.push({ kind: 'signal', label: `Judge ${sig.join(', ')} signaling the referee` })
+  if (sig.length) out.push({ kind: 'signal', label: uiText('Judge {0} signaling the referee', sig.join(', ')) })
   return out
 })
 
@@ -209,13 +210,13 @@ function onCardClick() {
 }
 const autoNextMenuOpen = ref(false)
 const autoNextOptions = [
-  { v: 0, label: 'Manual' },
-  { v: 5, label: '5 seconds' },
-  { v: 10, label: '10 seconds' },
-  { v: 15, label: '15 seconds' },
-  { v: 20, label: '20 seconds' },
-  { v: 25, label: '25 seconds' },
-  { v: 30, label: '30 seconds' },
+  { v: 0, get label() { return uiText('Manual') } },
+  { v: 5, get label() { return uiText('5 seconds') } },
+  { v: 10, get label() { return uiText('10 seconds') } },
+  { v: 15, get label() { return uiText('15 seconds') } },
+  { v: 20, get label() { return uiText('20 seconds') } },
+  { v: 25, get label() { return uiText('25 seconds') } },
+  { v: 30, get label() { return uiText('30 seconds') } },
 ]
 function pickAutoNext(v) {
   autoAdvanceSeconds.value = v
@@ -250,13 +251,13 @@ defineExpose({ refAction, toggleHold, cancelAutoAdvance })
         class="cv2-pool-hold"
         :class="{ 'is-held': isHeld }"
         :aria-pressed="isHeld"
-        v-tip.fixed="isHeld ? 'Resume this event' : 'Hold this event (pause the clock + judges)'"
+        v-tip.fixed="isHeld ? $msg('Resume this event') : $msg('Hold this event (pause the clock + judges)')"
         @click.stop="toggleHold"
-      >{{ isHeld ? '▶ Resume' : '⏸ Hold' }}</button>
+      >{{ isHeld ? $msg('▶ Resume') : $msg('⏸ Hold') }}</button>
     </header>
 
     <div v-if="isHeld" class="cv2-pool-heldbar" role="status">
-      ⏸ Held<template v-if="holdReason"> — {{ holdReason }}</template>
+      {{ $msg('⏸ Held') }}<template v-if="holdReason"> — {{ holdReason }}</template>
     </div>
     <div v-if="conflict" class="cv2-pool-conflict" role="status">
       {{ t('control.progression_owned', { operator: conflict }) }}
@@ -272,9 +273,9 @@ defineExpose({ refAction, toggleHold, cancelAutoAdvance })
 
     <div v-if="info" class="cv2-live">
       <div class="cv2-live-head">
-        <span class="cv2-live-status" :class="`cv2-status-${liveStatus}`">{{ liveStatus.toUpperCase() }}</span>
-        <span class="cv2-live-round">Round {{ info.round_number }} / {{ event.total_rounds }}</span>
-        <span class="cv2-shotclock" :class="shotClockClass" aria-label="Shot clock">{{ clockSuspended ? '—' : `${shotClock}s` }}</span>
+        <span class="cv2-live-status" :class="`cv2-status-${liveStatus}`">{{ $msg(liveStatus).toUpperCase() }}</span>
+        <span class="cv2-live-round">{{ $msg('Round') }} {{ info.round_number }} / {{ event.total_rounds }}</span>
+        <span class="cv2-shotclock" :class="shotClockClass" :aria-label="$msg('Shot clock')">{{ clockSuspended ? '—' : `${shotClock}s` }}</span>
       </div>
       <div v-if="clockSuspended && canProgress" class="cv2-clock-stopped">
         <span>{{ t('control.timer_paused') }}</span>
@@ -290,7 +291,7 @@ defineExpose({ refAction, toggleHold, cancelAutoAdvance })
         <span v-if="info.desc"> · {{ info.desc }}</span>
       </p>
       <slot name="panel" />
-      <div class="cv2-tiles" aria-label="Judge scores">
+      <div class="cv2-tiles" :aria-label="$msg('Judge scores')">
         <div
           v-for="tile in tiles"
           :key="tile.judgeIndex"
@@ -298,7 +299,7 @@ defineExpose({ refAction, toggleHold, cancelAutoAdvance })
           :class="{ scored: tile.scored, signaled: tile.signaled }"
         >{{ tile.scored ? tile.score : '—' }}</div>
       </div>
-      <div v-if="blockers.length" class="cv2-blockers" role="status" aria-label="Blockers">
+      <div v-if="blockers.length" class="cv2-blockers" role="status" :aria-label="$msg('Blockers')">
         <span
           v-for="b in blockers"
           :key="b.kind"
@@ -306,10 +307,10 @@ defineExpose({ refAction, toggleHold, cancelAutoAdvance })
           :class="`cv2-blocker-${b.kind}`"
         >{{ b.label }}</span>
       </div>
-      <div v-if="pool.currentActive && !isHeld" class="cv2-ref" aria-label="Referee actions">
-        <button type="button" class="cv2-ref-btn cv2-ref-failed" v-tip.fixed="'Referee: failed dive (scores → 0)'" @click.stop="refAction('failed')">Failed</button>
-        <button type="button" class="cv2-ref-btn" v-tip.fixed="'Referee: cap each judge score at 2.0'" @click.stop="refAction('cap')">Cap 2.0</button>
-        <button type="button" class="cv2-ref-btn" v-tip.fixed="'Referee: re-dive (clear scores, dive again)'" @click.stop="refAction('redive')">Re-dive</button>
+      <div v-if="pool.currentActive && !isHeld" class="cv2-ref" :aria-label="$msg('Referee actions')">
+        <button type="button" class="cv2-ref-btn cv2-ref-failed" v-tip.fixed="$msg('Referee: failed dive (scores → 0)')" @click.stop="refAction('failed')">{{ $msg('Failed') }}</button>
+        <button type="button" class="cv2-ref-btn" v-tip.fixed="$msg('Referee: cap each judge score at 2.0')" @click.stop="refAction('cap')">{{ $msg('Cap 2.0') }}</button>
+        <button type="button" class="cv2-ref-btn" v-tip.fixed="$msg('Referee: re-dive (clear scores, dive again)')" @click.stop="refAction('redive')">{{ $msg('Re-dive') }}</button>
         <!-- Next stays disabled until the whole panel is in, so without
              this a no-show could only be skipped from the keyboard. -->
         <button
@@ -317,9 +318,9 @@ defineExpose({ refAction, toggleHold, cancelAutoAdvance })
           type="button"
           class="cv2-skip"
           :disabled="!canProgress"
-          v-tip.fixed="'Move past this diver without a full panel (asks first)'"
+          v-tip.fixed="$msg('Move past this diver without a full panel (asks first)')"
           @click.stop="onSkip"
-        >Skip</button>
+        >{{ $msg('Skip') }}</button>
       </div>
       <div class="cv2-primary-slot">
         <div class="cv2-split">
@@ -339,11 +340,11 @@ defineExpose({ refAction, toggleHold, cancelAutoAdvance })
             class="cv2-split-aside"
             :class="{ 'is-finalise': nextBtnComplete }"
             :aria-expanded="autoNextMenuOpen"
-            v-tip.fixed="`Auto-next: ${autoAdvanceSeconds === 0 ? 'Manual' : autoAdvanceSeconds + 's'}`"
+            v-tip.fixed="$msg('Auto-next: {0}', autoAdvanceSeconds === 0 ? $msg('Manual') : autoAdvanceSeconds + 's')"
             @click.stop="autoNextMenuOpen = !autoNextMenuOpen"
           >▾</button>
           <div v-if="autoNextMenuOpen" class="cv2-autonext-menu" role="menu">
-            <div class="cv2-autonext-head">Auto-next after the panel completes</div>
+            <div class="cv2-autonext-head">{{ $msg('Auto-next after the panel completes') }}</div>
             <button
               v-for="opt in autoNextOptions"
               :key="opt.v"
@@ -361,7 +362,7 @@ defineExpose({ refAction, toggleHold, cancelAutoAdvance })
         </div>
       </div>
     </div>
-    <p v-else class="cv2-pool-loading">Loading the active diver…</p>
+    <p v-else class="cv2-pool-loading">{{ $msg('Loading the active diver…') }}</p>
   </article>
 </template>
 

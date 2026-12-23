@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // ReviewStage (P8): a Completed event's final standings + recap, read
 // from /api/scoreboard/:id (the same source the public scoreboard uses). The
 // operator's deeper review stays on the public scoreboard (linked).
@@ -27,7 +28,7 @@ async function load() {
     const data = await auth.apiFetch(`/api/scoreboard/${props.event.id}`)
     standings.value = Array.isArray(data?.standings) ? data.standings : []
   } catch (err) {
-    error.value = err?.message || 'Failed to load results'
+    error.value = err?.message || uiText('Failed to load results')
     standings.value = []
   } finally {
     loading.value = false
@@ -42,13 +43,13 @@ const top = computed(() => standings.value.slice(0, 8))
 <template>
   <div class="review-stage">
     <div class="review-head">
-      <span class="review-badge">Completed</span>
-      <RouterLink :to="`/scoreboard/${event.id}`" class="review-link">Open public scoreboard →</RouterLink>
+      <span class="review-badge">{{ $msg('Completed') }}</span>
+      <RouterLink :to="`/scoreboard/${event.id}`" class="review-link">{{ $msg('Open public scoreboard →') }}</RouterLink>
     </div>
-    <p v-if="loading" class="review-msg">Loading results…</p>
+    <p v-if="loading" class="review-msg">{{ $msg('Loading results…') }}</p>
     <p v-else-if="error" class="review-msg review-error">{{ error }}</p>
-    <p v-else-if="!standings.length" class="review-msg">No standings yet.</p>
-    <ol v-else class="review-standings" aria-label="Final standings">
+    <p v-else-if="!standings.length" class="review-msg">{{ $msg('No standings yet.') }}</p>
+    <ol v-else class="review-standings" :aria-label="$msg('Final standings')">
       <li v-for="s in top" :key="s.competitor_id || s.full_name" class="review-row">
         <span class="review-rank">{{ s.rank }}</span>
         <span class="review-name">

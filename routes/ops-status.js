@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // routes/ops-status.js, the one-look answer to "is the service healthy
 // and are the backups working?" for an outside monitor.
 //
@@ -47,7 +48,7 @@ module.exports = function createOpsStatusRouter({
   async function schemaVersion() {
     let timer;
     const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error("status query timed out")), dbTimeoutMs);
+      timer = setTimeout(() => reject(new Error(serviceText('status query timed out'))), dbTimeoutMs);
     });
     try {
       const r = await Promise.race([

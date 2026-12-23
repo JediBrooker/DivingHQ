@@ -25,7 +25,7 @@ const done = ref(false)
 const error = ref('')
 
 import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 async function confirm() {
   if (!token.value) {
@@ -36,7 +36,7 @@ async function confirm() {
   try {
     const r = await fetch('/api/auth/confirm-email-change', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({ token: token.value }),
     })
     const body = await r.json().catch(() => ({}))

@@ -72,7 +72,7 @@ async function submit() {
     <div class="modal delete-modal">
       <div class="modal-head">
         <div class="modal-title">{{ t('profile.delete.dialog_title') }}</div>
-        <button class="btn btn-ghost btn-sm" @click="$emit('close')">Close ✕</button>
+        <button class="btn btn-ghost btn-sm" @click="$emit('close')">{{ $msg('Close ✕') }}</button>
       </div>
       <div class="modal-body">
         <p class="modal-hint">{{ t('profile.delete.body') }}</p>

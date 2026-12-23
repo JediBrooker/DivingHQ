@@ -166,14 +166,14 @@ onMounted(async () => {
         <p class="muted">{{ t('classes.payouts.federation_fees_hint') }}</p>
         <FeePreviewCard
           hide-when-unset
-          title="Affiliation"
+          :title="$msg('Affiliation')"
           :load-url="`/api/clubs/${clubId}/affiliation?kind=affiliation`"
           :checkout-url="`/api/clubs/${clubId}/affiliation/checkout`"
           :checkout-body="{ kind: 'affiliation' }"
         />
         <FeePreviewCard
           hide-when-unset
-          title="Accreditation"
+          :title="$msg('Accreditation')"
           :load-url="`/api/clubs/${clubId}/affiliation?kind=accreditation`"
           :checkout-url="`/api/clubs/${clubId}/affiliation/checkout`"
           :checkout-body="{ kind: 'accreditation' }"
@@ -189,7 +189,7 @@ onMounted(async () => {
             <tr v-for="w in withdrawals" :key="w.id">
               <td>{{ fmtDate(w.created_at) }}</td>
               <td>{{ money(w.amount_cents, w.currency) }}</td>
-              <td><span class="pill" :class="w.status">{{ w.status }}</span></td>
+              <td><span class="pill" :class="w.status">{{ $msg(w.status) }}</span></td>
             </tr>
           </tbody>
         </table>

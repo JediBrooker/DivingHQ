@@ -9,14 +9,14 @@ defineProps({
 
 <template>
   <div v-if="data?.length" class="card streak-card">
-    <div class="card-head">Current Streak</div>
+    <div class="card-head">{{ $msg('Current Streak') }}</div>
     <div class="streak-body">
       <div class="streak-num">{{ data.length }}</div>
       <div class="streak-meta">
         <div class="streak-kind">
-          {{ data.kind === 'win' ? '🥇 Consecutive wins' : '🥉 Consecutive podiums' }}
+          {{ data.kind === 'win' ? $msg('🥇 Consecutive wins') : $msg('🥉 Consecutive podiums') }}
         </div>
-        <div class="streak-hint">From your most recent meet backwards.</div>
+        <div class="streak-hint">{{ $msg('From your most recent meet backwards.') }}</div>
       </div>
     </div>
   </div>

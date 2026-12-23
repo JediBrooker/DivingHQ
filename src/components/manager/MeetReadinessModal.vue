@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 import { saveRemoteDocument } from '@/lib/documents'
 /* MeetReadinessModal shows the per-meet readiness report
  * (blockers, hard conflicts, late-arrival / synchro pendings,
@@ -38,7 +39,7 @@ async function loadReadinessReport() {
   try {
     readinessReport.value = await auth.apiFetch(`/api/meets/${props.meet.id}/readiness-report`)
   } catch (err) {
-    readinessErr.value = err.message || 'Failed to load readiness report'
+    readinessErr.value = err.message || uiText('Failed to load readiness report')
   } finally {
     readinessLoading.value = false
   }
@@ -50,9 +51,9 @@ async function downloadMeetReadinessCsv() {
   readinessCsvBusy.value = true
   try {
     const saved = await saveRemoteDocument(`/api/meets/${props.meet.id}/readiness-report?format=csv`, `meet-readiness-${props.meet.id}.csv`)
-    if (saved) showSuccess('Readiness CSV downloaded')
+    if (saved) showSuccess(uiText('Readiness CSV downloaded'))
   } catch (err) {
-    showError(err.message || 'Failed to download readiness CSV')
+    showError(err.message || uiText('Failed to download readiness CSV'))
   } finally {
     readinessCsvBusy.value = false
   }
@@ -62,47 +63,47 @@ async function downloadMeetReadinessCsv() {
 <template>
   <BaseModal max-width="860px" @close="$emit('close')">
     <template #default="{ titleId }">
-      <ModalHeader :title-id="titleId" title="Meet Readiness" :subtitle="meet?.name" @close="$emit('close')">
+      <ModalHeader :title-id="titleId" :title="$msg('Meet Readiness')" :subtitle="meet?.name" @close="$emit('close')">
         <button class="btn btn-ghost btn-sm"
                 :disabled="readinessCsvBusy || !readinessReport"
                 @click="downloadMeetReadinessCsv">
-          {{ readinessCsvBusy ? 'Exporting…' : 'Export CSV' }}
+          {{ readinessCsvBusy ? $msg('Exporting…') : $msg('Export CSV') }}
         </button>
       </ModalHeader>
       <div class="lb-body">
         <div v-if="readinessErr" class="msg msg-error">{{ readinessErr }}</div>
-        <div v-if="readinessLoading" class="hint">Loading readiness report…</div>
+        <div v-if="readinessLoading" class="hint">{{ $msg('Loading readiness report…') }}</div>
 
         <template v-if="readinessReport && !readinessLoading">
       <div class="readiness-summary">
         <div class="readiness-stat">
           <span>{{ readinessReport.summary.ready_count }}/{{ readinessReport.summary.event_count }}</span>
-          <strong>ready</strong>
+          <strong>{{ $msg('ready') }}</strong>
         </div>
         <div class="readiness-stat">
           <span>{{ readinessReport.summary.blocker_count }}</span>
-          <strong>blockers</strong>
+          <strong>{{ $msg('blockers') }}</strong>
         </div>
         <div class="readiness-stat">
           <span>{{ readinessReport.summary.hard_conflict_count }}</span>
-          <strong>hard conflicts</strong>
+          <strong>{{ $msg('hard conflicts') }}</strong>
         </div>
         <div class="readiness-stat">
           <span>{{ readinessReport.summary.late_arrival_pending_count }}</span>
-          <strong>late reviews</strong>
+          <strong>{{ $msg('late reviews') }}</strong>
         </div>
         <div class="readiness-stat">
           <span>{{ readinessReport.summary.synchro_pending_count }}</span>
-          <strong>synchro pending</strong>
+          <strong>{{ $msg('synchro pending') }}</strong>
         </div>
       </div>
 
       <div v-if="readinessReport.summary.soft_conflict_count" class="hint readiness-note">
-        {{ readinessReport.summary.soft_conflict_count }} soft schedule warning{{ readinessReport.summary.soft_conflict_count === 1 ? '' : 's' }} also detected.
+        {{ readinessReport.summary.soft_conflict_count }} {{ readinessReport.summary.soft_conflict_count === 1 ? $msg('soft schedule warning') : $msg('soft schedule warnings') }} {{ $msg('also detected.') }}
       </div>
 
       <div v-if="!readinessReport.events.length" class="enrolled-empty">
-        This meet has no events yet.
+        {{ $msg('This meet has no events yet.') }}
       </div>
       <ul v-else class="readiness-event-list">
         <li v-for="event in readinessReport.events" :key="event.event_id"
@@ -111,13 +112,13 @@ async function downloadMeetReadinessCsv() {
             <div>
               <div class="readiness-event-name">{{ event.event_name }}</div>
               <div class="readiness-event-meta">
-                {{ event.active_diver_count }} active ·
-                {{ event.judge_count }}/{{ event.required_judges }} judges ·
-                {{ event.federations.length || 1 }} federation{{ (event.federations.length || 1) === 1 ? '' : 's' }}
+                {{ event.active_diver_count }} {{ $msg('active ·') }}
+                {{ event.judge_count }}/{{ event.required_judges }} {{ $msg('judges ·') }}
+                {{ event.federations.length || 1 }} {{ (event.federations.length || 1) === 1 ? $msg('federation') : $msg('federations') }}
               </div>
             </div>
             <span :class="['readiness-state-chip', event.ready ? 'ok' : 'warn']">
-              {{ event.ready ? 'Ready' : `${event.blockers.length} blocker${event.blockers.length === 1 ? '' : 's'}` }}
+              {{ event.ready ? $msg('Ready') : (event.blockers.length === 1 ? $msg('{0} blocker', event.blockers.length) : $msg('{0} blockers', event.blockers.length)) }}
             </span>
           </div>
 
@@ -129,10 +130,10 @@ async function downloadMeetReadinessCsv() {
 
           <div v-if="event.late_arrival_pending_count || event.synchro_pending_count" class="readiness-blockers secondary">
             <span v-if="event.late_arrival_pending_count" class="readiness-blocker">
-              {{ event.late_arrival_pending_count }} late arrival{{ event.late_arrival_pending_count === 1 ? '' : 's' }}
+              {{ event.late_arrival_pending_count }} {{ event.late_arrival_pending_count === 1 ? $msg('late arrival') : $msg('late arrivals') }}
             </span>
             <span v-if="event.synchro_pending_count" class="readiness-blocker">
-              {{ event.synchro_pending_count }} synchro partner{{ event.synchro_pending_count === 1 ? '' : 's' }} missing
+              {{ event.synchro_pending_count }} {{ event.synchro_pending_count === 1 ? $msg('synchro partner') : $msg('synchro partners') }} {{ $msg('missing') }}
             </span>
           </div>
 
@@ -140,7 +141,7 @@ async function downloadMeetReadinessCsv() {
             <span v-for="fed in event.federations" :key="fed.org_id" class="readiness-fed">
               {{ fed.country_code || fed.org_name }}
               <strong>{{ fed.active_diver_count }}</strong>
-              <em v-if="fed.incomplete_diver_count">{{ fed.incomplete_diver_count }} incomplete</em>
+              <em v-if="fed.incomplete_diver_count">{{ fed.incomplete_diver_count }} {{ $msg('incomplete') }}</em>
             </span>
           </div>
         </li>

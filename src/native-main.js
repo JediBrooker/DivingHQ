@@ -1,3 +1,4 @@
+import { uiText } from './lib/copy.js'
 // Install the native boundary before any shared modules can issue API requests.
 import { createSocketTicketAuth } from './lib/native-socket.mjs'
 import { createNativeFetch } from './lib/native-fetch.mjs'
@@ -10,7 +11,7 @@ import { setNativeRuntime } from './lib/native-platform'
 import { validateApiOrigin } from './lib/native-boundary.mjs'
 
 const apiOrigin = validateApiOrigin(import.meta.env.VITE_NATIVE_API_ORIGIN)
-if (!Capacitor.isNativePlatform()) throw new Error('Native bundles must run in the iOS or Android app')
+if (!Capacitor.isNativePlatform()) throw new Error(uiText('Native bundles must run in the iOS or Android app'))
 window.fetch = createNativeFetch({
   apiOrigin,
   localBase: window.location.href,
@@ -19,7 +20,7 @@ window.fetch = createNativeFetch({
   clearCookies: () => CapacitorCookies.clearAllCookies(),
 })
 
-const integrations = createNativeIntegrations({ apiOrigin, localBase: window.location.href, reportError: error => showError(error.message || 'Could not open this link') })
+const integrations = createNativeIntegrations({ apiOrigin, localBase: window.location.href, reportError: error => showError(error.message || uiText('Could not open this link')) })
 const DocumentPrinter = registerPlugin('DocumentPrinter')
 setNativeRuntime({
   apiOrigin,

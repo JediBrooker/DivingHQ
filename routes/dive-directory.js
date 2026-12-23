@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Dive directory: the World Aquatics dive catalog (~830 rows)
 // loaded by init.sql, plus org-specific custom rows added through
 // the SPA's Dive Directory page.
@@ -145,9 +146,9 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
         status: 409,
         body: {
           error:
-            "This dive has already been filed on a roster or scored in a meet, " +
-            "so it's locked to keep the scoreboard archive intact. " +
-            "Add a new variant instead of changing this one.",
+            serviceText('This dive has already been filed on a roster or scored in a meet, ') +
+            serviceText('so it\'s locked to keep the scoreboard archive intact. ') +
+            serviceText('Add a new variant instead of changing this one.'),
         },
       };
     }
@@ -162,20 +163,20 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
   // -----------------------------------------------------------
   router.post("/api/dive-directory", requireStaff, async (req, res) => {
     if (!req.user?.org_id && !req.user?.is_system_admin) {
-      return res.status(403).json({ error: "An org membership is required to add custom dives" });
+      return res.status(403).json({ error: serviceText('An org membership is required to add custom dives') });
     }
     const { dive_code, height, position, dd, description } = req.body || {};
     if (!isValidDiveCode(dive_code)) {
-      return res.status(400).json({ error: "dive_code must be 2–6 alphanumeric characters" });
+      return res.status(400).json({ error: serviceText('dive_code must be 2–6 alphanumeric characters') });
     }
     if (!HEIGHT_LABELS.has(String(height))) {
-      return res.status(400).json({ error: "height must be one of 0m / 1m / 3m / 5m / 7.5m / 10m" });
+      return res.status(400).json({ error: serviceText('height must be one of 0m / 1m / 3m / 5m / 7.5m / 10m') });
     }
     if (!DIVE_POSITIONS.has(String(position))) {
-      return res.status(400).json({ error: "position must be A / B / C / D" });
+      return res.status(400).json({ error: serviceText('position must be A / B / C / D') });
     }
     if (!isValidDD(dd)) {
-      return res.status(400).json({ error: "dd must be a number between 0.1 and 9.9" });
+      return res.status(400).json({ error: serviceText('dd must be a number between 0.1 and 9.9') });
     }
     const desc = typeof description === "string"
       ? description.trim().slice(0, 280)
@@ -210,9 +211,9 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
         const existing = dup.rows[0];
         return res.status(409).json({
           error:
-            `${existing.is_custom ? "A custom" : "A core"} dive ${dive_code}${position} ` +
-            `at ${height} with DD ${Number(dd).toFixed(1)} already exists` +
-            (existing.is_custom ? "." : " — use the catalog entry instead of recreating it."),
+            serviceText('{0} dive {1}{2} ', existing.is_custom ? "A custom" : "A core", dive_code, position) +
+            serviceText('at {0} with DD {1} already exists', height, Number(dd).toFixed(1)) +
+            (existing.is_custom ? "." : serviceText(' — use the catalog entry instead of recreating it.')),
           existing_id: existing.id,
         });
       }
@@ -245,12 +246,12 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
       if (err.code === "23505") {
         return res.status(409).json({
           error:
-            `A dive ${dive_code}${position} at ${height} with DD ${Number(dd).toFixed(1)} ` +
-            `already exists.`,
+            serviceText('A dive {0}{1} at {2} with DD {3} ', dive_code, position, height, Number(dd).toFixed(1)) +
+            serviceText('already exists.'),
         });
       }
       console.error("[Dive Directory Insert Error]", err.message);
-      res.status(500).json({ error: "Failed to add custom dive" });
+      res.status(500).json({ error: serviceText('Failed to add custom dive') });
     }
   });
 
@@ -264,16 +265,16 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
     const id = req.params.id;
     const { dive_code, height, position, dd, description } = req.body || {};
     if (dive_code != null && !isValidDiveCode(dive_code)) {
-      return res.status(400).json({ error: "dive_code must be 2–6 alphanumeric characters" });
+      return res.status(400).json({ error: serviceText('dive_code must be 2–6 alphanumeric characters') });
     }
     if (height != null && !HEIGHT_LABELS.has(String(height))) {
-      return res.status(400).json({ error: "height must be one of 0m / 1m / 3m / 5m / 7.5m / 10m" });
+      return res.status(400).json({ error: serviceText('height must be one of 0m / 1m / 3m / 5m / 7.5m / 10m') });
     }
     if (position != null && !DIVE_POSITIONS.has(String(position))) {
-      return res.status(400).json({ error: "position must be A / B / C / D" });
+      return res.status(400).json({ error: serviceText('position must be A / B / C / D') });
     }
     if (dd != null && !isValidDD(dd)) {
-      return res.status(400).json({ error: "dd must be a number between 0.1 and 9.9" });
+      return res.status(400).json({ error: serviceText('dd must be a number between 0.1 and 9.9') });
     }
     try {
       // Single round-trip: gate AND update, returning rows iff
@@ -287,15 +288,15 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
          FROM dive_directory WHERE id = $1`,
         [id],
       );
-      if (!owner.rows.length) return res.status(404).json({ error: "Dive not found" });
+      if (!owner.rows.length) return res.status(404).json({ error: serviceText('Dive not found') });
       if (!owner.rows[0].is_custom) {
-        return res.status(403).json({ error: "Core dives cannot be edited" });
+        return res.status(403).json({ error: serviceText('Core dives cannot be edited') });
       }
       if (
         !req.user.is_system_admin
         && owner.rows[0].created_org_id !== req.user.org_id
       ) {
-        return res.status(403).json({ error: "Custom dive belongs to another org" });
+        return res.status(403).json({ error: serviceText('Custom dive belongs to another org') });
       }
 
       // Lock-on-use: editing a dive that's already been filed or
@@ -337,9 +338,9 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
         const existing = dup.rows[0];
         return res.status(409).json({
           error:
-            `${existing.is_custom ? "A custom" : "A core"} dive ${newCode}${newPos} ` +
-            `at ${newHeight}m with DD ${newDD.toFixed(1)} already exists` +
-            (existing.is_custom ? "." : " — use the catalog entry instead."),
+            serviceText('{0} dive {1}{2} ', existing.is_custom ? "A custom" : "A core", newCode, newPos) +
+            serviceText('at {0}m with DD {1} already exists', newHeight, newDD.toFixed(1)) +
+            (existing.is_custom ? "." : serviceText(' — use the catalog entry instead.')),
           existing_id: existing.id,
         });
       }
@@ -372,11 +373,11 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
       // when an exact 4-key duplicate slips past the pre-flight.
       if (err.code === "23505") {
         return res.status(409).json({
-          error: "A dive with that code + height + position + DD already exists.",
+          error: serviceText('A dive with that code + height + position + DD already exists.'),
         });
       }
       console.error("[Dive Directory Update Error]", err.message);
-      res.status(500).json({ error: "Failed to update custom dive" });
+      res.status(500).json({ error: serviceText('Failed to update custom dive') });
     }
   });
 
@@ -394,15 +395,15 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
         `SELECT is_custom, created_org_id FROM dive_directory WHERE id = $1`,
         [id],
       );
-      if (!owner.rows.length) return res.status(404).json({ error: "Dive not found" });
+      if (!owner.rows.length) return res.status(404).json({ error: serviceText('Dive not found') });
       if (!owner.rows[0].is_custom) {
-        return res.status(403).json({ error: "Core dives cannot be deleted" });
+        return res.status(403).json({ error: serviceText('Core dives cannot be deleted') });
       }
       if (
         !req.user.is_system_admin
         && owner.rows[0].created_org_id !== req.user.org_id
       ) {
-        return res.status(403).json({ error: "Custom dive belongs to another org" });
+        return res.status(403).json({ error: serviceText('Custom dive belongs to another org') });
       }
 
       // Lock-on-use. Same gate as PUT: a dive referenced by
@@ -423,12 +424,12 @@ module.exports = function createDiveDirectoryRouter({ pool, verifyToken, require
       if (err.code === "23503") {
         return res.status(409).json({
           error:
-            "This dive is referenced by a meet record. " +
-            "It can't be deleted without breaking the scoreboard archive.",
+            serviceText('This dive is referenced by a meet record. ') +
+            serviceText('It can\'t be deleted without breaking the scoreboard archive.'),
         });
       }
       console.error("[Dive Directory Delete Error]", err.message);
-      res.status(500).json({ error: "Failed to delete custom dive" });
+      res.status(500).json({ error: serviceText('Failed to delete custom dive') });
     }
   });
 

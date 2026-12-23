@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Club training-classes routes: CLUB-PRIVATE.
 //
 // A "class" is a recurring club-run training group. Access is context-scoped:
@@ -49,7 +50,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
 
   function ensurePayments(res) {
     if (!payments || !payments.enabled) {
-      res.status(503).json({ error: "Payments are not configured on this server." });
+      res.status(503).json({ error: serviceText('Payments are not configured on this server.') });
       return false;
     }
     return true;
@@ -101,13 +102,13 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   // Validate an incoming price-option payload -> {label, amount_cents, currency} or {error}.
   function validatePriceOption(p) {
     const label = cleanName(p && p.label, 80);
-    if (!label) return { error: "Each price option needs a label." };
+    if (!label) return { error: serviceText('Each price option needs a label.') };
     const amount = intOrNull(p && p.amount_cents);
     if (!Number.isInteger(amount) || amount < 0 || amount > 100000000) {
-      return { error: "Each price option needs a valid amount." };
+      return { error: serviceText('Each price option needs a valid amount.') };
     }
     const currency = cleanCurrency(p && p.currency);
-    if (!currency) return { error: "Each price option needs a 3-letter currency." };
+    if (!currency) return { error: serviceText('Each price option needs a 3-letter currency.') };
     return { label, amount_cents: amount, currency };
   }
 
@@ -162,7 +163,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json(r.rows);
     } catch (err) {
       log.error({ err: err.message }, "[classes] club-admin-clubs failed");
-      return res.status(500).json({ error: "Failed to load your club admin memberships." });
+      return res.status(500).json({ error: serviceText('Failed to load your club admin memberships.') });
     }
   });
 
@@ -187,7 +188,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json(r.rows);
     } catch (err) {
       log.error({ err: err.message }, "[classes] list failed");
-      return res.status(500).json({ error: "Failed to load classes." });
+      return res.status(500).json({ error: serviceText('Failed to load classes.') });
     }
   });
 
@@ -204,7 +205,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json(r.rows);
     } catch (err) {
       log.error({ err: err.message }, "[classes] club members failed");
-      return res.status(500).json({ error: "Failed to load club members." });
+      return res.status(500).json({ error: serviceText('Failed to load club members.') });
     }
   });
 
@@ -212,10 +213,10 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.post("/api/clubs/:id/classes", classesOn, requireClubAdminOnly(), async (req, res) => {
     const body = req.body || {};
     const name = cleanName(body.name, 120);
-    if (!name) return res.status(400).json({ error: "A class name is required." });
+    if (!name) return res.status(400).json({ error: serviceText('A class name is required.') });
     const capacity = intOrNull(body.capacity);
     if (capacity !== null && (!Number.isInteger(capacity) || capacity <= 0)) {
-      return res.status(400).json({ error: "Capacity must be a positive whole number." });
+      return res.status(400).json({ error: serviceText('Capacity must be a positive whole number.') });
     }
     const priceRows = Array.isArray(body.price_options) ? body.price_options : [];
     const cleanPrices = [];
@@ -257,7 +258,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
       log.error({ err: err.message }, "[classes] create failed");
-      return res.status(500).json({ error: "Failed to create the class." });
+      return res.status(500).json({ error: serviceText('Failed to create the class.') });
     } finally {
       client.release();
     }
@@ -267,15 +268,15 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.put("/api/clubs/:id/classes/:classId", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       const body = req.body || {};
       const name = body.name === undefined ? cls.name : cleanName(body.name, 120);
-      if (!name) return res.status(400).json({ error: "A class name is required." });
+      if (!name) return res.status(400).json({ error: serviceText('A class name is required.') });
       let capacity = cls.capacity;
       if (body.capacity !== undefined) {
         capacity = intOrNull(body.capacity);
         if (capacity !== null && (!Number.isInteger(capacity) || capacity <= 0)) {
-          return res.status(400).json({ error: "Capacity must be a positive whole number." });
+          return res.status(400).json({ error: serviceText('Capacity must be a positive whole number.') });
         }
       }
       const r = await pool.query(
@@ -294,7 +295,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json(r.rows[0]);
     } catch (err) {
       log.error({ err: err.message }, "[classes] update failed");
-      return res.status(500).json({ error: "Failed to update the class." });
+      return res.status(500).json({ error: serviceText('Failed to update the class.') });
     }
   });
 
@@ -302,7 +303,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.delete("/api/clubs/:id/classes/:classId", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       // Money guard: a class with LIVE paid enrolments can't be hard-deleted
       // out from under the divers who paid. Cancel (and refund) those
       // enrolments first, or deactivate the class instead. Historical
@@ -317,7 +318,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       )).rows[0].n;
       if (paidLive > 0) {
         return res.status(409).json({
-          error: "This class has paid enrolments — cancel or refund them before deleting the class, or deactivate it instead.",
+          error: serviceText('This class has paid enrolments — cancel or refund them before deleting the class, or deactivate it instead.'),
         });
       }
       // Retire any in-flight checkouts on pending enrolments FIRST: the
@@ -329,17 +330,17 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       )).rows;
       for (const e of pendingEnrols) {
         const outcome = await retireInFlightClassEnrolmentPayment(e.id);
-        if (retireBlocked(res, outcome, "An enrolment in this class was just paid for — refresh and handle it before deleting.")) return;
+        if (retireBlocked(res, outcome, serviceText('An enrolment in this class was just paid for — refresh and handle it before deleting.'))) return;
       }
       await pool.query("DELETE FROM classes WHERE id = $1 AND club_id = $2", [req.params.classId, req.club.id]);
       await clubAudit(req, {
         entity_type: "class", entity_id: cls.id, entity_name: cls.name,
         action: "class.deleted",
       }).catch(() => {});
-      return res.json({ message: "Class deleted" });
+      return res.json({ message: serviceText('Class deleted') });
     } catch (err) {
       log.error({ err: err.message }, "[classes] delete failed");
-      return res.status(500).json({ error: "Failed to delete the class." });
+      return res.status(500).json({ error: serviceText('Failed to delete the class.') });
     }
   });
 
@@ -347,7 +348,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.post("/api/clubs/:id/classes/:classId/prices", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       const v = validatePriceOption(req.body || {});
       if (v.error) return res.status(400).json({ error: v.error });
       const sort = intOrNull((req.body || {}).sort_order);
@@ -360,14 +361,14 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.status(201).json(r.rows[0]);
     } catch (err) {
       log.error({ err: err.message }, "[classes] add price failed");
-      return res.status(500).json({ error: "Failed to add the price option." });
+      return res.status(500).json({ error: serviceText('Failed to add the price option.') });
     }
   });
 
   router.put("/api/clubs/:id/classes/:classId/prices/:priceId", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       const v = validatePriceOption(req.body || {});
       if (v.error) return res.status(400).json({ error: v.error });
       const sort = intOrNull((req.body || {}).sort_order);
@@ -379,11 +380,11 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
           RETURNING id, label, amount_cents, currency, sort_order, active`,
         [v.label, v.amount_cents, v.currency, Number.isInteger(sort) ? sort : 0, active, req.params.priceId, cls.id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Price option not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Price option not found') });
       return res.json(r.rows[0]);
     } catch (err) {
       log.error({ err: err.message }, "[classes] edit price failed");
-      return res.status(500).json({ error: "Failed to update the price option." });
+      return res.status(500).json({ error: serviceText('Failed to update the price option.') });
     }
   });
 
@@ -391,16 +392,16 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.delete("/api/clubs/:id/classes/:classId/prices/:priceId", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       const r = await pool.query(
         "UPDATE class_price_options SET active = false WHERE id = $1 AND class_id = $2 RETURNING id",
         [req.params.priceId, cls.id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Price option not found" });
-      return res.json({ message: "Price option removed" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Price option not found') });
+      return res.json({ message: serviceText('Price option removed') });
     } catch (err) {
       log.error({ err: err.message }, "[classes] remove price failed");
-      return res.status(500).json({ error: "Failed to remove the price option." });
+      return res.status(500).json({ error: serviceText('Failed to remove the price option.') });
     }
   });
 
@@ -408,7 +409,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.get("/api/clubs/:id/classes/:classId/roster", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       const r = await pool.query(
         `SELECT e.id, e.status, e.amount_cents, e.discount_cents, e.currency, e.note, e.enrolled_at,
                 u.id AS diver_id, u.full_name AS diver_name,
@@ -426,7 +427,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json(r.rows);
     } catch (err) {
       log.error({ err: err.message }, "[classes] roster failed");
-      return res.status(500).json({ error: "Failed to load the roster." });
+      return res.status(500).json({ error: serviceText('Failed to load the roster.') });
     }
   });
 
@@ -434,21 +435,21 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.post("/api/clubs/:id/classes/:classId/enrolments", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       const body = req.body || {};
       const diverId = body.diver_user_id;
-      if (!diverId) return res.status(400).json({ error: "A diver is required." });
+      if (!diverId) return res.status(400).json({ error: serviceText('A diver is required.') });
       const diver = (await pool.query("SELECT id, org_id FROM users WHERE id = $1 AND deleted_at IS NULL", [diverId])).rows[0];
-      if (!diver) return res.status(404).json({ error: "Diver not found" });
+      if (!diver) return res.status(404).json({ error: serviceText('Diver not found') });
       if (diver.org_id !== req.club.org_id) {
-        return res.status(400).json({ error: "That diver isn't in your federation." });
+        return res.status(400).json({ error: serviceText('That diver isn\'t in your federation.') });
       }
       const chosen = await resolvePriceOption(cls.id, body.price_option_id);
       if (chosen && chosen.error) return res.status(400).json({ error: chosen.error });
       const discount = intOrNull(body.discount_cents) || 0;
-      if (discount < 0) return res.status(400).json({ error: "Discount can't be negative." });
+      if (discount < 0) return res.status(400).json({ error: serviceText('Discount can\'t be negative.') });
       if (chosen && discount > chosen.amount_cents) {
-        return res.status(400).json({ error: "Discount can't exceed the price." });
+        return res.status(400).json({ error: serviceText('Discount can\'t exceed the price.') });
       }
       // Default 'active' (the historical comped/offline behaviour). Passing
       // status 'pending' REQUESTS PAYMENT: the diver sees the enrolment with
@@ -457,10 +458,10 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       let status = "active";
       if (body.status !== undefined) {
         if (!["active", "pending"].includes(body.status)) {
-          return res.status(400).json({ error: "status must be 'active' or 'pending'." });
+          return res.status(400).json({ error: serviceText('status must be \'active\' or \'pending\'.') });
         }
         if (body.status === "pending" && !chosen) {
-          return res.status(400).json({ error: "Choose a price option to request payment." });
+          return res.status(400).json({ error: serviceText('Choose a price option to request payment.') });
         }
         status = body.status;
       }
@@ -479,9 +480,9 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       }).catch(() => {});
       return res.status(201).json({ id: r.rows[0].id, status: r.rows[0].status });
     } catch (err) {
-      if (err.code === "23505") return res.status(409).json({ error: "That diver is already enrolled in this class." });
+      if (err.code === "23505") return res.status(409).json({ error: serviceText('That diver is already enrolled in this class.') });
       log.error({ err: err.message }, "[classes] enrol failed");
-      return res.status(500).json({ error: "Failed to enrol the diver." });
+      return res.status(500).json({ error: serviceText('Failed to enrol the diver.') });
     }
   });
 
@@ -492,7 +493,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       "SELECT id, amount_cents, currency FROM class_price_options WHERE id = $1 AND class_id = $2 AND active",
       [priceOptionId, classId],
     )).rows[0];
-    if (!po) return { error: "That price option isn't available for this class." };
+    if (!po) return { error: serviceText('That price option isn\'t available for this class.') };
     return po;
   }
 
@@ -500,17 +501,17 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.put("/api/clubs/:id/classes/:classId/enrolments/:enrolId", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       const enr = (await pool.query(
         "SELECT * FROM class_enrolments WHERE id = $1 AND class_id = $2",
         [req.params.enrolId, cls.id],
       )).rows[0];
-      if (!enr) return res.status(404).json({ error: "Enrolment not found" });
+      if (!enr) return res.status(404).json({ error: serviceText('Enrolment not found') });
       const body = req.body || {};
       let status = enr.status;
       if (body.status !== undefined) {
         if (!["pending", "active", "inactive", "cancelled"].includes(body.status)) {
-          return res.status(400).json({ error: "Invalid status." });
+          return res.status(400).json({ error: serviceText('Invalid status.') });
         }
         status = body.status;
       }
@@ -527,13 +528,13 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       let discount = enr.discount_cents;
       if (body.discount_cents !== undefined) {
         discount = intOrNull(body.discount_cents) || 0;
-        if (discount < 0) return res.status(400).json({ error: "Discount can't be negative." });
+        if (discount < 0) return res.status(400).json({ error: serviceText('Discount can\'t be negative.') });
       }
       // Re-check against the RESOLVED amount, even when only the price option
       // changed: switching to a cheaper option could leave a stale discount
       // above the new price.
       if (amount != null && discount > amount) {
-        return res.status(400).json({ error: "Discount can't exceed the price." });
+        return res.status(400).json({ error: serviceText('Discount can\'t exceed the price.') });
       }
       // A 'pending' row may have an in-flight (or abandoned) Stripe checkout
       // for its CURRENT price. Retire it before committing any edit that
@@ -551,7 +552,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
         const discountChanging = body.discount_cents !== undefined && discount !== enr.discount_cents;
         if (status !== "pending" || priceChanging || discountChanging) {
           const outcome = await retireInFlightClassEnrolmentPayment(enr.id);
-          if (retireBlocked(res, outcome, "This enrolment was just paid for — refresh before making changes.")) return;
+          if (retireBlocked(res, outcome, serviceText('This enrolment was just paid for — refresh before making changes.'))) return;
         }
       }
       // Defence in depth: guard on the status we read at the top of this
@@ -569,13 +570,13 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
          req.params.enrolId, cls.id, enr.status],
       );
       if (!r.rows.length) {
-        return res.status(409).json({ error: "This enrolment changed — refresh and try again." });
+        return res.status(409).json({ error: serviceText('This enrolment changed — refresh and try again.') });
       }
       return res.json(r.rows[0]);
     } catch (err) {
-      if (err.code === "23505") return res.status(409).json({ error: "That diver already has a live enrolment in this class." });
+      if (err.code === "23505") return res.status(409).json({ error: serviceText('That diver already has a live enrolment in this class.') });
       log.error({ err: err.message }, "[classes] enrolment update failed");
-      return res.status(500).json({ error: "Failed to update the enrolment." });
+      return res.status(500).json({ error: serviceText('Failed to update the enrolment.') });
     }
   });
 
@@ -583,17 +584,17 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
   router.delete("/api/clubs/:id/classes/:classId/enrolments/:enrolId", classesOn, requireClubAdminOnly(), async (req, res) => {
     try {
       const cls = await loadClass(req.club.id, req.params.classId);
-      if (!cls) return res.status(404).json({ error: "Class not found" });
+      if (!cls) return res.status(404).json({ error: serviceText('Class not found') });
       const before = (await pool.query(
         "SELECT status FROM class_enrolments WHERE id = $1 AND class_id = $2",
         [req.params.enrolId, cls.id],
       )).rows[0];
-      if (!before) return res.status(404).json({ error: "Enrolment not found" });
+      if (!before) return res.status(404).json({ error: serviceText('Enrolment not found') });
       // Retire any in-flight checkout FIRST, otherwise a diver could complete
       // a stale Stripe session after this cancels, settling a payment for an
       // enrolment nothing on the roster reflects anymore.
       const outcome = await retireInFlightClassEnrolmentPayment(req.params.enrolId);
-      if (retireBlocked(res, outcome, "This enrolment was just paid for — refresh the roster instead of removing it.")) return;
+      if (retireBlocked(res, outcome, serviceText('This enrolment was just paid for — refresh the roster instead of removing it.'))) return;
       // Defence in depth: guard on the status we just read. If a webhook (or
       // a concurrent request) changed it in between, this becomes a no-op
       // instead of silently cancelling a row that moved on without us.
@@ -602,16 +603,16 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
         [req.params.enrolId, cls.id, before.status],
       );
       if (!r.rows.length) {
-        return res.status(409).json({ error: "This enrolment changed — refresh and try again." });
+        return res.status(409).json({ error: serviceText('This enrolment changed — refresh and try again.') });
       }
       await clubAudit(req, {
         entity_type: "class_enrolment", entity_id: req.params.enrolId, entity_name: cls.name,
         action: "class.enrolment_removed", metadata: { class_id: cls.id },
       }).catch(() => {});
-      return res.json({ message: "Enrolment removed" });
+      return res.json({ message: serviceText('Enrolment removed') });
     } catch (err) {
       log.error({ err: err.message }, "[classes] enrolment remove failed");
-      return res.status(500).json({ error: "Failed to remove the enrolment." });
+      return res.status(500).json({ error: serviceText('Failed to remove the enrolment.') });
     }
   });
 
@@ -659,7 +660,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       });
     } catch (err) {
       log.error({ err: err.message }, "[classes] club payout status failed");
-      return res.status(500).json({ error: "Failed to load payout status." });
+      return res.status(500).json({ error: serviceText('Failed to load payout status.') });
     }
   });
 
@@ -680,7 +681,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
         const country = toAlpha2(club.country_code);
         if (!country) {
           return res.status(409).json({
-            error: "Your federation's country isn't set, so payouts can't be set up yet. Stripe opens the payout account in that country, and it can't be changed afterwards.",
+            error: serviceText('Your federation\'s country isn\'t set, so payouts can\'t be set up yet. Stripe opens the payout account in that country, and it can\'t be changed afterwards.'),
           });
         }
         // Stripe requires a contact email on the recipient account; the JWT
@@ -708,7 +709,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json({ url });
     } catch (err) {
       log.error({ err: err.message }, "[classes] club onboarding failed");
-      return res.status(err.status || 500).json({ error: err.message || "Could not start payout onboarding." });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Could not start payout onboarding.') });
     }
   });
 
@@ -719,9 +720,9 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
     if (enabled) {
       minCents = Math.floor(Number(body.auto_withdraw_min_cents));
       if (!Number.isFinite(minCents) || minCents < 100) {
-        return res.status(400).json({ error: "Set an automatic-withdrawal threshold of at least 1.00." });
+        return res.status(400).json({ error: serviceText('Set an automatic-withdrawal threshold of at least 1.00.') });
       }
-      if (minCents > 100000000) return res.status(400).json({ error: "That threshold is too large." });
+      if (minCents > 100000000) return res.status(400).json({ error: serviceText('That threshold is too large.') });
     }
     try {
       await pool.query(
@@ -736,7 +737,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json({ ok: true, auto_withdraw_enabled: enabled, auto_withdraw_min_cents: minCents });
     } catch (err) {
       log.error({ err: err.message }, "[classes] save club withdrawal settings failed");
-      return res.status(500).json({ error: "Failed to save withdrawal settings." });
+      return res.status(500).json({ error: serviceText('Failed to save withdrawal settings.') });
     }
   });
 
@@ -750,7 +751,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json(r.rows);
     } catch (err) {
       log.error({ err: err.message }, "[classes] list club withdrawals failed");
-      return res.status(500).json({ error: "Failed to load withdrawals." });
+      return res.status(500).json({ error: serviceText('Failed to load withdrawals.') });
     }
   });
 
@@ -773,7 +774,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.status(201).json(settled);
     } catch (err) {
       log.error({ err: err.message }, "[classes] club withdrawal request failed");
-      return res.status(err.status || 500).json({ error: err.message || "Withdrawal failed." });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Withdrawal failed.') });
     }
   });
 
@@ -784,7 +785,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
     try {
       const roles = req.user.org_roles || [];
       if (!roles.includes("coach") && !req.user.is_system_admin) {
-        return res.status(403).json({ error: "Coaches only." });
+        return res.status(403).json({ error: serviceText('Coaches only.') });
       }
       const me = (await pool.query("SELECT club_id FROM users WHERE id = $1", [req.user.id])).rows[0];
       const clubId = me && me.club_id;
@@ -810,7 +811,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json([...byClass.values()]);
     } catch (err) {
       log.error({ err: err.message }, "[classes] coach view failed");
-      return res.status(500).json({ error: "Failed to load your club's classes." });
+      return res.status(500).json({ error: serviceText('Failed to load your club\'s classes.') });
     }
   });
 
@@ -834,7 +835,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json(r.rows);
     } catch (err) {
       log.error({ err: err.message }, "[classes] my classes failed");
-      return res.status(500).json({ error: "Failed to load your classes." });
+      return res.status(500).json({ error: serviceText('Failed to load your classes.') });
     }
   });
 
@@ -859,7 +860,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.json(r.rows);
     } catch (err) {
       log.error({ err: err.message }, "[classes] available classes failed");
-      return res.status(500).json({ error: "Failed to load available classes." });
+      return res.status(500).json({ error: serviceText('Failed to load available classes.') });
     }
   });
 
@@ -871,7 +872,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
     const client = await pool.connect();
     try {
       const me = (await pool.query("SELECT club_id, org_id FROM users WHERE id = $1", [req.user.id])).rows[0];
-      if (!me || !me.club_id) return res.status(400).json({ error: "Join a club before enrolling in a class." });
+      if (!me || !me.club_id) return res.status(400).json({ error: serviceText('Join a club before enrolling in a class.') });
       await client.query("BEGIN");
       const cls = (await client.query(
         "SELECT * FROM classes WHERE id = $1 AND club_id = $2 AND active FOR UPDATE",
@@ -879,7 +880,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       )).rows[0];
       if (!cls) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Class not found" });
+        return res.status(404).json({ error: serviceText('Class not found') });
       }
       // Capacity is enforced on SELF-enrolment only (club admins may
       // deliberately overfill their own roster).
@@ -890,7 +891,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
         )).rows[0].n;
         if (n >= cls.capacity) {
           await client.query("ROLLBACK");
-          return res.status(409).json({ error: "This class is full." });
+          return res.status(409).json({ error: serviceText('This class is full.') });
         }
       }
       const chosen = await resolvePriceOption(cls.id, (req.body || {}).price_option_id);
@@ -906,7 +907,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       // endpoint's "nothing left to charge" path would activate it for free.
       if (anyPrices && !chosen) {
         await client.query("ROLLBACK");
-        return res.status(400).json({ error: "Choose a price option for this class." });
+        return res.status(400).json({ error: serviceText('Choose a price option for this class.') });
       }
       const status = anyPrices ? "pending" : "active";
       const r = await client.query(
@@ -921,9 +922,9 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       return res.status(201).json(r.rows[0]);
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
-      if (err.code === "23505") return res.status(409).json({ error: "You're already enrolled in this class." });
+      if (err.code === "23505") return res.status(409).json({ error: serviceText('You\'re already enrolled in this class.') });
       log.error({ err: err.message }, "[classes] self-enrol failed");
-      return res.status(500).json({ error: "Failed to enrol." });
+      return res.status(500).json({ error: serviceText('Failed to enrol.') });
     } finally {
       client.release();
     }
@@ -945,7 +946,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
           WHERE e.id = $1`,
         [req.params.enrolId],
       )).rows[0];
-      if (!enr) return res.status(404).json({ error: "Enrolment not found" });
+      if (!enr) return res.status(404).json({ error: serviceText('Enrolment not found') });
       const isDiver = enr.diver_user_id === req.user.id;
       const isGuardian = !isDiver && (await pool.query(
         `SELECT 1 FROM guardians
@@ -953,14 +954,14 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
             AND org_id = $3 AND status = 'approved' LIMIT 1`,
         [req.user.id, enr.diver_user_id, enr.org_id],
       )).rows.length > 0;
-      if (!isDiver && !isGuardian) return res.status(403).json({ error: "Forbidden" });
-      if (enr.status !== "pending") return res.status(409).json({ error: `This enrolment is ${enr.status}.` });
+      if (!isDiver && !isGuardian) return res.status(403).json({ error: serviceText('Forbidden') });
+      if (enr.status !== "pending") return res.status(409).json({ error: serviceText('This enrolment is {0}.', enr.status) });
       // A pending enrolment with NO price (amount_cents NULL) is un-priced,
       // not free: activating it here would hand out priced classes for
       // nothing whenever a row was created without a price option. Only a
       // real price fully covered by a discount may activate without charge.
       if (enr.amount_cents == null) {
-        return res.status(409).json({ error: "This enrolment has no price set — ask your club to set one before paying." });
+        return res.status(409).json({ error: serviceText('This enrolment has no price set — ask your club to set one before paying.') });
       }
       const baseAmountCents = enr.amount_cents - (enr.discount_cents || 0);
       if (baseAmountCents <= 0) {
@@ -968,7 +969,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
         return res.json({ status: "active" });
       }
       const currency = enr.currency || enr.default_currency;
-      if (!currency) return res.status(409).json({ error: "The federation's currency is not configured." });
+      if (!currency) return res.status(409).json({ error: serviceText('The federation\'s currency is not configured.') });
       const { chargeAmountCents, applicationFeeCents } = priceCharge({
         baseAmountCents, feeBps: enr.platform_fee_bps, feePayer: "absorb",
       });
@@ -995,7 +996,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
           break;
         } catch (e) {
           if (e.code !== "23505" || attemptNo >= 1) {
-            if (e.code === "23505") return res.status(409).json({ error: "You already have a payment in progress for this class." });
+            if (e.code === "23505") return res.status(409).json({ error: serviceText('You already have a payment in progress for this class.') });
             throw e;
           }
           const blocking = (await pool.query(
@@ -1012,14 +1013,14 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
           // routes/payments.js does the same for fines and entries).
           if (blocking && blocking.payer_user_id && blocking.payer_user_id !== req.user.id) {
             const retired = await retirePendingPayment({ pool, payments, logger: log }, blocking);
-            if (retired === "paid") return res.status(409).json({ error: "This enrolment has already been paid for." });
-            if (retired === "unavailable") return res.status(503).json({ error: "Couldn't check the existing payment attempt with Stripe — please try again." });
+            if (retired === "paid") return res.status(409).json({ error: serviceText('This enrolment has already been paid for.') });
+            if (retired === "unavailable") return res.status(503).json({ error: serviceText('Couldn\'t check the existing payment attempt with Stripe — please try again.') });
             continue; // retired or gone: the slot is free, retry the insert.
           }
           const outcome = await resumeOrRetireCheckout({ pool, payments, logger: log }, blocking);
           if (outcome.url) return res.json({ url: outcome.url, payment_id: outcome.paymentId, resumed: true });
-          if (outcome.paid) return res.status(409).json({ error: "This enrolment has already been paid for." });
-          if (outcome.unavailable) return res.status(503).json({ error: "Couldn't check your previous payment attempt with Stripe — please try again." });
+          if (outcome.paid) return res.status(409).json({ error: serviceText('This enrolment has already been paid for.') });
+          if (outcome.unavailable) return res.status(503).json({ error: serviceText('Couldn\'t check your previous payment attempt with Stripe — please try again.') });
           // retired -> loop retries the insert once.
         }
       }
@@ -1046,7 +1047,7 @@ module.exports = function createClassesRouter({ pool, verifyToken, requireClubAd
       }
     } catch (err) {
       log.error({ err: err.message }, "[classes] enrolment checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 

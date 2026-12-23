@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // ControlViewV2, the Stage-Rail Control Room (and the only Control Room now;
 // the legacy all-in-one ControlView got removed at cutover).
 //
@@ -147,7 +148,7 @@ useSocketEvent(socket, 'roster_changed', async (data) => {
   if (!roster || data.change !== 'withdrawn') return
   const row = roster.find((r) => String(r.competitor_id) === String(data.competitor_id))
   const ev = events.value.find((e) => String(e.id) === String(data.event_id))
-  showWarning(`${row?.full_name || 'A diver'} was withdrawn by their coach${ev ? ` from "${ev.name}"` : ''}.`)
+  showWarning(uiText('{0} was withdrawn by their coach{1}.', row?.full_name || 'A diver', ev ? ` from "${ev.name}"` : ''))
 })
 
 // Authoritative active-diver restore. The server answers get_active_diver
@@ -485,7 +486,7 @@ function historyJudgeRows(row) {
 // Sync clusters using the canonical panel-role mapping (synchroJudgeGroups,
 // the same rule the server scoring uses). Returns null for non-synchro or
 // unrecognised panel sizes -> the template falls back to a flat strip.
-const SYNCHRO_LABELS = { a: 'Exec A', b: 'Exec B', sync: 'Sync' }
+const SYNCHRO_LABELS = { a: uiText('Exec A'), b: uiText('Exec B'), sync: uiText('Sync') }
 function historySynchroGroups(row) {
   const groups = synchroJudgeGroups(numberOfJudgesFor(selectedEventId.value))
   if (!groups) return null
@@ -558,13 +559,13 @@ async function announceFocused() {
       standings: JSON.parse(JSON.stringify(focusedStandings.value)),
     })
   } catch (err) {
-    showError(`Couldn't announce "${ev.name}" standings: ${err.message}`)
+    showError(uiText('Couldn\'t announce "{0}" standings: {1}', ev.name, err.message))
     return
   }
   const status = await waitForOutboxEntry(key)
-  if (status === 'synced') showSuccess(`Announced "${ev.name}" standings on the scoreboard.`)
-  else if (status === 'failed') showError(`Couldn't announce "${ev.name}" standings.`)
-  else showInfo(`"${ev.name}" standings are queued and will go out when the connection's back.`)
+  if (status === 'synced') showSuccess(uiText('Announced "{0}" standings on the scoreboard.', ev.name))
+  else if (status === 'failed') showError(uiText('Couldn\'t announce "{0}" standings.', ev.name))
+  else showInfo(uiText('"{0}" standings are queued and will go out when the connection\'s back.', ev.name))
 }
 
 // The old single-pool nextDiver funnel, generalized to ANY pool so each
@@ -600,7 +601,7 @@ async function advancePoolOnce(ev) {
   const original = p.currentActive
   const stillCurrent = () => canProgress(ev.id) && control[ev.id]?.token === generation && p.currentActive === original
   if (holdStore[String(ev.id)]) {
-    showInfo(`"${ev.name}" is on hold. Resume it before moving on.`)
+    showInfo(uiText('"{0}" is on hold. Resume it before moving on.', ev.name))
     return
   }
   // Short of a full panel on this screen: ask the server what it has
@@ -626,29 +627,29 @@ async function advancePoolOnce(ev) {
   const isComplete = !!p.advanceArmed && isLast
   const short = !p.advanceArmed && !!p.currentActive
   if (short) {
-    const name = p.currentActive.full_name || 'this diver'
-    const unchecked = checked ? '' : ' The server couldn\'t be asked, so some may not have reached this screen.'
+    const name = p.currentActive.full_name || uiText('this diver')
+    const unchecked = checked ? '' : uiText(' The server couldn\'t be asked, so some may not have reached this screen.')
     const ok = scoresIn > 0
       ? await confirmAction({
-        title: 'Skip ahead with partial scores?',
-        body: `Only ${scoresIn} of ${totalJudges || '?'} judges have submitted for this dive in "${ev.name}".${unchecked}`,
+        title: uiText('Skip ahead with partial scores?'),
+        body: uiText('Only {0} of {1} judges have submitted for this dive in "{2}".{3}', scoresIn, totalJudges || '?', ev.name, unchecked),
         consequences: [
-          'The dive will close with whatever scores arrived',
-          'Missing judges can still amend via score correction afterwards',
+          uiText('The dive will close with whatever scores arrived'),
+          uiText('Missing judges can still amend via score correction afterwards'),
         ],
-        confirmLabel: 'Move on',
+        confirmLabel: uiText('Move on'),
         confirmKind: 'warn',
       })
       : await confirmAction({
-        title: `Skip ${name}?`,
+        title: uiText('Skip {0}?', name),
         body: checked
-          ? `No judge has scored this dive in "${ev.name}".`
-          : `No judge scores have reached this screen for this dive in "${ev.name}".${unchecked}`,
+          ? uiText('No judge has scored this dive in "{0}".', ev.name)
+          : uiText('No judge scores have reached this screen for this dive in "{0}".{1}', ev.name, unchecked),
         consequences: [
-          checked ? 'No score is recorded for this dive' : 'Any score the server already has for it is kept',
-          'Use it for a no-show or a diver who can\'t dive',
+          checked ? uiText('No score is recorded for this dive') : uiText('Any score the server already has for it is kept'),
+          uiText('Use it for a no-show or a diver who can\'t dive'),
         ],
-        confirmLabel: 'Skip diver',
+        confirmLabel: uiText('Skip diver'),
         confirmKind: 'warn',
       })
     if (!ok || !stillCurrent()) return
@@ -757,7 +758,7 @@ function closeReflow() {
 }
 function onReflowSaved(payload) {
   const n = (payload && payload.count) || 0
-  if (n > 0) showSuccess(`Shifted ${n} later block${n === 1 ? '' : 's'} in the schedule.`)
+  if (n > 0) showSuccess((n === 1 ? uiText('Shifted {0} later block in the schedule.', n) : uiText('Shifted {0} later blocks in the schedule.', n)))
   closeReflow()
 }
 
@@ -776,17 +777,17 @@ async function finalisePool(ev) {
   const n = diverIds.size
   if (
     !(await confirmAction({
-      title: 'Finalise event?',
-      body: `"${ev.name}" will flip to Completed and the recap publishes.`,
+      title: uiText('Finalise event?'),
+      body: uiText('"{0}" will flip to Completed and the recap publishes.', ev.name),
       consequences: [
-        'Public scoreboard switches to recap mode (podium + full standings)',
-        'Event lands in the public Results Archive',
+        uiText('Public scoreboard switches to recap mode (podium + full standings)'),
+        uiText('Event lands in the public Results Archive'),
         n
-          ? `"Results posted" emails go out to ${n} competitor${n === 1 ? '' : 's'} (if email is configured)`
-          : '"Results posted" emails go out to every competitor (if email is configured)',
-        'Reversible by an org admin via Meet Manager → set status back to Live',
+          ? (n === 1 ? uiText('"Results posted" emails go out to {0} competitor (if email is configured)', n) : uiText('"Results posted" emails go out to {0} competitors (if email is configured)', n))
+          : uiText('"Results posted" emails go out to every competitor (if email is configured)'),
+        uiText('Reversible by an org admin via Meet Manager → set status back to Live'),
       ],
-      confirmLabel: 'Finalise & publish',
+      confirmLabel: uiText('Finalise & publish'),
       confirmKind: 'primary',
     }))
   ) {
@@ -811,7 +812,7 @@ async function finalisePool(ev) {
     // The card unmounts from the live grid (status no longer Live) and its
     // own onUnmounted stops its shot clock; nothing to reset here.
     showUndo({
-      message: `Finalised "${evName}" — results published.`,
+      message: uiText('Finalised "{0}" — results published.', evName),
       timeoutMs: 12000,
       onUndo: async () => {
         await auth.apiFetch(`/api/events/${evId}/status`, {
@@ -827,7 +828,7 @@ async function finalisePool(ev) {
       },
     })
   } catch (err) {
-    showError('Failed to finalise: ' + err.message)
+    showError(uiText('Failed to finalise: ') + err.message)
   }
 }
 
@@ -969,7 +970,7 @@ async function loadEvents() {
     loadError.value = ''
     return true
   } catch (err) {
-    loadError.value = err?.message || 'Failed to load events'
+    loadError.value = err?.message || uiText('Failed to load events')
     return false
   } finally {
     loading.value = false
@@ -1100,8 +1101,8 @@ const { isOffline, pendingCount: outboxPending } = useOutbox()
 onBeforeRouteLeave(() => {
   if (!isOffline.value && outboxPending.value === 0) return true
   const msg = isOffline.value
-    ? 'You are offline — leaving the Control Room will lose the current meet state. Stay on this page?'
-    : `${outboxPending.value} action(s) are still syncing. Leave anyway?`
+    ? uiText('You are offline — leaving the Control Room will lose the current meet state. Stay on this page?')
+    : uiText('{0} action(s) are still syncing. Leave anyway?', outboxPending.value)
   return window.confirm(msg) // eslint-disable-line no-alert
 })
 
@@ -1117,8 +1118,8 @@ function onBeforeUnload(e) {
       v-if="kiosk"
       :to="kioskExit"
       class="cv2-kiosk-exit"
-      aria-label="Exit broadcast mode"
-      v-tip="'Exit broadcast mode'"
+      :aria-label="$msg('Exit broadcast mode')"
+      v-tip="$msg('Exit broadcast mode')"
     >✕</RouterLink>
     <ControlTopBar
       v-if="!kiosk"
@@ -1134,21 +1135,21 @@ function onBeforeUnload(e) {
       @open-tools="drawerOpen = true"
     />
 
-    <section class="cv2-center" aria-label="Current stage">
+    <section class="cv2-center" :aria-label="$msg('Current stage')">
       <div v-if="isHeld" class="cv2-hold-banner" role="status">
-        <span>⏸ Meet held<template v-if="holdReason"> — {{ holdReason }}</template></span>
-        <button v-if="!kiosk" type="button" @click="resumeMeet">Resume</button>
+        <span>{{ $msg('⏸ Meet held') }}<template v-if="holdReason"> — {{ holdReason }}</template></span>
+        <button v-if="!kiosk" type="button" @click="resumeMeet">{{ $msg('Resume') }}</button>
       </div>
       <p v-if="loadError" class="cv2-msg cv2-error">{{ loadError }}</p>
-      <p v-else-if="loading" class="cv2-msg">Loading…</p>
+      <p v-else-if="loading" class="cv2-msg">{{ $msg('Loading…') }}</p>
       <div v-else-if="!currentEvent" class="cv2-empty">
         <EmptyState
           icon="🏁"
-          :title="events.length ? 'No event selected' : 'No meets yet'"
+          :title="events.length ? $msg('No event selected') : $msg('No meets yet')"
           :body="events.length
             ? 'Pick an event from the bar above to run setup, go live, or review results.'
             : 'Create an event to start running it from the Control Room.'"
-          :action-label="events.length ? null : 'Create an event'"
+          :action-label="events.length ? null : $msg('Create an event')"
           :action-to="events.length ? null : '/manager?new=1'"
         />
       </div>
@@ -1157,25 +1158,25 @@ function onBeforeUnload(e) {
         <!-- The focused event's NAME now lives only in the top bar. This
              visually-hidden heading is the roving-focus target on switch,
              and it gives screen readers the stage context. -->
-        <h1 ref="stageTitleEl" tabindex="-1" class="cv2-sr-title">{{ currentEvent.name }} — {{ currentEvent.status }}</h1>
+        <h1 ref="stageTitleEl" tabindex="-1" class="cv2-sr-title">{{ currentEvent.name }} — {{ $msg(currentEvent.status) }}</h1>
 
         <!-- Center mode-switch: exactly one mode per stage. The bodies
              here are placeholders, P6-P8 rebuild the real panels. -->
-        <section v-if="centerMode === 'setup'" class="cv2-mode" aria-label="Setup">
+        <section v-if="centerMode === 'setup'" class="cv2-mode" :aria-label="$msg('Setup')">
           <SetupStage :event="currentEvent" />
         </section>
-        <section v-else-if="centerMode === 'meet'" class="cv2-live-layout" aria-label="Live">
+        <section v-else-if="centerMode === 'meet'" class="cv2-live-layout" :aria-label="$msg('Live')">
           <!-- HISTORY (left). One Live event -> a full column; two or more
                -> a collapsed edge drawer the operator can peek per focused pool. -->
-          <aside v-if="historyOpen && !kiosk" class="cv2-side cv2-side-history" aria-label="History">
+          <aside v-if="historyOpen && !kiosk" class="cv2-side cv2-side-history" :aria-label="$msg('History')">
             <div class="cv2-side-head">
-              <span class="cv2-side-title">History</span>
-              <button type="button" class="cv2-side-collapse" aria-label="Collapse history" @click="historyOpen = false">‹</button>
+              <span class="cv2-side-title">{{ $msg('History') }}</span>
+              <button type="button" class="cv2-side-collapse" :aria-label="$msg('Collapse history')" @click="historyOpen = false">‹</button>
             </div>
             <div class="cv2-side-body">
-              <p v-if="!focusedHistory.length" class="cv2-side-empty">No completed dives yet.</p>
+              <p v-if="!focusedHistory.length" class="cv2-side-empty">{{ $msg('No completed dives yet.') }}</p>
               <p v-else-if="!canChangeScores" class="cv2-side-note">
-                Read-only. Scores on this event can only be changed by the meet managers of the club, region or federation hosting it.
+                {{ $msg('Read-only. Scores on this event can only be changed by the meet managers of the club, region or federation hosting it.') }}
               </p>
               <component
                 :is="amendable(h) ? 'button' : 'div'"
@@ -1184,7 +1185,7 @@ function onBeforeUnload(e) {
                 :type="amendable(h) ? 'button' : null"
                 class="cv2-hcard"
                 :class="{ 'is-clickable': amendable(h) }"
-                v-tip="amendable(h) ? 'Amend a judge score on this dive' : null"
+                v-tip="amendable(h) ? $msg('Amend a judge score on this dive') : null"
                 @click="openCorrection(h)"
               >
                 <span class="cv2-hcard-round">R{{ h.round_number }}</span>
@@ -1230,9 +1231,9 @@ function onBeforeUnload(e) {
             v-else-if="!kiosk"
             type="button"
             class="cv2-side-tab"
-            aria-label="Open history drawer"
+            :aria-label="$msg('Open history drawer')"
             @click="historyOpen = true"
-          ><span class="cv2-side-tab-label">History</span> ›</button>
+          ><span class="cv2-side-tab-label">{{ $msg('History') }}</span> ›</button>
 
           <!-- CENTER: one LivePoolCard per Live event. Single Live event
                -> the classic full board; two or three -> side-by-side. -->
@@ -1258,21 +1259,21 @@ function onBeforeUnload(e) {
           </div>
 
           <!-- STANDINGS (right). Same collapse behaviour as History. -->
-          <aside v-if="standingsOpen || kiosk" class="cv2-side cv2-side-standings" aria-label="Standings">
+          <aside v-if="standingsOpen || kiosk" class="cv2-side cv2-side-standings" :aria-label="$msg('Standings')">
             <div class="cv2-side-head">
-              <button v-if="!kiosk" type="button" class="cv2-side-collapse" aria-label="Collapse standings" @click="standingsOpen = false">›</button>
-              <span class="cv2-side-title">Standings</span>
+              <button v-if="!kiosk" type="button" class="cv2-side-collapse" :aria-label="$msg('Collapse standings')" @click="standingsOpen = false">›</button>
+              <span class="cv2-side-title">{{ $msg('Standings') }}</span>
               <button
                 v-if="!kiosk"
                 type="button"
                 class="cv2-announce"
                 :disabled="!focusedStandings.length"
-                v-tip="'Announce these standings on the spectator scoreboard'"
+                v-tip="$msg('Announce these standings on the spectator scoreboard')"
                 @click="announceFocused"
-              >Announce</button>
+              >{{ $msg('Announce') }}</button>
             </div>
             <div class="cv2-side-body">
-              <p v-if="!focusedStandings.length" class="cv2-side-empty">No scores yet.</p>
+              <p v-if="!focusedStandings.length" class="cv2-side-empty">{{ $msg('No scores yet.') }}</p>
               <div
                 v-for="(s, i) in focusedStandings.slice(0, 12)"
                 :key="`${s.competitor_id || s.public_id || i}`"
@@ -1289,27 +1290,27 @@ function onBeforeUnload(e) {
             v-else
             type="button"
             class="cv2-side-tab"
-            aria-label="Open standings drawer"
+            :aria-label="$msg('Open standings drawer')"
             @click="standingsOpen = true"
-          >‹ <span class="cv2-side-tab-label">Standings</span></button>
+          >‹ <span class="cv2-side-tab-label">{{ $msg('Standings') }}</span></button>
         </section>
-        <section v-else-if="centerMode === 'review'" class="cv2-mode" aria-label="Review">
+        <section v-else-if="centerMode === 'review'" class="cv2-mode" :aria-label="$msg('Review')">
           <ReviewStage :event="currentEvent" />
         </section>
-        <section v-else class="cv2-mode" aria-label="Recovery">
-          <p class="cv2-mode-note">Recovery — pause the meet to deal with an issue, then resume. (Score correction + offline/conflict trays: later slice.)</p>
+        <section v-else class="cv2-mode" :aria-label="$msg('Recovery')">
+          <p class="cv2-mode-note">{{ $msg('Recovery — pause the meet to deal with an issue, then resume. (Score correction + offline/conflict trays: later slice.)') }}</p>
           <div class="cv2-recovery-actions">
-            <button v-if="!isHeld" type="button" class="cv2-recovery-btn" @click="openHoldPrompt">⏸ Hold meet</button>
-            <button v-else type="button" class="cv2-recovery-btn is-resume" @click="resumeMeet">▶ Resume meet</button>
-            <button type="button" class="cv2-recovery-back" @click="recoveryOpen = false">← Back to stage</button>
+            <button v-if="!isHeld" type="button" class="cv2-recovery-btn" @click="openHoldPrompt">{{ $msg('⏸ Hold meet') }}</button>
+            <button v-else type="button" class="cv2-recovery-btn is-resume" @click="resumeMeet">{{ $msg('▶ Resume meet') }}</button>
+            <button type="button" class="cv2-recovery-back" @click="recoveryOpen = false">{{ $msg('← Back to stage') }}</button>
           </div>
           <div v-if="holdPromptOpen" class="cv2-hold-prompt">
-            <label class="cv2-hold-label">Reason (optional)
-              <input v-model="holdReasonInput" type="text" class="cv2-hold-input" placeholder="e.g. pool maintenance" />
+            <label class="cv2-hold-label">{{ $msg('Reason (optional)') }}
+              <input v-model="holdReasonInput" type="text" class="cv2-hold-input" :placeholder="$msg('e.g. pool maintenance')" />
             </label>
             <div class="cv2-hold-prompt-actions">
-              <button type="button" @click="holdPromptOpen = false">Cancel</button>
-              <button type="button" class="cv2-hold-confirm" @click="confirmHold">Hold meet</button>
+              <button type="button" @click="holdPromptOpen = false">{{ $msg('Cancel') }}</button>
+              <button type="button" class="cv2-hold-confirm" @click="confirmHold">{{ $msg('Hold meet') }}</button>
             </div>
           </div>
         </section>

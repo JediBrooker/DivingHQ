@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // Admin editor for a meet's registration fee, optionally priced per
 // discipline. Mirrors MembershipFeeEditor's tabs. Backed by
 // /api/meets/:id/fees(/config); the FeeEditor's extraPayload carries the
@@ -9,12 +10,12 @@ import FeeEditor from '@/components/payments/FeeEditor.vue'
 const props = defineProps({ meetId: { type: String, required: true } })
 
 const DISCIPLINES = [
-  { key: 'all', label: 'All entries' },
-  { key: '1m', label: '1m springboard' },
-  { key: '3m', label: '3m springboard' },
-  { key: 'platform', label: 'Platform' },
-  { key: 'synchro_3m', label: 'Synchro 3m' },
-  { key: 'synchro_platform', label: 'Synchro platform' },
+  { key: 'all', label: uiText('All entries') },
+  { key: '1m', label: uiText('1m springboard') },
+  { key: '3m', label: uiText('3m springboard') },
+  { key: 'platform', label: uiText('Platform') },
+  { key: 'synchro_3m', label: uiText('Synchro 3m') },
+  { key: 'synchro_platform', label: uiText('Synchro platform') },
 ]
 const active = ref('all')
 const activeLabel = computed(() => DISCIPLINES.find(d => d.key === active.value)?.label || '')
@@ -28,8 +29,7 @@ const saveUrl = computed(() => `/api/meets/${props.meetId}/fees`)
 <template>
   <div class="meet-fees">
     <p class="hint">
-      Charge a fee to register for this meet — one price for all entries, or
-      different prices per discipline. Athletes see the price that applies to them.
+      {{ $msg('Charge a fee to register for this meet — one price for all entries, or different prices per discipline. Athletes see the price that applies to them.') }}
     </p>
     <div class="disc-tabs" role="tablist">
       <button
@@ -44,7 +44,7 @@ const saveUrl = computed(() => `/api/meets/${props.meetId}/fees`)
     </div>
     <FeeEditor
       :key="active"
-      :title="`Meet registration — ${activeLabel}`"
+      :title="$msg('Meet registration — {0}', activeLabel)"
       :load-url="loadUrl"
       :save-url="saveUrl"
       :extra-payload="{ discipline: disciplineValue(active) }"

@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Meet routes: a meet bundles multiple events. Public readable
 // (any spectator can browse meets) but write-restricted to
 // org_admin / meet_manager.
@@ -108,7 +109,7 @@ module.exports = function createMeetsRouter({
         row.late_arrival_pending_count,
         row.synchro_pending_count,
         row.federations.map((f) =>
-          `${f.org_name}${f.country_code ? ` (${f.country_code})` : ""}: ${f.active_diver_count} active, ${f.incomplete_diver_count} incomplete`
+          serviceText("{0}{1}: {2} active, {3} incomplete", f.org_name, f.country_code ? ` (${f.country_code})` : "", f.active_diver_count, f.incomplete_diver_count)
         ).join("; "),
       ].map(csvCell).join(","));
     }
@@ -312,19 +313,19 @@ module.exports = function createMeetsRouter({
       [req.params.id],
     );
     if (!r.rows.length) {
-      res.status(404).json({ error: "Meet not found" });
+      res.status(404).json({ error: serviceText('Meet not found') });
       return null;
     }
     const meet = r.rows[0];
     if (!req.user?.is_system_admin && meet.org_id !== req.user?.org_id) {
-      res.status(403).json({ error: "Cannot manage meets in other organisations" });
+      res.status(403).json({ error: serviceText('Cannot manage meets in other organisations') });
       return null;
     }
     // Got past meetEditorGate as a club or region admin: only the meets
     // they host, never a neighbour's or the org's.
     if (!req.user?.is_system_admin && !isOrgEditor(req.user)) {
       if (!isMeetHostAdmin || !(await isMeetHostAdmin(meet.id, req.user.id))) {
-        res.status(403).json({ error: "You can only manage meets your club hosts" });
+        res.status(403).json({ error: serviceText('You can only manage meets your club hosts') });
         return null;
       }
     }
@@ -363,7 +364,7 @@ module.exports = function createMeetsRouter({
     const cleaned = safeHttpUrl(raw);
     if (cleaned === null) {
       res.status(400).json({
-        error: `${label} must be an absolute http(s) URL or a /api/… path`,
+        error: serviceText('{0} must be an absolute http(s) URL or a /api/… path', label),
       });
       return false;   // sentinel: caller bails
     }
@@ -436,7 +437,7 @@ module.exports = function createMeetsRouter({
         [req.params.id],
       );
       if (!meetRes.rows.length)
-        return res.status(404).json({ error: "Meet not found" });
+        return res.status(404).json({ error: serviceText('Meet not found') });
       const meetRow = meetRes.rows[0];
       const callerOrgId = req.user?.org_id || null;
       const canSeePrivate =
@@ -536,7 +537,7 @@ module.exports = function createMeetsRouter({
       });
     } catch (err) {
       console.error("[Meet Detail Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -544,14 +545,14 @@ module.exports = function createMeetsRouter({
     try {
       if (!(await requireEditableMeet(pool, req, res))) return;
       const report = await buildMeetReadinessReport(pool, req.params.id, req.user);
-      if (!report) return res.status(404).json({ error: "Meet not found" });
+      if (!report) return res.status(404).json({ error: serviceText('Meet not found') });
       if (String(req.query.format || "").toLowerCase() === "csv") {
         return sendReadinessCsv(res, report);
       }
       res.json(report);
     } catch (err) {
       console.error("[Meet Readiness Report Error]", err.message);
-      res.status(500).json({ error: "Failed to load meet readiness report" });
+      res.status(500).json({ error: serviceText('Failed to load meet readiness report') });
     }
   });
 
@@ -561,7 +562,7 @@ module.exports = function createMeetsRouter({
       sponsor_name, sponsor_logo_url, sponsor_link_url,
     } = req.body || {};
     if (!name || !name.trim()) {
-      return res.status(400).json({ error: "Meet name is required" });
+      return res.status(400).json({ error: serviceText('Meet name is required') });
     }
     // Who hosts it: a club, a region, or neither (the org, as always).
     // Org editors may name any club or region in their org, e.g. setting
@@ -571,11 +572,11 @@ module.exports = function createMeetsRouter({
     let hostClubId = req.body?.host_club_id || null;
     let hostRegionId = req.body?.host_region_id || null;
     if (hostClubId && hostRegionId) {
-      return res.status(400).json({ error: "A meet has one host: a club or a region" });
+      return res.status(400).json({ error: serviceText('A meet has one host: a club or a region') });
     }
     const askedRepresent = req.body?.represent_as ?? null;
     if (askedRepresent !== null && !REPRESENT_AS.includes(askedRepresent)) {
-      return res.status(400).json({ error: `represent_as must be one of: ${REPRESENT_AS.join(", ")}` });
+      return res.status(400).json({ error: serviceText('represent_as must be one of: {0}', REPRESENT_AS.join(", ")) });
     }
     const editor = req.user.is_system_admin || isOrgEditor(req.user);
     if (!editor) {
@@ -599,7 +600,7 @@ module.exports = function createMeetsRouter({
         }
       }
       if (!ok) {
-        return res.status(400).json({ error: "Pick which of your clubs or regions is hosting this meet" });
+        return res.status(400).json({ error: serviceText('Pick which of your clubs or regions is hosting this meet') });
       }
     }
     // A club waiting on its federation (migration 096) can't host yet:
@@ -610,14 +611,14 @@ module.exports = function createMeetsRouter({
         "SELECT org_id FROM clubs WHERE id = $1 AND ($2::boolean OR org_id = $3) AND status = 'active'",
         [hostClubId, !!req.user.is_system_admin, req.user.org_id],
       ).catch(() => ({ rows: [] }));
-      if (!c.rows.length) return res.status(400).json({ error: "Host club not found in your organisation" });
+      if (!c.rows.length) return res.status(400).json({ error: serviceText('Host club not found in your organisation') });
     }
     if (hostRegionId) {
       const rg = await pool.query(
         "SELECT org_id FROM regions WHERE id = $1 AND ($2::boolean OR org_id = $3)",
         [hostRegionId, !!req.user.is_system_admin, req.user.org_id],
       ).catch(() => ({ rows: [] }));
-      if (!rg.rows.length) return res.status(400).json({ error: "Host region not found in your organisation" });
+      if (!rg.rows.length) return res.status(400).json({ error: serviceText('Host region not found in your organisation') });
     }
     // Left unset, divers show as whatever level the host is: a club's
     // meet labels them by club, a region's by region, the federation's by
@@ -646,7 +647,7 @@ module.exports = function createMeetsRouter({
       res.status(201).json(r.rows[0]);
     } catch (err) {
       console.error("[Create Meet Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -664,7 +665,7 @@ module.exports = function createMeetsRouter({
     }
     if (hasOwn(body, "name")) {
       if (!name || !name.trim()) {
-        return res.status(400).json({ error: "Meet name is required" });
+        return res.status(400).json({ error: serviceText('Meet name is required') });
       }
       setField("name", name.trim());
     }
@@ -675,7 +676,7 @@ module.exports = function createMeetsRouter({
     if (hasOwn(body, "sponsor_name")) setField("sponsor_name", sponsor_name || null);
     if (hasOwn(body, "represent_as")) {
       if (!REPRESENT_AS.includes(body.represent_as)) {
-        return res.status(400).json({ error: `represent_as must be one of: ${REPRESENT_AS.join(", ")}` });
+        return res.status(400).json({ error: serviceText('represent_as must be one of: {0}', REPRESENT_AS.join(", ")) });
       }
       setField("represent_as", body.represent_as);
     }
@@ -690,7 +691,7 @@ module.exports = function createMeetsRouter({
       setField("sponsor_link_url", safeLink);
     }
     if (!updates.length) {
-      return res.status(400).json({ error: "No updatable fields in body" });
+      return res.status(400).json({ error: serviceText('No updatable fields in body') });
     }
     try {
       if (!(await requireEditableMeet(pool, req, res))) return;
@@ -701,7 +702,7 @@ module.exports = function createMeetsRouter({
          RETURNING *`,
         params,
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Meet not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Meet not found') });
       // Labels are computed per request but the scoreboard caches them;
       // drop its entries so a switch to "state" shows on the next poll.
       if (hasOwn(body, "represent_as") && scoreboardCache) {
@@ -711,7 +712,7 @@ module.exports = function createMeetsRouter({
       res.json(r.rows[0]);
     } catch (err) {
       console.error("[Update Meet Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -732,7 +733,7 @@ module.exports = function createMeetsRouter({
       )).rows[0].n;
       if (paidCount > 0) {
         return res.status(409).json({
-          error: `This meet has ${paidCount} paid payment(s) — refund or cancel them before deleting.`,
+          error: serviceText('This meet has {0} paid payment(s) — refund or cancel them before deleting.', paidCount),
           paid_count: paidCount,
         });
       }
@@ -748,12 +749,12 @@ module.exports = function createMeetsRouter({
         const outcome = await retirePendingPayment({ pool, payments, logger: console }, p);
         if (outcome === "paid") {
           return res.status(409).json({
-            error: "A payment for this meet was just completed — refresh and handle it before deleting.",
+            error: serviceText('A payment for this meet was just completed — refresh and handle it before deleting.'),
           });
         }
         if (outcome === "unavailable") {
           return res.status(503).json({
-            error: "Couldn't verify an in-flight payment with Stripe — please try again.",
+            error: serviceText('Couldn\'t verify an in-flight payment with Stripe — please try again.'),
           });
         }
       }
@@ -761,11 +762,11 @@ module.exports = function createMeetsRouter({
         "DELETE FROM meets WHERE id = $1 RETURNING id",
         [meetId],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Meet not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Meet not found') });
       res.json({ ok: true });
     } catch (err) {
       console.error("[Delete Meet Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -775,7 +776,7 @@ module.exports = function createMeetsRouter({
   router.put("/api/events/:id/meet", requireEventManager(), async (req, res) => {
     const { meet_id } = req.body || {};
     if (meet_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(meet_id))) {
-      return res.status(400).json({ error: "Meet not found" });
+      return res.status(400).json({ error: serviceText('Meet not found') });
     }
     try {
       // For non-sysadmin the meet must live in their own org.
@@ -786,12 +787,12 @@ module.exports = function createMeetsRouter({
           [meet_id],
         );
         if (!m.rows.length) {
-          return res.status(400).json({ error: "Meet not found" });
+          return res.status(400).json({ error: serviceText('Meet not found') });
         }
         if (!req.user.is_system_admin && m.rows[0].org_id !== req.user.org_id) {
           return res
             .status(400)
-            .json({ error: "Meet not found in this organisation" });
+            .json({ error: serviceText('Meet not found in this organisation') });
         }
       }
       // Everyone else got past requireEventManager as a delegate of this
@@ -822,23 +823,23 @@ module.exports = function createMeetsRouter({
         const hostsTarget = await hosts(meet_id);
         if (hostsSource) {
           if (!hostsTarget) {
-            return res.status(403).json({ error: "You can only move events between your own club's meets" });
+            return res.status(403).json({ error: serviceText('You can only move events between your own club\'s meets') });
           }
         } else if (hostsTarget) {
-          return res.status(403).json({ error: "You can't move an event you don't host into your own club's meet" });
+          return res.status(403).json({ error: serviceText('You can\'t move an event you don\'t host into your own club\'s meet') });
         } else if (!cur.rows[0]?.is_manager) {
-          return res.status(403).json({ error: "Forbidden" });
+          return res.status(403).json({ error: serviceText('Forbidden') });
         }
       }
       const r = await pool.query(
         "UPDATE events SET meet_id = $1 WHERE id = $2 AND ($3::boolean OR org_id = $4) RETURNING *",
         [meet_id || null, req.params.id, !!req.user.is_system_admin, req.user.org_id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       res.json(r.rows[0]);
     } catch (err) {
       console.error("[Assign Event Meet Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -919,7 +920,7 @@ module.exports = function createMeetsRouter({
           [req.params.id],
         );
         if (!legacy.rows.length) {
-          return res.status(404).json({ error: "Meet not found" });
+          return res.status(404).json({ error: serviceText('Meet not found') });
         }
         const m = legacy.rows[0];
         const logos = (m.sponsor_logo_url || m.sponsor_name)
@@ -958,7 +959,7 @@ module.exports = function createMeetsRouter({
       });
     } catch (err) {
       console.error("[Sponsor Logos List Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -974,7 +975,7 @@ module.exports = function createMeetsRouter({
         [req.params.id, req.params.logoId],
       );
       if (!r.rows.length) {
-        return res.status(404).json({ error: "Logo not found" });
+        return res.status(404).json({ error: serviceText('Logo not found') });
       }
       const row = r.rows[0];
       res.setHeader("Content-Type", row.mime_type);
@@ -983,7 +984,7 @@ module.exports = function createMeetsRouter({
       res.end(row.image_bytes);
     } catch (err) {
       console.error("[Sponsor Logo Image Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1005,15 +1006,15 @@ module.exports = function createMeetsRouter({
         const mime = (req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
         if (!SPONSOR_LOGO_MIMES.has(mime)) {
           return res.status(400).json({
-            error: `Content-Type must be one of: ${[...SPONSOR_LOGO_MIMES].join(", ")}`,
+            error: serviceText('Content-Type must be one of: {0}', [...SPONSOR_LOGO_MIMES].join(", ")),
           });
         }
         if (!req.body || !req.body.length) {
-          return res.status(400).json({ error: "Empty body — send the image bytes" });
+          return res.status(400).json({ error: serviceText('Empty body — send the image bytes') });
         }
         if (req.body.length > SPONSOR_LOGO_MAX_BYTES) {
           return res.status(413).json({
-            error: `Image exceeds ${Math.round(SPONSOR_LOGO_MAX_BYTES / 1024)}KB limit`,
+            error: serviceText('Image exceeds {0}KB limit', Math.round(SPONSOR_LOGO_MAX_BYTES / 1024)),
           });
         }
 
@@ -1038,7 +1039,7 @@ module.exports = function createMeetsRouter({
           if (mime === "image/webp") bytes = await pipeline.webp({ quality: 88 }).toBuffer();
         } catch (err) {
           return res.status(400).json({
-            error: `Image could not be decoded: ${err.message}`,
+            error: serviceText('Image could not be decoded: {0}', err.message),
           });
         }
 
@@ -1079,11 +1080,11 @@ module.exports = function createMeetsRouter({
       } catch (err) {
         if (err && /unique/i.test(err.message)) {
           return res.status(409).json({
-            error: "Slot collision — retry the upload",
+            error: serviceText('Slot collision — retry the upload'),
           });
         }
         console.error("[Sponsor Logo Upload Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );
@@ -1108,7 +1109,7 @@ module.exports = function createMeetsRouter({
     async (req, res) => {
       const order = Array.isArray(req.body?.order) ? req.body.order : null;
       if (!order || !order.length) {
-        return res.status(400).json({ error: "Body must be { order: [logoId, …] }" });
+        return res.status(400).json({ error: serviceText('Body must be { order: [logoId, …] }') });
       }
       const client = await pool.connect();
       try {
@@ -1125,7 +1126,7 @@ module.exports = function createMeetsRouter({
         if (owned.rows.length !== order.length) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "order contains ids that don't belong to this meet",
+            error: serviceText('order contains ids that don\'t belong to this meet'),
           });
         }
         for (let i = 0; i < order.length; i++) {
@@ -1148,7 +1149,7 @@ module.exports = function createMeetsRouter({
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Sponsor Logo Reorder Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -1181,7 +1182,7 @@ module.exports = function createMeetsRouter({
           }
         }
         if (!Object.keys(updates).length) {
-          return res.status(400).json({ error: "No updatable fields in body" });
+          return res.status(400).json({ error: serviceText('No updatable fields in body') });
         }
         const setSql = Object.keys(updates)
           .map((k, i) => `${k} = $${i + 3}`)
@@ -1195,7 +1196,7 @@ module.exports = function createMeetsRouter({
           [req.params.id, req.params.logoId, ...Object.values(updates)],
         );
         if (!r.rows.length) {
-          return res.status(404).json({ error: "Logo not found" });
+          return res.status(404).json({ error: serviceText('Logo not found') });
         }
         const row = r.rows[0];
         res.json({
@@ -1209,7 +1210,7 @@ module.exports = function createMeetsRouter({
         });
       } catch (err) {
         console.error("[Sponsor Logo Update Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );
@@ -1233,12 +1234,12 @@ module.exports = function createMeetsRouter({
           [req.params.id, req.params.logoId],
         );
         if (!r.rows.length) {
-          return res.status(404).json({ error: "Logo not found" });
+          return res.status(404).json({ error: serviceText('Logo not found') });
         }
         res.json({ deleted: true });
       } catch (err) {
         console.error("[Sponsor Logo Delete Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );
@@ -1255,7 +1256,7 @@ module.exports = function createMeetsRouter({
         const n = parseInt(req.body?.sponsor_rotation_seconds, 10);
         if (!Number.isInteger(n) || n < 0 || n > 60) {
           return res.status(400).json({
-            error: "sponsor_rotation_seconds must be an integer 0..60",
+            error: serviceText('sponsor_rotation_seconds must be an integer 0..60'),
           });
         }
         const r = await pool.query(
@@ -1265,12 +1266,12 @@ module.exports = function createMeetsRouter({
           [n, req.params.id],
         );
         if (!r.rows.length) {
-          return res.status(404).json({ error: "Meet not found" });
+          return res.status(404).json({ error: serviceText('Meet not found') });
         }
         res.json({ sponsor_rotation_seconds: r.rows[0].sponsor_rotation_seconds });
       } catch (err) {
         console.error("[Sponsor Rotation Update Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );

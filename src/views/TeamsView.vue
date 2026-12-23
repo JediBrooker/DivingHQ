@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { RouterLink } from 'vue-router'
@@ -169,26 +170,30 @@ async function deleteTeam(team) {
   const consequences = []
   if (team.member_count) {
     consequences.push(
-      `${team.member_count} member${team.member_count === 1 ? ' will be' : 's will be'} unassigned (their user accounts stay)`,
+      Number(team.member_count) === 1
+        ? uiText('One member will be unassigned (their account stays)')
+        : uiText('{0} members will be unassigned (their user accounts stay)', team.member_count),
     )
   }
   consequences.push(
-    'Historical dive list rows lose their team attribution',
-    'Per-dive results, scores, and the audit log are preserved',
+    uiText('Historical dive list rows lose their team attribution'),
+    uiText('Per-dive results, scores, and the audit log are preserved'),
   )
   if (!await confirmAction({
-    title: `Delete team "${team.name}"?`,
+    title: uiText('Delete team "{0}"?', team.name),
     body:  team.member_count
-      ? `${team.member_count} member${team.member_count === 1 ? ' is' : 's are'} currently in this team.`
-      : 'No active members in this team.',
+      ? Number(team.member_count) === 1
+        ? uiText('One member is currently in this team.')
+        : uiText('{0} members are currently in this team.', team.member_count)
+      : uiText('No active members in this team.'),
     consequences,
-    confirmLabel: 'Delete team',
+    confirmLabel: uiText('Delete team'),
     confirmKind:  'danger',
   })) return
   try {
     const res = await auth.apiFetch(`/api/teams/${team.id}`, { method: 'DELETE' })
     await loadTeams()
-    showSuccess(`Deleted team "${team.name}"`)
+    showSuccess(uiText('Deleted team "{0}"', team.name))
     if (res.dives) {
       console.info(`[Teams] Deleted ${team.name} — ${res.members} members detached, ${res.dives} historical dives unbound, ${res.events} event entries removed.`)
     }
@@ -261,9 +266,9 @@ async function addMember() {
 async function removeMember(memberId) {
   if (!drawerTeam.value) return
   if (!await confirmAction({
-    title: 'Remove diver from team?',
-    body:  'The diver\'s account stays — only their team membership is removed.',
-    confirmLabel: 'Remove from team',
+    title: uiText('Remove diver from team?'),
+    body:  uiText('The diver\'s account stays — only their team membership is removed.'),
+    confirmLabel: uiText('Remove from team'),
     confirmKind:  'warn',
   })) return
   drawerBusy.value = true
@@ -307,58 +312,58 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
     <div class="stats-strip">
       <div class="stat">
         <div class="stat-num">{{ stats.teams.toLocaleString() }}</div>
-        <div class="stat-label">Teams</div>
+        <div class="stat-label">{{ $msg('Teams') }}</div>
       </div>
       <div class="stat">
         <div class="stat-num">{{ stats.members.toLocaleString() }}</div>
-        <div class="stat-label">Members</div>
+        <div class="stat-label">{{ $msg('Members') }}</div>
       </div>
       <div :class="['stat', stats.empty ? 'stat-amber' : '']">
         <div class="stat-num">{{ stats.empty }}</div>
-        <div class="stat-label">Empty</div>
+        <div class="stat-label">{{ $msg('Empty') }}</div>
       </div>
-      <span v-if="isSysAdmin" class="sys-badge" style="margin-inline-start:auto">System Admin · all orgs</span>
+      <span v-if="isSysAdmin" class="sys-badge" style="margin-inline-start:auto">{{ $msg('System Admin · all orgs') }}</span>
     </div>
 
     <!-- Toolbar -->
     <div class="toolbar">
-      <input class="input" type="text" v-model="searchTerm" placeholder="Search teams by name, code, org…">
+      <input class="input" type="text" v-model="searchTerm" :placeholder="$msg('Search teams by name, code, org…')">
       <select v-if="isSysAdmin" class="select" v-model="orgFilter">
-        <option value="">All organisations ({{ teamOrgs.length }})</option>
+        <option value="">{{ $msg('All organisations (') }}{{ teamOrgs.length }})</option>
         <option v-for="o in teamOrgs" :key="o.id" :value="o.id">{{ o.name }}</option>
       </select>
-      <span class="result-count">{{ filteredTeams.length.toLocaleString() }} of {{ teams.length.toLocaleString() }}</span>
+      <span class="result-count">{{ filteredTeams.length.toLocaleString() }} {{ $msg('of') }} {{ teams.length.toLocaleString() }}</span>
       <button class="btn btn-primary btn-sm" @click="openCreate">{{ $t('teams.new_team') }}</button>
     </div>
 
     <!-- Inline create -->
     <div v-if="creating" class="create-block">
-      <div class="create-head">Create a new team</div>
+      <div class="create-head">{{ $msg('Create a new team') }}</div>
       <div class="create-fields">
         <div v-if="isSysAdmin" class="field">
-          <label class="label">Organisation</label>
+          <label class="label">{{ $msg('Organisation') }}</label>
           <select class="select" v-model="createOrgId" required>
-            <option value="">— Select organisation —</option>
+            <option value="">{{ $msg('— Select organisation —') }}</option>
             <option v-for="o in orgs" :key="o.id" :value="o.id">
               {{ o.name }}{{ o.country_code ? ' (' + o.country_code + ')' : '' }}
             </option>
           </select>
         </div>
         <div class="field">
-          <label class="label">Team name</label>
-          <input class="input" type="text" v-model="createName" placeholder="e.g. USA Team Alpha" required>
+          <label class="label">{{ $msg('Team name') }}</label>
+          <input class="input" type="text" v-model="createName" :placeholder="$msg('e.g. USA Team Alpha')" required>
         </div>
         <div class="field">
-          <label class="label">Short code (optional)</label>
-          <input class="input" type="text" v-model="createCode" placeholder="e.g. USA-A" maxlength="20">
+          <label class="label">{{ $msg('Short code (optional)') }}</label>
+          <input class="input" type="text" v-model="createCode" :placeholder="$msg('e.g. USA-A')" maxlength="20">
         </div>
       </div>
       <div class="create-actions">
-        <button class="btn btn-ghost btn-sm" @click="cancelCreate">Cancel</button>
+        <button class="btn btn-ghost btn-sm" @click="cancelCreate">{{ $msg('Cancel') }}</button>
         <button class="btn btn-primary btn-sm"
                 :disabled="createBusy || !createName.trim() || (isSysAdmin && !createOrgId)"
                 @click="submitCreate">
-          {{ createBusy ? 'Creating…' : 'Create team' }}
+          {{ createBusy ? $msg('Creating…') : $msg('Create team') }}
         </button>
       </div>
     </div>
@@ -369,16 +374,16 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
         <thead>
           <tr>
             <th>{{ $t('teams.col_name') }}</th>
-            <th>Code</th>
-            <th v-if="isSysAdmin">Organisation</th>
+            <th>{{ $msg('Code') }}</th>
+            <th v-if="isSysAdmin">{{ $msg('Organisation') }}</th>
             <th class="num-col">{{ $t('teams.col_members') }}</th>
-            <th>Created</th>
-            <th class="actions-col">Actions</th>
+            <th>{{ $msg('Created') }}</th>
+            <th class="actions-col">{{ $msg('Actions') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="loading">
-            <td :colspan="isSysAdmin ? 6 : 5" class="empty-state">Loading…</td>
+            <td :colspan="isSysAdmin ? 6 : 5" class="empty-state">{{ $msg('Loading…') }}</td>
           </tr>
           <tr v-else-if="errorMsg">
             <td :colspan="isSysAdmin ? 6 : 5" class="empty-state">{{ errorMsg }}</td>
@@ -387,20 +392,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
             <td :colspan="isSysAdmin ? 6 : 5">
               <div class="empty-state-card">
                 <div class="empty-state-icon">🏊‍♀️</div>
-                <div class="empty-state-title">No teams yet</div>
+                <div class="empty-state-title">{{ $msg('No teams yet') }}</div>
                 <div class="empty-state-body">
-                  Teams sit alongside clubs as a separate grouping for
-                  <strong>World Aquatics Team Event</strong> entries — multiple members
-                  share a team and dive across rounds together. A diver can
-                  belong to several teams over time. Click
-                  <strong>+ New Team</strong> above to add your first one.
+                  {{ $msg('Teams sit alongside clubs as a separate grouping for') }}
+                  <strong>{{ $msg('World Aquatics Team Event') }}</strong> {{ $msg('entries — multiple members share a team and dive across rounds together. A diver can belong to several teams over time. Click') }}
+                  <strong>{{ $msg('+ New Team') }}</strong> {{ $msg('above to add your first one.') }}
                 </div>
               </div>
             </td>
           </tr>
           <tr v-else-if="!filteredTeams.length">
             <td :colspan="isSysAdmin ? 6 : 5" class="empty-state">
-              No teams match the current filter.
+              {{ $msg('No teams match the current filter.') }}
             </td>
           </tr>
           <template v-for="t in filteredTeams" :key="t.id">
@@ -413,33 +416,33 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
               <td v-if="isSysAdmin" class="dim">{{ t.org_name || '—' }}</td>
               <td class="num-col">
                 <span v-if="t.member_count" class="member-count">{{ t.member_count }}</span>
-                <span v-else class="empty-pill">empty</span>
+                <span v-else class="empty-pill">{{ $msg('empty') }}</span>
               </td>
               <td class="dim">{{ fmtDate(t.created_at) }}</td>
               <td class="actions-col">
-                <button class="btn btn-ghost btn-sm" @click="openMembers(t)">Members</button>
-                <button class="btn btn-ghost btn-sm" @click="openEdit(t)">Rename</button>
-                <button class="btn btn-danger btn-sm" @click="deleteTeam(t)">Delete</button>
+                <button class="btn btn-ghost btn-sm" @click="openMembers(t)">{{ $msg('Members') }}</button>
+                <button class="btn btn-ghost btn-sm" @click="openEdit(t)">{{ $msg('Rename') }}</button>
+                <button class="btn btn-danger btn-sm" @click="deleteTeam(t)">{{ $msg('Delete') }}</button>
               </td>
             </tr>
             <tr v-else class="team-row team-row-editing">
               <td>
                 <input class="input input-sm" type="text" v-model="editing.name"
-                       placeholder="Team name" autofocus>
+                       :placeholder="$msg('Team name')" autofocus>
               </td>
               <td>
                 <input class="input input-sm" type="text" v-model="editing.short_code"
-                       placeholder="Code" maxlength="20" style="max-width:90px">
+                       :placeholder="$msg('Code')" maxlength="20" style="max-width:90px">
               </td>
               <td v-if="isSysAdmin" class="dim">{{ t.org_name || '—' }}</td>
               <td class="num-col dim">{{ t.member_count }}</td>
               <td class="dim">{{ fmtDate(t.created_at) }}</td>
               <td class="actions-col">
-                <button class="btn btn-ghost btn-sm" @click="cancelEdit">Cancel</button>
+                <button class="btn btn-ghost btn-sm" @click="cancelEdit">{{ $msg('Cancel') }}</button>
                 <button class="btn btn-primary btn-sm"
                         :disabled="editBusy || !editing.name.trim()"
                         @click="submitEdit">
-                  {{ editBusy ? 'Saving…' : 'Save' }}
+                  {{ editBusy ? $msg('Saving…') : $msg('Save') }}
                 </button>
               </td>
             </tr>
@@ -463,59 +466,59 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
             <span v-if="drawerTeam.org_name" style="margin-inline-start:0.4rem">{{ drawerTeam.org_name }}</span>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" @click="closeMembers">Close ✕</button>
+        <button class="btn btn-ghost btn-sm" @click="closeMembers">{{ $msg('Close ✕') }}</button>
       </div>
 
       <div class="drawer-body">
         <!-- Events the team is in, links to per-event dive list editor -->
-        <div class="drawer-section-label">Events ({{ drawerEvents.length }})</div>
+        <div class="drawer-section-label">{{ $msg('Events (') }}{{ drawerEvents.length }})</div>
         <ul v-if="drawerEvents.length" class="event-list">
           <li v-for="e in drawerEvents" :key="e.id" class="event-list-row">
             <div class="event-list-name">
               {{ e.name }}
-              <span :class="['event-list-status', `status-${fmtEventStatus(e.status)}`]">{{ e.status }}</span>
+              <span :class="['event-list-status', `status-${fmtEventStatus(e.status)}`]">{{ $msg(e.status) }}</span>
             </div>
             <RouterLink :to="`/teams/${drawerTeam.id}/events/${e.id}/dive-list`"
                         class="btn btn-ghost btn-sm">
-              Edit dive list
+              {{ $msg('Edit dive list') }}
             </RouterLink>
           </li>
         </ul>
         <div v-else class="audit-empty">
-          This team isn't entered in any event yet.
+          {{ $msg('This team isn\'t entered in any event yet.') }}
         </div>
 
-        <div class="drawer-section-label" style="margin-top:1.25rem">Members ({{ drawerMembers.length }})</div>
+        <div class="drawer-section-label" style="margin-top:1.25rem">{{ $msg('Members (') }}{{ drawerMembers.length }})</div>
 
-        <div v-if="drawerBusy && !drawerMembers.length" class="audit-empty">Loading…</div>
+        <div v-if="drawerBusy && !drawerMembers.length" class="audit-empty">{{ $msg('Loading…') }}</div>
         <ul v-else-if="drawerMembers.length" class="member-list">
           <li v-for="m in drawerMembers" :key="m.id" class="member-row">
             <span class="member-name">{{ m.full_name }}</span>
             <span class="member-username">@{{ m.username }}</span>
             <button class="btn btn-danger btn-sm" :disabled="drawerBusy"
-                    @click="removeMember(m.id)">Remove</button>
+                    @click="removeMember(m.id)">{{ $msg('Remove') }}</button>
           </li>
         </ul>
-        <div v-else class="audit-empty">No members yet — add divers below.</div>
+        <div v-else class="audit-empty">{{ $msg('No members yet — add divers below.') }}</div>
 
-        <div class="drawer-section-label" style="margin-top:1.25rem">Add a Member</div>
+        <div class="drawer-section-label" style="margin-top:1.25rem">{{ $msg('Add a Member') }}</div>
         <div class="add-member-row">
           <select class="select" v-model="memberToAdd">
-            <option value="">— Select a diver —</option>
+            <option value="">{{ $msg('— Select a diver —') }}</option>
             <option v-for="d in addableDivers" :key="d.id" :value="d.id">
               {{ d.full_name }}{{ d.club_code ? ' (' + d.club_code + ')' : '' }}
             </option>
           </select>
           <button class="btn btn-primary btn-sm"
                   :disabled="!memberToAdd || drawerBusy"
-                  @click="addMember">Add</button>
+                  @click="addMember">{{ $msg('Add') }}</button>
         </div>
         <p v-if="!addableDivers.length" class="hint">
-          No more divers available in this org — every diver in the org is already in this team, or the org has no other divers.
+          {{ $msg('No more divers available in this org — every diver in the org is already in this team, or the org has no other divers.') }}
         </p>
 
         <div class="drawer-hint">
-          Press <kbd>Esc</kbd> or click outside to close.
+          {{ $msg('Press') }} <kbd>Esc</kbd> {{ $msg('or click outside to close.') }}
         </div>
       </div>
     </aside>

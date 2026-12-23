@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { saveDocument } from '@/lib/documents'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
@@ -405,28 +406,28 @@ async function runAccountAction(path, successMsg, opts = {}) {
 }
 
 function suspendAccount() {
-  return runAccountAction('suspend', 'Account suspended', {
+  return runAccountAction('suspend', uiText('Account suspended'), {
     confirm: {
-      title: 'Suspend account?',
-      body: `${drawerUser.value?.full_name || 'This user'} will be unable to sign in until reactivated.`,
-      confirmLabel: 'Suspend',
+      title: uiText('Suspend account?'),
+      body: uiText('{0} will be unable to sign in until reactivated.', drawerUser.value?.full_name || uiText('This user')),
+      confirmLabel: uiText('Suspend'),
       confirmKind: 'danger',
     },
   })
 }
 function reactivateAccount() {
-  return runAccountAction('reactivate', 'Account reactivated')
+  return runAccountAction('reactivate', uiText('Account reactivated'))
 }
 function resendVerification() {
-  return runAccountAction('resend-verification', 'Verification email sent', { refresh: false })
+  return runAccountAction('resend-verification', uiText('Verification email sent'), { refresh: false })
 }
 function sendPasswordReset() {
-  return runAccountAction('reset-password', 'Password reset email sent', {
+  return runAccountAction('reset-password', uiText('Password reset email sent'), {
     refresh: false,
     confirm: {
-      title: 'Send password reset?',
-      body: `A password-reset link will be emailed to ${drawerUser.value?.email || 'this user'}.`,
-      confirmLabel: 'Send reset',
+      title: uiText('Send password reset?'),
+      body: uiText('A password-reset link will be emailed to {0}.', drawerUser.value?.email || uiText('this user')),
+      confirmLabel: uiText('Send reset'),
       confirmKind: 'warn',
     },
   })
@@ -803,7 +804,7 @@ const groupedUsers = computed(() => {
     if (!map.has(key)) {
       map.set(key, {
         org_id: u.org_id,
-        org_name: u.org_name || 'No Organisation',
+        org_name: u.org_name || uiText('No Organisation'),
         country_code: u.country_code || '',
         users: [],
       })
@@ -935,7 +936,7 @@ async function applyBulkRole(action) {
 // onboarding emails.
 async function exportCsv() {
   const rows = filteredUsers.value
-  const headers = ['Name', 'Username', 'Organisation', 'Country', 'Club', 'Club Code', 'Roles', 'System Admin']
+  const headers = [uiText('Name'), uiText('Username'), uiText('Organisation'), uiText('Country'), uiText('Club'), uiText('Club Code'), uiText('Roles'), uiText('System Admin')]
   const lines = [headers.join(',')]
   const esc = v => `"${String(v ?? '').replace(/"/g, '""').replace(/[\r\n]+/g, ' ')}"`
   for (const u of rows) {
@@ -1030,13 +1031,13 @@ onUnmounted(() => {
 
       <!-- Pending federation registrations (system admin only) -->
       <div v-if="pendingOrgs.length" class="club-requests-block">
-        <div class="club-requests-head">Federation registrations</div>
+        <div class="club-requests-head">{{ $msg('Federation registrations') }}</div>
         <div class="requests-grid">
           <div v-for="org in pendingOrgs" :key="org.id" class="request-card request-card-wrap" data-testid="pending-org">
             <div style="flex:1;min-width:0">
               <div class="request-name">{{ org.name }}</div>
               <div class="request-meta">
-                <span class="badge">federation</span>
+                <span class="badge">{{ $msg('federation') }}</span>
                 <template v-if="isKnownCountry(org.country_code)">{{ countryName(org.country_code) }} · {{ org.country_code.trim() }}</template>
                 <template v-else>{{ (org.country_code || '').trim() || '—' }}</template>
               </div>
@@ -1124,26 +1125,26 @@ onUnmounted(() => {
 
       <!-- Club change requests -->
       <div v-if="pendingClubRequests.length" class="club-requests-block">
-        <div class="club-requests-head">Club change requests</div>
+        <div class="club-requests-head">{{ $msg('Club change requests') }}</div>
         <div class="requests-grid">
           <div v-for="rq in pendingClubRequests" :key="rq.id" class="request-card">
             <div style="flex:1;min-width:0">
               <div class="request-name">{{ rq.diver_name }}</div>
               <div class="request-meta">
                 @{{ rq.diver_username }} ·
-                <span class="badge">{{ rq.kind === 'org_transfer' ? 'transfer' : 'club change' }}</span>
+                <span class="badge">{{ rq.kind === 'org_transfer' ? $msg('transfer') : $msg('club change') }}</span>
                 {{ clubRequestSummary(rq) }}
               </div>
               <!-- Org transfers need three approvals, this shows which are in. -->
               <div v-if="rq.kind === 'org_transfer'" class="club-approvals">
                 <span :class="['approval-chip', rq.source_approved_at ? 'approval-on' : 'approval-off']">
-                  Source {{ rq.source_approved_at ? '✓' : '–' }}
+                  {{ $msg('Source') }} {{ rq.source_approved_at ? '✓' : '–' }}
                 </span>
                 <span :class="['approval-chip', rq.target_approved_at ? 'approval-on' : 'approval-off']">
-                  Target {{ rq.target_approved_at ? '✓' : '–' }}
+                  {{ $msg('Target') }} {{ rq.target_approved_at ? '✓' : '–' }}
                 </span>
                 <span :class="['approval-chip', rq.diver_confirmed_at ? 'approval-on' : 'approval-off']">
-                  Diver {{ rq.diver_confirmed_at ? '✓' : '–' }}
+                  {{ $msg('Diver') }} {{ rq.diver_confirmed_at ? '✓' : '–' }}
                 </span>
               </div>
             </div>
@@ -1229,7 +1230,7 @@ onUnmounted(() => {
 
       <label class="mobile-select-all">
         <input type="checkbox" :checked="allVisibleSelected" :disabled="!visibleIds.length" @change="toggleSelectAllVisible">
-        Select all visible members
+        {{ $msg('Select all visible members') }}
       </label>
       <!-- Users table -->
       <div class="card" style="padding:0;overflow:hidden">
@@ -1260,7 +1261,7 @@ onUnmounted(() => {
                 @click="openDrawer(user.id)">
               <td class="select-col" @click.stop>
                 <label class="member-select"><input type="checkbox"
-                       :aria-label="`Select ${user.full_name}`"
+                       :aria-label="$msg('Select {0}', user.full_name)"
                        :checked="selectedIds.has(user.id)"
                        @change="toggleSelect(user.id)"></label>
               </td>
@@ -1326,7 +1327,7 @@ onUnmounted(() => {
                       @click="openDrawer(user.id)">
                     <td class="select-col" @click.stop>
                       <label class="member-select"><input type="checkbox"
-                             :aria-label="`Select ${user.full_name}`"
+                             :aria-label="$msg('Select {0}', user.full_name)"
                        :checked="selectedIds.has(user.id)"
                              @change="toggleSelect(user.id)"></label>
                     </td>
@@ -1414,7 +1415,7 @@ onUnmounted(() => {
             <span v-else class="club-line club-line-empty">{{ $t('user_manager.no_club') }}</span>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" @click="closeDrawer" aria-label="Close drawer">{{ $t('user_manager.close_drawer') }}</button>
+        <button class="btn btn-ghost btn-sm" @click="closeDrawer" :aria-label="$msg('Close drawer')">{{ $t('user_manager.close_drawer') }}</button>
       </div>
 
       <div class="drawer-body">
@@ -1468,30 +1469,30 @@ onUnmounted(() => {
         <!-- Personal & competition details. Editable form seeded
              from the user row when the drawer opens; saved as one
              PUT that clears any field left blank. -->
-        <div class="drawer-section-label" style="margin-top:1.5rem">Personal &amp; competition details</div>
+        <div class="drawer-section-label" style="margin-top:1.5rem">{{ $msg('Personal &amp; competition details') }}</div>
         <div class="profile-editor">
           <div class="field">
-            <label class="label">Full name</label>
+            <label class="label">{{ $msg('Full name') }}</label>
             <input class="input" type="text" v-model="drawerFullName">
           </div>
           <div class="profile-grid">
             <div class="field">
-              <label class="label">Date of birth</label>
+              <label class="label">{{ $msg('Date of birth') }}</label>
               <input class="input" type="date" v-model="drawerDob">
             </div>
             <div class="field">
-              <label class="label">Gender</label>
+              <label class="label">{{ $msg('Gender') }}</label>
               <select class="select" v-model="drawerGender">
                 <option value="">—</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-                <option value="prefer_not_to_say">Prefer not to say</option>
+                <option value="male">{{ $msg('Male') }}</option>
+                <option value="female">{{ $msg('Female') }}</option>
+                <option value="other">{{ $msg('Other') }}</option>
+                <option value="prefer_not_to_say">{{ $msg('Prefer not to say') }}</option>
               </select>
             </div>
           </div>
           <div class="field">
-            <label class="label">Nationality</label>
+            <label class="label">{{ $msg('Nationality') }}</label>
             <input class="input profile-nat" type="text" v-model="drawerNationality"
                    maxlength="3" placeholder="GBR"
                    style="text-transform:uppercase">
@@ -1500,7 +1501,7 @@ onUnmounted(() => {
             <button class="btn btn-primary btn-sm"
                     :disabled="drawerProfileSaving"
                     @click="saveDrawerProfile">
-              {{ drawerProfileSaving ? $t('user_manager.drawer_creating') : 'Save details' }}
+              {{ drawerProfileSaving ? $t('user_manager.drawer_creating') : $msg('Save details') }}
             </button>
             <span v-if="drawerProfileStatus === 'saved'" class="club-status-saved">{{ $t('user_manager.drawer_club_saved') }}</span>
             <span v-else-if="drawerProfileStatus === 'error'" class="club-status-error">{{ $t('user_manager.drawer_club_save_failed') }}</span>
@@ -1510,7 +1511,7 @@ onUnmounted(() => {
         <!-- Account lifecycle. Suspend / reactivate, resend
              verification, and password reset. Each refreshes the
              user list so the suspended / verified flags update. -->
-        <div class="drawer-section-label" style="margin-top:1.5rem">Account</div>
+        <div class="drawer-section-label" style="margin-top:1.5rem">{{ $msg('Account') }}</div>
         <!-- A junior profile has no sign-in to suspend or reset; it's looked
              after on Junior divers (lib/juniors.js). -->
         <p v-if="drawerUser.is_junior" class="junior-note" data-testid="um-junior-note">
@@ -1519,27 +1520,27 @@ onUnmounted(() => {
         </p>
         <div v-else class="account-actions">
           <div v-if="drawerUser.suspended_at" class="account-suspended-row">
-            <span class="badge badge-amber">Suspended</span>
+            <span class="badge badge-amber">{{ $msg('Suspended') }}</span>
             <button v-if="!drawerUser.is_system_admin"
                     class="btn btn-primary btn-sm"
                     :disabled="drawerAccountBusy"
-                    @click="reactivateAccount">Reactivate</button>
+                    @click="reactivateAccount">{{ $msg('Reactivate') }}</button>
           </div>
           <button v-else-if="!drawerUser.is_system_admin"
                   class="btn btn-danger btn-sm"
                   :disabled="drawerAccountBusy"
-                  @click="suspendAccount">Suspend account</button>
+                  @click="suspendAccount">{{ $msg('Suspend account') }}</button>
 
           <button v-if="drawerUser.email && !drawerUser.email_verified_at"
                   class="btn btn-ghost btn-sm"
                   :disabled="drawerAccountBusy"
-                  @click="resendVerification">Resend verification email</button>
+                  @click="resendVerification">{{ $msg('Resend verification email') }}</button>
 
           <!-- The reset goes to the account's email; without one it can
                only fail (routes/users.js answers 400). -->
           <button v-if="drawerUser.email" class="btn btn-ghost btn-sm"
                   :disabled="drawerAccountBusy"
-                  @click="sendPasswordReset">Send password reset</button>
+                  @click="sendPasswordReset">{{ $msg('Send password reset') }}</button>
         </div>
 
         <div class="drawer-section-label" style="margin-top:1.5rem">{{ $t('user_manager.drawer_section_roles') }}</div>

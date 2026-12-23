@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Public Judge Directory: discovery surface for the per-judge
 // transparency analytics at /judge-profile/:id. Anonymous
 // spectators land here, type a name (or browse by federation /
@@ -23,7 +24,7 @@ const {
   q, orgId, countryCode, offset, rows, total, loading, error, orgs,
   load, loadOrgs, applyFilters, nextPage, prevPage, pageInfo,
   clearFilters: clearDirectoryFilters,
-} = useJudgeDirectory(auth, { errorText: 'Could not load directory' })
+} = useJudgeDirectory(auth, { errorText: uiText('Could not load directory') })
 
 const minScores = ref(0)
 
@@ -52,17 +53,13 @@ onMounted(() => {
     <div class="page-header">
       <div>
         <div class="page-label">{{ $t('judges_directory.title') }}</div>
-        <h1 class="page-title">Public Judge Analysis</h1>
+        <h1 class="page-title">{{ $msg('Public Judge Analysis') }}</h1>
         <p class="page-sub">
-          Every judge in the system, with a transparent breakdown
-          of how their calls track against the panel-kept mean
-          (post World Aquatics trim, PART FOUR Article 9.1.5). Click a
-          judge to see their full per-country, per-club,
-          per-board-height bias breakdown.
+          {{ $msg('Every judge in the system, with a transparent breakdown of how their calls track against the panel-kept mean (post World Aquatics trim, PART FOUR Article 9.1.5). Click a judge to see their full per-country, per-club, per-board-height bias breakdown.') }}
         </p>
       </div>
       <div class="header-actions">
-        <RouterLink to="/dashboard" class="btn btn-ghost btn-sm">← Dashboard</RouterLink>
+        <RouterLink to="/dashboard" class="btn btn-ghost btn-sm">{{ $msg('← Dashboard') }}</RouterLink>
       </div>
     </div>
 
@@ -70,41 +67,39 @@ onMounted(() => {
     <div class="filter-bar">
       <div class="filter-fields">
         <label class="field">
-          <span class="field-label">Search</span>
+          <span class="field-label">{{ $msg('Search') }}</span>
           <input class="input" type="search" v-model="q" :placeholder="$t('judges_directory.search')" @keydown.enter="applyFilters">
         </label>
         <label v-if="orgs.length" class="field">
-          <span class="field-label">Federation</span>
+          <span class="field-label">{{ $msg('Federation') }}</span>
           <select class="select" v-model="orgId">
-            <option value="">— Any —</option>
+            <option value="">{{ $msg('— Any —') }}</option>
             <option v-for="o in orgs" :key="o.id" :value="o.id">
               {{ o.name }}<template v-if="o.country_code"> ({{ o.country_code }})</template>
             </option>
           </select>
         </label>
         <label class="field">
-          <span class="field-label">Country code</span>
+          <span class="field-label">{{ $msg('Country code') }}</span>
           <input class="input" type="text" maxlength="3" v-model="countryCode"
-                 placeholder="e.g. AUS" style="text-transform: uppercase">
+                 :placeholder="$msg('e.g. AUS')" style="text-transform: uppercase">
         </label>
         <label class="field">
-          <span class="field-label">Min scores</span>
+          <span class="field-label">{{ $msg('Min scores') }}</span>
           <input class="input" type="number" min="0" step="10" v-model.number="minScores">
         </label>
-        <button class="btn btn-primary btn-sm" @click="applyFilters">Apply</button>
+        <button class="btn btn-primary btn-sm" @click="applyFilters">{{ $msg('Apply') }}</button>
         <button v-if="q || orgId || countryCode || minScores"
-                class="btn btn-ghost btn-sm" @click="clearFilters">Clear</button>
+                class="btn btn-ghost btn-sm" @click="clearFilters">{{ $msg('Clear') }}</button>
       </div>
       <p class="filter-hint">
-        Bias numbers are most reliable above ~30 scores. Use the
-        "Min scores" filter to hide judges without enough sample
-        size yet.
+        {{ $msg('Bias numbers are most reliable above ~30 scores. Use the &quot;Min scores&quot; filter to hide judges without enough sample size yet.') }}
       </p>
     </div>
 
     <div v-if="error" class="msg msg-error" style="margin-bottom: 1rem">{{ error }}</div>
 
-    <div v-if="loading && !rows.length" class="empty">Loading…</div>
+    <div v-if="loading && !rows.length" class="empty">{{ $msg('Loading…') }}</div>
     <div v-else-if="!visibleRows.length" class="empty">{{ $t('judges_directory.no_judges_match') }}</div>
 
     <!-- Own scroll box: six columns don't fit a phone, and the page
@@ -115,11 +110,11 @@ onMounted(() => {
     <table class="judges-table">
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Federation</th>
-          <th>Country</th>
-          <th>Club</th>
-          <th>Scores</th>
+          <th>{{ $msg('Name') }}</th>
+          <th>{{ $msg('Federation') }}</th>
+          <th>{{ $msg('Country') }}</th>
+          <th>{{ $msg('Club') }}</th>
+          <th>{{ $msg('Scores') }}</th>
           <th></th>
         </tr>
       </thead>
@@ -138,7 +133,7 @@ onMounted(() => {
           <td class="mono">{{ j.total_scores }}</td>
           <td>
             <RouterLink :to="`/judge-profile/${j.id}`" class="btn btn-ghost btn-sm">
-              Open analysis →
+              {{ $msg('Open analysis →') }}
             </RouterLink>
           </td>
         </tr>
@@ -147,11 +142,11 @@ onMounted(() => {
     </div>
 
     <div v-if="total > rows.length" class="pager">
-      <button class="btn btn-ghost btn-sm" :disabled="offset === 0" @click="prevPage">← Prev</button>
+      <button class="btn btn-ghost btn-sm" :disabled="offset === 0" @click="prevPage">{{ $msg('← Prev') }}</button>
       <span class="pager-info">{{ pageInfo }}</span>
       <button class="btn btn-ghost btn-sm"
               :disabled="offset + rows.length >= total"
-              @click="nextPage">Next →</button>
+              @click="nextPage">{{ $msg('Next →') }}</button>
     </div>
   </div>
 </template>

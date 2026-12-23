@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Public diver profile: share-friendly, read-only page.
 //
 //   GET /api/public/divers/:public_slug
@@ -131,11 +132,11 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
       // anything else with a 404 so we're not filling the logs with
       // junk.
       if (!/^[0-9a-f]{32}$/i.test(slug)) {
-        return res.status(404).json({ error: "Diver not found" });
+        return res.status(404).json({ error: serviceText('Diver not found') });
       }
       const diver = await diverBySlug(slug);
       if (!diver) {
-        return res.status(404).json({ error: "Diver not found" });
+        return res.status(404).json({ error: serviceText('Diver not found') });
       }
 
       // The two reads don't depend on each other, so run them together.
@@ -208,7 +209,7 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
       });
     } catch (err) {
       console.error("[Public Profile Error]", err.message);
-      res.status(500).json({ error: "Couldn't load public profile" });
+      res.status(500).json({ error: serviceText('Couldn\'t load public profile') });
     }
   });
 
@@ -363,8 +364,8 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
       const subline = [d.org_name, d.country_code, d.club_name]
         .filter(Boolean).join(" · ");
       const description = subline
-        ? `${subline}. View competitive history, personal bests, and recent meet placings.`
-        : "View competitive history, personal bests, and recent meet placings.";
+        ? serviceText('{0}. View competitive history, personal bests, and recent meet placings.', subline)
+        : serviceText('View competitive history, personal bests, and recent meet placings.');
       const ogImage = `${base}/api/public/divers/${slug}/og-card.png`;
 
       // Inline HTML, no template engine. Just Open Graph +

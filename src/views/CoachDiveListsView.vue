@@ -379,7 +379,7 @@ onMounted(load)
               <span class="dive-round">R{{ dv.round_number }}</span>
               <span class="dive-code">{{ dv.dive_code }}{{ dv.position }}</span>
               <span v-if="dv.dd" class="dive-dd">DD {{ Number(dv.dd).toFixed(1) }}</span>
-              <span v-if="dv.description" class="dive-desc">{{ dv.description }}</span>
+              <span v-if="dv.description" class="dive-desc">{{ $msg(dv.description) }}</span>
             </div>
           </div>
           <div v-else-if="!editing[diver.diver_id]" class="diver-empty">

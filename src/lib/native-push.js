@@ -1,3 +1,4 @@
+import { uiText } from './copy.js'
 // Loaded only in the native app. Preferences contains an installation identity,
 // a revoke-only capability and opt-in state, never an account session credential.
 import { reactive } from 'vue'
@@ -29,7 +30,7 @@ async function revokePending() {
   if (!state.pendingRevoke) return
   const revision = state.revision
   const res = await fetch('/api/push/native/revoke', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: state.id, revoke_key: state.revoke_key, revision: state.revision }) })
-  if (!res.ok) throw new Error('Notification cleanup is waiting for a connection')
+  if (!res.ok) throw new Error(uiText('Notification cleanup is waiting for a connection'))
   if (state.revision === revision) { state.pendingRevoke = false; await save() }
 }
 async function resolveNotification(raw, tapped) {
@@ -45,7 +46,7 @@ async function resolveNotification(raw, tapped) {
       if (row.category !== 'referee_signoff') await auth.apiFetch(`/api/notifications/${id}/acknowledge`, { method: 'POST' })
       if (owner === auth.user?.id && version === generation) await handleNativeUrl(row.action_url || '/inbox')
     }
-  } catch { if (tapped) nativePushState.error = 'This notification has expired or belongs to another account.' }
+  } catch { if (tapped) nativePushState.error = uiText('This notification has expired or belongs to another account.') }
 }
 export async function initNativePush(currentAuth, onReceive) {
   auth = currentAuth; receive = onReceive
@@ -59,7 +60,7 @@ export async function initNativePush(currentAuth, onReceive) {
       else if (state.enabled && state.owner === auth.user?.id) syncToken().catch(e => { nativePushState.error = e.message })
     })
     await PushNotifications.addListener('registrationError', () => {
-      const error = new Error('The device could not register for notifications. Check your connection and try again.')
+      const error = new Error(uiText("The device could not register for notifications. Check your connection and try again."))
       registrationWait?.reject(error); registrationWait = null
       nativePushState.error = error.message
     })
@@ -109,9 +110,9 @@ async function register() {
 }
 async function registerOnce() {
   if (!state.enabled || state.owner !== auth?.user?.id) return
-  if (platform === 'android') await PushNotifications.createChannel({ id: 'divinghq_updates', name: 'DivingHQ updates', description: 'Meet updates and account notifications', importance: 4, visibility: 0, vibration: true })
+  if (platform === 'android') await PushNotifications.createChannel({ id: 'divinghq_updates', name: uiText('DivingHQ updates'), description: uiText('Meet updates and account notifications'), importance: 4, visibility: 0, vibration: true })
   const waiting = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { registrationWait = null; reject(new Error('Notification registration timed out. Please try again.')) }, 15000)
+    const timer = setTimeout(() => { registrationWait = null; reject(new Error(uiText('Notification registration timed out. Please try again.'))) }, 15000)
     registrationWait = { resolve: v => { clearTimeout(timer); resolve(v) }, reject: e => { clearTimeout(timer); reject(e) } }
   })
   try { await PushNotifications.register() } catch (err) { registrationWait?.reject(err); registrationWait = null }
@@ -159,20 +160,20 @@ async function refreshOnce() {
 export async function enableNativePush() {
   nativePushState.busy = true; nativePushState.error = ''
   try {
-    if (!auth?.user?.id) throw new Error('Sign in to enable notifications')
+    if (!auth?.user?.id) throw new Error(uiText("Sign in to enable notifications"))
     const owner = auth.user.id, version = generation
     await refreshNativePush()
-    if (nativePushState.configured === null) throw new Error(nativePushState.error || 'Notification status could not be checked. Check your connection and try again.')
-    if (!nativePushState.configured) throw new Error('Notifications are not configured for this platform yet. In-app notifications remain available.')
+    if (nativePushState.configured === null) throw new Error(nativePushState.error || uiText("Notification status could not be checked. Check your connection and try again."))
+    if (!nativePushState.configured) throw new Error(uiText("Notifications are not configured for this platform yet. In-app notifications remain available."))
     const permission = await PushNotifications.requestPermissions()
     nativePushState.permission = permission.receive
-    if (permission.receive !== 'granted') throw new Error('Notifications are blocked. Allow them in device settings.')
-    if (auth.user?.id !== owner || version !== generation) throw new Error('Account changed. Enable notifications again for this account.')
-    if (!(await Settings.getNotificationStatus()).enabled) throw new Error('Notifications are blocked in device settings.')
-    if (auth.user?.id !== owner || version !== generation) throw new Error('Account changed. Enable notifications again for this account.')
+    if (permission.receive !== 'granted') throw new Error(uiText("Notifications are blocked. Allow them in device settings."))
+    if (auth.user?.id !== owner || version !== generation) throw new Error(uiText("Account changed. Enable notifications again for this account."))
+    if (!(await Settings.getNotificationStatus()).enabled) throw new Error(uiText("Notifications are blocked in device settings."))
+    if (auth.user?.id !== owner || version !== generation) throw new Error(uiText("Account changed. Enable notifications again for this account."))
     state.revision = (state.revision || 0) + 1; state.enabled = true; state.owner = auth.user.id; await save()
     await register()
-    if (auth.user?.id !== owner || version !== generation || !state.enabled) throw new Error('Notification setup was cancelled because the account changed.')
+    if (auth.user?.id !== owner || version !== generation || !state.enabled) throw new Error(uiText("Notification setup was cancelled because the account changed."))
     return { ok: true }
   } catch (e) { nativePushState.error = e.message; return { ok: false, reason: e.message } }
   finally { nativePushState.busy = false }

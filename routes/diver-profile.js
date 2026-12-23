@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Diver profile + analytics + dashboard preferences.
 //
 //   GET /api/divers/:id/profile     stats, personal bests, score
@@ -174,10 +175,10 @@ module.exports = function createDiverProfileRouter({
         [req.params.id],
       );
       if (!diverRes.rows.length)
-        return res.status(404).json({ error: "Diver not found" });
+        return res.status(404).json({ error: serviceText('Diver not found') });
       // Under 13 it's the diver's own people only (lib/juniors.js).
       if (await profileHiddenFrom(reads, req.user, req.params.id))
-        return res.status(404).json({ error: "Diver not found", code: "junior_private" });
+        return res.status(404).json({ error: serviceText('Diver not found'), code: "junior_private" });
       const diver = diverRes.rows[0];
 
       // No view gate on purpose: competitive profiles are public, same
@@ -333,7 +334,7 @@ module.exports = function createDiverProfileRouter({
       });
     } catch (err) {
       console.error("[Diver Profile Error]", err.message);
-      res.status(500).json({ error: "Failed to load diver profile" });
+      res.status(500).json({ error: serviceText('Failed to load diver profile') });
     }
   });
 
@@ -352,10 +353,10 @@ module.exports = function createDiverProfileRouter({
         [req.params.id],
       );
       if (!diverRes.rows.length) {
-        return res.status(404).json({ error: "Diver not found" });
+        return res.status(404).json({ error: serviceText('Diver not found') });
       }
       if (await profileHiddenFrom(reads, req.user, req.params.id)) {
-        return res.status(404).json({ error: "Diver not found", code: "junior_private" });
+        return res.status(404).json({ error: serviceText('Diver not found'), code: "junior_private" });
       }
       const id = req.params.id;
       const orgId = diverRes.rows[0].org_id;
@@ -631,7 +632,7 @@ module.exports = function createDiverProfileRouter({
       });
     } catch (err) {
       console.error("[Diver Analytics Error]", err.message);
-      res.status(500).json({ error: "Failed to load analytics" });
+      res.status(500).json({ error: serviceText('Failed to load analytics') });
     }
   });
 
@@ -642,7 +643,7 @@ module.exports = function createDiverProfileRouter({
   router.put("/api/users/me/dashboard", verifyToken, async (req, res) => {
     const { widgets } = req.body || {};
     if (!Array.isArray(widgets)) {
-      return res.status(400).json({ error: "widgets must be an array of widget IDs" });
+      return res.status(400).json({ error: serviceText('widgets must be an array of widget IDs') });
     }
     // Filter out unknown / duplicate IDs so storage stays clean.
     const cleaned = [];
@@ -661,11 +662,11 @@ module.exports = function createDiverProfileRouter({
          RETURNING dashboard_widgets`,
         [JSON.stringify(cleaned), req.user.id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "User not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('User not found') });
       res.json({ ok: true, widgets: r.rows[0].dashboard_widgets });
     } catch (err) {
       console.error("[Dashboard Save Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

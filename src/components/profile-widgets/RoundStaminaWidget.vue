@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 import { computed } from 'vue'
 import { barWidth } from '@/lib/profile-helpers'
 
@@ -16,27 +17,27 @@ const staminaInsight = computed(() => {
   const last  = Number(r[r.length - 1].avg_score) || 0
   if (first === 0) return ''
   const delta = ((last - first) / first) * 100
-  if (delta > 5)  return `📈 You finish strong: round ${r[r.length - 1].round_number} averages ${delta.toFixed(0)}% higher than round 1.`
-  if (delta < -5) return `📉 You fade in later rounds: round ${r[r.length - 1].round_number} averages ${Math.abs(delta).toFixed(0)}% below round 1.`
-  return `Even pacing across rounds (Δ ${delta.toFixed(1)}% from R1 to R${r[r.length - 1].round_number}).`
+  if (delta > 5)  return uiText('📈 You finish strong: round {0} averages {1}% higher than round 1.', r[r.length - 1].round_number, delta.toFixed(0))
+  if (delta < -5) return uiText('📉 You fade in later rounds: round {0} averages {1}% below round 1.', r[r.length - 1].round_number, Math.abs(delta).toFixed(0))
+  return uiText('Even pacing across rounds (Δ {0}% from R1 to R{1}).', delta.toFixed(1), r[r.length - 1].round_number)
 })
 </script>
 
 <template>
   <div class="card">
-    <div class="card-head">Round-by-Round Form</div>
-    <div v-if="!data" class="empty-mini">Loading…</div>
-    <div v-else-if="!data.length" class="empty-mini">No rounds completed yet.</div>
+    <div class="card-head">{{ $msg('Round-by-Round Form') }}</div>
+    <div v-if="!data" class="empty-mini">{{ $msg('Loading…') }}</div>
+    <div v-else-if="!data.length" class="empty-mini">{{ $msg('No rounds completed yet.') }}</div>
     <div v-else class="bar-list">
       <div v-for="r in data" :key="r.round_number" class="bar-row">
-        <span class="bar-label">Round {{ r.round_number }}</span>
+        <span class="bar-label">{{ $msg('Round') }} {{ r.round_number }}</span>
         <div class="bar-track">
           <div class="bar-fill" :style="{
             width: barWidth(r.avg_score, data, 'avg_score') + '%',
           }"></div>
         </div>
         <span class="bar-value">{{ Number(r.avg_score).toFixed(1) }}</span>
-        <span class="bar-meta">{{ r.dive_count }} dives</span>
+        <span class="bar-meta">{{ r.dive_count }} {{ $msg('dives') }}</span>
       </div>
     </div>
     <p v-if="data && data.length > 1" class="widget-hint">

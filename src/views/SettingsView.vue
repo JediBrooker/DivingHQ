@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { User, ChevronRight, CircleHelp, LogOut } from '@lucide/vue'
@@ -10,19 +11,19 @@ import { setPageTitle } from '@/lib/pageTitle'
 
 const auth = useAuthStore()
 const router = useRouter()
-onMounted(() => setPageTitle('Settings'))
+onMounted(() => setPageTitle(uiText('Settings')))
 </script>
 
 <template>
   <div class="settings-page">
-    <header><h1>Settings</h1><p>Your account, notifications and appearance.</p></header>
+    <header><h1>{{ $msg('Settings') }}</h1><p>{{ $msg('Your account, notifications and appearance.') }}</p></header>
     <div class="settings-grid">
       <div class="settings-column">
         <section class="settings-section" aria-labelledby="settings-account">
-          <h2 id="settings-account">Account</h2>
+          <h2 id="settings-account">{{ $msg('Account') }}</h2>
           <RouterLink to="/profile" class="settings-row">
             <User aria-hidden="true" />
-            <span><strong>{{ auth.user?.full_name || auth.user?.username }}</strong><small>Profile, password and account details</small></span>
+            <span><strong>{{ auth.user?.full_name || auth.user?.username }}</strong><small>{{ $msg('Profile, password and account details') }}</small></span>
             <ChevronRight aria-hidden="true" />
           </RouterLink>
         </section>
@@ -30,17 +31,17 @@ onMounted(() => setPageTitle('Settings'))
       </div>
       <div class="settings-column">
         <section class="settings-section" aria-labelledby="settings-appearance">
-          <h2 id="settings-appearance">Appearance</h2>
-          <p>Choose the theme for this device.</p>
+          <h2 id="settings-appearance">{{ $msg('Appearance') }}</h2>
+          <p>{{ $msg('Choose the theme for this device.') }}</p>
           <ThemeToggle />
         </section>
         <section class="settings-section" aria-labelledby="settings-help">
-          <h2 id="settings-help">Help & information</h2>
-          <RouterLink to="/guide" class="settings-row"><CircleHelp aria-hidden="true" /><span>User guide</span><ChevronRight aria-hidden="true" /></RouterLink>
-          <RouterLink to="/privacy" class="settings-row"><span>Privacy policy</span><ChevronRight aria-hidden="true" /></RouterLink>
-          <RouterLink to="/terms" class="settings-row"><span>Terms of service</span><ChevronRight aria-hidden="true" /></RouterLink>
+          <h2 id="settings-help">{{ $msg('Help &amp; information') }}</h2>
+          <RouterLink to="/guide" class="settings-row"><CircleHelp aria-hidden="true" /><span>{{ $msg('User guide') }}</span><ChevronRight aria-hidden="true" /></RouterLink>
+          <RouterLink to="/privacy" class="settings-row"><span>{{ $msg('Privacy policy') }}</span><ChevronRight aria-hidden="true" /></RouterLink>
+          <RouterLink to="/terms" class="settings-row"><span>{{ $msg('Terms of service') }}</span><ChevronRight aria-hidden="true" /></RouterLink>
         </section>
-        <button class="btn btn-ghost settings-signout" type="button" @click="signOut(auth, router)"><LogOut aria-hidden="true" />Sign out</button>
+        <button class="btn btn-ghost settings-signout" type="button" @click="signOut(auth, router)"><LogOut aria-hidden="true" />{{ $msg('Sign out') }}</button>
       </div>
     </div>
   </div>

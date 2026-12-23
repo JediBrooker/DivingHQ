@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // One compact event row: name + status badge + meta + arrow,
 // shared by the Meet Manager and Judge panels (and Referee, which
 // overrides the badge label). Global styling lives in .event-row,
@@ -26,8 +27,8 @@ const statusIcon = computed(() => {
 const badge = computed(() => {
   if (props.statusLabel) return props.statusLabel
   if (props.status === 'Live') return 'LIVE'
-  if (props.status === 'Upcoming') return 'Upcoming'
-  return 'Done'
+  if (props.status === 'Upcoming') return uiText('Upcoming')
+  return uiText('Done')
 })
 </script>
 

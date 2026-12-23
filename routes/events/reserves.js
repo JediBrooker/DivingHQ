@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../../lib/service-copy.js');
 // Event reserves routes: list + promote.
 //
 //   GET  /api/events/:id/reserves            list reserves + sidebars
@@ -117,7 +118,7 @@ module.exports = function createReservesRoutes({ pool, requireEventManager, push
         });
       } catch (err) {
         console.error("[Reserves List Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );
@@ -167,7 +168,7 @@ module.exports = function createReservesRoutes({ pool, requireEventManager, push
         );
         if (!r.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Reserve not found" });
+          return res.status(404).json({ error: serviceText('Reserve not found') });
         }
         // Replacement path, see block header comment for the
         // WA Article 4.1.8 / 4.1.10 / 4.1.12 derivation.
@@ -186,7 +187,7 @@ module.exports = function createReservesRoutes({ pool, requireEventManager, push
           if (!withdraw.rows.length || withdraw.rows[0].dorder == null) {
             await client.query("ROLLBACK");
             return res.status(404).json({
-              error: "Diver to replace not found in active roster",
+              error: serviceText('Diver to replace not found in active roster'),
             });
           }
           const replacedOrder = withdraw.rows[0].dorder;
@@ -267,17 +268,17 @@ module.exports = function createReservesRoutes({ pool, requireEventManager, push
               "SELECT name, dive_list_locks_at FROM events WHERE id = $1",
               [eventId],
             );
-            const evName = evRow.rows[0]?.name || "the event";
+            const evName = evRow.rows[0]?.name || serviceText('the event');
             const lockAt = evRow.rows[0]?.dive_list_locks_at;
             const lockHint = lockAt
-              ? ` Dive list locks at ${new Date(lockAt).toLocaleString()}.`
+              ? serviceText(' Dive list locks at {0}.', new Date(lockAt).toLocaleString())
               : "";
             await push.sendNotification([competitorId], {
               category:  "reserve_promoted",
-              title:     `You've been promoted into "${evName}"`,
+              title:     noticeText('You\'ve been promoted into "{0}"', evName),
               body:      replacedName
-                ? `${replacedName} withdrew — you're now competing in their slot.${lockHint} Confirm or edit your dive list now.`
-                : `You're now competing.${lockHint} Confirm or edit your dive list now.`,
+                ? noticeText('{0} withdrew — you\'re now competing in their slot.{1} Confirm or edit your dive list now.', replacedName, lockHint)
+                : noticeText('You\'re now competing.{0} Confirm or edit your dive list now.', lockHint),
               data:      {
                 event_id: eventId,
                 replaced_competitor_id: replaces_competitor_id || null,
@@ -300,7 +301,7 @@ module.exports = function createReservesRoutes({ pool, requireEventManager, push
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Promote Reserve Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }

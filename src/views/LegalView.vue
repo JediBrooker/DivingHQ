@@ -6,11 +6,8 @@
 // raw the same way the guide imports its topics. One source, so the policy in
 // the repo and the one people agree to at sign-up can't drift apart.
 //
-// Body text stays English on purpose: it's legal text, and a machine
-// translation that says something slightly different would be worse than
-// none. Non-English readers get a one-line note saying so. The chrome around
-// it (top bar, footer, the note) is translated like everything else.
-import { computed, watch, nextTick } from 'vue'
+// Translated policies are for reference. Readers can always open the English original.
+import { ref, computed, watch, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import privacyMd from '../../docs/privacy-policy.md?raw'
@@ -30,6 +27,8 @@ const props = defineProps({
 const DOCS = { privacy: privacyMd, terms: termsMd, support: supportMd, deletion: deletionMd }
 
 const { locale } = useI18n()
+const original = ref(false)
+watch([locale, () => props.doc], () => { original.value = false })
 
 // MarkdownArticle swaps in this deployment's SUPPORT_EMAIL where the
 // documents name the hosted inbox.
@@ -53,9 +52,12 @@ watch(() => props.doc, () => nextTick(() => window.scrollTo(0, 0)))
       </div>
     </div>
 
-    <p v-if="locale !== 'en'" class="legal-lang-note">{{ $t('legal.english_only') }}</p>
+    <p v-if="locale !== 'en'" class="legal-lang-note">{{ $msg('This translation is for convenience. The original English text applies.') }}
+      <button class="btn btn-ghost btn-sm" @click="original = !original">
+        {{ original ? $msg('Show translation') : $msg('Read original English') }}
+      </button></p>
 
-    <MarkdownArticle :md="md" />
+    <MarkdownArticle :md="md" :original="original" :lang="original ? 'en' : locale" :dir="original ? 'ltr' : undefined" />
 
     <footer class="legal-footer">
       <RouterLink to="/privacy" :class="{ 'is-current': doc === 'privacy' }">{{ $t('legal.privacy_title') }}</RouterLink>

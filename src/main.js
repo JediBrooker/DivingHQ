@@ -1,5 +1,6 @@
 import { isNativeApp, installNativeLifecycle } from './lib/native-platform'
 import { pauseNativeSockets, resumeNativeSockets } from './composables/useSocket'
+import { uiText } from './lib/copy.js'
 import { createApp, defineAsyncComponent } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
@@ -34,6 +35,7 @@ useUiStore().applyTheme()
 // once onto the new build rather than let the click silently do nothing.
 installStaleChunkRecovery(router)
 app.use(i18n)
+app.config.globalProperties.$msg = uiText
 // v-tip: instant tooltip replacement for `title=`. See
 // src/directives/tip.js for the rationale (native title has a
 // ~500ms browser delay, this swaps it for a CSS-only ::after that

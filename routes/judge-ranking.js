@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Judge Ranking Analysis: "what would the standings have been if
 // every judge had scored unanimously like one specific judge?"
 //
@@ -407,11 +408,11 @@ module.exports = function createJudgeRankingRouter({ pool, optionalAuth }) {
     try {
       if (!(await visible(req, res))) return;
       const result = await buildAnalysis(pool, req.params.id);
-      if (result.notFound) return res.status(404).json({ error: "Event not found" });
+      if (result.notFound) return res.status(404).json({ error: serviceText('Event not found') });
       res.json(result);
     } catch (err) {
       console.error("[Judge Ranking Analysis Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -425,7 +426,7 @@ module.exports = function createJudgeRankingRouter({ pool, optionalAuth }) {
     try {
       if (!(await visible(req, res))) return;
       const result = await buildAnalysis(pool, req.params.id);
-      if (result.notFound) return res.status(404).json({ error: "Event not found" });
+      if (result.notFound) return res.status(404).json({ error: serviceText('Event not found') });
       const { event, judges, divers } = result;
       const slug = slugify(event.name);
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
@@ -459,7 +460,7 @@ module.exports = function createJudgeRankingRouter({ pool, optionalAuth }) {
       res.end();
     } catch (err) {
       console.error("[Judge Ranking CSV Error]", err.message);
-      if (!res.headersSent) res.status(500).json({ error: "Internal server error" });
+      if (!res.headersSent) res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -470,7 +471,7 @@ module.exports = function createJudgeRankingRouter({ pool, optionalAuth }) {
     try {
       if (!(await visible(req, res))) return;
       const result = await buildAnalysis(pool, req.params.id);
-      if (result.notFound) return res.status(404).json({ error: "Event not found" });
+      if (result.notFound) return res.status(404).json({ error: serviceText('Event not found') });
       const { event, judges, divers } = result;
       const slug = slugify(event.name);
 
@@ -493,10 +494,10 @@ module.exports = function createJudgeRankingRouter({ pool, optionalAuth }) {
       doc.font("Helvetica-Bold").fontSize(18).fillColor("#0f172a")
         .text(event.name, { align: "center" });
       doc.font("Helvetica").fontSize(10).fillColor("#475569")
-        .text("Judge Ranking Analysis", { align: "center" });
+        .text(serviceText('Judge Ranking Analysis'), { align: "center" });
       const meta = [
         event.gender, event.height,
-        `${event.total_rounds} rounds`, `${event.number_of_judges} judges`,
+        serviceText('{0} rounds', event.total_rounds), serviceText('{0} judges', event.number_of_judges),
       ].filter(Boolean).join("  ·  ");
       doc.font("Helvetica").fontSize(9).fillColor("#64748b")
         .text(meta, { align: "center" });
@@ -507,7 +508,7 @@ module.exports = function createJudgeRankingRouter({ pool, optionalAuth }) {
 
       if (!divers.length) {
         doc.font("Helvetica-Oblique").fontSize(11).fillColor("#64748b")
-          .text("No scored dives for this event yet.", { align: "center" });
+          .text(serviceText('No scored dives for this event yet.'), { align: "center" });
         doc.end();
         return;
       }
@@ -587,16 +588,16 @@ module.exports = function createJudgeRankingRouter({ pool, optionalAuth }) {
       doc.moveDown(0.8);
       doc.font("Helvetica-Oblique").fontSize(8).fillColor("#94a3b8")
         .text(
-          `Generated ${new Date().toLocaleString()} via DivingHQ.  ` +
-          "Each judge column shows the rank this diver would hold if every " +
-          "judge had scored unanimously like that judge.",
+          serviceText('Generated {0} via DivingHQ.  ', new Date().toLocaleString()) +
+          serviceText('Each judge column shows the rank this diver would hold if every ') +
+          serviceText('judge had scored unanimously like that judge.'),
           { align: "center" },
         );
 
       doc.end();
     } catch (err) {
       console.error("[Judge Ranking PDF Error]", err.message);
-      if (!res.headersSent) res.status(500).json({ error: "Failed to generate PDF" });
+      if (!res.headersSent) res.status(500).json({ error: serviceText('Failed to generate PDF') });
     }
   });
 

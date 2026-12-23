@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Public meet landing page. Shows the meet's metadata (host org,
 // venue, dates, sponsor) plus every event nested inside, grouped
 // by status. Each event card jumps into the existing
@@ -28,9 +29,9 @@ const features = useFeaturesStore()
 
 // Public access purchases shown on the meet page (each hidden until on sale).
 const accessKinds = [
-  { kind: 'spectator_ticket', title: 'Spectator ticket' },
-  { kind: 'livestream', title: 'Livestream access' },
-  { kind: 'programme', title: 'Programme' },
+  { kind: 'spectator_ticket', title: uiText('Spectator ticket') },
+  { kind: 'livestream', title: uiText('Livestream access') },
+  { kind: 'programme', title: uiText('Programme') },
 ]
 
 const meet = ref(null)
@@ -114,14 +115,14 @@ async function load(id) {
     })
     if (!result.data) {
       // Network failed and we have no cache. Surface to UX.
-      throw new Error('Failed to load meet')
+      throw new Error(uiText('Failed to load meet'))
     }
     const body = result.data
     meet.value = body.meet
     events.value = Array.isArray(body.events) ? body.events : []
     participatingOrgs.value = Array.isArray(body.participating_orgs) ? body.participating_orgs : []
   } catch (err) {
-    error.value = err.message || 'Failed to load meet'
+    error.value = err.message || uiText('Failed to load meet')
   } finally {
     loading.value = false
   }
@@ -157,17 +158,17 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
   <div class="meet-wrap">
     <!-- Top nav -->
     <div class="meet-nav">
-      <nav class="sb-crumbs" aria-label="Breadcrumb">
-        <RouterLink to="/scoreboard" class="sb-crumb-link">All Meets</RouterLink>
+      <nav class="sb-crumbs" :aria-label="$msg('Breadcrumb')">
+        <RouterLink to="/scoreboard" class="sb-crumb-link">{{ $msg('All Meets') }}</RouterLink>
         <span class="sb-crumb-sep" aria-hidden="true">›</span>
-        <span class="sb-crumb-current">{{ meet?.name || 'Meet' }}</span>
+        <span class="sb-crumb-current">{{ meet?.name || $msg('Meet') }}</span>
       </nav>
       <button v-if="meet"
               type="button"
               class="btn btn-ghost btn-sm"
-              v-tip="'Pick what to include (dive lists, judges, timings) then download PDF or CSV'"
+              v-tip="$msg('Pick what to include (dive lists, judges, timings) then download PDF or CSV')"
               @click="exportChooserOpen = true">
-        📄 Program export…
+        {{ $msg('📄 Program export…') }}
       </button>
     </div>
 
@@ -180,21 +181,20 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
       <div class="export-modal">
         <div class="export-head">
           <div>
-            <div class="export-title">📄 Program export</div>
-            <div class="export-sub">Tick what to include, pick a format</div>
+            <div class="export-title">{{ $msg('📄 Program export') }}</div>
+            <div class="export-sub">{{ $msg('Tick what to include, pick a format') }}</div>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" @click="closeExportChooser">Close</button>
+          <button type="button" class="btn btn-ghost btn-sm" @click="closeExportChooser">{{ $msg('Close') }}</button>
         </div>
 
         <ul class="export-options">
           <li class="export-option export-option-locked"
-              v-tip="'Always included — the program is built on the event schedule'">
+              v-tip="$msg('Always included — the program is built on the event schedule')">
             <span class="export-check" aria-hidden="true">✓</span>
             <div class="export-option-text">
-              <div class="export-option-title">Event schedule</div>
+              <div class="export-option-title">{{ $msg('Event schedule') }}</div>
               <div class="export-option-desc">
-                Name, format, age group, gender, height, rounds, judges, scheduled time,
-                competitor count, status. Always included.
+                {{ $msg('Name, format, age group, gender, height, rounds, judges, scheduled time, competitor count, status. Always included.') }}
               </div>
             </div>
           </li>
@@ -203,10 +203,9 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
             <label>
               <input type="checkbox" v-model="exportOpts.diveLists">
               <div class="export-option-text">
-                <div class="export-option-title">Dive lists</div>
+                <div class="export-option-title">{{ $msg('Dive lists') }}</div>
                 <div class="export-option-desc">
-                  Every diver in start-order with their per-round dives (code · position ·
-                  DD · description). Withdrawn divers + reserves included for completeness.
+                  {{ $msg('Every diver in start-order with their per-round dives (code · position · DD · description). Withdrawn divers + reserves included for completeness.') }}
                 </div>
               </div>
             </label>
@@ -216,9 +215,9 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
             <label>
               <input type="checkbox" v-model="exportOpts.judges">
               <div class="export-option-text">
-                <div class="export-option-title">Judge panels</div>
+                <div class="export-option-title">{{ $msg('Judge panels') }}</div>
                 <div class="export-option-desc">
-                  Panel members per event (J-number, name, country).
+                  {{ $msg('Panel members per event (J-number, name, country).') }}
                 </div>
               </div>
             </label>
@@ -228,10 +227,9 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
             <label>
               <input type="checkbox" v-model="exportOpts.timing">
               <div class="export-option-text">
-                <div class="export-option-title">Estimated event duration</div>
+                <div class="export-option-title">{{ $msg('Estimated event duration') }}</div>
                 <div class="export-option-desc">
-                  Per-event ETA + a meet-total summary at the end. You pick the
-                  per-dive cadence below.
+                  {{ $msg('Per-event ETA + a meet-total summary at the end. You pick the per-dive cadence below.') }}
                 </div>
               </div>
             </label>
@@ -240,8 +238,8 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
                  fit a meet with a shot clock and snappy operator,
                  60 s suits a junior meet with deliberate warm-ups. -->
             <div v-if="exportOpts.timing" class="export-timing">
-              <span class="export-timing-label">Seconds per dive</span>
-              <div class="export-timing-pills" role="radiogroup" aria-label="Seconds per dive">
+              <span class="export-timing-label">{{ $msg('Seconds per dive') }}</span>
+              <div class="export-timing-pills" role="radiogroup" :aria-label="$msg('Seconds per dive')">
                 <label v-for="n in [30, 45, 60]" :key="n"
                        :class="['export-timing-pill', exportSecondsPerDive === n ? 'is-active' : '']">
                   <input type="radio" :value="n" v-model="exportSecondsPerDive">
@@ -257,19 +255,19 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
              :href="programPdfHref"
              target="_blank" rel="noopener"
              @click="closeExportChooser">
-            Download PDF
+            {{ $msg('Download PDF') }}
           </a>
           <a class="btn btn-ghost"
              :href="programCsvHref"
              @click="closeExportChooser">
-            Download CSV
+            {{ $msg('Download CSV') }}
           </a>
         </div>
       </div>
     </div>
 
-    <div v-if="loading" class="empty">Loading meet…</div>
-    <div v-else-if="error" class="msg msg-error">Couldn't load meet: {{ error }}</div>
+    <div v-if="loading" class="empty">{{ $msg('Loading meet…') }}</div>
+    <div v-else-if="error" class="msg msg-error">{{ $msg('Couldn\'t load meet:') }} {{ error }}</div>
 
     <template v-else-if="meet">
       <!-- Hero -->
@@ -289,15 +287,15 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
         <div class="status-strip">
           <div v-if="liveCount" class="status-cell status-live">
             <span class="status-num">{{ liveCount }}</span>
-            <span class="status-lbl">Live now</span>
+            <span class="status-lbl">{{ $msg('Live now') }}</span>
           </div>
           <div v-if="upcomingCount" class="status-cell status-upcoming">
             <span class="status-num">{{ upcomingCount }}</span>
-            <span class="status-lbl">Upcoming</span>
+            <span class="status-lbl">{{ $msg('Upcoming') }}</span>
           </div>
           <div v-if="completedCount" class="status-cell status-done">
             <span class="status-num">{{ completedCount }}</span>
-            <span class="status-lbl">Completed</span>
+            <span class="status-lbl">{{ $msg('Completed') }}</span>
           </div>
         </div>
 
@@ -307,11 +305,11 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
              country is shown elsewhere (.hero-ctry), this is the
              VISITING countries. -->
         <div v-if="participatingOrgs.length" class="participating-strip">
-          <span class="participating-pulse">🌐 International</span>
+          <span class="participating-pulse">{{ $msg('🌐 International') }}</span>
           <span class="participating-sub">
-            Hosted by {{ meet.org_name
+            {{ $msg('Hosted by') }} {{ meet.org_name
               }}<template v-if="meet.country_code"> ({{ meet.country_code }})</template>
-            · Visiting:
+            {{ $msg('· Visiting:') }}
           </span>
           <span class="participating-list">
             <span v-for="o in participatingOrgs" :key="o.org_id" class="participating-chip"
@@ -330,7 +328,7 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
              meet has no sponsor name and no logos. -->
         <div v-if="meet.sponsor_name || meet.sponsor_logo_url"
              class="sponsor-strip sponsor-strip-inline">
-          <span class="sponsor-prefix">Powered by</span>
+          <span class="sponsor-prefix">{{ $msg('Powered by') }}</span>
           <SponsorRotation :meet-id="meet.id" placement="inline" />
           <!-- Fallback: when the rotation has no images (the
                legacy fallback only carries a name, no URL), the
@@ -347,10 +345,10 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
       <section v-if="meet && features.payments" class="meet-reg-section">
         <FeePreviewCard
           hide-when-unset
-          title="Meet registration"
+          :title="$msg('Meet registration')"
           :load-url="`/api/meets/${meet.id}/fees`"
           :checkout-url="`/api/meets/${meet.id}/checkout`"
-          coming-soon-message="Online meet registration is coming soon."
+          :coming-soon-message="$msg('Online meet registration is coming soon.')"
         />
         <!-- Public access purchases: each hidden until the federation puts
              it on sale, then shown with a coming-soon pay action. -->
@@ -361,7 +359,7 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
           :title="a.title"
           :load-url="`/api/meets/${meet.id}/access?kind=${a.kind}`"
           :checkout-url="`/api/meets/${meet.id}/access/checkout?kind=${a.kind}`"
-          coming-soon-message="Online sales are coming soon."
+          :coming-soon-message="$msg('Online sales are coming soon.')"
         />
         <!-- Discounted whole-meet bundle (hidden until a federation sets one). -->
         <MeetBundleCard :meet-id="meet.id" />
@@ -373,8 +371,8 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
            live broadcast or completed recap. -->
       <section v-if="events.length" class="event-section">
         <div class="section-head">
-          <span v-if="liveEvents.length" class="live-pulse">LIVE NOW</span>
-          <span class="section-title">Events</span>
+          <span v-if="liveEvents.length" class="live-pulse">{{ $msg('LIVE NOW') }}</span>
+          <span class="section-title">{{ $msg('Events') }}</span>
         </div>
         <MeetEventGrid
           :rows="progression.rows"
@@ -384,7 +382,7 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
       </section>
 
       <div v-if="!events.length" class="empty">
-        No events scheduled for this meet yet.
+        {{ $msg('No events scheduled for this meet yet.') }}
       </div>
     </template>
   </div>

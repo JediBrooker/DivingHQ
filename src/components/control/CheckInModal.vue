@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* CheckInModal: pre-meet door-pass list, extracted from the
  * old all-in-one ControlView (#2 from the feature roadmap). Each unique
  * diver gets a Present / Late / DNS chip. When the pre-meet
@@ -94,12 +95,12 @@ async function confirmCheckInComplete() {
   // empty list is usually a mistake, so double-check first.
   const anyMarked = (checkInRows.value || []).some(r => r.status)
   if (!anyMarked && !await confirmAction({
-    title: 'Confirm check-in complete?',
+    title: uiText('Confirm check-in complete?'),
     body:
-      `No divers have been marked yet for "${props.event.name}". ` +
-      `Confirm check-in complete anyway?`,
-    confirmLabel: 'Confirm anyway',
-    cancelLabel: 'Go back',
+      uiText('No divers have been marked yet for "{0}". ', props.event.name) +
+      uiText('Confirm check-in complete anyway?'),
+    confirmLabel: uiText('Confirm anyway'),
+    cancelLabel: uiText('Go back'),
     confirmKind: 'warn',
   })) return
   busy.value = true
@@ -115,7 +116,7 @@ async function confirmCheckInComplete() {
     emit('confirmed', { check_in_done_at: new Date().toISOString() })
     emit('close')
   } catch (err) {
-    showError('Failed to advance workflow: ' + err.message)
+    showError(uiText('Failed to advance workflow: ') + err.message)
   } finally {
     busy.value = false
   }
@@ -125,7 +126,7 @@ async function confirmCheckInComplete() {
 <template>
   <BaseModal max-width="720px" @close="$emit('close')">
     <template #default="{ titleId }">
-      <ModalHeader :title-id="titleId" title="Check-in" :subtitle="event?.name" @close="$emit('close')">
+      <ModalHeader :title-id="titleId" :title="$msg('Check-in')" :subtitle="event?.name" @close="$emit('close')">
         <span class="checkin-tally">
           <span class="tally-present">✓ {{ checkInCounts.present }}</span>
           <span class="tally-late">⏱ {{ checkInCounts.late }}</span>
@@ -135,12 +136,11 @@ async function confirmCheckInComplete() {
       </ModalHeader>
       <div class="lb-body">
         <p class="hint" style="margin-bottom: 0.6rem">
-          Tap a chip to set the diver's status. Clicking the same chip again clears it
-          (back to pending). Updates persist instantly and broadcast to other operators.
+          {{ $msg('Tap a chip to set the diver\'s status. Clicking the same chip again clears it (back to pending). Updates persist instantly and broadcast to other operators.') }}
         </p>
-        <div v-if="checkInLoading" class="empty-mini">Loading…</div>
+        <div v-if="checkInLoading" class="empty-mini">{{ $msg('Loading…') }}</div>
         <div v-else-if="!checkInRows.length" class="empty-mini">
-          No divers entered for this event yet.
+          {{ $msg('No divers entered for this event yet.') }}
         </div>
         <div v-else class="checkin-list">
           <div v-for="row in checkInRows" :key="row.competitor_id"
@@ -155,13 +155,13 @@ async function confirmCheckInComplete() {
             <div class="checkin-chips">
               <button :class="['chip', 'chip-present', row.status === 'present' ? 'is-active' : '']"
                       @click="setAttendance(row, 'present')"
-                      v-tip="'Mark present'">✓ Present</button>
+                      v-tip="$msg('Mark present')">{{ $msg('✓ Present') }}</button>
               <button :class="['chip', 'chip-late', row.status === 'late' ? 'is-active' : '']"
                       @click="setAttendance(row, 'late')"
-                      v-tip="'Mark late'">⏱ Late</button>
+                      v-tip="$msg('Mark late')">{{ $msg('⏱ Late') }}</button>
               <button :class="['chip', 'chip-absent', row.status === 'absent' ? 'is-active' : '']"
                       @click="setAttendance(row, 'absent')"
-                      v-tip="'Mark absent / DNS'">✕ DNS</button>
+                      v-tip="$msg('Mark absent / DNS')">{{ $msg('✕ DNS') }}</button>
             </div>
           </div>
         </div>
@@ -175,13 +175,13 @@ async function confirmCheckInComplete() {
            workflow has already moved past check-in. -->
       <div v-if="workflowState === 'check-in'" class="lb-footer">
         <span class="checkin-footer-hint">
-          Mark each diver, then confirm to advance the workflow.
+          {{ $msg('Mark each diver, then confirm to advance the workflow.') }}
         </span>
         <button class="btn btn-sm wf-btn wf-btn-red"
                 :disabled="busy || checkInLoading"
                 @click="confirmCheckInComplete"
-                v-tip="'Stamp check-in complete and advance to Randomise.'">
-          ✓ Check-in Complete — Continue
+                v-tip="$msg('Stamp check-in complete and advance to Randomise.')">
+          {{ $msg('✓ Check-in Complete — Continue') }}
         </button>
       </div>
     </template>

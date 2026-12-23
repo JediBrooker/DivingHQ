@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, onMounted } from 'vue'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
@@ -52,10 +53,10 @@ const closedReason = computed(() => {
   const ev = event.value
   if (!ev) return ''
   if (ev.status && ev.status !== 'Upcoming') {
-    return `"${ev.name}" has already started — entries are closed.`
+    return uiText('"{0}" has already started — entries are closed.', ev.name)
   }
   if (ev.entries_close_at && new Date(ev.entries_close_at) <= new Date()) {
-    return `Entries for "${ev.name}" closed at ${new Date(ev.entries_close_at).toLocaleString()}.`
+    return uiText('Entries for "{0}" closed at {1}.', ev.name, new Date(ev.entries_close_at).toLocaleString())
   }
   return ''
 })
@@ -94,7 +95,7 @@ async function load() {
 
     event.value = allEvents.find(e => e.id === eventId.value) || null
     if (!event.value) {
-      errorMsg.value = 'Event not found.'
+      errorMsg.value = uiText('Event not found.')
       return
     }
     members.value = teamMembers
@@ -103,7 +104,7 @@ async function load() {
     // synthetic placeholder if the team is in another org and
     // the user is a system admin.
     team.value = (allTeamsInOrg || []).find(t => t.id === teamId.value)
-      || { id: teamId.value, name: 'Team', short_code: null }
+      || { id: teamId.value, name: uiText('Team'), short_code: null }
 
     // Pre-fill rounds from existing list (or blank rows)
     const existing = new Map(existingList.map(r => [r.round_number, r]))
@@ -165,7 +166,7 @@ const isComplete = computed(() => rounds.value.every(r => {
 
 async function save() {
   if (!isComplete.value) {
-    errorMsg.value = 'Every round needs a dive, a diver, and (for synchro rounds) a partner.'
+    errorMsg.value = uiText('Every round needs a dive, a diver, and (for synchro rounds) a partner.')
     return
   }
   // Server gates this too, but fail fast on a stale tab so the
@@ -206,61 +207,61 @@ onMounted(load)
       <div class="page-label">{{ $t('competitor.page_label') }}</div>
       <h1 class="page-title">{{ team?.name || '…' }}</h1>
       <div v-if="event" class="page-sub">
-        {{ event.name }} · {{ event.gender }} · {{ event.height || '—' }} · {{ event.total_rounds }} rounds
+        {{ event.name }} · {{ $msg(event.gender) }} · {{ event.height || '—' }} · {{ event.total_rounds }} {{ $msg('rounds') }}
       </div>
     </div>
     <RouterLink to="/teams" class="btn btn-ghost">← {{ $t('teams.title') }}</RouterLink>
   </div>
 
   <div class="main">
-    <div v-if="loading" class="empty">Loading…</div>
+    <div v-if="loading" class="empty">{{ $msg('Loading…') }}</div>
     <div v-else-if="errorMsg" class="msg msg-error">{{ errorMsg }}</div>
     <template v-else>
       <div v-if="!isAcceptingEntries" class="msg msg-error" style="margin-bottom:0.75rem">
-        {{ closedReason }} You can no longer edit this dive list.
+        {{ closedReason }} {{ $msg('You can no longer edit this dive list.') }}
       </div>
       <div v-else-if="event?.entries_close_at" class="hint-line" style="margin-bottom:0.75rem">
-        Entries close {{ new Date(event.entries_close_at).toLocaleString() }}.
+        {{ $msg('Entries close') }} {{ new Date(event.entries_close_at).toLocaleString() }}.
       </div>
       <div class="header-bar">
         <div class="dd-summary">
           <div class="dd-num">{{ totalDD }}</div>
-          <div class="dd-label">Total DD</div>
+          <div class="dd-label">{{ $msg('Total DD') }}</div>
         </div>
         <button class="btn btn-primary"
                 :disabled="saving || !isComplete || !isAcceptingEntries"
                 @click="save">
-          {{ saving ? 'Saving…'
-             : !isAcceptingEntries ? 'Entries closed'
-             : 'Save dive list' }}
+          {{ saving ? $msg('Saving…')
+             : !isAcceptingEntries ? $msg('Entries closed')
+             : $msg('Save dive list') }}
         </button>
       </div>
 
       <div class="rounds">
         <div v-for="(r, idx) in rounds" :key="r.round_number"
              :class="['round-card', r.dive ? 'filled' : '']">
-          <div class="round-num">Round {{ r.round_number }}</div>
+          <div class="round-num">{{ $msg('Round') }} {{ r.round_number }}</div>
 
           <div class="round-controls">
             <div class="type-toggle">
               <button :class="['type-btn', r.type === 'individual' ? 'active' : '']"
-                      @click="setType(idx, 'individual')">Individual</button>
+                      @click="setType(idx, 'individual')">{{ $msg('Individual') }}</button>
               <button :class="['type-btn', r.type === 'synchro' ? 'active synchro' : '']"
-                      @click="setType(idx, 'synchro')">Synchro</button>
+                      @click="setType(idx, 'synchro')">{{ $msg('Synchro') }}</button>
             </div>
 
             <div class="member-pickers">
               <div class="field">
-                <label class="field-label">{{ r.type === 'synchro' ? 'Diver A' : 'Diver' }}</label>
+                <label class="field-label">{{ r.type === 'synchro' ? $msg('Diver A') : $msg('Diver') }}</label>
                 <select class="select" v-model="r.competitor_id">
-                  <option value="">— Select —</option>
+                  <option value="">{{ $msg('— Select —') }}</option>
                   <option v-for="m in members" :key="m.id" :value="m.id">{{ m.full_name }}</option>
                 </select>
               </div>
               <div v-if="r.type === 'synchro'" class="field">
-                <label class="field-label">Diver B</label>
+                <label class="field-label">{{ $msg('Diver B') }}</label>
                 <select class="select" v-model="r.partner_id">
-                  <option value="">— Select —</option>
+                  <option value="">{{ $msg('— Select —') }}</option>
                   <option v-for="m in members.filter(x => x.id !== r.competitor_id)"
                           :key="m.id" :value="m.id">{{ m.full_name }}</option>
                 </select>
@@ -282,7 +283,7 @@ onMounted(load)
               <div class="dive-dd">DD {{ r.dive.dd }}</div>
             </template>
             <template v-else>
-              <div class="dive-placeholder">Tap to pick a dive…</div>
+              <div class="dive-placeholder">{{ $msg('Tap to pick a dive…') }}</div>
             </template>
           </div>
         </div>
@@ -294,12 +295,12 @@ onMounted(load)
   <div v-if="showDiveModal" class="modal-backdrop" @click.self="showDiveModal = false">
     <div class="dive-modal">
       <div class="dive-modal-head">
-        <h3>Pick a dive</h3>
-        <button class="btn btn-ghost btn-sm" @click="showDiveModal = false">Close ✕</button>
+        <h3>{{ $msg('Pick a dive') }}</h3>
+        <button class="btn btn-ghost btn-sm" @click="showDiveModal = false">{{ $msg('Close ✕') }}</button>
       </div>
-      <input class="input" type="text" v-model="diveSearch" placeholder="Search code or description (e.g. 101C)…">
+      <input class="input" type="text" v-model="diveSearch" :placeholder="$msg('Search code or description (e.g. 101C)…')">
       <div class="dive-modal-body">
-        <p v-if="!filteredDives.length" class="empty">No dives match.</p>
+        <p v-if="!filteredDives.length" class="empty">{{ $msg('No dives match.') }}</p>
         <div v-for="d in filteredDives" :key="d.id" class="dive-result"
              role="button"
              tabindex="0"

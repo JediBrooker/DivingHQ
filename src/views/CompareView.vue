@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
@@ -41,7 +42,7 @@ async function loadOne(id, side) {
     if (side === 'a') profileA.value = data
     else              profileB.value = data
   } catch (err) {
-    setError(err.message || 'Failed to load profile')
+    setError(err.message || uiText('Failed to load profile'))
     if (side === 'a') profileA.value = null
     else              profileB.value = null
   } finally {
@@ -82,10 +83,10 @@ const statRows = computed(() => {
   const b = profileB.value?.stats
   if (!a && !b) return []
   return [
-    { label: 'Meets Entered',     a: a?.total_meets,      b: b?.total_meets,      higherIsBetter: true  },
-    { label: 'Dives Performed',   a: a?.total_dives,      b: b?.total_dives,      higherIsBetter: true  },
-    { label: 'Avg DD Attempted',  a: a?.avg_dd,           b: b?.avg_dd,           higherIsBetter: true,  fixed: 2 },
-    { label: 'Best Single Dive',  a: a?.best_single_dive, b: b?.best_single_dive, higherIsBetter: true,  fixed: 1 },
+    { label: uiText('Meets Entered'),     a: a?.total_meets,      b: b?.total_meets,      higherIsBetter: true  },
+    { label: uiText('Dives Performed'),   a: a?.total_dives,      b: b?.total_dives,      higherIsBetter: true  },
+    { label: uiText('Avg DD Attempted'),  a: a?.avg_dd,           b: b?.avg_dd,           higherIsBetter: true,  fixed: 2 },
+    { label: uiText('Best Single Dive'),  a: a?.best_single_dive, b: b?.best_single_dive, higherIsBetter: true,  fixed: 1 },
   ]
 })
 
@@ -258,7 +259,7 @@ onMounted(async () => {
     <div class="page-header">
       <div>
         <div class="page-label">{{ $t('compare.title') }}</div>
-        <h1 class="page-title">Head-to-Head</h1>
+        <h1 class="page-title">{{ $msg('Head-to-Head') }}</h1>
         <div class="page-sub">
           {{ $t('compare.subtitle') }}
         </div>
@@ -274,14 +275,14 @@ onMounted(async () => {
           <input
             class="input"
             type="text"
-            placeholder="Type a name…"
+            :placeholder="$msg('Type a name…')"
             v-model="queryA"
             @input="onInput('a')"
             @focus="openA = true"
             @blur="closeAutocomplete('a')"
           >
-          <button v-if="queryA" class="picker-clear" @click="clearSide('a')" v-tip="'Clear'">✕</button>
-          <button class="btn btn-ghost btn-sm picker-browse" @click="openBrowse('a')">Browse</button>
+          <button v-if="queryA" class="picker-clear" @click="clearSide('a')" v-tip="$msg('Clear')">✕</button>
+          <button class="btn btn-ghost btn-sm picker-browse" @click="openBrowse('a')">{{ $msg('Browse') }}</button>
           <ul v-if="openA && resultsA.length" class="autocomplete-list">
             <li
               v-for="d in resultsA"
@@ -298,7 +299,7 @@ onMounted(async () => {
           </ul>
           <div v-else-if="openA && queryA.trim().length >= 2 && !resultsA.length"
                class="autocomplete-empty">
-            No matches for "{{ queryA }}"
+            {{ $msg('No matches for &quot;') }}{{ queryA }}"
           </div>
         </div>
       </div>
@@ -309,14 +310,14 @@ onMounted(async () => {
           <input
             class="input"
             type="text"
-            placeholder="Type a name…"
+            :placeholder="$msg('Type a name…')"
             v-model="queryB"
             @input="onInput('b')"
             @focus="openB = true"
             @blur="closeAutocomplete('b')"
           >
-          <button v-if="queryB" class="picker-clear" @click="clearSide('b')" v-tip="'Clear'">✕</button>
-          <button class="btn btn-ghost btn-sm picker-browse" @click="openBrowse('b')">Browse</button>
+          <button v-if="queryB" class="picker-clear" @click="clearSide('b')" v-tip="$msg('Clear')">✕</button>
+          <button class="btn btn-ghost btn-sm picker-browse" @click="openBrowse('b')">{{ $msg('Browse') }}</button>
           <ul v-if="openB && resultsB.length" class="autocomplete-list">
             <li
               v-for="d in resultsB"
@@ -333,16 +334,16 @@ onMounted(async () => {
           </ul>
           <div v-else-if="openB && queryB.trim().length >= 2 && !resultsB.length"
                class="autocomplete-empty">
-            No matches for "{{ queryB }}"
+            {{ $msg('No matches for &quot;') }}{{ queryB }}"
           </div>
         </div>
       </div>
     </div>
 
     <!-- Loading / error states -->
-    <div v-if="loadingA || loadingB" class="empty">Loading…</div>
+    <div v-if="loadingA || loadingB" class="empty">{{ $msg('Loading…') }}</div>
     <div v-else-if="!profileA && !profileB" class="empty">
-      Pick two divers above to see them head-to-head.
+      {{ $msg('Pick two divers above to see them head-to-head.') }}
     </div>
 
     <!-- Comparison body -->
@@ -370,7 +371,7 @@ onMounted(async () => {
 
       <!-- Headline stats -->
       <div class="stat-card">
-        <div class="card-head">Headline Stats</div>
+        <div class="card-head">{{ $msg('Headline Stats') }}</div>
         <div v-for="row in statRows" :key="row.label" class="stat-row">
           <div :class="['stat-val', winner(row.a, row.b) === 'a' ? 'higher' : 'lower']">
             {{ row.a == null ? '—' : (row.fixed ? Number(row.a).toFixed(row.fixed) : row.a) }}
@@ -384,17 +385,17 @@ onMounted(async () => {
 
       <!-- Per-dive PB comparison -->
       <div v-if="pbCompare.length" class="stat-card">
-        <div class="card-head">Personal Bests By Dive</div>
+        <div class="card-head">{{ $msg('Personal Bests By Dive') }}</div>
         <div class="pb-row pb-head">
-          <div class="pb-cell pb-cell-a">Diver A</div>
-          <div class="pb-cell pb-mid">Dive</div>
-          <div class="pb-cell pb-cell-b">Diver B</div>
+          <div class="pb-cell pb-cell-a">{{ $msg('Diver A') }}</div>
+          <div class="pb-cell pb-mid">{{ $msg('Dive') }}</div>
+          <div class="pb-cell pb-cell-b">{{ $msg('Diver B') }}</div>
         </div>
         <div v-for="row in pbCompare" :key="row.key" class="pb-row">
           <div :class="['pb-cell', 'pb-cell-a', winner(row.a?.best_total, row.b?.best_total) === 'a' ? 'higher' : 'lower']">
             <span v-if="row.a">
               {{ Number(row.a.best_total).toFixed(1) }}
-              <span class="pb-attempts">·  {{ row.a.attempts }} attempt{{ row.a.attempts === 1 ? '' : 's' }}</span>
+              <span class="pb-attempts">·  {{ row.a.attempts }} {{ row.a.attempts === 1 ? $msg('attempt') : $msg('attempts') }}</span>
             </span>
             <span v-else class="dim">—</span>
           </div>
@@ -405,7 +406,7 @@ onMounted(async () => {
           <div :class="['pb-cell', 'pb-cell-b', winner(row.a?.best_total, row.b?.best_total) === 'b' ? 'higher' : 'lower']">
             <span v-if="row.b">
               {{ Number(row.b.best_total).toFixed(1) }}
-              <span class="pb-attempts">·  {{ row.b.attempts }} attempt{{ row.b.attempts === 1 ? '' : 's' }}</span>
+              <span class="pb-attempts">·  {{ row.b.attempts }} {{ row.b.attempts === 1 ? $msg('attempt') : $msg('attempts') }}</span>
             </span>
             <span v-else class="dim">—</span>
           </div>
@@ -415,14 +416,14 @@ onMounted(async () => {
 
     <!-- One side picked, other not yet -->
     <div v-else-if="profileA && !profileB" class="empty">
-      Pick Diver B above to compare.
+      {{ $msg('Pick Diver B above to compare.') }}
     </div>
     <div v-else-if="profileB && !profileA" class="empty">
-      Pick Diver A above to compare.
+      {{ $msg('Pick Diver A above to compare.') }}
     </div>
 
-    <div v-if="errorA" class="msg msg-error">Diver A: {{ errorA }}</div>
-    <div v-if="errorB" class="msg msg-error">Diver B: {{ errorB }}</div>
+    <div v-if="errorA" class="msg msg-error">{{ $msg('Diver A:') }} {{ errorA }}</div>
+    <div v-if="errorB" class="msg msg-error">{{ $msg('Diver B:') }} {{ errorB }}</div>
   </div>
 
   <!-- Browse modal: full filterable list of divers -->
@@ -430,36 +431,36 @@ onMounted(async () => {
   <div v-if="browseOpen" class="browse-modal" @click.stop>
     <div class="browse-head">
       <div class="browse-title">
-        Browse Divers
-        <span class="browse-target">picking <strong>Diver {{ browseSide.toUpperCase() }}</strong></span>
+        {{ $msg('Browse Divers') }}
+        <span class="browse-target">{{ $msg('picking') }} <strong>{{ $msg('Diver') }} {{ browseSide.toUpperCase() }}</strong></span>
       </div>
-      <button class="btn btn-ghost btn-sm" @click="closeBrowse">Close ✕</button>
+      <button class="btn btn-ghost btn-sm" @click="closeBrowse">{{ $msg('Close ✕') }}</button>
     </div>
     <div class="browse-filters">
       <input
         class="input"
         type="text"
-        placeholder="Search name…"
+        :placeholder="$msg('Search name…')"
         v-model="browseQ"
       >
       <select class="select" v-model="browseCountry">
-        <option value="">All countries</option>
+        <option value="">{{ $msg('All countries') }}</option>
         <option v-for="c in countryCodes" :key="c" :value="c">{{ c }}</option>
       </select>
       <select class="select" v-model="browseOrgId">
-        <option value="">All organisations</option>
+        <option value="">{{ $msg('All organisations') }}</option>
         <option v-for="o in orgs" :key="o.id" :value="o.id">{{ o.name }}</option>
       </select>
     </div>
     <div class="browse-body">
-      <div v-if="browseLoading" class="empty-mini">Loading…</div>
-      <div v-else-if="!browseRows.length" class="empty-mini">No divers match those filters.</div>
+      <div v-if="browseLoading" class="empty-mini">{{ $msg('Loading…') }}</div>
+      <div v-else-if="!browseRows.length" class="empty-mini">{{ $msg('No divers match those filters.') }}</div>
       <table v-else class="browse-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Organisation</th>
-            <th>Club</th>
+            <th>{{ $msg('Name') }}</th>
+            <th>{{ $msg('Organisation') }}</th>
+            <th>{{ $msg('Club') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -476,7 +477,7 @@ onMounted(async () => {
             </td>
             <td class="cell-action">
               <button class="btn btn-primary btn-sm" @click="selectDiver(browseSide, d)">
-                Pick
+                {{ $msg('Pick') }}
               </button>
             </td>
           </tr>
@@ -484,13 +485,13 @@ onMounted(async () => {
       </table>
     </div>
     <div class="browse-pager">
-      <button class="btn btn-ghost btn-sm" :disabled="browseOffset === 0" @click="prevPage">← Prev</button>
+      <button class="btn btn-ghost btn-sm" :disabled="browseOffset === 0" @click="prevPage">{{ $msg('← Prev') }}</button>
       <span class="pager-info">
-        {{ browseTotal === 0 ? '0' : `${browseOffset + 1}–${Math.min(browseOffset + browseLimit, browseTotal)} of ${browseTotal}` }}
+        {{ browseTotal === 0 ? '0' : $msg('{0}–{1} of {2}', browseOffset + 1, Math.min(browseOffset + browseLimit, browseTotal), browseTotal) }}
       </span>
       <button class="btn btn-ghost btn-sm"
               :disabled="browseOffset + browseLimit >= browseTotal"
-              @click="nextPage">Next →</button>
+              @click="nextPage">{{ $msg('Next →') }}</button>
     </div>
   </div>
 </template>

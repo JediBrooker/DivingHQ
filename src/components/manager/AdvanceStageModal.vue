@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* AdvanceStageModal is the stage-progression dialog (prelim/semi
  * to next stage), extracted from ManagerView.vue. Opened from a
  * Completed prelim/semifinal row's "Advance to next stage →"
@@ -55,10 +56,10 @@ async function loadAdvancePreview() {
     advanceChild.value  = preview.child
     advanceRanked.value = Array.isArray(preview.ranked) ? preview.ranked : []
     if (!advanceChild.value) {
-      advanceErr.value = 'No downstream event linked. Create the next stage event first.'
+      advanceErr.value = uiText('No downstream event linked. Create the next stage event first.')
     }
   } catch (err) {
-    advanceErr.value = err.message || 'Failed to load preview'
+    advanceErr.value = err.message || uiText('Failed to load preview')
   } finally {
     advanceLoading.value = false
   }
@@ -71,11 +72,11 @@ async function confirmAdvance() {
   const topN = parseInt(advanceTopN.value)
   const reserves = parseInt(advanceReserves.value) || 0
   if (!Number.isInteger(topN) || topN < 1) {
-    advanceErr.value = 'Top N must be a positive integer'
+    advanceErr.value = uiText('Top N must be a positive integer')
     return
   }
   if (topN + reserves > advanceRanked.value.length) {
-    advanceErr.value = `Only ${advanceRanked.value.length} divers were scored — top + reserves can't exceed that`
+    advanceErr.value = uiText('Only {0} divers were scored — top + reserves can\'t exceed that', advanceRanked.value.length)
     return
   }
   advanceLoading.value = true
@@ -90,14 +91,14 @@ async function confirmAdvance() {
     })
     const targetLabel = advanceChild.value?.format === 'final' ? 'final' : 'semi-final'
     showSuccess(
-      `Advanced ${result.advanced} diver${result.advanced === 1 ? '' : 's'} to the ${targetLabel}` +
-      (result.reserves ? ` (+${result.reserves} reserve${result.reserves === 1 ? '' : 's'})` : '') +
+      (result.advanced === 1 ? uiText('Advanced {0} diver to the {1}', result.advanced, targetLabel) : uiText('Advanced {0} divers to the {1}', result.advanced, targetLabel)) +
+      (result.reserves ? (result.reserves === 1 ? uiText(' (+{0} reserve)', result.reserves) : uiText(' (+{0} reserves)', result.reserves)) : '') +
       '.'
     )
     emit('advanced')
     emit('close')
   } catch (err) {
-    advanceErr.value = err.message || 'Failed to advance'
+    advanceErr.value = err.message || uiText('Failed to advance')
   } finally {
     advanceLoading.value = false
   }
@@ -110,55 +111,54 @@ async function confirmAdvance() {
       <ModalHeader :title-id="titleId" :title="$t('manager.modals.advance_title')" @close="$emit('close')" />
       <div class="lb-body">
       <p class="hint" style="margin-bottom:1rem">
-        Seed
+        {{ $msg('Seed') }}
         <strong>{{
-          advanceChild?.format === 'final' ? 'the final'
-          : advanceChild?.format === 'semifinal' ? 'the semi-final'
-          : 'the next stage'
+          advanceChild?.format === 'final' ? $msg('the final')
+          : advanceChild?.format === 'semifinal' ? $msg('the semi-final')
+          : $msg('the next stage')
         }}</strong>
-        from <strong>"{{ event.name }}"</strong> based on the World Aquatics tie-break ranking.
+        {{ $msg('from') }} <strong>"{{ event.name }}"</strong> {{ $msg('based on the World Aquatics tie-break ranking.') }}
         {{ RULE_REFERENCES.withdrawalAdvancement }}.
       </p>
 
       <div v-if="advanceErr" class="msg msg-error" style="margin-bottom:0.75rem">{{ advanceErr }}</div>
-      <div v-if="advanceLoading" class="hint" style="margin-bottom:0.75rem">Loading preview…</div>
+      <div v-if="advanceLoading" class="hint" style="margin-bottom:0.75rem">{{ $msg('Loading preview…') }}</div>
 
       <div v-if="!advanceLoading && advanceChild" class="advance-form">
         <div class="advance-field-row">
           <label class="advance-field">
-            <span class="label">Top N (primaries)</span>
+            <span class="label">{{ $msg('Top N (primaries)') }}</span>
             <input class="input" type="number" min="1" max="50" v-model="advanceTopN">
           </label>
           <label class="advance-field">
-            <span class="label">Reserves</span>
+            <span class="label">{{ $msg('Reserves') }}</span>
             <input class="input" type="number" min="0" max="50" v-model="advanceReserves">
             <span class="hint" style="margin-top:0.25rem">
-              Default 4 reserves (WA-typical buffer). Reserves carry forward
-              but don't compete unless promoted from Control Room.
+              {{ $msg('Default 4 reserves (WA-typical buffer). Reserves carry forward but don\'t compete unless promoted from Control Room.') }}
             </span>
           </label>
         </div>
 
         <div class="advance-field" style="margin-top:1rem">
-          <span class="label">Dive order in {{ advanceChild.format === 'final' ? 'the final' : 'the next stage' }}</span>
+          <span class="label">{{ $msg('Dive order in') }} {{ advanceChild.format === 'final' ? $msg('the final') : $msg('the next stage') }}</span>
           <label class="advance-radio">
             <input type="radio" value="inherit" v-model="advanceDiveOrder">
-            <span><strong>Inherit</strong> — carry the parent's dive order forward, drop non-progressors. <em>Override for non-WA-sanctioned events.</em></span>
+            <span><strong>{{ $msg('Inherit') }}</strong> {{ $msg('— carry the parent\'s dive order forward, drop non-progressors.') }} <em>{{ $msg('Override for non-WA-sanctioned events.') }}</em></span>
           </label>
           <label class="advance-radio">
             <input type="radio" value="reverse" v-model="advanceDiveOrder">
-            <span><strong>Reverse</strong> — top diver dives last. <em>{{ RULE_REFERENCES.stageStartOrder }}.</em></span>
+            <span><strong>{{ $msg('Reverse') }}</strong> {{ $msg('— top diver dives last.') }} <em>{{ RULE_REFERENCES.stageStartOrder }}.</em></span>
           </label>
           <label class="advance-radio">
             <input type="radio" value="random" v-model="advanceDiveOrder">
-            <span><strong>Random</strong> — re-randomise primaries.</span>
+            <span><strong>{{ $msg('Random') }}</strong> {{ $msg('— re-randomise primaries.') }}</span>
           </label>
         </div>
 
         <!-- Preview ranking -->
         <div class="advance-preview" v-if="advanceRanked.length">
           <div class="advance-preview-head">
-            Preview · {{ advanceRanked.length }} scored diver{{ advanceRanked.length === 1 ? '' : 's' }}
+            {{ $msg('Preview ·') }} {{ advanceRanked.length }} {{ advanceRanked.length === 1 ? $msg('scored diver') : $msg('scored divers') }}
           </div>
           <div v-for="(d, i) in advanceRanked" :key="d.competitor_id"
                :class="['advance-preview-row',
@@ -170,8 +170,8 @@ async function confirmAdvance() {
             <span class="advance-total">{{ Number(d.total).toFixed(2) }}</span>
             <span class="advance-tag">
               {{ i < parseInt(advanceTopN) ? '' :
-                 i < parseInt(advanceTopN) + parseInt(advanceReserves) ? `Reserve ${i - parseInt(advanceTopN) + 1}` :
-                 'cut' }}
+                 i < parseInt(advanceTopN) + parseInt(advanceReserves) ? $msg('Reserve {0}', i - parseInt(advanceTopN) + 1) :
+                 $msg('cut') }}
             </span>
           </div>
         </div>

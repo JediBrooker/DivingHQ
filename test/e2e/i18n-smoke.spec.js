@@ -56,6 +56,9 @@ for (const locale of ["es", "de", "ar"]) {
       await page.goto("/");
       await assertHealthyPage(page, `${locale} home`);
 
+      const copy = require('../../translations/ui/' + locale + '.json')
+      await expect(page.locator('#demo-meet .cv2-live-round').first()).toContainText(copy.Round)
+      await expect(page.locator('#demo-meet .cv2-tiles').first()).toHaveAttribute('aria-label', copy['Judge scores'])
       await page.goto("/login");
       await assertHealthyPage(page, `${locale} login`);
       await expect(page.locator('input[autocomplete="username"]')).toBeVisible();
@@ -70,10 +73,11 @@ for (const locale of ["es", "de", "ar"]) {
 
       await page.goto("/manager");
       await assertHealthyPage(page, `${locale} manager`);
-      // Master-detail Meet Manager: the "+ New event" action in the
-      // detail header proves the page mounted in this locale, the
-      // button text isn't translated so it's locale-stable.
-      await expect(page.getByRole("button", { name: /\+ New event/i })).toBeVisible();
+      const newEvent = page.getByTestId('manager-create-event')
+      await expect(newEvent).toHaveText(copy['+ New event'])
+      await expect(newEvent).not.toHaveText('+ New event')
+      await newEvent.click()
+      await expect(page.locator('.wizard-steps')).toContainText(copy['Schedule & rules'])
 
       const dir = await page.evaluate(() => document.documentElement.getAttribute("dir"));
       expect(dir).toBe(locale === "ar" ? "rtl" : "ltr");

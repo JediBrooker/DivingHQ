@@ -10,9 +10,9 @@ defineProps({
 
 <template>
   <div class="card">
-    <div class="card-head">Height Breakdown</div>
-    <div v-if="!data" class="empty-mini">Loading…</div>
-    <div v-else-if="!data.length" class="empty-mini">No dives by height yet.</div>
+    <div class="card-head">{{ $msg('Height Breakdown') }}</div>
+    <div v-if="!data" class="empty-mini">{{ $msg('Loading…') }}</div>
+    <div v-else-if="!data.length" class="empty-mini">{{ $msg('No dives by height yet.') }}</div>
     <div v-else class="bar-list">
       <div v-for="h in data" :key="h.height" class="bar-row">
         <span class="bar-label">{{ h.height }}m</span>
@@ -21,8 +21,8 @@ defineProps({
             width: barWidth(h.avg_score, data, 'avg_score') + '%',
           }"></div>
         </div>
-        <span class="bar-value">avg {{ Number(h.avg_score).toFixed(1) }}</span>
-        <span class="bar-meta">best {{ Number(h.best_score).toFixed(1) }} · {{ h.dive_count }} dives</span>
+        <span class="bar-value">{{ $msg('avg') }} {{ Number(h.avg_score).toFixed(1) }}</span>
+        <span class="bar-meta">{{ $msg('best') }} {{ Number(h.best_score).toFixed(1) }} · {{ h.dive_count }} {{ $msg('dives') }}</span>
       </div>
     </div>
   </div>

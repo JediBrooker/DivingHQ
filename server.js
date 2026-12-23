@@ -1,3 +1,4 @@
+const { recipientText, serviceText } = require('./lib/service-copy.js');
 // =============================================================
 // DIVING APP: SERVER v2
 // Express + Socket.IO + PostgreSQL
@@ -224,7 +225,7 @@ function createAuthLimiter({ skipSuccessfulRequests = false } = {}) {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
-    message: { error: "Too many attempts, please try again in 15 minutes." },
+    message: () => ({ error: serviceText('Too many attempts, please try again in 15 minutes.') }),
     skip: skipWhenDisabled,
     skipSuccessfulRequests,
   });
@@ -270,7 +271,7 @@ const bulkWriteLimiter = rateLimit({
   limit: 30,
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  message: { error: "Too many bulk-write attempts, please slow down." },
+  message: () => ({ error: serviceText('Too many bulk-write attempts, please slow down.') }),
   skip: skipWhenDisabled,
 });
 
@@ -293,7 +294,7 @@ function createExportLimiter({ limit = 30 } = {}) {
     limit,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    message: { error: "Too many export requests, please try again shortly." },
+    message: () => ({ error: serviceText('Too many export requests, please try again shortly.') }),
     skip: skipWhenDisabled,
   });
 }
@@ -308,7 +309,7 @@ function createListingLimiter() {
     limit: 300,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    message: { error: "Too many requests, please try again shortly." },
+    message: () => ({ error: serviceText('Too many requests, please try again shortly.') }),
     skip: skipWhenDisabled,
   });
 }
@@ -332,7 +333,7 @@ function createSearchLimiter() {
     limit: 60,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    message: { error: "Too many search requests, please slow down." },
+    message: () => ({ error: serviceText('Too many search requests, please slow down.') }),
     skip: skipWhenDisabled,
   });
 }
@@ -407,6 +408,17 @@ for (const [file, type] of [["robots.txt", "text/plain"], ["sitemap.xml", "appli
 // error instead of a clean failure, and the service worker cached the
 // HTML under the .js URL for good.
 app.use("/assets", express.static(path.join(__dirname, "dist", "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
+// Keep the install description in the selected language, including when
+// it differs from the browser language. The default manifest stays static.
+const appManifest = JSON.parse(require('node:fs').readFileSync(path.join(__dirname, 'public/manifest.webmanifest'), 'utf8'));
+app.get('/manifest.webmanifest', (req, res, next) => {
+  const lang = req.query.lang;
+  if (!lang || !require('./lib/server-i18n').SUPPORTED.includes(lang)) return next();
+  res.type('application/manifest+json').send({
+    ...appManifest, lang,
+    description: recipientText('Real-time diving competition scoring and results.', lang),
+  });
+});
 app.use(express.static(path.join(__dirname, 'dist')))
 
 // [SECTION: DB POOL & JWT_SECRET]
@@ -623,7 +635,7 @@ function maintenanceGate(req, res, next) {
   return optionalAuth(req, res, () => {
     if (req.user && req.user.is_system_admin) return next();
     return res.status(503).json({
-      error: "DivingHQ is in maintenance mode. Changes are paused for a short while — please try again soon.",
+      error: serviceText('DivingHQ is in maintenance mode. Changes are paused for a short while — please try again soon.'),
       code: "maintenance",
     });
   });
@@ -772,7 +784,7 @@ function createStatusLimiter() {
     limit: 60,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    message: { error: "Too many requests, please try again shortly." },
+    message: () => ({ error: serviceText('Too many requests, please try again shortly.') }),
     skip: skipWhenDisabled,
   });
 }
@@ -1522,9 +1534,9 @@ app.use((req, res, next) => {
 // don't quietly succeed with HTML or a Vite dev page.
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
-    return res.status(404).json({ error: 'Not found' });
+    return res.status(404).json({ error: serviceText('Not found') });
   }
-  res.status(404).type('text/plain').send('Not found');
+  res.status(404).type('text/plain').send(serviceText('Not found'));
 });
 
 // Last stop for anything passed to next(err): the JSON body parser's 400

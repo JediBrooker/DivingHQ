@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // routes/payments.js: payment endpoints (platform is merchant of record).
 //
 // Fee configuration, diver/member/club checkout, refunds, and the payout
@@ -53,7 +54,7 @@ function validatePrices(prices, { flat = false } = {}) {
     // to 0 would win "cheapest applicable price" for EVERYONE. Free things
     // are modelled by not configuring a fee at all, not by a 0 price.
     if (!Number.isInteger(amount) || amount < 100) {
-      return { error: "Each price needs an integer amount_cents of at least 100 (1.00). For something free, remove the fee instead." };
+      return { error: serviceText('Each price needs an integer amount_cents of at least 100 (1.00). For something free, remove the fee instead.') };
     }
     const label = String(p.label || "standard").slice(0, 40);
     const audience = AUDIENCES.includes(p.audience) ? p.audience : "all";
@@ -99,7 +100,7 @@ module.exports = function createPaymentsRouter({
   requireEventManager,
   requireMeetEditor,
   requireClubAdmin,
-  requireSystemAdmin = (req, res) => res.status(403).json({ error: "Forbidden" }),
+  requireSystemAdmin = (req, res) => res.status(403).json({ error: serviceText('Forbidden') }),
   logger,
   payments,
   email = null,
@@ -132,7 +133,7 @@ module.exports = function createPaymentsRouter({
     if (row && row.until) {
       const until = new Date(row.until).toISOString().slice(0, 10);
       const err = new Error(
-        `${what} is active until ${until} — renewals open ${RENEWAL_WINDOW_DAYS} days before it ends.`,
+        serviceText('{0} is active until {1} — renewals open {2} days before it ends.', what, until, RENEWAL_WINDOW_DAYS),
       );
       err.status = 409;
       throw err;
@@ -148,14 +149,14 @@ module.exports = function createPaymentsRouter({
   // debits (entry_charges), settled out-of-band by the entrant or waived.
   const PENALTY_KINDS = ["scratch", "no_show"];
   function penaltyLabel(kind) {
-    return kind === "no_show" ? "No-show penalty" : "Scratch penalty";
+    return kind === "no_show" ? serviceText('No-show penalty') : serviceText('Scratch penalty');
   }
 
   // Meet-level access purchases (a signed-in buyer pays the federation).
   const ACCESS_KINDS = ["spectator_ticket", "livestream", "programme"];
   const ACCESS_LABELS = {
-    spectator_ticket: "Spectator ticket",
-    livestream: "Livestream access",
+    spectator_ticket: serviceText('Spectator ticket'),
+    livestream: serviceText('Livestream access'),
     programme: "Programme",
   };
 
@@ -163,7 +164,7 @@ module.exports = function createPaymentsRouter({
   // rather than 500-ing deeper in.
   function ensurePayments(res) {
     if (!payments.enabled) {
-      res.status(503).json({ error: "Payments are not configured on this server." });
+      res.status(503).json({ error: serviceText('Payments are not configured on this server.') });
       return false;
     }
     return true;
@@ -179,12 +180,12 @@ module.exports = function createPaymentsRouter({
   async function loadOwnedMeet(req, res, meetId) {
     const m = await pool.query("SELECT org_id FROM meets WHERE id = $1", [meetId]);
     if (!m.rows.length) {
-      res.status(404).json({ error: "Meet not found" });
+      res.status(404).json({ error: serviceText('Meet not found') });
       return null;
     }
     const orgId = m.rows[0].org_id;
     if (!ownsOrg(req, orgId)) {
-      res.status(403).json({ error: "Forbidden" });
+      res.status(403).json({ error: serviceText('Forbidden') });
       return null;
     }
     return orgId;
@@ -205,7 +206,7 @@ module.exports = function createPaymentsRouter({
   // change which 400 a request with several problems gets back.
   function requirePrices(body, res) {
     if (Array.isArray(body.prices) && body.prices.length) return true;
-    res.status(400).json({ error: "At least one price variant is required." });
+    res.status(400).json({ error: serviceText('At least one price variant is required.') });
     return false;
   }
 
@@ -220,7 +221,7 @@ module.exports = function createPaymentsRouter({
       : rawSubjectUserId;
     if (!subjectUserId || subjectUserId === req.user.id) return null;
     if (typeof subjectUserId !== "string" || !UUID_RE.test(subjectUserId)) {
-      const err = new Error("You are not an approved guardian of this user.");
+      const err = new Error(serviceText('You are not an approved guardian of this user.'));
       err.status = 403;
       throw err;
     }
@@ -232,7 +233,7 @@ module.exports = function createPaymentsRouter({
       [req.user.id, subjectUserId, req.user.org_id],
     )).rows.length > 0;
     if (!found) {
-      const err = new Error("You are not an approved guardian of this user.");
+      const err = new Error(serviceText('You are not an approved guardian of this user.'));
       err.status = 403;
       throw err;
     }
@@ -249,7 +250,7 @@ module.exports = function createPaymentsRouter({
     const raw = req.query.subject_user_id;
     if (raw !== undefined && raw !== "") {
       if (!req.user) {
-        const err = new Error("You are not an approved guardian of this user.");
+        const err = new Error(serviceText('You are not an approved guardian of this user.'));
         err.status = 403;
         throw err;
       }
@@ -281,7 +282,7 @@ module.exports = function createPaymentsRouter({
     if (ownerUserId === req.user.id) return false;
     await validateGuardian(req, ownerUserId);
     if (recordOrgId && recordOrgId !== req.user.org_id) {
-      const err = new Error("You are not an approved guardian of this user.");
+      const err = new Error(serviceText('You are not an approved guardian of this user.'));
       err.status = 403;
       throw err;
     }
@@ -432,7 +433,7 @@ module.exports = function createPaymentsRouter({
   function requireChosenPrice(prices, opts) {
     const chosen = resolvePrice(prices, opts);
     if (!chosen) {
-      const err = new Error("This isn't open for purchase right now.");
+      const err = new Error(serviceText('This isn\'t open for purchase right now.'));
       err.status = 409;
       throw err;
     }
@@ -443,7 +444,7 @@ module.exports = function createPaymentsRouter({
   // throws the 409 the payer sees when their federation hasn't set one.
   function requireCurrency(currency) {
     if (!currency) {
-      const err = new Error("The federation's currency is not configured.");
+      const err = new Error(serviceText('The federation\'s currency is not configured.'));
       err.status = 409;
       throw err;
     }
@@ -511,7 +512,7 @@ module.exports = function createPaymentsRouter({
                  AND status = 'active'
                  AND period_end > CURRENT_DATE + make_interval(days => $4)`,
         params: [org.id, beneficiaryId, fee.tier ?? null, RENEWAL_WINDOW_DAYS],
-        what: subjectUserId ? "This membership" : "Your membership",
+        what: subjectUserId ? serviceText('This membership') : serviceText('Your membership'),
       });
     }
     const feeBps = resolveFeeBps(fee, org);
@@ -543,10 +544,10 @@ module.exports = function createPaymentsRouter({
       if (stale && stale.amount_cents < chargeAmountCents) {
         const outcome = await retirePendingPayment({ pool, payments, logger }, stale);
         if (outcome === "paid") {
-          throw Object.assign(new Error("This entry has already been paid for."), { status: 409 });
+          throw Object.assign(new Error(serviceText('This entry has already been paid for.')), { status: 409 });
         }
         if (outcome === "unavailable") {
-          throw Object.assign(new Error("Couldn't check the existing payment attempt with Stripe — please try again."), { status: 503 });
+          throw Object.assign(new Error(serviceText('Couldn\'t check the existing payment attempt with Stripe — please try again.')), { status: 503 });
         }
       }
     }
@@ -587,8 +588,8 @@ module.exports = function createPaymentsRouter({
       )).rows[0],
       actingUserId: userId,
       alreadyDoneMessage: subjectUserId
-        ? "A payment is already in progress or completed for this dependent."
-        : "You already have a payment in progress or completed for this.",
+        ? serviceText('A payment is already in progress or completed for this dependent.')
+        : serviceText('You already have a payment in progress or completed for this.'),
     });
     if (attempt.resumedUrl) return { url: attempt.resumedUrl, paymentId: attempt.paymentId };
     const paymentId = attempt.paymentId;
@@ -624,7 +625,7 @@ module.exports = function createPaymentsRouter({
                AND status = 'active'
                AND period_end > CURRENT_DATE + make_interval(days => $4)`,
       params: [org.id, club.id, kind, RENEWAL_WINDOW_DAYS],
-      what: `This club's ${kind}`,
+      what: serviceText('This club\'s {0}', kind),
     });
     const feeBps = resolveFeeBps(fee, org);
     const { chargeAmountCents, applicationFeeCents } = priceCharge({
@@ -653,14 +654,14 @@ module.exports = function createPaymentsRouter({
           ORDER BY (status = 'pending') DESC, created_at DESC LIMIT 1`,
         [club.id, fee.id],
       )).rows[0],
-      alreadyDoneMessage: "This club already has a payment in progress or completed for this.",
+      alreadyDoneMessage: serviceText('This club already has a payment in progress or completed for this.'),
     });
     if (attempt.resumedUrl) return { url: attempt.resumedUrl, paymentId: attempt.paymentId };
     const paymentId = attempt.paymentId;
 
     return openCheckoutSession({
       paymentId, currency, chargeAmountCents, applicationFeeCents,
-      productName: `${org.name} club ${kind} — ${club.name}`,
+      productName: serviceText('{0} club {1} — {2}', org.name, kind, club.name),
       customerEmail: req.user.email,
       metadata: {
         payment_id: paymentId,
@@ -715,7 +716,7 @@ module.exports = function createPaymentsRouter({
                AND status = 'active'
                AND period_end > CURRENT_DATE + make_interval(days => $4)`,
       params: [org.id, userId, roleType, RENEWAL_WINDOW_DAYS],
-      what: `Your ${roleType} accreditation`,
+      what: serviceText('Your {0} accreditation', roleType),
     });
     const feeBps = resolveFeeBps(fee, org);
     const { chargeAmountCents, applicationFeeCents } = priceCharge({
@@ -741,14 +742,14 @@ module.exports = function createPaymentsRouter({
           ORDER BY (status = 'pending') DESC, created_at DESC LIMIT 1`,
         [userId, roleType, fee.id],
       )).rows[0],
-      alreadyDoneMessage: "You already have a payment in progress or completed for this accreditation.",
+      alreadyDoneMessage: serviceText('You already have a payment in progress or completed for this accreditation.'),
     });
     if (attempt.resumedUrl) return { url: attempt.resumedUrl, paymentId: attempt.paymentId };
     const paymentId = attempt.paymentId;
 
     return openCheckoutSession({
       paymentId, currency, chargeAmountCents, applicationFeeCents,
-      productName: `${org.name} ${roleType} accreditation`,
+      productName: serviceText('{0} {1} accreditation', org.name, roleType),
       customerEmail: req.user.email,
       metadata: {
         payment_id: paymentId,
@@ -801,7 +802,7 @@ module.exports = function createPaymentsRouter({
         [charge.id],
       )).rows[0],
       actingUserId: userId,
-      alreadyDoneMessage: "There is already a payment in progress or completed for this charge.",
+      alreadyDoneMessage: serviceText('There is already a payment in progress or completed for this charge.'),
     });
     if (attempt.resumedUrl) return { url: attempt.resumedUrl, paymentId: attempt.paymentId };
     const paymentId = attempt.paymentId;
@@ -848,7 +849,7 @@ module.exports = function createPaymentsRouter({
     const paymentId = ins.rows[0].id;
     return openCheckoutSession({
       paymentId, currency, chargeAmountCents, applicationFeeCents,
-      productName: `Donation to ${org.name}`,
+      productName: serviceText('Donation to {0}', org.name),
       customerEmail: req.user.email,
       metadata: { payment_id: paymentId, scope: "donation", org_id: org.id, user_id: userId },
       flow: "donation",
@@ -890,7 +891,7 @@ module.exports = function createPaymentsRouter({
         [fine.id],
       )).rows[0],
       actingUserId: userId,
-      alreadyDoneMessage: "There is already a payment in progress or completed for this fine.",
+      alreadyDoneMessage: serviceText('There is already a payment in progress or completed for this fine.'),
     });
     if (attempt.resumedUrl) return { url: attempt.resumedUrl, paymentId: attempt.paymentId };
     const paymentId = attempt.paymentId;
@@ -916,7 +917,7 @@ module.exports = function createPaymentsRouter({
   // completion without waiting on a webhook.
   router.get("/api/orgs/:id/payments/status", requireOrgRole(["org_admin"]), async (req, res) => {
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     try {
       const org = (await pool.query(
         `SELECT stripe_account_id, stripe_payouts_enabled, default_currency,
@@ -924,7 +925,7 @@ module.exports = function createPaymentsRouter({
            FROM organisations WHERE id = $1`,
         [orgId],
       )).rows[0];
-      if (!org) return res.status(404).json({ error: "Organisation not found" });
+      if (!org) return res.status(404).json({ error: serviceText('Organisation not found') });
       let payoutsReady = !!org.stripe_payouts_enabled;
       if (payments.enabled && org.stripe_account_id) {
         try {
@@ -956,7 +957,7 @@ module.exports = function createPaymentsRouter({
       });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] payout status failed");
-      return res.status(err.status || 500).json({ error: err.message || "Status check failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Status check failed') });
     }
   });
 
@@ -966,19 +967,19 @@ module.exports = function createPaymentsRouter({
   router.post("/api/orgs/:id/connect/onboard", requireOrgRole(["org_admin"]), async (req, res) => {
     if (!ensurePayments(res)) return;
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     try {
       const org = (await pool.query(
         "SELECT id, name, stripe_account_id, default_currency, country_code FROM organisations WHERE id = $1",
         [orgId],
       )).rows[0];
-      if (!org) return res.status(404).json({ error: "Organisation not found" });
+      if (!org) return res.status(404).json({ error: serviceText('Organisation not found') });
       let accountId = org.stripe_account_id;
       if (!accountId) {
         const country = toAlpha2(org.country_code);
         if (!country) {
           return res.status(409).json({
-            error: "Set your federation's country before setting up payouts. Stripe opens the payout account in that country, and it can't be changed afterwards.",
+            error: serviceText('Set your federation\'s country before setting up payouts. Stripe opens the payout account in that country, and it can\'t be changed afterwards.'),
           });
         }
         // Stripe requires a contact email on the recipient account. The JWT
@@ -1007,7 +1008,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ url });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] org onboarding failed");
-      return res.status(err.status || 500).json({ error: err.message || "Could not start payout onboarding." });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Could not start payout onboarding.') });
     }
   });
 
@@ -1017,17 +1018,17 @@ module.exports = function createPaymentsRouter({
   // is required when enabled.
   router.put("/api/orgs/:id/withdrawal-settings", requireOrgRole(["org_admin"]), async (req, res) => {
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     const body = req.body || {};
     const enabled = body.auto_withdraw_enabled === true;
     let minCents = null;
     if (enabled) {
       minCents = Math.floor(Number(body.auto_withdraw_min_cents));
       if (!Number.isFinite(minCents) || minCents < 100) {
-        return res.status(400).json({ error: "Set an automatic-withdrawal threshold of at least 1.00." });
+        return res.status(400).json({ error: serviceText('Set an automatic-withdrawal threshold of at least 1.00.') });
       }
       if (minCents > 100000000) {
-        return res.status(400).json({ error: "That threshold is too large." });
+        return res.status(400).json({ error: serviceText('That threshold is too large.') });
       }
     }
     try {
@@ -1044,14 +1045,14 @@ module.exports = function createPaymentsRouter({
       return res.json({ ok: true, auto_withdraw_enabled: enabled, auto_withdraw_min_cents: minCents });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] save withdrawal settings failed");
-      return res.status(500).json({ error: "Failed to save withdrawal settings." });
+      return res.status(500).json({ error: serviceText('Failed to save withdrawal settings.') });
     }
   });
 
   // Federation's withdrawal (payout) history, most recent first.
   router.get("/api/orgs/:id/withdrawals", requireOrgRole(["org_admin"]), async (req, res) => {
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     try {
       const r = await pool.query(
         `SELECT id, amount_cents, currency, status, note, created_at, paid_at
@@ -1061,7 +1062,7 @@ module.exports = function createPaymentsRouter({
       return res.json(r.rows);
     } catch (err) {
       logger.error({ err: err.message }, "[payments] list withdrawals failed");
-      return res.status(500).json({ error: "Failed to load withdrawals." });
+      return res.status(500).json({ error: serviceText('Failed to load withdrawals.') });
     }
   });
 
@@ -1075,7 +1076,7 @@ module.exports = function createPaymentsRouter({
   router.post("/api/orgs/:id/withdrawals", requireOrgRole(["org_admin"]), async (req, res) => {
     if (!ensurePayments(res)) return;
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     try {
       const note = ((req.body || {}).note || "").toString().trim().slice(0, 200) || null;
       const { payouts, accountId } = await ledger.createWithdrawal(pool, { orgId, note });
@@ -1090,7 +1091,7 @@ module.exports = function createPaymentsRouter({
       return res.status(201).json(settled);
     } catch (err) {
       logger.error({ err: err.message }, "[payments] withdrawal request failed");
-      return res.status(err.status || 500).json({ error: err.message || "Withdrawal failed." });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Withdrawal failed.') });
     }
   });
 
@@ -1119,7 +1120,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ payouts: rows });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] admin list payouts failed");
-      return res.status(500).json({ error: "Failed to list payouts." });
+      return res.status(500).json({ error: serviceText('Failed to list payouts.') });
     }
   });
 
@@ -1141,14 +1142,14 @@ module.exports = function createPaymentsRouter({
         scope: "event_entry",
         eventId,
         discipline,
-        name: discipline ? `Entry fee (${discipline})` : "Entry fee",
+        name: discipline ? serviceText('Entry fee ({0})', discipline) : serviceText('Entry fee'),
         body,
         cleanPrices: v.prices,
       });
       return res.json({ id: feeId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set event fee failed");
-      return res.status(500).json({ error: "Failed to save the entry fee." });
+      return res.status(500).json({ error: serviceText('Failed to save the entry fee.') });
     }
   });
 
@@ -1156,7 +1157,7 @@ module.exports = function createPaymentsRouter({
   router.put("/api/orgs/:id/membership-fee", requireOrgRole(["org_admin"]), async (req, res) => {
     if (!ensurePayments(res)) return;
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     const body = req.body || {};
     if (!requirePrices(body, res)) return;
     const v = validatePrices(body.prices);
@@ -1167,14 +1168,14 @@ module.exports = function createPaymentsRouter({
         orgId,
         scope: "membership",
         tier,
-        name: body.name || (tier ? `Membership (${tier})` : "Membership"),
+        name: body.name || (tier ? serviceText('Membership ({0})', tier) : "Membership"),
         body,
         cleanPrices: v.prices,
       });
       return res.json({ id: feeId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set membership fee failed");
-      return res.status(500).json({ error: "Failed to save the membership fee." });
+      return res.status(500).json({ error: serviceText('Failed to save the membership fee.') });
     }
   });
 
@@ -1183,7 +1184,7 @@ module.exports = function createPaymentsRouter({
     const eventId = req.params.id;
     try {
       const ev = await pool.query("SELECT org_id FROM events WHERE id = $1", [eventId]);
-      if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const orgId = ev.rows[0].org_id;
       const discipline = req.query.discipline || null;
       const feeRes = await pool.query(
@@ -1235,7 +1236,7 @@ module.exports = function createPaymentsRouter({
     } catch (err) {
       if (err.status) return res.status(err.status).json({ error: err.message });
       logger.error({ err: err.message }, "[payments] read event fee failed");
-      return res.status(500).json({ error: "Failed to read the entry fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the entry fee.') });
     }
   });
 
@@ -1252,7 +1253,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fee: await feeConfigResponse(pool, feeRes.rows[0]), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read event fee config failed");
-      return res.status(500).json({ error: "Failed to read the entry fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the entry fee.') });
     }
   });
 
@@ -1267,7 +1268,7 @@ module.exports = function createPaymentsRouter({
     const orgId = req.event.org_id; // stashed by requireEventManager
     const body = req.body || {};
     if (!["entries_close_at", "dive_list_locks_at"].includes(body.late_fee_trigger)) {
-      return res.status(400).json({ error: "A valid late_fee_trigger is required." });
+      return res.status(400).json({ error: serviceText('A valid late_fee_trigger is required.') });
     }
     if (!requirePrices(body, res)) return;
     const v = validatePrices(body.prices, { flat: true });
@@ -1291,14 +1292,14 @@ module.exports = function createPaymentsRouter({
         orgId,
         scope: "late_entry",
         eventId,
-        name: "Late entry fee",
+        name: serviceText('Late entry fee'),
         body: feeBody,
         cleanPrices: v.prices,
       });
       return res.json({ id: feeId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set late fee failed");
-      return res.status(500).json({ error: "Failed to save the late entry fee." });
+      return res.status(500).json({ error: serviceText('Failed to save the late entry fee.') });
     }
   });
 
@@ -1313,7 +1314,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fee: await feeConfigResponse(pool, feeRes.rows[0]), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read late fee config failed");
-      return res.status(500).json({ error: "Failed to read the late entry fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the late entry fee.') });
     }
   });
 
@@ -1328,7 +1329,7 @@ module.exports = function createPaymentsRouter({
     const orgId = req.event.org_id; // stashed by requireEventManager
     const body = req.body || {};
     if (!PENALTY_KINDS.includes(body.kind)) {
-      return res.status(400).json({ error: "A valid penalty kind is required." });
+      return res.status(400).json({ error: serviceText('A valid penalty kind is required.') });
     }
     if (!requirePrices(body, res)) return;
     const v = validatePrices(body.prices, { flat: true });
@@ -1347,14 +1348,14 @@ module.exports = function createPaymentsRouter({
       return res.json({ id: feeId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set penalty fee failed");
-      return res.status(500).json({ error: "Failed to save the penalty fee." });
+      return res.status(500).json({ error: serviceText('Failed to save the penalty fee.') });
     }
   });
 
   // Full penalty-fee config (all variants) for the manager's editor.
   router.get("/api/events/:id/penalty-fee", requireEventManager(), async (req, res) => {
     if (!PENALTY_KINDS.includes(req.query.kind)) {
-      return res.status(400).json({ error: "A valid penalty kind is required." });
+      return res.status(400).json({ error: serviceText('A valid penalty kind is required.') });
     }
     try {
       const feeRes = await pool.query(
@@ -1365,7 +1366,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fee: await feeConfigResponse(pool, feeRes.rows[0]), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read penalty fee config failed");
-      return res.status(500).json({ error: "Failed to read the penalty fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the penalty fee.') });
     }
   });
 
@@ -1387,13 +1388,13 @@ module.exports = function createPaymentsRouter({
       const discipline = body.discipline ? String(body.discipline).slice(0, 40) : null;
       const feeId = await upsertFee({
         orgId, scope: "event_entry", meetId, discipline,
-        name: discipline ? `Meet registration (${discipline})` : "Meet registration",
+        name: discipline ? serviceText('Meet registration ({0})', discipline) : serviceText('Meet registration'),
         body, cleanPrices: v.prices,
       });
       return res.json({ id: feeId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set meet fee failed");
-      return res.status(500).json({ error: "Failed to save the meet registration fee." });
+      return res.status(500).json({ error: serviceText('Failed to save the meet registration fee.') });
     }
   });
 
@@ -1412,7 +1413,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fee: await feeConfigResponse(pool, feeRes.rows[0]), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read meet fee config failed");
-      return res.status(500).json({ error: "Failed to read the meet fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the meet fee.') });
     }
   });
 
@@ -1421,7 +1422,7 @@ module.exports = function createPaymentsRouter({
     const meetId = req.params.id;
     try {
       const m = await pool.query("SELECT org_id FROM meets WHERE id = $1", [meetId]);
-      if (!m.rows.length) return res.status(404).json({ error: "Meet not found" });
+      if (!m.rows.length) return res.status(404).json({ error: serviceText('Meet not found') });
       const orgId = m.rows[0].org_id;
       const discipline = req.query.discipline || null;
       const feeRes = await pool.query(
@@ -1459,7 +1460,7 @@ module.exports = function createPaymentsRouter({
     } catch (err) {
       if (err.status) return res.status(err.status).json({ error: err.message });
       logger.error({ err: err.message }, "[payments] read meet fee failed");
-      return res.status(500).json({ error: "Failed to read the meet fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the meet fee.') });
     }
   });
 
@@ -1476,7 +1477,7 @@ module.exports = function createPaymentsRouter({
     try {
       const subjectUserId = await validateGuardian(req, req.body?.subject_user_id);
       const m = await pool.query("SELECT id, name, org_id FROM meets WHERE id = $1", [meetId]);
-      if (!m.rows.length) return res.status(404).json({ error: "Meet not found" });
+      if (!m.rows.length) return res.status(404).json({ error: serviceText('Meet not found') });
       const orgId = m.rows[0].org_id;
       const org = await loadOrg(orgId);
       const discipline = (req.body && req.body.discipline) ? String(req.body.discipline).slice(0, 40) : null;
@@ -1486,7 +1487,7 @@ module.exports = function createPaymentsRouter({
             AND discipline IS NOT DISTINCT FROM $2 LIMIT 1`,
         [meetId, discipline],
       );
-      if (!feeRes.rows.length) return res.status(409).json({ error: "No registration fee is set for this meet." });
+      if (!feeRes.rows.length) return res.status(409).json({ error: serviceText('No registration fee is set for this meet.') });
       const fee = feeRes.rows[0];
       const prices = (await pool.query("SELECT * FROM fee_prices WHERE fee_definition_id = $1", [fee.id])).rows;
 
@@ -1497,15 +1498,15 @@ module.exports = function createPaymentsRouter({
         meetId,
         subjectUserId,
         productName: discipline
-          ? `Meet registration (${discipline}) — ${m.rows[0].name}`
-          : `Meet registration — ${m.rows[0].name}`,
+          ? serviceText('Meet registration ({0}) — {1}', discipline, m.rows[0].name)
+          : serviceText('Meet registration — {0}', m.rows[0].name),
         successUrl: `${APP_BASE_URL}/payments/return?status=paid&flow=meet`,
         cancelUrl: `${APP_BASE_URL}/payments/return?status=canceled&flow=meet`,
       });
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] meet registration checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -1521,7 +1522,7 @@ module.exports = function createPaymentsRouter({
     const meetId = req.params.id;
     const body = req.body || {};
     if (!ACCESS_KINDS.includes(body.kind)) {
-      return res.status(400).json({ error: "A valid access kind is required." });
+      return res.status(400).json({ error: serviceText('A valid access kind is required.') });
     }
     try {
       const orgId = await loadOwnedMeet(req, res, meetId);
@@ -1538,7 +1539,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ id: feeId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set meet access fee failed");
-      return res.status(500).json({ error: "Failed to save the access fee." });
+      return res.status(500).json({ error: serviceText('Failed to save the access fee.') });
     }
   });
 
@@ -1546,7 +1547,7 @@ module.exports = function createPaymentsRouter({
   router.get("/api/meets/:id/access-fee", requireMeetEditor, async (req, res) => {
     const meetId = req.params.id;
     if (!ACCESS_KINDS.includes(req.query.kind)) {
-      return res.status(400).json({ error: "A valid access kind is required." });
+      return res.status(400).json({ error: serviceText('A valid access kind is required.') });
     }
     try {
       if (!(await loadOwnedMeet(req, res, meetId))) return;
@@ -1558,7 +1559,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fee: await feeConfigResponse(pool, feeRes.rows[0]), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read meet access config failed");
-      return res.status(500).json({ error: "Failed to read the access fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the access fee.') });
     }
   });
 
@@ -1566,11 +1567,11 @@ module.exports = function createPaymentsRouter({
   router.get("/api/meets/:id/access", optionalAuth, async (req, res) => {
     const meetId = req.params.id;
     if (!ACCESS_KINDS.includes(req.query.kind)) {
-      return res.status(400).json({ error: "A valid access kind is required." });
+      return res.status(400).json({ error: serviceText('A valid access kind is required.') });
     }
     try {
       const m = await pool.query("SELECT org_id FROM meets WHERE id = $1", [meetId]);
-      if (!m.rows.length) return res.status(404).json({ error: "Meet not found" });
+      if (!m.rows.length) return res.status(404).json({ error: serviceText('Meet not found') });
       const orgId = m.rows[0].org_id;
       const feeRes = await pool.query(
         "SELECT * FROM fee_definitions WHERE meet_id = $1 AND scope = $2 AND active LIMIT 1",
@@ -1603,7 +1604,7 @@ module.exports = function createPaymentsRouter({
     } catch (err) {
       if (err.status) return res.status(err.status).json({ error: err.message });
       logger.error({ err: err.message }, "[payments] read meet access failed");
-      return res.status(500).json({ error: "Failed to read the access fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the access fee.') });
     }
   });
 
@@ -1613,19 +1614,19 @@ module.exports = function createPaymentsRouter({
     const meetId = req.params.id;
     const kind = (req.query && req.query.kind) || (req.body && req.body.kind);
     if (!ACCESS_KINDS.includes(kind)) {
-      return res.status(400).json({ error: "A valid access kind is required." });
+      return res.status(400).json({ error: serviceText('A valid access kind is required.') });
     }
     try {
       const subjectUserId = await validateGuardian(req, req.body?.subject_user_id);
       const m = await pool.query("SELECT id, name, org_id FROM meets WHERE id = $1", [meetId]);
-      if (!m.rows.length) return res.status(404).json({ error: "Meet not found" });
+      if (!m.rows.length) return res.status(404).json({ error: serviceText('Meet not found') });
       const orgId = m.rows[0].org_id;
       const org = await loadOrg(orgId);
       const feeRes = await pool.query(
         "SELECT * FROM fee_definitions WHERE meet_id = $1 AND scope = $2 AND active LIMIT 1",
         [meetId, kind],
       );
-      if (!feeRes.rows.length) return res.status(409).json({ error: `No ${ACCESS_LABELS[kind].toLowerCase()} is on sale for this meet.` });
+      if (!feeRes.rows.length) return res.status(409).json({ error: serviceText('No {0} is on sale for this meet.', ACCESS_LABELS[kind].toLowerCase()) });
       const fee = feeRes.rows[0];
       const prices = (await pool.query("SELECT * FROM fee_prices WHERE fee_definition_id = $1", [fee.id])).rows;
 
@@ -1644,7 +1645,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] meet access checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -1659,7 +1660,7 @@ module.exports = function createPaymentsRouter({
     const meetId = req.params.id;
     const body = req.body || {};
     if (!Array.isArray(body.event_ids) || !body.event_ids.length) {
-      return res.status(400).json({ error: "Select at least one event for the bundle." });
+      return res.status(400).json({ error: serviceText('Select at least one event for the bundle.') });
     }
     if (!requirePrices(body, res)) return;
     try {
@@ -1670,12 +1671,12 @@ module.exports = function createPaymentsRouter({
         "SELECT id FROM events WHERE meet_id = $1 AND id = ANY($2::uuid[])",
         [meetId, body.event_ids],
       )).rows.map((r) => r.id);
-      if (!validEvents.length) return res.status(400).json({ error: "None of those events belong to this meet." });
+      if (!validEvents.length) return res.status(400).json({ error: serviceText('None of those events belong to this meet.') });
       const v = validatePrices(body.prices, { flat: true });
       if (v.error) return res.status(400).json({ error: v.error });
       const feeId = await upsertFee({
         orgId, scope: "meet_bundle", meetId,
-        name: "Meet bundle", body, cleanPrices: v.prices,
+        name: serviceText('Meet bundle'), body, cleanPrices: v.prices,
       });
       // Replace the bundle's event set atomically.
       const client = await pool.connect();
@@ -1698,7 +1699,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ id: feeId, event_ids: validEvents });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set meet bundle failed");
-      return res.status(500).json({ error: "Failed to save the meet bundle." });
+      return res.status(500).json({ error: serviceText('Failed to save the meet bundle.') });
     }
   });
 
@@ -1723,7 +1724,7 @@ module.exports = function createPaymentsRouter({
       });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read bundle config failed");
-      return res.status(500).json({ error: "Failed to read the meet bundle." });
+      return res.status(500).json({ error: serviceText('Failed to read the meet bundle.') });
     }
   });
 
@@ -1732,7 +1733,7 @@ module.exports = function createPaymentsRouter({
     const meetId = req.params.id;
     try {
       const m = await pool.query("SELECT org_id FROM meets WHERE id = $1", [meetId]);
-      if (!m.rows.length) return res.status(404).json({ error: "Meet not found" });
+      if (!m.rows.length) return res.status(404).json({ error: serviceText('Meet not found') });
       const orgId = m.rows[0].org_id;
       const feeRes = await pool.query(
         "SELECT * FROM fee_definitions WHERE meet_id = $1 AND scope = 'meet_bundle' AND active LIMIT 1",
@@ -1775,7 +1776,7 @@ module.exports = function createPaymentsRouter({
     } catch (err) {
       if (err.status) return res.status(err.status).json({ error: err.message });
       logger.error({ err: err.message }, "[payments] read meet bundle failed");
-      return res.status(500).json({ error: "Failed to read the meet bundle." });
+      return res.status(500).json({ error: serviceText('Failed to read the meet bundle.') });
     }
   });
 
@@ -1786,19 +1787,19 @@ module.exports = function createPaymentsRouter({
     try {
       const subjectUserId = await validateGuardian(req, req.body?.subject_user_id);
       const m = await pool.query("SELECT id, name, org_id FROM meets WHERE id = $1", [meetId]);
-      if (!m.rows.length) return res.status(404).json({ error: "Meet not found" });
+      if (!m.rows.length) return res.status(404).json({ error: serviceText('Meet not found') });
       const orgId = m.rows[0].org_id;
       const org = await loadOrg(orgId);
       const feeRes = await pool.query(
         "SELECT * FROM fee_definitions WHERE meet_id = $1 AND scope = 'meet_bundle' AND active LIMIT 1",
         [meetId],
       );
-      if (!feeRes.rows.length) return res.status(409).json({ error: "No bundle is on sale for this meet." });
+      if (!feeRes.rows.length) return res.status(409).json({ error: serviceText('No bundle is on sale for this meet.') });
       const fee = feeRes.rows[0];
       const itemCount = (await pool.query(
         "SELECT COUNT(*)::int AS n FROM meet_bundle_items WHERE fee_definition_id = $1", [fee.id],
       )).rows[0].n;
-      if (!itemCount) return res.status(409).json({ error: "This bundle has no events yet." });
+      if (!itemCount) return res.status(409).json({ error: serviceText('This bundle has no events yet.') });
       const prices = (await pool.query("SELECT * FROM fee_prices WHERE fee_definition_id = $1", [fee.id])).rows;
 
       const { url, paymentId } = await startCheckout({
@@ -1806,21 +1807,21 @@ module.exports = function createPaymentsRouter({
         subjectType: "meet_bundle",
         meetId,
         subjectUserId,
-        productName: `Meet bundle — ${m.rows[0].name}`,
+        productName: serviceText('Meet bundle — {0}', m.rows[0].name),
         successUrl: `${APP_BASE_URL}/payments/return?status=paid&flow=meet`,
         cancelUrl: `${APP_BASE_URL}/payments/return?status=canceled&flow=meet`,
       });
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] meet bundle checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
   // Full membership-fee config (all variants) for the org admin's editor.
   router.get("/api/orgs/:id/membership-fee", requireOrgRole(["org_admin"]), async (req, res) => {
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     try {
       const feeRes = await pool.query(
         `SELECT * FROM fee_definitions
@@ -1832,7 +1833,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fee: await feeConfigResponse(pool, feeRes.rows[0]), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read membership fee failed");
-      return res.status(500).json({ error: "Failed to read the membership fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the membership fee.') });
     }
   });
 
@@ -1886,7 +1887,7 @@ module.exports = function createPaymentsRouter({
     } catch (err) {
       if (err.status) return res.status(err.status).json({ error: err.message });
       logger.error({ err: err.message }, "[payments] read membership (diver) failed");
-      return res.status(500).json({ error: "Failed to read membership." });
+      return res.status(500).json({ error: serviceText('Failed to read membership.') });
     }
   });
 
@@ -1905,7 +1906,7 @@ module.exports = function createPaymentsRouter({
   router.put("/api/orgs/:id/donation", requireOrgRole(["org_admin"]), async (req, res) => {
     if (!ensurePayments(res)) return;
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     const body = req.body || {};
     // Sanitise presets to positive integer minor-unit amounts (max 8).
     const suggested = Array.isArray(body.suggested_amounts)
@@ -1925,7 +1926,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ id: feeId, suggested_amounts: suggested });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set donation failed");
-      return res.status(500).json({ error: "Failed to save donation settings." });
+      return res.status(500).json({ error: serviceText('Failed to save donation settings.') });
     }
   });
 
@@ -1950,7 +1951,7 @@ module.exports = function createPaymentsRouter({
       });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read donation failed");
-      return res.status(500).json({ error: "Failed to read donation settings." });
+      return res.status(500).json({ error: serviceText('Failed to read donation settings.') });
     }
   });
 
@@ -1960,22 +1961,22 @@ module.exports = function createPaymentsRouter({
     const orgId = req.params.id;
     const amountCents = Math.floor(Number((req.body || {}).amount_cents));
     if (!Number.isInteger(amountCents) || amountCents < MIN_DONATION_CENTS || amountCents > MAX_DONATION_CENTS) {
-      return res.status(400).json({ error: "Please enter a valid donation amount." });
+      return res.status(400).json({ error: serviceText('Please enter a valid donation amount.') });
     }
     try {
       const org = await loadOrg(orgId);
-      if (!org) return res.status(404).json({ error: "Organisation not found" });
+      if (!org) return res.status(404).json({ error: serviceText('Organisation not found') });
       const feeRes = await pool.query(
         "SELECT * FROM fee_definitions WHERE org_id = $1 AND scope = 'donation' AND active LIMIT 1",
         [orgId],
       );
-      if (!feeRes.rows.length) return res.status(409).json({ error: "This federation isn't accepting donations." });
+      if (!feeRes.rows.length) return res.status(409).json({ error: serviceText('This federation isn\'t accepting donations.') });
 
       const { url, paymentId } = await startDonationCheckout({ req, org, fee: feeRes.rows[0], amountCents });
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] donation checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -2057,7 +2058,7 @@ module.exports = function createPaymentsRouter({
             throw err;
           }
           if (retired === "unavailable") {
-            const err = new Error("Couldn't check the existing payment attempt with Stripe — please try again.");
+            const err = new Error(serviceText("Couldn't check the existing payment attempt with Stripe — please try again."));
             err.status = 503;
             throw err;
           }
@@ -2072,7 +2073,7 @@ module.exports = function createPaymentsRouter({
           throw err;
         }
         if (outcome.unavailable) {
-          const err = new Error("Couldn't check your previous payment attempt with Stripe — please try again.");
+          const err = new Error(serviceText("Couldn't check your previous payment attempt with Stripe — please try again."));
           err.status = 503;
           throw err;
         }
@@ -2090,23 +2091,23 @@ module.exports = function createPaymentsRouter({
     const body = req.body || {};
     const amountCents = Math.floor(Number(body.amount_cents));
     if (!Number.isInteger(amountCents) || amountCents < FINE_MIN_CENTS || amountCents > FINE_MAX_CENTS) {
-      return res.status(400).json({ error: "A valid fine amount is required." });
+      return res.status(400).json({ error: serviceText('A valid fine amount is required.') });
     }
-    if (!body.liable_user_id) return res.status(400).json({ error: "Who the fine is for is required." });
+    if (!body.liable_user_id) return res.status(400).json({ error: serviceText('Who the fine is for is required.') });
     const reason = (body.reason || "").toString().trim();
-    if (!reason) return res.status(400).json({ error: "A reason for the fine is required." });
+    if (!reason) return res.status(400).json({ error: serviceText('A reason for the fine is required.') });
     try {
       const liable = (await pool.query("SELECT id, org_id FROM users WHERE id = $1", [body.liable_user_id])).rows[0];
-      if (!liable) return res.status(404).json({ error: "Person not found." });
+      if (!liable) return res.status(404).json({ error: serviceText('Person not found.') });
       const orgId = liable.org_id;
-      if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "You can only fine people in your own federation." });
+      if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('You can only fine people in your own federation.') });
       const org = await loadOrg(orgId);
       const currency = org?.default_currency;
-      if (!currency) return res.status(409).json({ error: "The federation's currency is not configured." });
+      if (!currency) return res.status(409).json({ error: serviceText('The federation\'s currency is not configured.') });
       let eventId = null;
       if (body.event_id) {
         const ev = (await pool.query("SELECT id FROM events WHERE id = $1 AND org_id = $2", [body.event_id, orgId])).rows[0];
-        if (!ev) return res.status(400).json({ error: "That event isn't in this federation." });
+        if (!ev) return res.status(400).json({ error: serviceText('That event isn\'t in this federation.') });
         eventId = ev.id;
       }
       const ins = await pool.query(
@@ -2125,7 +2126,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ id: ins.rows[0].id, amount_cents: amountCents });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] issue fine failed");
-      return res.status(500).json({ error: "Failed to issue the fine." });
+      return res.status(500).json({ error: serviceText('Failed to issue the fine.') });
     }
   });
 
@@ -2145,7 +2146,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fines: rows.map(fineOut), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] list fines failed");
-      return res.status(500).json({ error: "Failed to list fines." });
+      return res.status(500).json({ error: serviceText('Failed to list fines.') });
     }
   });
 
@@ -2176,23 +2177,23 @@ module.exports = function createPaymentsRouter({
     } catch (err) {
       if (err.status === 403) return res.status(403).json({ error: err.message });
       logger.error({ err: err.message }, "[payments] read my fines failed");
-      return res.status(500).json({ error: "Failed to read your fines." });
+      return res.status(500).json({ error: serviceText('Failed to read your fines.') });
     }
   });
 
   // The fined person appeals an owed fine.
   router.post("/api/fines/:id/appeal", verifyToken, async (req, res) => {
     const reason = ((req.body || {}).reason || "").toString().trim();
-    if (!reason) return res.status(400).json({ error: "An appeal reason is required." });
+    if (!reason) return res.status(400).json({ error: serviceText('An appeal reason is required.') });
     try {
       const f = (await pool.query("SELECT id, org_id, liable_user_id, status, payment_id FROM fines WHERE id = $1", [req.params.id])).rows[0];
-      if (!f) return res.status(404).json({ error: "Fine not found" });
-      if (f.liable_user_id !== req.user.id) return res.status(403).json({ error: "Forbidden" });
-      if (f.status !== "owed") return res.status(409).json({ error: `Cannot appeal a fine that is ${f.status}.` });
+      if (!f) return res.status(404).json({ error: serviceText('Fine not found') });
+      if (f.liable_user_id !== req.user.id) return res.status(403).json({ error: serviceText('Forbidden') });
+      if (f.status !== "owed") return res.status(409).json({ error: serviceText('Cannot appeal a fine that is {0}.', f.status) });
       // Don't let an appeal race an in-flight checkout, retire it, or block
       // the appeal if the payment already settled (or Stripe is unreachable).
       const outcome = await retireInFlightFinePayment(f);
-      if (retireBlocked(res, outcome, "This fine has already been paid.")) return;
+      if (retireBlocked(res, outcome, serviceText("This fine has already been paid."))) return;
       const upd = await pool.query(
         "UPDATE fines SET status = 'appealed', appeal_status = 'pending', appeal_reason = $2 WHERE id = $1 AND status = 'owed' RETURNING id",
         [req.params.id, reason],
@@ -2201,12 +2202,12 @@ module.exports = function createPaymentsRouter({
         // The fine left 'owed' between our read and this write (e.g. the
         // webhook just settled it), so report reality, not a phantom appeal.
         const fresh = (await pool.query("SELECT status FROM fines WHERE id = $1", [req.params.id])).rows[0];
-        return res.status(409).json({ error: `Cannot appeal a fine that is ${fresh?.status || "gone"}.` });
+        return res.status(409).json({ error: serviceText('Cannot appeal a fine that is {0}.', fresh?.status || "gone") });
       }
       return res.json({ status: "appealed" });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] appeal fine failed");
-      return res.status(500).json({ error: "Failed to file the appeal." });
+      return res.status(500).json({ error: serviceText('Failed to file the appeal.') });
     }
   });
 
@@ -2214,17 +2215,17 @@ module.exports = function createPaymentsRouter({
   router.post("/api/fines/:id/appeal/review", requireOrgRole(["org_admin"]), async (req, res) => {
     const decision = (req.body || {}).decision;
     if (!['upheld', 'dismissed'].includes(decision)) {
-      return res.status(400).json({ error: "decision must be 'upheld' or 'dismissed'." });
+      return res.status(400).json({ error: serviceText('decision must be \'upheld\' or \'dismissed\'.') });
     }
     try {
       const f = (await pool.query("SELECT id, org_id, status, issued_by FROM fines WHERE id = $1", [req.params.id])).rows[0];
-      if (!f) return res.status(404).json({ error: "Fine not found" });
-      if (!ownsOrg(req, f.org_id)) return res.status(403).json({ error: "Forbidden" });
+      if (!f) return res.status(404).json({ error: serviceText('Fine not found') });
+      if (!ownsOrg(req, f.org_id)) return res.status(403).json({ error: serviceText('Forbidden') });
       // Separation of duties: the issuer can't adjudicate their own fine.
       if (f.issued_by === req.user.id && !req.user.is_system_admin) {
-        return res.status(403).json({ error: "You cannot review an appeal on a fine you issued." });
+        return res.status(403).json({ error: serviceText('You cannot review an appeal on a fine you issued.') });
       }
-      if (f.status !== "appealed") return res.status(409).json({ error: `No pending appeal on a fine that is ${f.status}.` });
+      if (f.status !== "appealed") return res.status(409).json({ error: serviceText('No pending appeal on a fine that is {0}.', f.status) });
       // Upheld = the appeal succeeds => the fine is waived. Dismissed = it
       // stands => back to owed.
       const newStatus = decision === "upheld" ? "waived" : "owed";
@@ -2234,7 +2235,7 @@ module.exports = function createPaymentsRouter({
       );
       if (!upd.rowCount) {
         const fresh = (await pool.query("SELECT status FROM fines WHERE id = $1", [req.params.id])).rows[0];
-        return res.status(409).json({ error: `No pending appeal on a fine that is ${fresh?.status || "gone"}.` });
+        return res.status(409).json({ error: serviceText('No pending appeal on a fine that is {0}.', fresh?.status || "gone") });
       }
       recordAudit(pool, {
         ...auditFromReq(req), org_id: f.org_id,
@@ -2247,7 +2248,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ status: newStatus, appeal_status: decision });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] review appeal failed");
-      return res.status(500).json({ error: "Failed to review the appeal." });
+      return res.status(500).json({ error: serviceText('Failed to review the appeal.') });
     }
   });
 
@@ -2255,21 +2256,21 @@ module.exports = function createPaymentsRouter({
   router.post("/api/fines/:id/waive", requireOrgRole(["referee", "org_admin"]), async (req, res) => {
     try {
       const f = (await pool.query("SELECT id, org_id, status, payment_id FROM fines WHERE id = $1", [req.params.id])).rows[0];
-      if (!f) return res.status(404).json({ error: "Fine not found" });
-      if (!ownsOrg(req, f.org_id)) return res.status(403).json({ error: "Forbidden" });
+      if (!f) return res.status(404).json({ error: serviceText('Fine not found') });
+      if (!ownsOrg(req, f.org_id)) return res.status(403).json({ error: serviceText('Forbidden') });
       if (!['owed', 'appealed'].includes(f.status)) {
-        return res.status(409).json({ error: `Cannot waive a fine that is ${f.status}.` });
+        return res.status(409).json({ error: serviceText('Cannot waive a fine that is {0}.', f.status) });
       }
       // Kill any in-flight checkout so the person can't pay a waived fine.
       const outcome = await retireInFlightFinePayment(f);
-      if (retireBlocked(res, outcome, "This fine has already been paid — refund it instead of waiving.")) return;
+      if (retireBlocked(res, outcome, serviceText("This fine has already been paid — refund it instead of waiving."))) return;
       const upd = await pool.query(
         "UPDATE fines SET status = 'waived' WHERE id = $1 AND status IN ('owed', 'appealed') RETURNING id",
         [req.params.id],
       );
       if (!upd.rowCount) {
         const fresh = (await pool.query("SELECT status FROM fines WHERE id = $1", [req.params.id])).rows[0];
-        return res.status(409).json({ error: `Cannot waive a fine that is ${fresh?.status || "gone"}.` });
+        return res.status(409).json({ error: serviceText('Cannot waive a fine that is {0}.', fresh?.status || "gone") });
       }
       recordAudit(pool, {
         ...auditFromReq(req), org_id: f.org_id,
@@ -2278,7 +2279,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ status: "waived" });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] waive fine failed");
-      return res.status(500).json({ error: "Failed to waive the fine." });
+      return res.status(500).json({ error: serviceText('Failed to waive the fine.') });
     }
   });
 
@@ -2287,15 +2288,15 @@ module.exports = function createPaymentsRouter({
     if (!ensurePayments(res)) return;
     try {
       const fine = (await pool.query("SELECT * FROM fines WHERE id = $1", [req.params.id])).rows[0];
-      if (!fine) return res.status(404).json({ error: "Fine not found" });
+      if (!fine) return res.status(404).json({ error: serviceText('Fine not found') });
       const onBehalfOfFine = await assertCanActFor(req, fine.liable_user_id, fine.org_id);
-      if (fine.status !== "owed") return res.status(409).json({ error: `This fine is ${fine.status}.` });
+      if (fine.status !== "owed") return res.status(409).json({ error: serviceText('This fine is {0}.', fine.status) });
       const org = await loadOrg(fine.org_id);
       const { url, paymentId } = await startFineCheckout({ req, org, fine, onBehalf: onBehalfOfFine });
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] fine checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -2309,7 +2310,7 @@ module.exports = function createPaymentsRouter({
   router.put("/api/orgs/:id/club-fee", requireOrgRole(["org_admin"]), async (req, res) => {
     if (!ensurePayments(res)) return;
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     const body = req.body || {};
     if (!requirePrices(body, res)) return;
     const v = validatePrices(body.prices, { flat: true });
@@ -2323,21 +2324,21 @@ module.exports = function createPaymentsRouter({
       const feeId = await upsertFee({
         orgId,
         scope,
-        name: body.name || (scope === "club_accreditation" ? "Club accreditation" : "Club affiliation"),
+        name: body.name || (scope === "club_accreditation" ? serviceText("Club accreditation") : serviceText("Club affiliation")),
         body,
         cleanPrices: v.prices,
       });
       return res.json({ id: feeId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set club fee failed");
-      return res.status(500).json({ error: "Failed to save the club fee." });
+      return res.status(500).json({ error: serviceText('Failed to save the club fee.') });
     }
   });
 
   // Full club-fee config (all variants) for the federation's editor.
   router.get("/api/orgs/:id/club-fee", requireOrgRole(["org_admin"]), async (req, res) => {
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     try {
       const scope = clubScope(req.query.kind);
       const feeRes = await pool.query(
@@ -2349,7 +2350,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fee: await feeConfigResponse(pool, feeRes.rows[0]), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read club fee config failed");
-      return res.status(500).json({ error: "Failed to read the club fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the club fee.') });
     }
   });
 
@@ -2402,7 +2403,7 @@ module.exports = function createPaymentsRouter({
       });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read club affiliation failed");
-      return res.status(500).json({ error: "Failed to read the club fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the club fee.') });
     }
   });
 
@@ -2415,10 +2416,10 @@ module.exports = function createPaymentsRouter({
   router.put("/api/orgs/:id/official-fee", requireOrgRole(["org_admin"]), async (req, res) => {
     if (!ensurePayments(res)) return;
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     const body = req.body || {};
     if (!OFFICIAL_ROLES.includes(body.role_type)) {
-      return res.status(400).json({ error: "A valid role_type is required." });
+      return res.status(400).json({ error: serviceText('A valid role_type is required.') });
     }
     if (!requirePrices(body, res)) return;
     const v = validatePrices(body.prices, { flat: true });
@@ -2431,23 +2432,23 @@ module.exports = function createPaymentsRouter({
         orgId,
         scope: "official_accreditation",
         roleType: body.role_type,
-        name: `${body.role_type} accreditation`,
+        name: serviceText("{0} accreditation", body.role_type),
         body,
         cleanPrices: v.prices,
       });
       return res.json({ id: feeId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] set official fee failed");
-      return res.status(500).json({ error: "Failed to save the accreditation fee." });
+      return res.status(500).json({ error: serviceText('Failed to save the accreditation fee.') });
     }
   });
 
   // Full accreditation-fee config (all variants) for the federation's editor.
   router.get("/api/orgs/:id/official-fee", requireOrgRole(["org_admin"]), async (req, res) => {
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     if (!OFFICIAL_ROLES.includes(req.query.role_type)) {
-      return res.status(400).json({ error: "A valid role_type is required." });
+      return res.status(400).json({ error: serviceText('A valid role_type is required.') });
     }
     try {
       const def = await resolveOfficialFee(pool, orgId, req.query.role_type);
@@ -2455,7 +2456,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ fee: await feeConfigResponse(pool, def), payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read official fee config failed");
-      return res.status(500).json({ error: "Failed to read the accreditation fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the accreditation fee.') });
     }
   });
 
@@ -2463,10 +2464,10 @@ module.exports = function createPaymentsRouter({
   // currently accredited? Scoped to the caller's own org.
   router.get("/api/orgs/:id/official-accreditation", verifyToken, async (req, res) => {
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     const roleType = req.query.role_type;
     if (!OFFICIAL_ROLES.includes(roleType)) {
-      return res.status(400).json({ error: "A valid role_type is required." });
+      return res.status(400).json({ error: serviceText('A valid role_type is required.') });
     }
     try {
       const def = await resolveOfficialFee(pool, orgId, roleType);
@@ -2503,7 +2504,7 @@ module.exports = function createPaymentsRouter({
       });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read official accreditation failed");
-      return res.status(500).json({ error: "Failed to read the accreditation fee." });
+      return res.status(500).json({ error: serviceText('Failed to read the accreditation fee.') });
     }
   });
 
@@ -2516,14 +2517,14 @@ module.exports = function createPaymentsRouter({
     try {
       const subjectUserId = await validateGuardian(req, req.body?.subject_user_id);
       const ev = await pool.query("SELECT id, name, org_id FROM events WHERE id = $1", [eventId]);
-      if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const orgId = ev.rows[0].org_id;
       const org = await loadOrg(orgId);
       const feeRes = await pool.query(
         "SELECT * FROM fee_definitions WHERE event_id = $1 AND scope = 'event_entry' AND active LIMIT 1",
         [eventId],
       );
-      if (!feeRes.rows.length) return res.status(409).json({ error: "No entry fee is set for this event." });
+      if (!feeRes.rows.length) return res.status(409).json({ error: serviceText('No entry fee is set for this event.') });
       const fee = feeRes.rows[0];
       const prices = (await pool.query("SELECT * FROM fee_prices WHERE fee_definition_id = $1", [fee.id])).rows;
 
@@ -2540,7 +2541,7 @@ module.exports = function createPaymentsRouter({
         surchargeCents,
         subjectUserId,
         productName: surchargeCents
-          ? `Entry (incl. late fee) — ${ev.rows[0].name}`
+          ? serviceText("Entry (incl. late fee) — {0}", ev.rows[0].name)
           : `Entry — ${ev.rows[0].name}`,
         successUrl: `${APP_BASE_URL}/payments/return?status=paid&flow=entry`,
         cancelUrl: `${APP_BASE_URL}/payments/return?status=canceled&flow=entry`,
@@ -2548,7 +2549,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] event checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -2559,7 +2560,7 @@ module.exports = function createPaymentsRouter({
     try {
       const subjectUserId = await validateGuardian(req, req.body?.subject_user_id);
       const org = await loadOrg(orgId);
-      if (!org) return res.status(404).json({ error: "Organisation not found" });
+      if (!org) return res.status(404).json({ error: serviceText('Organisation not found') });
       const tier = (req.body && req.body.tier) ? String(req.body.tier).slice(0, 40) : null;
       const feeRes = await pool.query(
         `SELECT * FROM fee_definitions
@@ -2567,7 +2568,7 @@ module.exports = function createPaymentsRouter({
             AND tier IS NOT DISTINCT FROM $2 LIMIT 1`,
         [orgId, tier],
       );
-      if (!feeRes.rows.length) return res.status(409).json({ error: "No membership fee is set for this federation." });
+      if (!feeRes.rows.length) return res.status(409).json({ error: serviceText('No membership fee is set for this federation.') });
       const fee = feeRes.rows[0];
       const prices = (await pool.query("SELECT * FROM fee_prices WHERE fee_definition_id = $1", [fee.id])).rows;
 
@@ -2579,14 +2580,14 @@ module.exports = function createPaymentsRouter({
         subjectType: "membership",
         eventId: null,
         subjectUserId,
-        productName: `${org.name} membership`,
+        productName: serviceText("{0} membership", org.name),
         successUrl: `${APP_BASE_URL}/payments/return?status=paid&flow=membership`,
         cancelUrl: `${APP_BASE_URL}/payments/return?status=canceled&flow=membership`,
       });
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] membership checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -2600,9 +2601,9 @@ module.exports = function createPaymentsRouter({
     try {
       const kind = (req.body && req.body.kind) === "accreditation" ? "accreditation" : "affiliation";
       const org = await loadOrg(orgId);
-      if (!org) return res.status(404).json({ error: "Organisation not found" });
+      if (!org) return res.status(404).json({ error: serviceText('Organisation not found') });
       const fee = await resolveClubFee(pool, orgId, clubScope(kind), clubId);
-      if (!fee) return res.status(409).json({ error: `No ${kind} fee is set for this federation.` });
+      if (!fee) return res.status(409).json({ error: serviceText('No {0} fee is set for this federation.', kind) });
       const prices = (await pool.query("SELECT * FROM fee_prices WHERE fee_definition_id = $1", [fee.id])).rows;
       const club = (await pool.query("SELECT id, name FROM clubs WHERE id = $1", [clubId])).rows[0];
 
@@ -2610,7 +2611,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] club checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -2618,23 +2619,23 @@ module.exports = function createPaymentsRouter({
   router.post("/api/orgs/:id/official-accreditation/checkout", verifyToken, async (req, res) => {
     if (!ensurePayments(res)) return;
     const orgId = req.params.id;
-    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: "Forbidden" });
+    if (!ownsOrg(req, orgId)) return res.status(403).json({ error: serviceText('Forbidden') });
     const roleType = (req.query && req.query.role_type) || (req.body && req.body.role_type);
     if (!OFFICIAL_ROLES.includes(roleType)) {
-      return res.status(400).json({ error: "A valid role_type is required." });
+      return res.status(400).json({ error: serviceText('A valid role_type is required.') });
     }
     try {
       const org = await loadOrg(orgId);
-      if (!org) return res.status(404).json({ error: "Organisation not found" });
+      if (!org) return res.status(404).json({ error: serviceText('Organisation not found') });
       const fee = await resolveOfficialFee(pool, orgId, roleType);
-      if (!fee) return res.status(409).json({ error: `No ${roleType} accreditation fee is set for this federation.` });
+      if (!fee) return res.status(409).json({ error: serviceText('No {0} accreditation fee is set for this federation.', roleType) });
       const prices = (await pool.query("SELECT * FROM fee_prices WHERE fee_definition_id = $1", [fee.id])).rows;
 
       const { url, paymentId } = await startOfficialCheckout({ req, org, fee, prices, roleType });
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] official checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -2650,26 +2651,26 @@ module.exports = function createPaymentsRouter({
     const orgId = req.event.org_id; // stashed by requireEventManager
     const body = req.body || {};
     if (!PENALTY_KINDS.includes(body.kind)) {
-      return res.status(400).json({ error: "A valid penalty kind is required." });
+      return res.status(400).json({ error: serviceText('A valid penalty kind is required.') });
     }
     if (!body.entrant_user_id) {
-      return res.status(400).json({ error: "entrant_user_id is required." });
+      return res.status(400).json({ error: serviceText('entrant_user_id is required.') });
     }
     try {
       const entrant = (await pool.query(
         "SELECT id FROM users WHERE id = $1 AND org_id = $2",
         [body.entrant_user_id, orgId],
       )).rows[0];
-      if (!entrant) return res.status(404).json({ error: "Entrant not found in this organisation." });
+      if (!entrant) return res.status(404).json({ error: serviceText('Entrant not found in this organisation.') });
 
       const fee = (await pool.query(
         "SELECT * FROM fee_definitions WHERE event_id = $1 AND scope = $2 AND active LIMIT 1",
         [eventId, body.kind],
       )).rows[0];
-      if (!fee) return res.status(409).json({ error: `No ${body.kind === "no_show" ? "no-show" : "scratch"} fee is set for this event.` });
+      if (!fee) return res.status(409).json({ error: serviceText('No {0} fee is set for this event.', body.kind === "no_show" ? "no-show" : "scratch") });
       const prices = (await pool.query("SELECT * FROM fee_prices WHERE fee_definition_id = $1", [fee.id])).rows;
       const chosen = resolvePrice(prices, { isMember: false });
-      if (!chosen) return res.status(409).json({ error: "The penalty fee has no usable price." });
+      if (!chosen) return res.status(409).json({ error: serviceText('The penalty fee has no usable price.') });
 
       let chargeId;
       try {
@@ -2683,14 +2684,14 @@ module.exports = function createPaymentsRouter({
         chargeId = ins.rows[0].id;
       } catch (e) {
         if (e.code === "23505") {
-          return res.status(409).json({ error: "This entrant already owes a charge of this kind for this event." });
+          return res.status(409).json({ error: serviceText('This entrant already owes a charge of this kind for this event.') });
         }
         throw e;
       }
       return res.json({ id: chargeId, amount_cents: chosen.amount_cents });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] issue entry charge failed");
-      return res.status(500).json({ error: "Failed to issue the charge." });
+      return res.status(500).json({ error: serviceText('Failed to issue the charge.') });
     }
   });
 
@@ -2711,7 +2712,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ charges: rows, payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] list entry charges failed");
-      return res.status(500).json({ error: "Failed to list charges." });
+      return res.status(500).json({ error: serviceText('Failed to list charges.') });
     }
   });
 
@@ -2722,10 +2723,10 @@ module.exports = function createPaymentsRouter({
         "SELECT id, org_id, status, payment_id FROM entry_charges WHERE id = $1",
         [req.params.id],
       )).rows[0];
-      if (!charge) return res.status(404).json({ error: "Charge not found" });
-      if (!ownsOrg(req, charge.org_id)) return res.status(403).json({ error: "Forbidden" });
+      if (!charge) return res.status(404).json({ error: serviceText('Charge not found') });
+      if (!ownsOrg(req, charge.org_id)) return res.status(403).json({ error: serviceText('Forbidden') });
       if (charge.status !== "owed") {
-        return res.status(409).json({ error: `Cannot waive a charge that is ${charge.status}.` });
+        return res.status(409).json({ error: serviceText('Cannot waive a charge that is {0}.', charge.status) });
       }
       // Kill any in-flight checkout for this charge BEFORE waiving, otherwise
       // the entrant could complete a still-valid Stripe session and pay a
@@ -2739,7 +2740,7 @@ module.exports = function createPaymentsRouter({
           [charge.payment_id],
         )).rows[0];
         const outcome = await retirePendingPayment({ pool, payments, logger }, p);
-        if (retireBlocked(res, outcome, "This charge has already been paid — refund it instead of waiving.")) return;
+        if (retireBlocked(res, outcome, serviceText("This charge has already been paid — refund it instead of waiving."))) return;
       }
       const upd = await pool.query(
         "UPDATE entry_charges SET status = 'waived' WHERE id = $1 AND status = 'owed' RETURNING id",
@@ -2747,12 +2748,12 @@ module.exports = function createPaymentsRouter({
       );
       if (!upd.rowCount) {
         const fresh = (await pool.query("SELECT status FROM entry_charges WHERE id = $1", [req.params.id])).rows[0];
-        return res.status(409).json({ error: `Cannot waive a charge that is ${fresh?.status || "gone"}.` });
+        return res.status(409).json({ error: serviceText('Cannot waive a charge that is {0}.', fresh?.status || "gone") });
       }
       return res.json({ status: "waived" });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] waive charge failed");
-      return res.status(500).json({ error: "Failed to waive the charge." });
+      return res.status(500).json({ error: serviceText('Failed to waive the charge.') });
     }
   });
 
@@ -2781,7 +2782,7 @@ module.exports = function createPaymentsRouter({
     } catch (err) {
       if (err.status === 403) return res.status(403).json({ error: err.message });
       logger.error({ err: err.message }, "[payments] read my charges failed");
-      return res.status(500).json({ error: "Failed to read your charges." });
+      return res.status(500).json({ error: serviceText('Failed to read your charges.') });
     }
   });
 
@@ -2815,7 +2816,7 @@ module.exports = function createPaymentsRouter({
       return res.json({ payments: rows, payments_enabled: payments.enabled });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] read my payments failed");
-      return res.status(500).json({ error: "Failed to read your payment history." });
+      return res.status(500).json({ error: serviceText('Failed to read your payment history.') });
     }
   });
 
@@ -2824,19 +2825,19 @@ module.exports = function createPaymentsRouter({
     if (!ensurePayments(res)) return;
     try {
       const charge = (await pool.query("SELECT * FROM entry_charges WHERE id = $1", [req.params.id])).rows[0];
-      if (!charge) return res.status(404).json({ error: "Charge not found" });
+      if (!charge) return res.status(404).json({ error: serviceText('Charge not found') });
       const onBehalfOfCharge = await assertCanActFor(req, charge.entrant_user_id, charge.org_id);
-      if (charge.status !== "owed") return res.status(409).json({ error: `This charge is ${charge.status}.` });
+      if (charge.status !== "owed") return res.status(409).json({ error: serviceText('This charge is {0}.', charge.status) });
 
       const org = await loadOrg(charge.org_id);
       const fee = (await pool.query("SELECT * FROM fee_definitions WHERE id = $1", [charge.fee_definition_id])).rows[0];
-      if (!fee) return res.status(409).json({ error: "The penalty fee is no longer configured." });
+      if (!fee) return res.status(409).json({ error: serviceText('The penalty fee is no longer configured.') });
 
       const { url, paymentId } = await startChargeCheckout({ req, org, charge, fee, onBehalf: onBehalfOfCharge });
       return res.json({ url, payment_id: paymentId });
     } catch (err) {
       logger.error({ err: err.message }, "[payments] charge checkout failed");
-      return res.status(err.status || 500).json({ error: err.message || "Checkout failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Checkout failed') });
     }
   });
 
@@ -2865,7 +2866,7 @@ module.exports = function createPaymentsRouter({
   // payments off to stop new sales still has to be able to refund.
   router.post("/api/payments/:id/refund", verifyToken, async (req, res) => {
     if (!canReconcile(payments)) {
-      return res.status(503).json({ error: "Payments are not configured on this server." });
+      return res.status(503).json({ error: serviceText('Payments are not configured on this server.') });
     }
     const paymentId = req.params.id;
     const client = await pool.connect();
@@ -2874,7 +2875,7 @@ module.exports = function createPaymentsRouter({
       const r = await client.query("SELECT * FROM payments WHERE id = $1 FOR UPDATE", [paymentId]);
       if (!r.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Payment not found" });
+        return res.status(404).json({ error: serviceText('Payment not found') });
       }
       const p = r.rows[0];
 
@@ -2885,32 +2886,32 @@ module.exports = function createPaymentsRouter({
           const isClubAdmin = (await client.query(CLUB_SEAT_SQL, [p.club_id, req.user.id])).rows.length > 0;
           if (!isClubAdmin) {
             await client.query("ROLLBACK");
-            return res.status(403).json({ error: "Only this club's admins can refund its class payments." });
+            return res.status(403).json({ error: serviceText('Only this club\'s admins can refund its class payments.') });
           }
         } else {
           const roles = req.user.org_roles || [];
           const hasRole = roles.includes("org_admin") || roles.includes("meet_manager");
           if (!hasRole || req.user.org_id !== p.org_id) {
             await client.query("ROLLBACK");
-            return res.status(403).json({ error: "Forbidden" });
+            return res.status(403).json({ error: serviceText('Forbidden') });
           }
         }
       }
 
       if (!["paid", "partially_refunded"].includes(p.status)) {
         await client.query("ROLLBACK");
-        return res.status(409).json({ error: `Cannot refund a payment that is ${p.status}.` });
+        return res.status(409).json({ error: serviceText('Cannot refund a payment that is {0}.', p.status) });
       }
       if (!p.stripe_payment_intent) {
         await client.query("ROLLBACK");
-        return res.status(409).json({ error: "This payment has no charge to refund yet." });
+        return res.status(409).json({ error: serviceText('This payment has no charge to refund yet.') });
       }
       const remaining = p.amount_cents - (p.refunded_amount_cents || 0);
       const requested = req.body && Number(req.body.amount_cents) > 0 ? Math.floor(Number(req.body.amount_cents)) : undefined;
       if (requested !== undefined && requested > remaining) {
         await client.query("ROLLBACK");
         return res.status(400).json({
-          error: `Only ${(remaining / 100).toFixed(2)} ${p.currency} of this payment is still refundable.`,
+          error: serviceText('Only {0} {1} of this payment is still refundable.', (remaining / 100).toFixed(2), p.currency),
         });
       }
 
@@ -2954,7 +2955,7 @@ module.exports = function createPaymentsRouter({
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
       logger.error({ err: err.message }, "[payments] refund failed");
-      return res.status(err.status || 500).json({ error: err.message || "Refund failed" });
+      return res.status(err.status || 500).json({ error: err.message || serviceText('Refund failed') });
     } finally {
       client.release();
     }

@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Diver-facing membership page (/membership). Shows what membership costs
 // per tier, with a real Pay action once payments go live (until then the
 // card just shows its own coming-soon note). Each card reads the resolved
@@ -13,31 +14,30 @@ const orgId = computed(() => auth.user?.org_id)
 const payingFor = ref('')
 
 const TIERS = [
-  { key: '', label: 'Standard' },
-  { key: 'junior', label: 'Junior' },
-  { key: 'senior', label: 'Senior' },
-  { key: 'masters', label: 'Masters' },
+  { key: '', label: uiText('Standard') },
+  { key: 'junior', label: uiText('Junior') },
+  { key: 'senior', label: uiText('Senior') },
+  { key: 'masters', label: uiText('Masters') },
 ]
 </script>
 
 <template>
   <section class="membership-view">
-    <h1>Membership</h1>
+    <h1>{{ $msg('Membership') }}</h1>
     <p class="lede">
-      Membership unlocks members-only entry prices. It isn't required to enter
-      competitions.
+      {{ $msg('Membership unlocks members-only entry prices. It isn\'t required to enter competitions.') }}
     </p>
     <SubjectSelector v-model="payingFor" />
     <div class="tiers" v-if="orgId">
       <div v-for="tr in TIERS" :key="tr.key" class="tier-card">
         <h3>{{ tr.label }}</h3>
         <FeePreviewCard
-          :title="`${tr.label} membership`"
+          :title="$msg('{0} membership', tr.label)"
           :load-url="`/api/orgs/${orgId}/membership?tier=${tr.key}`"
           :checkout-url="`/api/orgs/${orgId}/membership/checkout`"
           :checkout-body="tr.key ? { tier: tr.key } : {}"
           :subject-user-id="payingFor"
-          coming-soon-message="Membership payments are coming soon."
+          :coming-soon-message="$msg('Membership payments are coming soon.')"
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Coach dashboard. Lists every diver the logged-in coach is
 // linked to via coach_diver_links. For divers with a Live or
 // Upcoming event, the card shows their NEXT dive (round + code +
@@ -151,7 +152,7 @@ async function saveAlertPrefs() {
     alertPrefs.value = saved
     showSuccess(t('common.saving'))
   } catch (err) {
-    showError(err.message || 'Failed to save preferences')
+    showError(err.message || uiText('Failed to save preferences'))
   } finally {
     savingPrefs.value = false
   }
@@ -232,7 +233,7 @@ const groupedByMeet = computed(() => {
     if (!buckets.has(key)) {
       buckets.set(key, {
         meet_id: r.meet_id || null,
-        meet_name: r.meet_name || 'Standalone events',
+        meet_name: r.meet_name || uiText('Standalone events'),
         rows: [],
       })
     }
@@ -331,9 +332,9 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
     <EmptyState
       v-else-if="error"
       icon="!"
-      title="Could not load coach dashboard"
+      :title="$msg('Could not load coach dashboard')"
       :body="error"
-      action-label="Retry"
+      :action-label="$msg('Retry')"
       :on-action="load"
     />
     <EmptyState
@@ -341,7 +342,7 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
       icon="🤝"
       :title="$t('coach.dashboard.no_divers_title')"
       :body="$t('coach.dashboard.no_divers_body')"
-      action-label="Open guide"
+      :action-label="$msg('Open guide')"
       action-to="/guide"
     />
 
@@ -391,7 +392,7 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
           <RouterLink v-if="bucket.meet_id"
                       :to="`/meet/${bucket.meet_id}`"
                       class="meet-section-link">
-            Meet page →
+            {{ $msg('Meet page →') }}
           </RouterLink>
         </div>
 
@@ -418,11 +419,11 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
               </div>
               <div class="diver-card-event">
                 <span class="event-name">{{ r.event_name }}</span>
-                <span v-if="r.event_type === 'synchro_pair'" class="event-type">SYNCHRO</span>
-                <span v-else-if="r.event_type === 'team'" class="event-type">TEAM</span>
+                <span v-if="r.event_type === 'synchro_pair'" class="event-type">{{ $msg('SYNCHRO') }}</span>
+                <span v-else-if="r.event_type === 'team'" class="event-type">{{ $msg('TEAM') }}</span>
               </div>
               <div class="diver-card-next">
-                <span class="next-label">Next</span>
+                <span class="next-label">{{ $msg('Next') }}</span>
                 <span class="next-round">R{{ r.round_number }}</span>
                 <span class="next-code">{{ r.dive_code }}{{ r.position }}</span>
                 <span v-if="r.dd" class="next-dd">DD {{ Number(r.dd).toFixed(1) }}</span>
@@ -433,7 +434,7 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
                    just landed without forcing the coach to click
                    into the diver's profile. -->
               <div v-if="r.last_dive_round" class="diver-card-last">
-                <span class="last-label">Last</span>
+                <span class="last-label">{{ $msg('Last') }}</span>
                 <span class="last-round">R{{ r.last_dive_round }}</span>
                 <span class="last-code">{{ r.last_dive_code }}{{ r.last_dive_position }}</span>
                 <span v-if="r.last_dive_points != null" class="last-points">
@@ -441,8 +442,8 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
                 </span>
               </div>
               <div class="diver-card-foot">
-                <span v-if="r.current_total != null">Running {{ Number(r.current_total).toFixed(1) }}</span>
-                <span class="diver-card-cta">View profile →</span>
+                <span v-if="r.current_total != null">{{ $msg('Running') }} {{ Number(r.current_total).toFixed(1) }}</span>
+                <span class="diver-card-cta">{{ $msg('View profile →') }}</span>
               </div>
             </RouterLink>
           </div>
@@ -472,7 +473,7 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
                   <span class="event-name">{{ r.event_name }}</span>
                 </div>
                 <div class="diver-card-next">
-                  <span class="next-label">Round 1</span>
+                  <span class="next-label">{{ $msg('Round 1') }}</span>
                   <span class="next-code">{{ r.dive_code }}{{ r.position }}</span>
                   <span v-if="r.dd" class="next-dd">DD {{ Number(r.dd).toFixed(1) }}</span>
                 </div>
@@ -480,10 +481,10 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
               <div class="diver-card-foot diver-card-foot-actions">
                 <RouterLink :to="`/coach/dive-lists/${r.event_id}`"
                             class="card-action card-action-dive-list">
-                  ✎ Dive lists
+                  {{ $msg('✎ Dive lists') }}
                 </RouterLink>
                 <RouterLink :to="`/profile/${r.diver_id}`"
-                            class="diver-card-cta">View profile →</RouterLink>
+                            class="diver-card-cta">{{ $msg('View profile →') }}</RouterLink>
               </div>
             </div>
           </div>
@@ -511,7 +512,7 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
               </div>
               <div v-if="r.note" class="diver-card-note">{{ r.note }}</div>
               <div class="diver-card-foot">
-                <span class="diver-card-cta">View profile →</span>
+                <span class="diver-card-cta">{{ $msg('View profile →') }}</span>
               </div>
             </RouterLink>
           </div>
@@ -520,7 +521,7 @@ const hasMultipleMeets = computed(() => groupedByMeet.value.length > 1)
 
       <div class="actions-row">
         <RouterLink to="/compare" class="btn btn-ghost btn-sm">
-          Compare two divers head-to-head →
+          {{ $msg('Compare two divers head-to-head →') }}
         </RouterLink>
       </div>
     </template>

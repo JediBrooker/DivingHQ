@@ -154,7 +154,7 @@ function skip() {
     <div class="modal claim-modal">
       <div class="modal-head">
         <div class="modal-title">{{ t('profile.claim.title') }}</div>
-        <button class="btn btn-ghost btn-sm" @click="$emit('close')">Close ✕</button>
+        <button class="btn btn-ghost btn-sm" @click="$emit('close')">{{ $msg('Close ✕') }}</button>
       </div>
       <div class="modal-body">
 
@@ -165,7 +165,7 @@ function skip() {
           {{ t('profile.claim.body', { n: candidatesList.length }) }}
         </p>
 
-        <div v-if="loading" class="empty">Loading…</div>
+        <div v-if="loading" class="empty">{{ $msg('Loading…') }}</div>
         <div v-else-if="!candidatesList.length" class="empty">
           {{ t('profile.claim.find_none') }}
         </div>

@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../lib/service-copy.js');
 // Junior profiles (migration 107): divers under 13 that adults look after.
 // lib/juniors.js has the rules (who may add, see, manage and confirm);
 // this is the HTTP side.
@@ -78,7 +79,7 @@ module.exports = function createJuniorsRouter({
   async function load(req, res) {
     const j = await juniors.juniorFor(pool, req.user, req.params.id);
     if (!j || !j.rights.see) {
-      res.status(404).json({ error: "Junior not found" });
+      res.status(404).json({ error: serviceText('Junior not found') });
       return null;
     }
     return j;
@@ -166,7 +167,7 @@ module.exports = function createJuniorsRouter({
       res.json(out);
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -202,7 +203,7 @@ module.exports = function createJuniorsRouter({
       res.json({ clubs, genders: juniors.GENDERS, minimum_age: MINIMUM_DIRECT_USE_AGE });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -216,30 +217,30 @@ module.exports = function createJuniorsRouter({
     const dob = cleanDate(body.date_of_birth);
     const gender = typeof body.gender === "string" ? body.gender.toLowerCase() : "";
     const as = body.as;
-    if (!fullName || fullName.length < 2) return res.status(400).json({ error: "Enter the diver's full name" });
-    if (!dob) return res.status(400).json({ error: "Enter a valid date of birth" });
+    if (!fullName || fullName.length < 2) return res.status(400).json({ error: serviceText('Enter the diver\'s full name') });
+    if (!dob) return res.status(400).json({ error: serviceText('Enter a valid date of birth') });
     if (!isKnownUnderMinimumAge(dob)) {
       return res.status(400).json({
-        error: `Divers ${MINIMUM_DIRECT_USE_AGE} and over sign up for an account of their own.`,
+        error: serviceText('Divers {0} and over sign up for an account of their own.', MINIMUM_DIRECT_USE_AGE),
         code: "not_junior",
       });
     }
-    if (!juniors.GENDERS.includes(gender)) return res.status(400).json({ error: "Pick the diver's gender" });
-    if (!juniors.RELATIONS.includes(as)) return res.status(400).json({ error: "Say how you know the diver" });
+    if (!juniors.GENDERS.includes(gender)) return res.status(400).json({ error: serviceText('Pick the diver\'s gender') });
+    if (!juniors.RELATIONS.includes(as)) return res.status(400).json({ error: serviceText('Say how you know the diver') });
     if (body.consent !== true) {
       return res.status(400).json({
-        error: "Confirm that a parent or guardian has agreed to this.",
+        error: serviceText('Confirm that a parent or guardian has agreed to this.'),
         code: "consent_required",
       });
     }
-    if (!isUuid(body.club_id)) return res.status(400).json({ error: "Pick the diver's club" });
+    if (!isUuid(body.club_id)) return res.status(400).json({ error: serviceText('Pick the diver\'s club') });
     try {
       const club = await juniors.clubContext(pool, req.user, body.club_id);
       if (!club || club.status !== "active" || club.org_status !== "active") {
-        return res.status(400).json({ error: "Pick the diver's club" });
+        return res.status(400).json({ error: serviceText('Pick the diver\'s club') });
       }
       if (!juniors.relationsFor(req.user, club).includes(as)) {
-        return res.status(403).json({ error: "You can't add a junior to that club that way", code: "relation_not_allowed" });
+        return res.status(403).json({ error: serviceText('You can\'t add a junior to that club that way'), code: "relation_not_allowed" });
       }
       const active = juniors.startsActive(club, as);
       // Already here? Same club, same name, same birthday: a junior profile,
@@ -265,7 +266,7 @@ module.exports = function createJuniorsRouter({
         } catch (err) {
           if (err.code !== "23505") throw err;
           return res.status(409).json({
-            error: `You're already linked to ${fullName}, or have already asked to be.`,
+            error: serviceText('You\'re already linked to {0}, or have already asked to be.', fullName),
             code: "already_linked",
           });
         }
@@ -280,7 +281,7 @@ module.exports = function createJuniorsRouter({
       }
       if (dup) {
         return res.status(409).json({
-          error: `${fullName} is already on DivingHQ with ${club.name}.`,
+          error: serviceText('{0} is already on DivingHQ with {1}.', fullName, club.name),
           code: "junior_exists",
         });
       }
@@ -325,7 +326,7 @@ module.exports = function createJuniorsRouter({
       res.status(201).json({ id: junior.id, status: active ? "active" : "pending", reviewed_by: notified?.via || null });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -338,38 +339,38 @@ module.exports = function createJuniorsRouter({
     try {
       const j = await load(req, res);
       if (!j) return;
-      if (!j.rights.manage) return res.status(403).json({ error: "Only the diver's parents and club can change this" });
+      if (!j.rights.manage) return res.status(403).json({ error: serviceText('Only the diver\'s parents and club can change this') });
       const body = req.body || {};
       const sets = [];
       const vals = [];
       if (body.full_name !== undefined) {
         const name = safeText(body.full_name, 100);
-        if (!name || name.length < 2) return res.status(400).json({ error: "Enter the diver's full name" });
+        if (!name || name.length < 2) return res.status(400).json({ error: serviceText('Enter the diver\'s full name') });
         vals.push(name); sets.push(`full_name = $${vals.length}`);
       }
       if (body.date_of_birth !== undefined) {
         const dob = cleanDate(body.date_of_birth);
-        if (!dob) return res.status(400).json({ error: "Enter a valid date of birth" });
+        if (!dob) return res.status(400).json({ error: serviceText('Enter a valid date of birth') });
         vals.push(dob); sets.push(`date_of_birth = $${vals.length}`);
       }
       if (body.gender !== undefined) {
         const g = typeof body.gender === "string" ? body.gender.toLowerCase() : "";
-        if (!juniors.GENDERS.includes(g)) return res.status(400).json({ error: "Pick the diver's gender" });
+        if (!juniors.GENDERS.includes(g)) return res.status(400).json({ error: serviceText('Pick the diver\'s gender') });
         vals.push(g); sets.push(`gender = $${vals.length}`);
       }
       if (body.club_id !== undefined && body.club_id !== j.club_id) {
-        if (!isUuid(body.club_id)) return res.status(400).json({ error: "Pick the diver's club" });
+        if (!isUuid(body.club_id)) return res.status(400).json({ error: serviceText('Pick the diver\'s club') });
         const club = await juniors.clubContext(pool, req.user, body.club_id);
         if (!club || club.status !== "active" || club.org_id !== j.org_id) {
-          return res.status(400).json({ error: "Pick a club in the same country" });
+          return res.status(400).json({ error: serviceText('Pick a club in the same country') });
         }
         const fedAdmin = req.user.is_system_admin || (isOrgAdmin(req.user) && req.user.org_id === j.org_id);
         if (!fedAdmin && !(j.rights.manage && j.club_admin && club.club_admin)) {
-          return res.status(403).json({ error: "Moving a diver to another club is up to the federation, or someone who runs both clubs" });
+          return res.status(403).json({ error: serviceText('Moving a diver to another club is up to the federation, or someone who runs both clubs') });
         }
         vals.push(club.id); sets.push(`club_id = $${vals.length}`);
       }
-      if (!sets.length) return res.status(400).json({ error: "Nothing to change" });
+      if (!sets.length) return res.status(400).json({ error: serviceText('Nothing to change') });
       vals.push(j.id);
       await pool.query(`UPDATE users SET ${sets.join(", ")} WHERE id = $${vals.length}`, vals);
       await recordAudit(pool, {
@@ -380,7 +381,7 @@ module.exports = function createJuniorsRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -396,7 +397,7 @@ module.exports = function createJuniorsRouter({
     try {
       const j = await load(req, res);
       if (!j) return;
-      if (!j.rights.remove) return res.status(403).json({ error: "Only the diver's parents and club can remove this" });
+      if (!j.rights.remove) return res.status(403).json({ error: serviceText('Only the diver\'s parents and club can remove this') });
       const competed = (await pool.query(
         `SELECT EXISTS (SELECT 1 FROM competitor_dive_lists WHERE competitor_id = $1 OR partner_id = $1) AS any`,
         [j.id],
@@ -431,7 +432,7 @@ module.exports = function createJuniorsRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -511,7 +512,7 @@ module.exports = function createJuniorsRouter({
       });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -523,17 +524,17 @@ module.exports = function createJuniorsRouter({
   router.post("/api/juniors/:id/review", verifyToken, totpGate, async (req, res) => {
     const { decision } = req.body || {};
     if (!["approved", "rejected"].includes(decision)) {
-      return res.status(400).json({ error: "decision must be 'approved' or 'rejected'" });
+      return res.status(400).json({ error: serviceText('decision must be \'approved\' or \'rejected\'') });
     }
     try {
       const j = await juniors.juniorFor(pool, req.user, req.params.id);
       // Someone with no part in it gets the same answer as for a junior
       // that doesn't exist, so the queue can't be probed by id.
-      if (!j || (!j.rights.see && !j.rights.review)) return res.status(404).json({ error: "Junior not found" });
+      if (!j || (!j.rights.see && !j.rights.review)) return res.status(404).json({ error: serviceText('Junior not found') });
       if (j.status !== "pending") {
-        return res.status(409).json({ error: "This has already been decided", code: "already_decided" });
+        return res.status(409).json({ error: serviceText('This has already been decided'), code: "already_decided" });
       }
-      if (!j.rights.review) return res.status(403).json({ error: "You don't confirm this club's divers" });
+      if (!j.rights.review) return res.status(403).json({ error: serviceText('You don\'t confirm this club\'s divers') });
       const decided = await withTx(pool, async (client) => {
         // Only a pending row changes, so two admins deciding at once can't
         // both win.
@@ -560,13 +561,13 @@ module.exports = function createJuniorsRouter({
         });
         return true;
       });
-      if (!decided) return res.status(409).json({ error: "This has already been decided", code: "already_decided" });
+      if (!decided) return res.status(409).json({ error: serviceText('This has already been decided'), code: "already_decided" });
       await juniors.notifyDecision(pool, noticeDeps, j, decision, j.full_name)
         .catch((err) => console.error("[Juniors] notify", err.message));
       res.json({ ok: true, status: decision === "approved" ? "active" : "removed" });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -581,14 +582,14 @@ module.exports = function createJuniorsRouter({
   // ---------------------------------------------------------------
   router.post("/api/juniors/:id/merge", verifyToken, totpGate, async (req, res) => {
     const into = req.body?.into;
-    if (!isUuid(into)) return res.status(400).json({ error: "Pick the diver it's the same as" });
+    if (!isUuid(into)) return res.status(400).json({ error: serviceText('Pick the diver it\'s the same as') });
     try {
       const j = await juniors.juniorFor(pool, req.user, req.params.id);
-      if (!j || (!j.rights.see && !j.rights.review)) return res.status(404).json({ error: "Junior not found" });
+      if (!j || (!j.rights.see && !j.rights.review)) return res.status(404).json({ error: serviceText('Junior not found') });
       if (j.status !== "pending") {
-        return res.status(409).json({ error: "This has already been decided", code: "already_decided" });
+        return res.status(409).json({ error: serviceText('This has already been decided'), code: "already_decided" });
       }
-      if (!j.rights.review) return res.status(403).json({ error: "You don't confirm this club's divers" });
+      if (!j.rights.review) return res.status(403).json({ error: serviceText('You don\'t confirm this club\'s divers') });
       const target = (await pool.query(
         `SELECT u.id, u.full_name, u.org_id, u.club_id, jp.status AS junior_status
            FROM users u LEFT JOIN junior_profiles jp ON jp.user_id = u.id
@@ -597,7 +598,7 @@ module.exports = function createJuniorsRouter({
       )).rows[0];
       if (!target || target.id === j.id || target.org_id !== j.org_id || target.club_id !== j.club_id
           || target.junior_status === "pending") {
-        return res.status(400).json({ error: "Pick a confirmed diver in the same club", code: "bad_target" });
+        return res.status(400).json({ error: serviceText('Pick a confirmed diver in the same club'), code: "bad_target" });
       }
       const merged = await withTx(pool, async (client) => {
         const lock = await client.query(
@@ -628,15 +629,15 @@ module.exports = function createJuniorsRouter({
         });
         return true;
       });
-      if (!merged) return res.status(409).json({ error: "This has already been decided", code: "already_decided" });
+      if (!merged) return res.status(409).json({ error: serviceText('This has already been decided'), code: "already_decided" });
       if (j.created_by) {
         await notices.deliver(noticeDeps, [{
           userIds: [j.created_by],
           category: "junior_decision",
-          title: `${target.full_name} was already on DivingHQ`,
-          body: j.created_as === "parent" ? "You're now linked to their profile as their parent."
-            : j.created_as === "coach" ? "You're now linked to their profile as their coach."
-              : "The club used the profile that was already there.",
+          title: noticeText('{0} was already on DivingHQ', target.full_name),
+          body: j.created_as === "parent" ? noticeText('You\'re now linked to their profile as their parent.')
+            : j.created_as === "coach" ? noticeText('You\'re now linked to their profile as their coach.')
+              : noticeText('The club used the profile that was already there.'),
           action_url: "/juniors",
           data: { junior_user_id: target.id },
           email: false,
@@ -645,7 +646,7 @@ module.exports = function createJuniorsRouter({
       res.json({ ok: true, into: target.id });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -658,11 +659,11 @@ module.exports = function createJuniorsRouter({
   // ---------------------------------------------------------------
   router.post("/api/juniors/:id/parents", writeLimiter, verifyToken, async (req, res) => {
     const username = typeof req.body?.username === "string" ? req.body.username.trim().replace(/^@/, "") : "";
-    if (!USERNAME_RE.test(username)) return res.status(400).json({ error: "Enter the parent's DivingHQ username" });
+    if (!USERNAME_RE.test(username)) return res.status(400).json({ error: serviceText('Enter the parent\'s DivingHQ username') });
     try {
       const j = await load(req, res);
       if (!j) return;
-      if (!j.rights.manage) return res.status(403).json({ error: "Only the diver's parents and club can add a parent" });
+      if (!j.rights.manage) return res.status(403).json({ error: serviceText('Only the diver\'s parents and club can add a parent') });
       const p = (await pool.query(
         `SELECT u.id, u.org_id, u.full_name, to_char(u.date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
                 EXISTS (SELECT 1 FROM junior_profiles jp WHERE jp.user_id = u.id AND jp.status IN ('pending', 'active')) AS is_junior
@@ -671,10 +672,10 @@ module.exports = function createJuniorsRouter({
         [username],
       )).rows[0];
       if (!p || p.org_id !== j.org_id || p.id === j.id) {
-        return res.status(404).json({ error: "No one with that username in this country", code: "parent_not_found" });
+        return res.status(404).json({ error: serviceText('No one with that username in this country'), code: "parent_not_found" });
       }
       if (p.is_junior || isKnownUnderMinimumAge(p.date_of_birth)) {
-        return res.status(400).json({ error: "A parent needs an account of their own" });
+        return res.status(400).json({ error: serviceText('A parent needs an account of their own') });
       }
       // Same test as confirming a junior, minus "it's still pending", and
       // nobody approves themselves as a parent.
@@ -699,9 +700,9 @@ module.exports = function createJuniorsRouter({
       }
       res.status(201).json({ link_id: link.id, status: approver ? "approved" : "pending" });
     } catch (err) {
-      if (err.code === "23505") return res.status(409).json({ error: "They're already linked to this diver", code: "already_linked" });
+      if (err.code === "23505") return res.status(409).json({ error: serviceText('They\'re already linked to this diver'), code: "already_linked" });
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -716,8 +717,8 @@ module.exports = function createJuniorsRouter({
           WHERE id = $1 AND dependent_user_id = $2 AND status IN ('pending', 'approved')`,
         [req.params.linkId, j.id],
       )).rows[0];
-      if (!link) return res.status(404).json({ error: "Link not found" });
-      if (link.guardian_user_id !== req.user.id && !j.rights.manage) return res.status(403).json({ error: "Forbidden" });
+      if (!link) return res.status(404).json({ error: serviceText('Link not found') });
+      if (link.guardian_user_id !== req.user.id && !j.rights.manage) return res.status(403).json({ error: serviceText('Forbidden') });
       await pool.query(
         `UPDATE guardians SET status = 'revoked', reviewed_by = $2, reviewed_at = now()
           WHERE id = $1 AND status IN ('pending', 'approved')`,
@@ -731,7 +732,7 @@ module.exports = function createJuniorsRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -747,20 +748,20 @@ module.exports = function createJuniorsRouter({
   router.post("/api/juniors/:id/handover", writeLimiter, verifyToken, async (req, res) => {
     const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
     if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
-      return res.status(400).json({ error: "Enter the diver's email address" });
+      return res.status(400).json({ error: serviceText('Enter the diver\'s email address') });
     }
     try {
       const j = await load(req, res);
       if (!j) return;
-      if (!j.rights.manage) return res.status(403).json({ error: "Only the diver's parents and club can do this" });
+      if (!j.rights.manage) return res.status(403).json({ error: serviceText('Only the diver\'s parents and club can do this') });
       if (!j.rights.handOver) {
         return res.status(400).json({
-          error: `${j.full_name} can take over their profile once they're ${MINIMUM_DIRECT_USE_AGE}.`,
+          error: serviceText('{0} can take over their profile once they\'re {1}.', j.full_name, MINIMUM_DIRECT_USE_AGE),
           code: "too_young",
         });
       }
       if (typeof sendJuniorHandoverEmail !== "function") {
-        return res.status(503).json({ error: "Email isn't set up on this server", code: "email_unavailable" });
+        return res.status(503).json({ error: serviceText('Email isn\'t set up on this server'), code: "email_unavailable" });
       }
       const { token, hash } = juniors.newHandoverToken();
       const expiresAt = new Date(Date.now() + juniors.HANDOVER_TTL_DAYS * 86400000);
@@ -783,7 +784,7 @@ module.exports = function createJuniorsRouter({
             WHERE user_id = $1 AND handover_token_hash = $2`,
           [j.id, hash],
         );
-        return res.status(503).json({ error: "The email couldn't be sent. Try again later.", code: "email_unavailable" });
+        return res.status(503).json({ error: serviceText('The email couldn\'t be sent. Try again later.'), code: "email_unavailable" });
       }
       await recordAudit(pool, {
         ...auditFromReq(req), org_id: j.org_id, entity_type: "user", entity_id: j.id,
@@ -792,7 +793,7 @@ module.exports = function createJuniorsRouter({
       res.json({ email, expires_at: expiresAt.toISOString() });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -800,7 +801,7 @@ module.exports = function createJuniorsRouter({
     try {
       const j = await load(req, res);
       if (!j) return;
-      if (!j.rights.manage) return res.status(403).json({ error: "Forbidden" });
+      if (!j.rights.manage) return res.status(403).json({ error: serviceText('Forbidden') });
       await pool.query(
         `UPDATE junior_profiles SET handover_token_hash = NULL, handover_email = NULL,
                 handover_sent_at = NULL, handover_expires_at = NULL, handover_sent_by = NULL
@@ -810,7 +811,7 @@ module.exports = function createJuniorsRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -835,7 +836,7 @@ module.exports = function createJuniorsRouter({
   }
 
   const LINK_GONE = {
-    error: "This link has expired or has already been used. Ask your parent or club to send a new one.",
+    error: serviceText('This link has expired or has already been used. Ask your parent or club to send a new one.'),
     code: "link_invalid",
   };
 
@@ -849,7 +850,7 @@ module.exports = function createJuniorsRouter({
       });
     } catch (err) {
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -861,7 +862,7 @@ module.exports = function createJuniorsRouter({
     const username = safeText(req.body?.username, 50);
     if (!username || !USERNAME_RE.test(username)) {
       return res.status(400).json({
-        error: "Username must be 2–50 characters of letters, digits, dot, underscore, or hyphen",
+        error: serviceText('Username must be 2–50 characters of letters, digits, dot, underscore, or hyphen'),
       });
     }
     const pwErr = validatePassword(password);
@@ -897,8 +898,8 @@ module.exports = function createJuniorsRouter({
         await notices.deliver(noticeDeps, [{
           userIds: done.parents,
           category: "junior_decision",
-          title: `${done.full_name} has their own DivingHQ account now`,
-          body: "Their notifications go to them from now on.",
+          title: noticeText('{0} has their own DivingHQ account now', done.full_name),
+          body: noticeText('Their notifications go to them from now on.'),
           action_url: "/juniors",
           data: { junior_user_id: done.id },
           email: false,
@@ -907,10 +908,10 @@ module.exports = function createJuniorsRouter({
       res.json({ ok: true, username });
     } catch (err) {
       if (err.code === "23505" && err.constraint === "users_username_key") {
-        return res.status(409).json({ error: "That username is taken. Pick another one.", code: "username_taken" });
+        return res.status(409).json({ error: serviceText('That username is taken. Pick another one.'), code: "username_taken" });
       }
       console.error("[Juniors]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

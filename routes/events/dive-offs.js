@@ -1,3 +1,4 @@
+const { serviceText } = require('../../lib/service-copy.js');
 // Super-Final dive-off routes (Appendix 3 §6).
 //
 // A dive-off is a single-dive tie-breaker held at the end of H2H
@@ -88,7 +89,7 @@ async function validateDiveOffChoice(client, eventId, competitorId, diveId, side
     [eventId, competitorId, diveId],
   );
   if (!prior.rows.length) {
-    return `dive_${side}_id must be a dive the ${side} competitor has already performed in this stage (Appendix 3 §6)`;
+    return serviceText("dive_{0}_id must be a dive the {1} competitor has already performed in this stage (Appendix 3 §6)", side, side);
   }
   return null;
 }
@@ -147,7 +148,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
         res.json({ dive_offs: r.rows });
       } catch (err) {
         console.error("[Dive-offs List Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       }
     },
   );
@@ -185,10 +186,10 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
         confirm_tied, // operator override when totals don't match
       } = req.body || {};
       if (!competitor_a_id || !competitor_b_id) {
-        return res.status(400).json({ error: "competitor_a_id + competitor_b_id required" });
+        return res.status(400).json({ error: serviceText('competitor_a_id + competitor_b_id required') });
       }
       if (competitor_a_id === competitor_b_id) {
-        return res.status(400).json({ error: "competitor_a_id and competitor_b_id must differ" });
+        return res.status(400).json({ error: serviceText('competitor_a_id and competitor_b_id must differ') });
       }
       const client = await pool.connect();
       try {
@@ -200,13 +201,13 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
         );
         if (!evRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const fmt = evRes.rows[0].event_format;
         if (!["super_final_h2h", "super_final_semi"].includes(fmt)) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Dive-offs are only valid for super_final_h2h or super_final_semi events (Appendix 3 §6 — no dive-off after the Final)",
+            error: serviceText('Dive-offs are only valid for super_final_h2h or super_final_semi events (Appendix 3 §6 — no dive-off after the Final)'),
           });
         }
         if (createTouchesResult(req.body) && await refuseResultWrite(client, res, eventId, req.user)) return;
@@ -227,7 +228,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
         if (rosterRes.rows.length !== 2) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Both competitors must be on the event roster",
+            error: serviceText('Both competitors must be on the event roster'),
           });
         }
         const rowA = rosterRes.rows.find((r) => r.competitor_id === competitor_a_id);
@@ -235,7 +236,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
         if (rowA.group_number !== rowB.group_number) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Dive-off competitors must be in the same group (cross-group dive-offs aren't valid)",
+            error: serviceText('Dive-off competitors must be in the same group (cross-group dive-offs aren\'t valid)'),
           });
         }
         if (fmt === "super_final_h2h") {
@@ -248,7 +249,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
           if (pairA !== pairB) {
             await client.query("ROLLBACK");
             return res.status(400).json({
-              error: "H2H dive-off competitors must be from the same pair",
+              error: serviceText('H2H dive-off competitors must be from the same pair'),
             });
           }
         }
@@ -275,7 +276,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
           if (tA !== tB) {
             await client.query("ROLLBACK");
             return res.status(400).json({
-              error: "Competitors aren't tied at this stage (totals differ); pass confirm_tied:true to override",
+              error: serviceText('Competitors aren\'t tied at this stage (totals differ); pass confirm_tied:true to override'),
             });
           }
         }
@@ -285,7 +286,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
             && winner_id !== competitor_b_id) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "winner_id must be one of the two competitors",
+            error: serviceText('winner_id must be one of the two competitors'),
           });
         }
 
@@ -348,7 +349,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Dive-off Create Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -372,7 +373,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
         if (k in (req.body || {})) updates[k] = req.body[k];
       }
       if (!Object.keys(updates).length) {
-        return res.status(400).json({ error: "No updatable fields in body" });
+        return res.status(400).json({ error: serviceText('No updatable fields in body') });
       }
       const client = await pool.connect();
       try {
@@ -388,7 +389,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
         );
         if (!exRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Dive-off not found" });
+          return res.status(404).json({ error: serviceText('Dive-off not found') });
         }
         const existing = exRes.rows[0];
         if (stripUnchangedResult(updates, existing)
@@ -404,7 +405,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
             && updates.winner_id !== existing.competitor_b_id) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "winner_id must be one of the two competitors",
+            error: serviceText('winner_id must be one of the two competitors'),
           });
         }
 
@@ -462,7 +463,7 @@ module.exports = function createDiveOffsRoutes({ pool, requireEventManager, scor
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Dive-off Update Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }

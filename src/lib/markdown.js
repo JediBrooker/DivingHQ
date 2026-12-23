@@ -36,7 +36,7 @@ function plainText(html) {
 
 // A fresh parser per document, so duplicate headings get -1, -2 suffixes
 // counted within that document only.
-export function renderMarkdown(md) {
+export function renderMarkdown(md, lookup) {
   const seen = new Map()
   const marked = new Marked({ gfm: true, breaks: false })
   marked.use({
@@ -51,11 +51,32 @@ export function renderMarkdown(md) {
       },
     },
   })
-  return marked.parse(md)
+  const html = marked.parse(md)
+  return lookup ? localiseArticle(html, lookup) : html
 }
 
 // Every heading id a document ends up with, for the anchor test.
 export function headingIds(md) {
   const html = renderMarkdown(md)
   return new Set([...html.matchAll(/<h[1-6] id="([^"]*)"/g)].map((m) => m[1]))
+}
+
+// Translate only text runs in the rendered first-party documents. Preserve
+// original heading anchors, destinations, code samples, and HTML structure.
+// Translations are data, never markup, even when rendered through v-html.
+function localiseArticle(html, lookup) {
+  const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+  function translate(run) {
+    const text = run.trim()
+    if (!/[a-z]{2}/i.test(text) || /^(?:https?:|mailto:|\/|\S+@\S+$|DivingHQ$)/i.test(text)) return run
+    const key = plainText(text).replaceAll('&#39;', "'").replace(/\s+/g, ' ')
+    const value = lookup(key)
+    return !value || value === key ? run : run.replace(text, () => escape(value))
+  }
+  return html.replace(/<(code|pre|script|style)\b[^>]*>[\s\S]*?<\/\1>|<!--[^]*?-->|<[^>]+>|[^<]+/gi, part => {
+    if (!part.startsWith('<')) return translate(part)
+    if (!part.startsWith('<img ')) return part
+    return part.replace(/alt="([^"]*)"/, (_, alt) => 'alt="' + translate(alt) + '"')
+  })
 }

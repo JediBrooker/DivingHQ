@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Venue integration routes.
 //
 //   GET /api/venue/scoreboard-state/:event_id
@@ -48,11 +49,11 @@ module.exports = function createVenueRouter({ pool }) {
         pool, eventId: event_id, activePayload, onHoldReason,
         stamp: false,
       });
-      if (!state) return res.status(404).json({ error: "Event not found" });
+      if (!state) return res.status(404).json({ error: serviceText('Event not found') });
       res.json(state);
     } catch (err) {
       console.error("[Venue State Error]", err.message);
-      res.status(500).json({ error: "Failed to build scoreboard state" });
+      res.status(500).json({ error: serviceText('Failed to build scoreboard state') });
     }
   });
 

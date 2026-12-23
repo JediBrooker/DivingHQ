@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Judge Analysis: a single landing surface that composes the two
 // existing judge-transparency tools:
 //
@@ -60,9 +61,9 @@ async function loadEvents() {
   } catch {
     // Network / server error on whichever list we tried. Don't throw;
     // point the user at the per-event entry from the Scoreboard.
-    eventsError.value = 'Could not load the event list. Open a specific '
-      + 'event from the Scoreboard and use its Judge Ranking Analysis — '
-      + 'that page links back here with the event preselected.'
+    eventsError.value = uiText('Could not load the event list. Open a specific ')
+      + uiText('event from the Scoreboard and use its Judge Ranking Analysis — ')
+      + uiText('that page links back here with the event preselected.')
   }
 }
 
@@ -80,7 +81,7 @@ const {
   loading: loadingJudges, error: judgesError,
   load: loadJudges, loadOrgs, nextPage, prevPage,
   applyFilters: applyJudgeFilters, clearFilters: clearJudgeFilters,
-} = useJudgeDirectory(auth, { errorText: 'Could not load judges' })
+} = useJudgeDirectory(auth, { errorText: uiText('Could not load judges') })
 
 // The judge list and federation dropdown are only for the By Judge tab,
 // so they load the first time someone opens it rather than on every
@@ -102,17 +103,15 @@ onMounted(loadEvents)
          page title + Home link; signed-in users get this inside the
          CRM shell (sidebar + breadcrumb already provide context). -->
     <div v-if="!auth.isLoggedIn" class="ja-public-bar">
-      <span class="ja-public-title">Judge Analysis</span>
-      <RouterLink to="/" class="btn btn-ghost btn-sm">Home</RouterLink>
+      <span class="ja-public-title">{{ $msg('Judge Analysis') }}</span>
+      <RouterLink to="/" class="btn btn-ghost btn-sm">{{ $msg('Home') }}</RouterLink>
     </div>
 
     <div class="ja-wrap">
       <div class="ja-head">
-        <h1 class="ja-title">Judge Analysis</h1>
+        <h1 class="ja-title">{{ $msg('Judge Analysis') }}</h1>
         <p class="ja-sub">
-          Transparent judging insight — see how a panel ranked one
-          event, or how a single judge's calls track across every
-          meet they've sat.
+          {{ $msg('Transparent judging insight — see how a panel ranked one event, or how a single judge\'s calls track across every meet they\'ve sat.') }}
         </p>
       </div>
 
@@ -124,23 +123,23 @@ onMounted(loadEvents)
           :aria-selected="tab === 'event'"
           :class="['ja-tab', { active: tab === 'event' }]"
           @click="tab = 'event'"
-        >By Event</button>
+        >{{ $msg('By Event') }}</button>
         <button
           type="button"
           role="tab"
           :aria-selected="tab === 'judge'"
           :class="['ja-tab', { active: tab === 'judge' }]"
           @click="tab = 'judge'"
-        >By Judge</button>
+        >{{ $msg('By Judge') }}</button>
       </div>
 
       <!-- ── By Event ── -->
       <section v-if="tab === 'event'" class="ja-panel">
         <div class="ja-controls">
           <label class="field ja-field">
-            <span class="ja-field-label">Completed event</span>
+            <span class="ja-field-label">{{ $msg('Completed event') }}</span>
             <select class="select" v-model="selectedEventId">
-              <option value="">— Select an event —</option>
+              <option value="">{{ $msg('— Select an event —') }}</option>
               <option v-for="e in completedEvents" :key="e.id" :value="String(e.id)">
                 {{ e.name }}<template v-if="e.org_name"> · {{ e.org_name }}</template><template v-if="e.created_at"> · {{ new Date(e.created_at).getFullYear() }}</template>
               </option>
@@ -153,9 +152,7 @@ onMounted(loadEvents)
         <JudgeRankingTable v-if="selectedEventId" :event-id="selectedEventId" />
 
         <div v-else-if="!eventsError" class="ja-empty">
-          Pick a completed event above to see the per-judge ranking
-          matrix — each column shows where every diver, pair, or team
-          would have placed under that judge's scores alone.
+          {{ $msg('Pick a completed event above to see the per-judge ranking matrix — each column shows where every diver, pair, or team would have placed under that judge\'s scores alone.') }}
         </div>
       </section>
 
@@ -163,42 +160,42 @@ onMounted(loadEvents)
       <section v-else class="ja-panel">
         <div class="ja-controls">
           <label class="field ja-field">
-            <span class="ja-field-label">Search</span>
+            <span class="ja-field-label">{{ $msg('Search') }}</span>
             <input class="input" type="search" v-model="q"
-                   placeholder="Judge name…" @keydown.enter="applyJudgeFilters">
+                   :placeholder="$msg('Judge name…')" @keydown.enter="applyJudgeFilters">
           </label>
           <label v-if="orgs.length" class="field ja-field">
-            <span class="ja-field-label">Federation</span>
+            <span class="ja-field-label">{{ $msg('Federation') }}</span>
             <select class="select" v-model="orgId">
-              <option value="">— Any —</option>
+              <option value="">{{ $msg('— Any —') }}</option>
               <option v-for="o in orgs" :key="o.id" :value="o.id">
                 {{ o.name }}<template v-if="o.country_code"> ({{ o.country_code }})</template>
               </option>
             </select>
           </label>
           <label class="field ja-field ja-field-cc">
-            <span class="ja-field-label">Country</span>
+            <span class="ja-field-label">{{ $msg('Country') }}</span>
             <input class="input" type="text" maxlength="3" v-model="countryCode"
                    placeholder="AUS" style="text-transform: uppercase">
           </label>
-          <button class="btn btn-primary btn-sm" @click="applyJudgeFilters">Apply</button>
+          <button class="btn btn-primary btn-sm" @click="applyJudgeFilters">{{ $msg('Apply') }}</button>
           <button v-if="q || orgId || countryCode"
-                  class="btn btn-ghost btn-sm" @click="clearJudgeFilters">Clear</button>
+                  class="btn btn-ghost btn-sm" @click="clearJudgeFilters">{{ $msg('Clear') }}</button>
         </div>
 
         <p v-if="judgesError" class="ja-hint">{{ judgesError }}</p>
 
-        <div v-if="loadingJudges && !rows.length" class="ja-empty">Loading…</div>
-        <div v-else-if="!rows.length" class="ja-empty">No judges match those filters.</div>
+        <div v-if="loadingJudges && !rows.length" class="ja-empty">{{ $msg('Loading…') }}</div>
+        <div v-else-if="!rows.length" class="ja-empty">{{ $msg('No judges match those filters.') }}</div>
 
         <table v-else class="ja-judges-table">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Federation</th>
-              <th>Country</th>
-              <th>Club</th>
-              <th>Scores</th>
+              <th>{{ $msg('Name') }}</th>
+              <th>{{ $msg('Federation') }}</th>
+              <th>{{ $msg('Country') }}</th>
+              <th>{{ $msg('Club') }}</th>
+              <th>{{ $msg('Scores') }}</th>
               <th></th>
             </tr>
           </thead>
@@ -214,7 +211,7 @@ onMounted(loadEvents)
               <td class="ja-mono">{{ j.total_scores }}</td>
               <td>
                 <RouterLink :to="`/judge-profile/${j.id}`" class="btn btn-ghost btn-sm">
-                  Open analysis →
+                  {{ $msg('Open analysis →') }}
                 </RouterLink>
               </td>
             </tr>
@@ -222,11 +219,11 @@ onMounted(loadEvents)
         </table>
 
         <div v-if="total > rows.length" class="ja-pager">
-          <button class="btn btn-ghost btn-sm" :disabled="offset === 0" @click="prevPage">← Prev</button>
+          <button class="btn btn-ghost btn-sm" :disabled="offset === 0" @click="prevPage">{{ $msg('← Prev') }}</button>
           <span class="ja-pager-info">{{ pageInfo }}</span>
           <button class="btn btn-ghost btn-sm"
                   :disabled="offset + rows.length >= total"
-                  @click="nextPage">Next →</button>
+                  @click="nextPage">{{ $msg('Next →') }}</button>
         </div>
       </section>
     </div>

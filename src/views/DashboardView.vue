@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Role-aware dashboard.
 //
 // Layout:
@@ -63,13 +64,13 @@ const { tn } = usePlural()
 // ---- Tabs ---------------------------------------------------
 // Order matters: tabs render in this order (left → right).
 const TABS = [
-  { id: 'org_admin',    label: 'Org Admin',    role: 'org_admin'    },
-  { id: 'meet_manager', label: 'Meet Manager', role: 'meet_manager' },
-  { id: 'referee',      label: 'Referee',      role: 'referee'      },
-  { id: 'judge',        label: 'Judge',        role: 'judge'        },
-  { id: 'coach',        label: 'Coach',        role: 'coach'        },
-  { id: 'diver',        label: 'Diver',        role: 'diver'        },
-  { id: 'other',        label: 'Other',        role: null           },
+  { id: 'org_admin',    label: uiText('Org Admin'),    role: 'org_admin'    },
+  { id: 'meet_manager', label: uiText('Meet Manager'), role: 'meet_manager' },
+  { id: 'referee',      label: uiText('Referee'),      role: 'referee'      },
+  { id: 'judge',        label: uiText('Judge'),        role: 'judge'        },
+  { id: 'coach',        label: uiText('Coach'),        role: 'coach'        },
+  { id: 'diver',        label: uiText('Diver'),        role: 'diver'        },
+  { id: 'other',        label: uiText('Other'),        role: null           },
 ]
 const visibleTabs = computed(() => {
   // is_system_admin sees every role-scoped tab in addition to
@@ -217,14 +218,14 @@ const pulseChips = computed(() => {
       kind:         'live',
       glyph:        '🔴',
       number:       liveCount.value,
-      label:        'LIVE',
+      label:        uiText('LIVE'),
       layout:       'count-first',
       targetTab:    auth.hasRole('org_admin') ? 'org_admin' : 'meet_manager',
-      popoverTitle: liveCount.value === 1 ? '1 live event' : `${liveCount.value} live events`,
+      popoverTitle: liveCount.value === 1 ? uiText('1 live event') : uiText('{0} live events', liveCount.value),
       items: liveEvents.value.map((e) => ({
         id:    'ev-' + e.id,
         title: e.name,
-        meta:  'Open Control Room',
+        meta:  uiText('Open Control Room'),
         to:    `/control?event=${e.id}`,
         urgency: null,                // live events themselves aren't "urgent", they're already happening
       })),
@@ -240,16 +241,16 @@ const pulseChips = computed(() => {
       kind:         'upcoming',
       glyph:        '📅',
       number:       upcomingCount.value,
-      label:        'UPCOMING',
+      label:        uiText('UPCOMING'),
       layout:       'count-first',
       targetTab:    auth.hasRole('org_admin') ? 'org_admin' : 'meet_manager',
-      popoverTitle: upcomingCount.value === 1 ? '1 upcoming event' : `${upcomingCount.value} upcoming events`,
+      popoverTitle: upcomingCount.value === 1 ? uiText('1 upcoming event') : uiText('{0} upcoming events', upcomingCount.value),
       items: upcomingByClose.value.slice(0, 8).map((e) => {
         const closeMs = e.entries_close_at ? +new Date(e.entries_close_at) - now : null
         return {
           id:    'up-' + e.id,
           title: e.name,
-          meta:  fmtCloses(e.entries_close_at) || 'Pre-meet workflow',
+          meta:  fmtCloses(e.entries_close_at) || uiText('Pre-meet workflow'),
           to:    `/control?event=${e.id}`,
           urgency: (closeMs != null && closeMs > 0 && closeMs < 86_400_000) ? 'urgent' : null,
         }
@@ -274,7 +275,7 @@ const pulseChips = computed(() => {
         kind:         'intl',
         glyph:        '🌐',
         number:       guestEvents.length,
-        label:        'INVITED',
+        label:        uiText('INVITED'),
         layout:       'count-first',
         // Match the fallback chain used by the other chips:
         // a user holding only meet_manager (no org_admin, no
@@ -286,12 +287,12 @@ const pulseChips = computed(() => {
             ? 'meet_manager'
             : 'diver',
         popoverTitle: guestEvents.length === 1
-          ? '1 international invitation'
-          : `${guestEvents.length} international invitations`,
+          ? uiText('1 international invitation')
+          : uiText('{0} international invitations', guestEvents.length),
         items: guestEvents.slice(0, 8).map((e) => ({
           id:    'intl-' + e.id,
           title: e.name,
-          meta:  `${e.org_name || 'Host federation'}${e.country_code ? ` · ${e.country_code}` : ''}`,
+          meta:  `${e.org_name || uiText('Host federation')}${e.country_code ? ` · ${e.country_code}` : ''}`,
           to:    e.status === 'Live' ? `/scoreboard/${e.id}` : `/manager?event=${e.id}`,
           urgency: null,
         })),
@@ -402,7 +403,7 @@ const pulseChips = computed(() => {
       const where = isOrgAdmin ? rr.org_name : rr.club_name
       items.push({
         id:    'rr-' + rr.id,
-        title: rr.full_name || rr.username || 'User',
+        title: rr.full_name || rr.username || uiText('User'),
         meta:  t('my_club.wants_role', { role: requestRoleLabel(rr.requested_role) }) + (where ? ` · ${where}` : ''),
         to:    reviewPath,
         urgency: ageMs > 7 * 86_400_000 ? 'overdue' : null,
@@ -414,7 +415,7 @@ const pulseChips = computed(() => {
         items.push({
           id:    'po-' + o.id,
           title: o.name,
-          meta:  o.country_code ? `${o.country_code} · awaiting approval` : 'awaiting approval',
+          meta:  o.country_code ? uiText('{0} · awaiting approval', o.country_code) : uiText('awaiting approval'),
           to:    '/users',
           urgency: ageMs > 7 * 86_400_000 ? 'overdue' : null,
         })
@@ -472,16 +473,16 @@ const pulseChips = computed(() => {
       kind:         'diver',
       glyph:        '🤿',
       number:       diverEntryCloseDays.value,
-      label:        diverEntryCloseDays.value === 1 ? 'day until entries close' : 'days until entries close',
+      label:        diverEntryCloseDays.value === 1 ? uiText('day until entries close') : uiText('days until entries close'),
       layout:       'count-after',
       targetTab:    'diver',
-      popoverTitle: 'Upcoming events',
+      popoverTitle: uiText('Upcoming events'),
       items: upcoming.slice(0, 5).map((e) => {
         const closeMs = +new Date(e.entries_close_at) - now
         return {
           id:    'de-' + e.id,
           title: e.name,
-          meta:  fmtCloses(e.entries_close_at) || 'Submit dive sheets',
+          meta:  fmtCloses(e.entries_close_at) || uiText('Submit dive sheets'),
           to:    '/competitor',
           urgency: closeMs < 86_400_000 ? 'urgent' : null,
         }
@@ -496,16 +497,16 @@ const pulseChips = computed(() => {
       kind:         'judge',
       glyph:        '⚖️',
       number:       judgeEvents.value.length,
-      label:        judgeEvents.value.length === 1 ? 'judging assignment' : 'judging assignments',
+      label:        judgeEvents.value.length === 1 ? uiText('judging assignment') : uiText('judging assignments'),
       layout:       'count-after',
       targetTab:    'judge',
-      popoverTitle: 'Your panels',
+      popoverTitle: uiText('Your panels'),
       items: judgeEvents.value.slice(0, 8).map((e) => ({
         id:    'jd-' + e.id,
         title: e.name,
         meta:  e.status === 'Live'
-                ? '🔴 LIVE — open Judge View'
-                : `${e.total_rounds || '?'} rounds · ${e.number_of_judges || '?'} judges`,
+                ? uiText('🔴 LIVE — open Judge View')
+                : uiText('{0} rounds · {1} judges', e.total_rounds || '?', e.number_of_judges || '?'),
         to:    `/judge?event=${e.id}`,
         urgency: e.status === 'Live' ? 'live' : null,
       })),
@@ -519,14 +520,14 @@ const pulseChips = computed(() => {
       kind:         'coach',
       glyph:        '🎓',
       number:       coachData.value.divers.length,
-      label:        coachData.value.divers.length === 1 ? 'diver coaching' : 'divers coaching',
+      label:        coachData.value.divers.length === 1 ? uiText('diver coaching') : uiText('divers coaching'),
       layout:       'count-after',
       targetTab:    'coach',
-      popoverTitle: 'Your divers',
+      popoverTitle: uiText('Your divers'),
       items: coachData.value.divers.slice(0, 8).map((d) => ({
         id:    'cd-' + d.id,
         title: d.full_name,
-        meta:  d.club_name ? `${d.club_name}${d.club_code ? ` (${d.club_code})` : ''}` : 'Open Coach Dashboard',
+        meta:  d.club_name ? `${d.club_name}${d.club_code ? ` (${d.club_code})` : ''}` : uiText('Open Coach Dashboard'),
         to:    '/coach',
         urgency: null,
       })),
@@ -1202,16 +1203,16 @@ function detachSocketHandlers() {
          land tagged without the reporter knowing the taxonomy). -->
     <footer class="dashboard-footer">
       <RouterLink to="/guide" class="dashboard-footer-link">
-        📖 User Guide
+        {{ $msg('📖 User Guide') }}
       </RouterLink>
       <span class="dashboard-footer-sep" aria-hidden="true">·</span>
-      <span class="dashboard-footer-label">Spot a bug?</span>
+      <span class="dashboard-footer-label">{{ $msg('Spot a bug?') }}</span>
       <a
         href="https://github.com/JediBrooker/DivingHQ/issues/new?labels=bug&title=Bug%3A%20"
         target="_blank"
         rel="noopener"
         class="dashboard-footer-link"
-      >🐛 Report it on GitHub →</a>
+      >{{ $msg('🐛 Report it on GitHub →') }}</a>
       <span class="dashboard-footer-sep" aria-hidden="true">·</span>
       <span class="dashboard-footer-label dashboard-footer-made" data-testid="dashboard-made-in-australia">{{ $t('home.footer.made_in_australia') }} <FlagAU /></span>
     </footer>

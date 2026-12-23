@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Dive Directory browser and custom-dive editor.
 //
 // Reads from GET /api/dive-directory (which returns the World
@@ -51,10 +52,10 @@ const editError = ref('')
 
 const HEIGHT_OPTIONS = ['0m', '1m', '3m', '5m', '7.5m', '10m']
 const POSITION_OPTIONS = [
-  { value: 'A', label: 'A — Straight' },
-  { value: 'B', label: 'B — Pike' },
-  { value: 'C', label: 'C — Tuck' },
-  { value: 'D', label: 'D — Free' },
+  { value: 'A', label: uiText('A — Straight') },
+  { value: 'B', label: uiText('B — Pike') },
+  { value: 'C', label: uiText('C — Tuck') },
+  { value: 'D', label: uiText('D — Free') },
 ]
 
 // Postgres returns dive_directory.height as a numeric, which the
@@ -249,21 +250,21 @@ async function submitEdit() {
 
 async function deleteDive(d) {
   if (!await confirmAction({
-    title: `Delete custom dive ${d.dive_code}${d.position}?`,
+    title: uiText('Delete custom dive {0}{1}?', d.dive_code, d.position),
     body:  `${fmtHeight(d.height)} · DD ${parseFloat(d.dd).toFixed(1)}`,
     consequences: [
-      'Existing dive list rows referencing this code keep their stored DD',
-      'Future searches in the dive picker won\'t surface it',
-      'World Aquatics core dives are protected and never deletable',
+      uiText('Existing dive list rows referencing this code keep their stored DD'),
+      uiText('Future searches in the dive picker won\'t surface it'),
+      uiText('World Aquatics core dives are protected and never deletable'),
     ],
-    confirmLabel: 'Delete dive',
+    confirmLabel: uiText('Delete dive'),
     confirmKind:  'danger',
   })) return
   try {
     await auth.apiFetch(`/api/dive-directory/${d.id}`, { method: 'DELETE' })
     await idbInvalidate('/api/dive-directory')
     await loadDives()
-    showSuccess(`Deleted ${d.dive_code}${d.position}`)
+    showSuccess(uiText('Deleted {0}{1}', d.dive_code, d.position))
   } catch (err) {
     showError(err.message)
   }
@@ -275,7 +276,7 @@ onMounted(loadDives)
 <template>
   <div class="page-header">
     <h1 class="page-title">{{ $t('dive_directory.title') }}</h1>
-    <RouterLink to="/dashboard" class="btn btn-ghost">← Dashboard</RouterLink>
+    <RouterLink to="/dashboard" class="btn btn-ghost">{{ $msg('← Dashboard') }}</RouterLink>
   </div>
 
   <div class="main">
@@ -284,23 +285,20 @@ onMounted(loadDives)
     <div class="stats-strip">
       <div class="stat">
         <div class="stat-num">{{ stats.total.toLocaleString() }}</div>
-        <div class="stat-label">Total dives</div>
+        <div class="stat-label">{{ $msg('Total dives') }}</div>
       </div>
       <div class="stat">
         <div class="stat-num">{{ stats.core.toLocaleString() }}</div>
-        <div class="stat-label">Core (read-only)</div>
+        <div class="stat-label">{{ $msg('Core (read-only)') }}</div>
       </div>
       <div :class="['stat', stats.custom ? 'stat-cyan' : '']">
         <div class="stat-num">{{ stats.custom.toLocaleString() }}</div>
-        <div class="stat-label">Custom</div>
+        <div class="stat-label">{{ $msg('Custom') }}</div>
       </div>
     </div>
 
     <p class="page-sub">
-      Browse the World Aquatics catalog and add your org's own progression /
-      drill dives — including 0m poolside entries. Core dives are read-only
-      so the standard tariffs stay protected; custom dives can be edited or
-      removed by anyone in the org that created them.
+      {{ $msg('Browse the World Aquatics catalog and add your org\'s own progression / drill dives — including 0m poolside entries. Core dives are read-only so the standard tariffs stay protected; custom dives can be edited or removed by anyone in the org that created them.') }}
     </p>
 
     <!-- Filters + create -->
@@ -308,53 +306,51 @@ onMounted(loadDives)
       <input class="input" type="text" v-model="searchTerm"
              :placeholder="$t('dive_directory.filter_search')">
       <select class="select" v-model="heightFilter">
-        <option value="">All heights</option>
+        <option value="">{{ $msg('All heights') }}</option>
         <option v-for="h in HEIGHT_OPTIONS" :key="h" :value="h">{{ h }}</option>
       </select>
       <select class="select" v-model="posFilter">
-        <option value="">All positions</option>
+        <option value="">{{ $msg('All positions') }}</option>
         <option v-for="p in POSITION_OPTIONS" :key="p.value" :value="p.value">
           {{ p.label }}
         </option>
       </select>
       <label class="custom-toggle">
         <input type="checkbox" v-model="customOnly">
-        Custom only
+        {{ $msg('Custom only') }}
       </label>
       <span class="result-count">
-        {{ filteredDives.length.toLocaleString() }} of {{ dives.length.toLocaleString() }}
+        {{ filteredDives.length.toLocaleString() }} {{ $msg('of') }} {{ dives.length.toLocaleString() }}
       </span>
       <!-- Add affordance only for staff roles (org_admin / meet_manager /
            referee / judge / coach + sysadmin). Divers see read-only browse. -->
-      <button v-if="canWrite" class="btn btn-primary btn-sm" @click="openCreate">+ Add Custom Dive</button>
-      <span v-else class="readonly-pill" v-tip="'Read-only — your role can browse but not modify'">View only</span>
+      <button v-if="canWrite" class="btn btn-primary btn-sm" @click="openCreate">{{ $msg('+ Add Custom Dive') }}</button>
+      <span v-else class="readonly-pill" v-tip="$msg('Read-only — your role can browse but not modify')">{{ $msg('View only') }}</span>
     </div>
 
     <!-- Inline create form -->
     <div v-if="creating" class="create-block">
-      <div class="create-head">Add a custom dive</div>
+      <div class="create-head">{{ $msg('Add a custom dive') }}</div>
       <p class="create-help">
-        Use this for progression entries (poolside dives, kneel-dives…) or
-        club-specific drills. The combination of code + height + position + DD must
-        be unique across the whole catalog.
+        {{ $msg('Use this for progression entries (poolside dives, kneel-dives…) or club-specific drills. The combination of code + height + position + DD must be unique across the whole catalog.') }}
       </p>
       <div class="create-fields">
         <div class="field">
-          <label class="label">Dive code</label>
+          <label class="label">{{ $msg('Dive code') }}</label>
           <input class="input" type="text" v-model="createCode"
                  placeholder="e.g. 100" maxlength="6" required>
         </div>
         <div class="field">
-          <label class="label">Height</label>
+          <label class="label">{{ $msg('Height') }}</label>
           <select class="select" v-model="createHeight" required>
-            <option value="">— Select —</option>
+            <option value="">{{ $msg('— Select —') }}</option>
             <option v-for="h in HEIGHT_OPTIONS" :key="h" :value="h">{{ h }}</option>
           </select>
         </div>
         <div class="field">
-          <label class="label">Position</label>
+          <label class="label">{{ $msg('Position') }}</label>
           <select class="select" v-model="createPosition" required>
-            <option value="">— Select —</option>
+            <option value="">{{ $msg('— Select —') }}</option>
             <option v-for="p in POSITION_OPTIONS" :key="p.value" :value="p.value">
               {{ p.label }}
             </option>
@@ -368,20 +364,20 @@ onMounted(loadDives)
         </div>
         <p v-if="createRange" class="dd-hint field-wide">{{ rangeHint(createRange, createHeight) }}</p>
         <div class="field field-wide">
-          <label class="label">Description</label>
+          <label class="label">{{ $msg('Description') }}</label>
           <input class="input" type="text" v-model="createDesc"
-                 placeholder='e.g. "Sit-dive forward" or "Kneeling fall pike"'
+                 :placeholder="$msg('e.g. &quot;Sit-dive forward&quot; or &quot;Kneeling fall pike&quot;')"
                  maxlength="280">
         </div>
       </div>
       <div v-if="createError" class="form-error">{{ createError }}</div>
       <div class="create-actions">
-        <button class="btn btn-ghost btn-sm" @click="cancelCreate">Cancel</button>
+        <button class="btn btn-ghost btn-sm" @click="cancelCreate">{{ $msg('Cancel') }}</button>
         <button class="btn btn-primary btn-sm"
                 :disabled="createBusy || !createCode.trim() || !createHeight ||
                            !createPosition || !createDD"
                 @click="submitCreate">
-          {{ createBusy ? 'Adding…' : 'Add dive' }}
+          {{ createBusy ? $msg('Adding…') : $msg('Add dive') }}
         </button>
       </div>
     </div>
@@ -392,24 +388,24 @@ onMounted(loadDives)
         <thead>
           <tr>
             <th>{{ $t('dive_directory.col_code') }}</th>
-            <th>Height</th>
+            <th>{{ $msg('Height') }}</th>
             <th>{{ $t('dive_directory.col_position') }}</th>
             <th class="num-col">{{ $t('dive_directory.col_dd') }}</th>
             <th>{{ $t('dive_directory.col_description') }}</th>
-            <th>Source</th>
-            <th class="actions-col">Actions</th>
+            <th>{{ $msg('Source') }}</th>
+            <th class="actions-col">{{ $msg('Actions') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="loading">
-            <td colspan="7" class="empty-state">Loading…</td>
+            <td colspan="7" class="empty-state">{{ $msg('Loading…') }}</td>
           </tr>
           <tr v-else-if="errorMsg">
             <td colspan="7" class="empty-state">{{ errorMsg }}</td>
           </tr>
           <tr v-else-if="!filteredDives.length">
             <td colspan="7" class="empty-state">
-              {{ dives.length ? $t('dive_directory.no_dives_match') : 'No dives in the directory yet.' }}
+              {{ dives.length ? $t('dive_directory.no_dives_match') : $msg('No dives in the directory yet.') }}
             </td>
           </tr>
           <template v-for="d in filteredDives" :key="d.id">
@@ -419,10 +415,10 @@ onMounted(loadDives)
               <td><span class="dive-height">{{ fmtHeight(d.height) }}</span></td>
               <td>{{ d.position }}</td>
               <td class="num-col"><span class="dive-dd">{{ parseFloat(d.dd).toFixed(1) }}</span></td>
-              <td class="desc-cell">{{ d.description || '—' }}</td>
+              <td class="desc-cell">{{ $msg(d.description) || '—' }}</td>
               <td>
-                <span v-if="d.is_custom" class="src-pill src-pill-custom">Custom</span>
-                <span v-else class="src-pill src-pill-core">Core · 🔒</span>
+                <span v-if="d.is_custom" class="src-pill src-pill-custom">{{ $msg('Custom') }}</span>
+                <span v-else class="src-pill src-pill-core">{{ $msg('Core · 🔒') }}</span>
                 <!-- Lock-on-use marker: the row has been filed on
                      a roster or scored in a meet, so it can't be
                      edited or deleted without compromising the
@@ -430,8 +426,8 @@ onMounted(loadDives)
                      Custom/Core pill so the operator sees both
                      dimensions of the row's status. -->
                 <span v-if="d.in_use" class="src-pill src-pill-locked"
-                      v-tip="'Used in a meet — locked to preserve the scoreboard archive'">
-                  In use · 🔒
+                      v-tip="$msg('Used in a meet — locked to preserve the scoreboard archive')">
+                  {{ $msg('In use · 🔒') }}
                 </span>
                 <span v-if="outOfRange(d)" class="src-pill src-pill-warn"
                       v-tip="$t('dive_directory.dd_out_of_range_tip')">
@@ -440,8 +436,8 @@ onMounted(loadDives)
               </td>
               <td class="actions-col">
                 <template v-if="canManage(d)">
-                  <button class="btn btn-ghost btn-sm" @click="openEdit(d)">Edit</button>
-                  <button class="btn btn-danger btn-sm" @click="deleteDive(d)">Delete</button>
+                  <button class="btn btn-ghost btn-sm" @click="openEdit(d)">{{ $msg('Edit') }}</button>
+                  <button class="btn btn-danger btn-sm" @click="deleteDive(d)">{{ $msg('Delete') }}</button>
                 </template>
                 <span v-else class="dim">—</span>
               </td>
@@ -471,14 +467,14 @@ onMounted(loadDives)
                 <input class="input input-sm" type="text" v-model="editing.description"
                        maxlength="280">
               </td>
-              <td><span class="src-pill src-pill-custom">Custom</span></td>
+              <td><span class="src-pill src-pill-custom">{{ $msg('Custom') }}</span></td>
               <td class="actions-col">
-                <button class="btn btn-ghost btn-sm" @click="cancelEdit">Cancel</button>
+                <button class="btn btn-ghost btn-sm" @click="cancelEdit">{{ $msg('Cancel') }}</button>
                 <button class="btn btn-primary btn-sm"
                         :disabled="editBusy || !editing.dive_code.trim() ||
                                    !editing.height || !editing.position || !editing.dd"
                         @click="submitEdit">
-                  {{ editBusy ? 'Saving…' : 'Save' }}
+                  {{ editBusy ? $msg('Saving…') : $msg('Save') }}
                 </button>
               </td>
             </tr>

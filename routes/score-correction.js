@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Score correction (HTTP) + score audit log read.
 //
 // The live scoring path lives in the socket layer (submit_score
@@ -68,7 +69,7 @@ module.exports = function createScoreCorrectionRouter({
       // input syntax for type uuid" 500 instead of a clean 400
       // (matches the sibling conflicts.js guard).
       if (!isUuid(req.params.id)) {
-        return res.status(400).json({ error: "Invalid score id" });
+        return res.status(400).json({ error: serviceText('Invalid score id') });
       }
       const { score, reason } = req.body || {};
       const scoreErr = scoreBodyError(score, "Score");
@@ -92,7 +93,7 @@ module.exports = function createScoreCorrectionRouter({
         );
         if (!prior.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Score not found" });
+          return res.status(404).json({ error: serviceText('Score not found') });
         }
         existing = prior.rows[0];
 
@@ -102,7 +103,7 @@ module.exports = function createScoreCorrectionRouter({
         const authority = await scoreAuthority(client, existing.event_id, req.user);
         if (!authority.found) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         if (!authority.allowed) {
           await client.query("ROLLBACK");
@@ -134,7 +135,7 @@ module.exports = function createScoreCorrectionRouter({
       } catch (err) {
         await client.query("ROLLBACK").catch(() => {});
         console.error("[Score Correction Error]", err.message);
-        return res.status(500).json({ error: "Internal server error" });
+        return res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -212,7 +213,7 @@ module.exports = function createScoreCorrectionRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Audit Log Error]", err.message);
-      res.status(500).json({ error: "Failed to load audit log" });
+      res.status(500).json({ error: serviceText('Failed to load audit log') });
     }
   });
 

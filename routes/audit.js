@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Federation-wide audit log endpoints.
 //
 // The per-event score audit (/api/events/:id/score-audit) and the
@@ -52,7 +53,7 @@ module.exports = function createAuditRouter({ pool, requireOrgAdmin }) {
     for (const k of ["from", "to"]) {
       const v = req.query[k];
       if (v != null && v !== "" && Number.isNaN(Date.parse(v))) {
-        res.status(400).json({ error: `${k} must be a valid date/timestamp` });
+        res.status(400).json({ error: serviceText('{0} must be a valid date/timestamp', k) });
         return false;
       }
     }
@@ -138,7 +139,7 @@ module.exports = function createAuditRouter({ pool, requireOrgAdmin }) {
       res.json(r.rows);
     } catch (err) {
       console.error("[Audit Scores Error]", err.message);
-      res.status(500).json({ error: "Failed to load score audit" });
+      res.status(500).json({ error: serviceText('Failed to load score audit') });
     }
   });
 
@@ -201,7 +202,7 @@ module.exports = function createAuditRouter({ pool, requireOrgAdmin }) {
       res.json(r.rows);
     } catch (err) {
       console.error("[Audit Roles Error]", err.message);
-      res.status(500).json({ error: "Failed to load role audit" });
+      res.status(500).json({ error: serviceText('Failed to load role audit') });
     }
   });
 
@@ -263,7 +264,7 @@ module.exports = function createAuditRouter({ pool, requireOrgAdmin }) {
       res.json(r.rows);
     } catch (err) {
       console.error("[Audit Activity Error]", err.message);
-      res.status(500).json({ error: "Failed to load activity audit" });
+      res.status(500).json({ error: serviceText('Failed to load activity audit') });
     }
   });
 
@@ -391,7 +392,7 @@ module.exports = function createAuditRouter({ pool, requireOrgAdmin }) {
       // If we've already started writing, just end the stream,
       // otherwise return JSON.
       if (res.headersSent) res.end();
-      else res.status(500).json({ error: "Failed to export audit log" });
+      else res.status(500).json({ error: serviceText('Failed to export audit log') });
     }
   });
 
@@ -477,7 +478,7 @@ module.exports = function createAuditRouter({ pool, requireOrgAdmin }) {
       res.json(merged);
     } catch (err) {
       console.error("[Audit Recent Error]", err.message);
-      res.status(500).json({ error: "Failed to load recent audit" });
+      res.status(500).json({ error: serviceText('Failed to load recent audit') });
     }
   });
 

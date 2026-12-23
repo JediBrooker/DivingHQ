@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // Official/coach-facing accreditation page (/accreditation). Shows what
 // accreditation costs for each official role the signed-in user holds,
 // with a contextual "coming soon" preview until online payments go live.
@@ -11,26 +12,26 @@ import FeePreviewCard from '@/components/payments/FeePreviewCard.vue'
 const auth = useAuthStore()
 const orgId = computed(() => auth.user?.org_id)
 
-const ROLE_LABELS = { judge: 'Judge', referee: 'Referee', coach: 'Coach', meet_manager: 'Meet manager' }
+const ROLE_LABELS = { judge: uiText('Judge'), referee: uiText('Referee'), coach: uiText('Coach'), meet_manager: uiText('Meet manager') }
 const myRoles = computed(() => (auth.user?.org_roles || []).filter(r => Object.prototype.hasOwnProperty.call(ROLE_LABELS, r)))
 </script>
 
 <template>
   <section class="accreditation-view">
-    <h1>Accreditation</h1>
-    <p class="lede">Annual accreditation for the official and coaching roles you hold.</p>
+    <h1>{{ $msg('Accreditation') }}</h1>
+    <p class="lede">{{ $msg('Annual accreditation for the official and coaching roles you hold.') }}</p>
     <div v-if="orgId && myRoles.length" class="roles">
       <div v-for="role in myRoles" :key="role" class="role-card">
         <h3>{{ ROLE_LABELS[role] }}</h3>
         <FeePreviewCard
-          :title="`${ROLE_LABELS[role]} accreditation`"
+          :title="$msg('{0} accreditation', ROLE_LABELS[role])"
           :load-url="`/api/orgs/${orgId}/official-accreditation?role_type=${role}`"
           :checkout-url="`/api/orgs/${orgId}/official-accreditation/checkout?role_type=${role}`"
-          coming-soon-message="Accreditation payments are coming soon."
+          :coming-soon-message="$msg('Accreditation payments are coming soon.')"
         />
       </div>
     </div>
-    <p v-else class="muted">You don't hold any official or coaching roles that require accreditation.</p>
+    <p v-else class="muted">{{ $msg('You don\'t hold any official or coaching roles that require accreditation.') }}</p>
   </section>
 </template>
 

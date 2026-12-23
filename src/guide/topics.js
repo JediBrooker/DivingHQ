@@ -1,3 +1,4 @@
+import { uiText } from '../lib/copy.js'
 // Topic metadata stays in this file and loads with the view, so the sidebar,
 // the pager and "Topic not found." don't wait on anything. The markdown for
 // each topic is its own lazy chunk (loadTopicMarkdown below): all of them used to
@@ -9,56 +10,56 @@
 // can't tell).
 export const GUIDE_SECTIONS = [
   {
-    label: 'Start here',
+    get label() { return uiText('Start here') },
     topics: [
-      { slug: 'quick-start', title: 'Quick Start' },
-      { slug: 'features', title: 'Features' },
+      { slug: 'quick-start', get title() { return uiText('Quick Start') } },
+      { slug: 'features', get title() { return uiText('Features') } },
     ],
   },
   {
-    label: 'Parents',
+    get label() { return uiText('Parents') },
     topics: [
-      { slug: 'junior-divers', title: 'Junior Divers (under 13)' },
+      { slug: 'junior-divers', get title() { return uiText('Junior Divers (under 13)') } },
     ],
   },
   {
-    label: 'Meet managers',
+    get label() { return uiText('Meet managers') },
     topics: [
-      { slug: 'setting-up-a-meet', title: 'Setting Up a Meet' },
-      { slug: 'session-scheduler', title: 'Session Scheduler' },
-      { slug: 'running-a-meet', title: 'Running a Meet' },
-      { slug: 'keyboard-shortcuts', title: 'Keyboard Shortcuts' },
-      { slug: 'offline-competitions', title: 'Offline Competitions' },
+      { slug: 'setting-up-a-meet', get title() { return uiText('Setting Up a Meet') } },
+      { slug: 'session-scheduler', get title() { return uiText('Session Scheduler') } },
+      { slug: 'running-a-meet', get title() { return uiText('Running a Meet') } },
+      { slug: 'keyboard-shortcuts', get title() { return uiText('Keyboard Shortcuts') } },
+      { slug: 'offline-competitions', get title() { return uiText('Offline Competitions') } },
     ],
   },
   {
-    label: 'Officials, divers, spectators',
+    get label() { return uiText('Officials, divers, spectators') },
     topics: [
-      { slug: 'judging', title: 'Judging' },
-      { slug: 'diver-portal', title: 'Diver Portal' },
-      { slug: 'scoreboard', title: 'Scoreboard' },
+      { slug: 'judging', get title() { return uiText('Judging') } },
+      { slug: 'diver-portal', get title() { return uiText('Diver Portal') } },
+      { slug: 'scoreboard', get title() { return uiText('Scoreboard') } },
     ],
   },
   {
-    label: 'Payments & classes',
+    get label() { return uiText('Payments & classes') },
     topics: [
-      { slug: 'payments', title: 'Payments', feature: 'payments' },
-      { slug: 'classes', title: 'Classes', feature: 'classes' },
+      { slug: 'payments', feature: 'payments', get title() { return uiText('Payments') } },
+      { slug: 'classes', feature: 'classes', get title() { return uiText('Classes') } },
     ],
   },
   {
-    label: 'Administration',
+    get label() { return uiText('Administration') },
     topics: [
-      { slug: 'roles-and-permissions', title: 'Roles & Permissions' },
-      { slug: 'admin-tasks', title: 'Admin Tasks' },
-      { slug: 'languages', title: 'Languages & Translation' },
+      { slug: 'roles-and-permissions', get title() { return uiText('Roles & Permissions') } },
+      { slug: 'admin-tasks', get title() { return uiText('Admin Tasks') } },
+      { slug: 'languages', get title() { return uiText('Languages & Translation') } },
     ],
   },
   {
-    label: 'Reference',
+    get label() { return uiText('Reference') },
     topics: [
-      { slug: 'venue-integration', title: 'Venue Integration' },
-      { slug: 'faq', title: 'FAQ & Troubleshooting' },
+      { slug: 'venue-integration', get title() { return uiText('Venue Integration') } },
+      { slug: 'faq', get title() { return uiText('FAQ & Troubleshooting') } },
     ],
   },
 ]

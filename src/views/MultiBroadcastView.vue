@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 /* Multi-event broadcast: one display, every Live event side by side.
  *
  * The Control Room "Broadcast" launcher offers this as an alternative
@@ -84,7 +85,7 @@ async function loadEvents() {
     liveEvents.value = (data || []).filter((e) => e.status === 'Live')
     error.value = ''
   } catch (err) {
-    error.value = err.message || 'Failed to load events'
+    error.value = err.message || uiText('Failed to load events')
   } finally {
     loading.value = false
   }
@@ -141,27 +142,27 @@ const gridStyle = computed(() => {
          so the projector image stays clean during the meet. -->
     <div class="mbcast-chrome">
       <div class="mbcast-stat">
-        {{ events.length }} LIVE EVENT{{ events.length === 1 ? '' : 'S' }}
-        <span v-if="selectedIds" class="mbcast-stat-sub">· operator-selected subset</span>
+        {{ events.length }} {{ $msg('LIVE EVENT') }}{{ events.length === 1 ? '' : 'S' }}
+        <span v-if="selectedIds" class="mbcast-stat-sub">{{ $msg('· operator-selected subset') }}</span>
       </div>
-      <RouterLink to="/scoreboard" class="mbcast-exit" v-tip.fixed="'Exit broadcast'">✕</RouterLink>
+      <RouterLink to="/scoreboard" class="mbcast-exit" v-tip.fixed="$msg('Exit broadcast')">✕</RouterLink>
     </div>
 
     <div v-if="loading && !events.length" class="mbcast-empty">
-      Loading live events…
+      {{ $msg('Loading live events…') }}
     </div>
     <!-- Operator picked a subset but every event in that subset has
          finished. Offer a one-click rescue back to "all Live events"
          so the projector picks up whatever else is still running. -->
     <div v-else-if="subsetExhausted" class="mbcast-empty">
-      All selected events have finished.
+      {{ $msg('All selected events have finished.') }}
       <button type="button" class="mbcast-link" @click="showAllLive">
-        Show all Live events
+        {{ $msg('Show all Live events') }}
       </button>
     </div>
     <div v-else-if="!events.length" class="mbcast-empty">
-      No Live events right now.
-      <RouterLink to="/scoreboard" class="mbcast-link">Browse scoreboard</RouterLink>
+      {{ $msg('No Live events right now.') }}
+      <RouterLink to="/scoreboard" class="mbcast-link">{{ $msg('Browse scoreboard') }}</RouterLink>
     </div>
 
     <div v-else class="mbcast-grid" :style="gridStyle">
@@ -172,7 +173,7 @@ const gridStyle = computed(() => {
         <div class="mbcast-label">
           <span class="mbcast-label-name">{{ ev.name }}</span>
           <span v-if="ev.height" class="mbcast-label-meta">{{ ev.height }}</span>
-          <span v-if="ev.gender" class="mbcast-label-meta">{{ ev.gender }}</span>
+          <span v-if="ev.gender" class="mbcast-label-meta">{{ $msg(ev.gender) }}</span>
         </div>
         <!-- The single-event broadcast view we already ship. Each
              iframe is its own SPA instance with its own socket,

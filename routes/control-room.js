@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Control-Room routes: everything the operator hits from the
 // pre-meet roster screen and during-meet queue management.
 //
@@ -99,14 +100,14 @@ async function loadUpcomingEvent(pool, req, res, { verb = null, columns = [] } =
   );
   const ev = r.rows[0];
   if (!ev) {
-    res.status(404).json({ error: "Event not found" });
+    res.status(404).json({ error: serviceText('Event not found') });
     return null;
   }
   if (ev.status !== "Upcoming") {
     res.status(409).json({
       error: verb
-        ? `Cannot ${verb} — event "${ev.name}" is ${ev.status}.`
-        : `Event "${ev.name}" is ${ev.status}.`,
+        ? serviceText('Cannot {0} — event "{1}" is {2}.', verb, ev.name, ev.status)
+        : serviceText('Event "{0}" is {1}.', ev.name, ev.status),
     });
     return null;
   }
@@ -186,12 +187,12 @@ module.exports = function createControlRoomRouter({
   async function buildRosterImportPlan(client, event, csv, { commit = false } = {}) {
     const heightNumeric = event.height ? parseFloat(event.height) : null;
     const rows = parseCsv(csv);
-    if (!rows.length) throw importErr(400, "CSV had no data rows");
+    if (!rows.length) throw importErr(400, serviceText('CSV had no data rows'));
 
     const header = rows.shift().map((h) => h.trim().toLowerCase());
     const userIdx = header.indexOf("username");
     const partnerIdx = header.indexOf("partner_username");
-    if (userIdx < 0) throw importErr(400, 'CSV must include a "username" column');
+    if (userIdx < 0) throw importErr(400, serviceText('CSV must include a "username" column'));
 
     const roundCols = [];
     for (let n = 1; n <= 12; n++) {
@@ -200,7 +201,7 @@ module.exports = function createControlRoomRouter({
       if (ci >= 0 && pi >= 0) roundCols.push({ round: n, codeIdx: ci, posIdx: pi });
     }
     if (!roundCols.length) {
-      throw importErr(400, 'CSV must include at least one round_N_code + round_N_pos pair');
+      throw importErr(400, serviceText('CSV must include at least one round_N_code + round_N_pos pair'));
     }
 
     const stats = {
@@ -242,7 +243,7 @@ module.exports = function createControlRoomRouter({
           [username, event.org_id],
         );
         if (!u.rows.length) {
-          stats.errors.push({ username, error: "User not found in this org" });
+          stats.errors.push({ username, error: serviceText('User not found in this org') });
           stats.rows.push(previewRow);
           continue;
         }
@@ -269,13 +270,13 @@ module.exports = function createControlRoomRouter({
               [partnerName, event.org_id],
             );
             if (!p.rows.length) {
-              stats.errors.push({ username, error: `Partner ${partnerName} not found` });
+              stats.errors.push({ username, error: serviceText('Partner {0} not found', partnerName) });
               stats.rows.push(previewRow);
               continue;
             }
             const partnerEligibility = checkEntryEligibility({ event, diver: p.rows[0] });
             if (!partnerEligibility.allowed) {
-              stats.errors.push({ username, error: `Partner ${partnerName}: ${partnerEligibility.reason}`, code: "ineligible" });
+              stats.errors.push({ username, error: serviceText('Partner {0}: {1}', partnerName, partnerEligibility.reason), code: "ineligible" });
               stats.rows.push(previewRow);
               continue;
             }
@@ -293,7 +294,7 @@ module.exports = function createControlRoomRouter({
           if (!DIVE_POSITIONS.has(pos)) {
             stats.errors.push({
               username,
-              error: `Round ${round}: "${pos}" is not a valid position (${[...DIVE_POSITIONS].join(", ")})`,
+              error: serviceText('Round {0}: "{1}" is not a valid position ({2})', round, pos, [...DIVE_POSITIONS].join(", ")),
             });
             continue;
           }
@@ -312,7 +313,7 @@ module.exports = function createControlRoomRouter({
           if (!d.rows.length) {
             stats.errors.push({
               username,
-              error: `Round ${round}: ${code}${pos} not in directory${heightNumeric ? ` for ${event.height}` : ""}`,
+              error: serviceText('Round {0}: {1}{2} not in directory{3}', round, code, pos, heightNumeric ? serviceText(' for {0}', event.height) : ""),
             });
             continue;
           }
@@ -321,7 +322,7 @@ module.exports = function createControlRoomRouter({
           if (d.rows[0].is_custom) {
             const [bad] = await customDivesOutOfRange(client, [d.rows[0].id]);
             if (bad) {
-              stats.errors.push({ username, error: `Round ${round}: ${bad.message}` });
+              stats.errors.push({ username, error: serviceText('Round {0}: {1}', round, bad.message) });
               continue;
             }
           }
@@ -535,7 +536,7 @@ module.exports = function createControlRoomRouter({
     const competitorId = req.query.competitor_id;
     const round = Number(req.query.round_number);
     if (!isUuid(competitorId) || !Number.isInteger(round) || round < 1) {
-      return res.status(400).json({ error: "competitor_id and round_number are required" });
+      return res.status(400).json({ error: serviceText('competitor_id and round_number are required') });
     }
     try {
       if (!(await ensureEventOrgGate(req, res, "id"))) return;
@@ -558,7 +559,7 @@ module.exports = function createControlRoomRouter({
       });
     } catch (err) {
       console.error("[Dive Panel Error]", err.message);
-      res.status(500).json({ error: "Failed to load the dive's scores" });
+      res.status(500).json({ error: serviceText('Failed to load the dive\'s scores') });
     }
   });
 
@@ -654,7 +655,7 @@ module.exports = function createControlRoomRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Control Audit Recent Error]", err.message);
-      res.status(500).json({ error: "Failed to load recent audit" });
+      res.status(500).json({ error: serviceText('Failed to load recent audit') });
     }
   });
 
@@ -665,7 +666,7 @@ module.exports = function createControlRoomRouter({
   router.put("/api/dive-lists/:id/order", requireDiveListController, idem("dive_list_reorder_one"), async (req, res) => {
     const { display_order } = req.body || {};
     if (display_order != null && !Number.isInteger(display_order)) {
-      return res.status(400).json({ error: "display_order must be an integer or null" });
+      return res.status(400).json({ error: serviceText('display_order must be an integer or null') });
     }
     try {
       const owner = await pool.query(
@@ -676,11 +677,11 @@ module.exports = function createControlRoomRouter({
         [req.params.id],
       );
       if (!owner.rows.length) {
-        return res.status(404).json({ error: "Dive list row not found" });
+        return res.status(404).json({ error: serviceText('Dive list row not found') });
       }
       const ev = owner.rows[0];
       if (!req.user.is_system_admin && ev.org_id !== req.user.org_id) {
-        return res.status(403).json({ error: "Event is not in your organisation" });
+        return res.status(403).json({ error: serviceText('Event is not in your organisation') });
       }
       if (!(await ensureEventPreMeet(req, res, ev.id))) return;
       const r = await pool.query(
@@ -690,11 +691,11 @@ module.exports = function createControlRoomRouter({
          RETURNING cdl.id, cdl.display_order`,
         [display_order ?? null, req.params.id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Dive list row not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Dive list row not found') });
       res.json({ ok: true, ...r.rows[0] });
     } catch (err) {
       console.error("[Reorder Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -706,15 +707,15 @@ module.exports = function createControlRoomRouter({
     const eventId = req.params.id;
     const rows = Array.isArray(req.body?.rows) ? req.body.rows : null;
     if (!rows || !rows.length) {
-      return res.status(400).json({ error: "rows must be a non-empty array" });
+      return res.status(400).json({ error: serviceText('rows must be a non-empty array') });
     }
     if (rows.length > 500) {
-      return res.status(413).json({ error: "Too many rows in one request" });
+      return res.status(413).json({ error: serviceText('Too many rows in one request') });
     }
     for (const r of rows) {
       if (!r || typeof r.id !== "string"
           || !Number.isInteger(r.display_order)) {
-        return res.status(400).json({ error: "Each row needs id (uuid) + integer display_order" });
+        return res.status(400).json({ error: serviceText('Each row needs id (uuid) + integer display_order') });
       }
     }
     const client = await pool.connect();
@@ -726,7 +727,7 @@ module.exports = function createControlRoomRouter({
       );
       if (!ev.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
       if (!(await ensureEventPreMeet(req, res, eventId, client))) {
         await client.query("ROLLBACK");
@@ -747,7 +748,7 @@ module.exports = function createControlRoomRouter({
     } catch (err) {
       await client.query("ROLLBACK");
       console.error("[Bulk Reorder Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -773,7 +774,7 @@ module.exports = function createControlRoomRouter({
       );
       if (!ev.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
       if (!(await ensureEventPreMeet(req, res, eventId, client))) {
         await client.query("ROLLBACK");
@@ -833,7 +834,7 @@ module.exports = function createControlRoomRouter({
     } catch (err) {
       await client.query("ROLLBACK");
       console.error("[Randomize Order Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -866,7 +867,7 @@ module.exports = function createControlRoomRouter({
       // enforced, but a hand-crafted curl shouldn't smuggle past it.
       if (ev.enforce_referee_signoff) {
         return res.status(403).json({
-          error: "This event requires referee sign-off. Use the push, code, or credential path.",
+          error: serviceText('This event requires referee sign-off. Use the push, code, or credential path.'),
           enforced: true,
         });
       }
@@ -903,7 +904,7 @@ module.exports = function createControlRoomRouter({
       res.json({ ok: true, ...row });
     } catch (err) {
       console.error("[Dive Order Sign-Off Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -928,7 +929,7 @@ module.exports = function createControlRoomRouter({
       res.json({ ok: true, ...r.rows[0] });
     } catch (err) {
       console.error("[Check-In Confirm Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -963,7 +964,7 @@ module.exports = function createControlRoomRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Dive Order Reset Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -986,7 +987,7 @@ module.exports = function createControlRoomRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Dive Order Confirm Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1015,7 +1016,7 @@ module.exports = function createControlRoomRouter({
                    e.org_id, e.name AS event_name, u.full_name AS diver_name`,
         [!!withdrawn, req.params.id, !!req.user.is_system_admin, req.user.org_id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Dive list row not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Dive list row not found') });
       const row = r.rows[0];
       // Audit. Record the diver's name in entity_name so the
       // audit feed reads "Withdrew Avery Ueno from 2024 FRA
@@ -1036,7 +1037,7 @@ module.exports = function createControlRoomRouter({
       res.json({ ok: true, ...r.rows[0] });
     } catch (err) {
       console.error("[Withdraw Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1073,7 +1074,7 @@ module.exports = function createControlRoomRouter({
       res.json(r.rows);
     } catch (err) {
       console.error("[Attendance List Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1083,7 +1084,7 @@ module.exports = function createControlRoomRouter({
       const { status } = req.body || {};
       const VALID = new Set(["present", "late", "absent"]);
       if (status != null && !VALID.has(status)) {
-        return res.status(400).json({ error: "status must be present | late | absent | null" });
+        return res.status(400).json({ error: serviceText('status must be present | late | absent | null') });
       }
       if (status == null) {
         await pool.query(
@@ -1106,7 +1107,7 @@ module.exports = function createControlRoomRouter({
       res.json({ ok: true, ...r.rows[0] });
     } catch (err) {
       console.error("[Attendance Set Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1119,7 +1120,7 @@ module.exports = function createControlRoomRouter({
     const { competitor_id, dive_id, round_number, partner_id, team_id } = req.body || {};
     if (!competitor_id || !dive_id || !round_number) {
       return res.status(400).json({
-        error: "competitor_id, dive_id, and round_number are required",
+        error: serviceText('competitor_id, dive_id, and round_number are required'),
       });
     }
     try {
@@ -1129,7 +1130,7 @@ module.exports = function createControlRoomRouter({
           WHERE e.id = $1 AND ($2::boolean OR e.org_id = $3)`,
         [req.params.id, !!req.user.is_system_admin, req.user.org_id],
       );
-      if (!ev.rows.length) return res.status(404).json({ error: "Event not found" });
+      if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const eventOrgId = ev.rows[0].org_id;
 
       // Bounds-check against the event's round count BEFORE the
@@ -1138,7 +1139,7 @@ module.exports = function createControlRoomRouter({
       const totalRounds = ev.rows[0].total_rounds;
       if (!Number.isInteger(round_number) || round_number < 1 || round_number > totalRounds) {
         return res.status(400).json({
-          error: `round_number must be an integer between 1 and ${totalRounds}`,
+          error: serviceText('round_number must be an integer between 1 and {0}', totalRounds),
         });
       }
 
@@ -1148,7 +1149,7 @@ module.exports = function createControlRoomRouter({
         [competitor_id],
       );
       if (!u.rows.length || u.rows[0].org_id !== eventOrgId) {
-        return res.status(400).json({ error: "Competitor must belong to this organisation" });
+        return res.status(400).json({ error: serviceText('Competitor must belong to this organisation') });
       }
       // A walk-up is still an entry: the event's gender and age group
       // apply to the diver (and the synchro partner below) the same as
@@ -1170,7 +1171,7 @@ module.exports = function createControlRoomRouter({
           [partner_id, eventOrgId],
         );
         if (!p.rows.length) {
-          return res.status(400).json({ error: "Partner must belong to this organisation" });
+          return res.status(400).json({ error: serviceText('Partner must belong to this organisation') });
         }
         const partnerEligibility = checkEntryEligibility({ event: ev.rows[0], diver: p.rows[0] });
         if (!partnerEligibility.allowed) {
@@ -1183,7 +1184,7 @@ module.exports = function createControlRoomRouter({
           [team_id, eventOrgId],
         );
         if (!tm.rows.length) {
-          return res.status(400).json({ error: "Team must belong to this organisation" });
+          return res.status(400).json({ error: serviceText('Team must belong to this organisation') });
         }
       }
       // A late entry is still a dive list: a custom dive on it has to
@@ -1236,7 +1237,7 @@ module.exports = function createControlRoomRouter({
       });
     } catch (err) {
       console.error("[Late Entry Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1253,10 +1254,10 @@ module.exports = function createControlRoomRouter({
     async (req, res) => {
       const { csv, preview, dry_run } = req.body || {};
       if (typeof csv !== "string" || !csv.trim()) {
-        return res.status(400).json({ error: "csv body field is required" });
+        return res.status(400).json({ error: serviceText('csv body field is required') });
       }
       if (csv.length > 200_000) {
-        return res.status(413).json({ error: "CSV is too large (max ~200KB / a few thousand rows)." });
+        return res.status(413).json({ error: serviceText('CSV is too large (max ~200KB / a few thousand rows).') });
       }
       const client = await pool.connect();
       let inTransaction = false;
@@ -1268,7 +1269,7 @@ module.exports = function createControlRoomRouter({
           [req.params.id, !!req.user.is_system_admin, req.user.org_id],
         );
         if (!ev.rows.length) {
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const event = ev.rows[0];
         const commit = !(preview === true || dry_run === true);
@@ -1288,7 +1289,7 @@ module.exports = function createControlRoomRouter({
           return res.status(err.status).json({ error: err.message });
         }
         console.error("[Roster Import Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -1306,12 +1307,12 @@ module.exports = function createControlRoomRouter({
   // -------------------------------------------------------------
   router.get("/api/events/:id/history", maybeAuth, async (req, res) => {
     if (!EVENT_ID_RE.test(String(req.params.id))) {
-      return res.status(400).json({ error: "Invalid event id" });
+      return res.status(400).json({ error: serviceText('Invalid event id') });
     }
     try {
       const ev = await pool.query("SELECT id, org_id, status FROM events WHERE id = $1", [req.params.id]);
       if (!ev.rows.length || !(await canSeeEvent(pool, ev.rows[0], req.user))) {
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
       // Dive-by-dive scope: d.dd is a grouping column, so it
       // feeds the UDF directly (no MAX() wrapper).

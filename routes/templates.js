@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Per-diver dive-list templates. Each user can save a named
 // list of dives keyed to a board height; CompetitorView's
 // "Save as template" / "Load template" UI maps to these.
@@ -39,10 +40,10 @@ module.exports = function createTemplatesRouter({ pool, verifyToken }) {
   router.post("/api/templates", verifyToken, async (req, res) => {
     const { name, height, dives } = req.body || {};
     if (!name || !name.trim()) {
-      return res.status(400).json({ error: "Template name is required" });
+      return res.status(400).json({ error: serviceText('Template name is required') });
     }
     if (!Array.isArray(dives)) {
-      return res.status(400).json({ error: "dives must be an array" });
+      return res.status(400).json({ error: serviceText('dives must be an array') });
     }
     try {
       const r = await pool.query(
@@ -59,7 +60,7 @@ module.exports = function createTemplatesRouter({ pool, verifyToken }) {
       res.status(201).json(r.rows[0]);
     } catch (err) {
       console.error("[Template Save Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -69,11 +70,11 @@ module.exports = function createTemplatesRouter({ pool, verifyToken }) {
         "DELETE FROM dive_list_templates WHERE id = $1 AND user_id = $2 RETURNING id",
         [req.params.id, req.user.id],
       );
-      if (!r.rows.length) return res.status(404).json({ error: "Template not found" });
+      if (!r.rows.length) return res.status(404).json({ error: serviceText('Template not found') });
       res.json({ ok: true });
     } catch (err) {
       console.error("[Template Delete Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 

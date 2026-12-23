@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* SignoffModal, referee dive-order sign-off, extracted from
  * the old all-in-one ControlView (Cut 2 + Cut 3). Four paths: push to the
  * referee's device, 6-digit handoff code (+ QR), referee
@@ -77,7 +78,7 @@ function close() {
 async function cancelPending() {
   const requestId = pendingRequestId.value
   const refereeName =
-    signoffWaiting.value?.referee_name || signoffCode.value?.referee_name || 'The referee'
+    signoffWaiting.value?.referee_name || signoffCode.value?.referee_name || uiText('The referee')
   signoffWaiting.value = null
   signoffCode.value = null
   signoffError.value = ''
@@ -91,10 +92,10 @@ async function cancelPending() {
       emit('signed-off', { dive_order_signed_off_at: new Date().toISOString() })
       close()
     } else if (r?.status === 'declined') {
-      signoffError.value = `${refereeName} had already declined the request.`
+      signoffError.value = uiText('{0} had already declined the request.', refereeName)
     }
   } catch (err) {
-    signoffError.value = `Couldn't withdraw the request (${err.message}). If ${refereeName} approves it, it still counts.`
+    signoffError.value = uiText('Couldn\'t withdraw the request ({0}). If {1} approves it, it still counts.', err.message, refereeName)
   }
 }
 
@@ -127,7 +128,7 @@ async function sendSignoffPush() {
     signoffWaiting.value = {
       request_id: r.request_id,
       expires_at: r.expires_at,
-      referee_name: refRow?.full_name || 'the referee',
+      referee_name: refRow?.full_name || uiText('the referee'),
     }
   } catch (err) {
     signoffError.value = err.message
@@ -164,10 +165,10 @@ async function submitCredentialSignoff() {
     if (/totp/i.test(msg) || /code/i.test(msg)) {
       credNeedsTotp.value = true
       signoffError.value = credCode.value
-        ? 'Invalid TOTP code'
-        : 'TOTP code required'
+        ? uiText('Invalid TOTP code')
+        : uiText('TOTP code required')
     } else {
-      signoffError.value = msg || 'Sign-off failed'
+      signoffError.value = msg || uiText('Sign-off failed')
     }
   } finally {
     busy.value = false
@@ -187,7 +188,7 @@ function settle(requestId, status, { by = null, at = null } = {}) {
   if (!requestId || requestId !== pendingRequestId.value) return
   if (status === 'pending') return
   const refereeName =
-    signoffWaiting.value?.referee_name || signoffCode.value?.referee_name || 'The referee'
+    signoffWaiting.value?.referee_name || signoffCode.value?.referee_name || uiText('The referee')
   if (status === 'approved') {
     emit('signed-off', {
       dive_order_signed_off_at: at || new Date().toISOString(),
@@ -197,8 +198,8 @@ function settle(requestId, status, { by = null, at = null } = {}) {
     return
   }
   signoffError.value = status === 'declined'
-    ? `${refereeName} declined the request.`
-    : `The request closed before ${refereeName} answered: it ran out or another one replaced it. Send a new one.`
+    ? uiText('{0} declined the request.', refereeName)
+    : uiText('The request closed before {0} answered: it ran out or another one replaced it. Send a new one.', refereeName)
   signoffWaiting.value = null
   signoffCode.value = null
 }
@@ -261,7 +262,7 @@ async function generateSignoffCode() {
       expires_at:  r.expires_at,
       qr_data_url: r.qr_data_url || null,
       deep_link:   r.deep_link   || null,
-      referee_name: refRow?.full_name || 'the referee',
+      referee_name: refRow?.full_name || uiText('the referee'),
     }
   } catch (err) {
     signoffError.value = err.message
@@ -277,13 +278,13 @@ async function generateSignoffCode() {
 async function managerAttestSignoff() {
   if (!props.event) return
   if (!await confirmAction({
-    title: 'Sign off as meet manager?',
-    body:  `Use this fallback only when you've already confirmed the dive order with the referee verbally.`,
+    title: uiText('Sign off as meet manager?'),
+    body:  uiText('Use this fallback only when you\'ve already confirmed the dive order with the referee verbally.'),
     consequences: [
-      `Your name (${auth.user?.full_name || 'manager'}) is recorded against the event audit trail`,
-      'The referee can countersign later if your federation requires it',
+      uiText('Your name ({0}) is recorded against the event audit trail', auth.user?.full_name || 'manager'),
+      uiText('The referee can countersign later if your federation requires it'),
     ],
-    confirmLabel: 'Attest sign-off',
+    confirmLabel: uiText('Attest sign-off'),
     confirmKind:  'warn',
   })) return
   busy.value = true
@@ -308,14 +309,13 @@ async function managerAttestSignoff() {
 <template>
   <BaseModal max-width="540px" @close="close">
     <template #default="{ titleId }">
-      <ModalHeader :title-id="titleId" title="Referee Sign-Off" :subtitle="event?.name" @close="close" />
+      <ModalHeader :title-id="titleId" :title="$msg('Referee Sign-Off')" :subtitle="event?.name" @close="close" />
       <div class="lb-body">
       <!-- Enforcement banner: visible when the event was created
            with enforce_referee_signoff = TRUE so the operator
            understands why the manager-attests tab isn't there. -->
       <div v-if="enforceSignoff" class="signoff-enforced-banner">
-        🔒 Referee sign-off is enforced for this event. Only the
-        referee's own approval — push, code, or credential — counts.
+        {{ $msg('🔒 Referee sign-off is enforced for this event. Only the referee\'s own approval — push, code, or credential — counts.') }}
       </div>
 
       <!-- Tab strip: push (primary), Cut 3 code, credential
@@ -326,48 +326,45 @@ async function managerAttestSignoff() {
                 @click="signoffMode = 'push'; signoffError = ''"
                 :disabled="!!signoffWaiting || !!signoffCode"
                 v-tip="(!!signoffWaiting || !!signoffCode)
-                  ? 'A request is already pending — close it (Cancel) before switching modes'
-                  : 'Push a notification to the referee’s phone for them to approve'">
-          📱 Send to referee's device
+                  ? $msg('A request is already pending — close it (Cancel) before switching modes')
+                  : $msg('Push a notification to the referee’s phone for them to approve')">
+          {{ $msg('📱 Send to referee\'s device') }}
         </button>
         <button :class="['signoff-tab', signoffMode === 'code' ? 'is-active' : '']"
                 @click="signoffMode = 'code'; signoffError = ''"
                 :disabled="!!signoffWaiting || !!signoffCode"
                 v-tip="(!!signoffWaiting || !!signoffCode)
-                  ? 'A request is already pending — close it (Cancel) before switching modes'
-                  : 'Generate a 6-digit code + QR for the referee to enter on their phone'">
-          🔢 Code on referee's device
+                  ? $msg('A request is already pending — close it (Cancel) before switching modes')
+                  : $msg('Generate a 6-digit code + QR for the referee to enter on their phone')">
+          {{ $msg('🔢 Code on referee\'s device') }}
         </button>
         <button :class="['signoff-tab', signoffMode === 'credential' ? 'is-active' : '']"
                 @click="signoffMode = 'credential'; signoffError = ''"
                 :disabled="!!signoffWaiting || !!signoffCode"
                 v-tip="(!!signoffWaiting || !!signoffCode)
-                  ? 'A request is already pending — close it (Cancel) before switching modes'
-                  : 'Hand the laptop to the referee — they sign in with their own credentials'">
-          🔐 Sign at this device
+                  ? $msg('A request is already pending — close it (Cancel) before switching modes')
+                  : $msg('Hand the laptop to the referee — they sign in with their own credentials')">
+          {{ $msg('🔐 Sign at this device') }}
         </button>
         <button v-if="!enforceSignoff"
                 :class="['signoff-tab', signoffMode === 'manager' ? 'is-active' : '']"
                 @click="signoffMode = 'manager'; signoffError = ''"
                 :disabled="!!signoffWaiting || !!signoffCode">
-          ✓ I'll attest
+          {{ $msg('✓ I\'ll attest') }}
         </button>
       </div>
 
       <!-- Push path -->
       <div v-if="signoffMode === 'push'" class="signoff-pane">
         <p class="hint">
-          Pick the referee — they'll get a push notification on their phone /
-          laptop with Approve / Deny buttons. The request times out after 5
-          minutes. If they can't get the notification, switch to the other
-          tab to sign on this device.
+          {{ $msg('Pick the referee — they\'ll get a push notification on their phone / laptop with Approve / Deny buttons. The request times out after 5 minutes. If they can\'t get the notification, switch to the other tab to sign on this device.') }}
         </p>
         <template v-if="!signoffWaiting">
           <div v-if="!signoffReferees.length" class="empty-mini">
-            No referees in this org yet. Use the credential tab instead.
+            {{ $msg('No referees in this org yet. Use the credential tab instead.') }}
           </div>
           <select v-else class="select" v-model="signoffPickedRefId" :disabled="busy">
-            <option value="">— Pick a referee —</option>
+            <option value="">{{ $msg('— Pick a referee —') }}</option>
             <option v-for="r in signoffReferees" :key="r.id" :value="r.id">
               {{ r.full_name }}
             </option>
@@ -375,20 +372,20 @@ async function managerAttestSignoff() {
           <div class="signoff-actions">
             <button class="btn btn-primary"
                     :disabled="busy || !signoffPickedRefId"
-                    v-tip="!signoffPickedRefId ? 'Select a referee from the list above first' : ''"
+                    v-tip="!signoffPickedRefId ? $msg('Select a referee from the list above first') : ''"
                     @click="sendSignoffPush">
-              {{ busy ? 'Sending…' : 'Send sign-off request' }}
+              {{ busy ? $msg('Sending…') : $msg('Send sign-off request') }}
             </button>
           </div>
         </template>
         <div v-else class="signoff-waiting">
           <div class="signoff-waiting-pulse">●</div>
-          Waiting for {{ signoffWaiting.referee_name }} to approve…
+          {{ $msg('Waiting for') }} {{ signoffWaiting.referee_name }} {{ $msg('to approve…') }}
           <div class="signoff-waiting-hint">
-            Not getting through? Cancel and try another way.
+            {{ $msg('Not getting through? Cancel and try another way.') }}
           </div>
           <div class="signoff-actions signoff-actions-center">
-            <button type="button" class="btn btn-ghost" @click="cancelPending">Cancel request</button>
+            <button type="button" class="btn btn-ghost" @click="cancelPending">{{ $msg('Cancel request') }}</button>
           </div>
         </div>
       </div>
@@ -396,16 +393,15 @@ async function managerAttestSignoff() {
       <!-- Code path (Cut 3) -->
       <div v-else-if="signoffMode === 'code'" class="signoff-pane">
         <p class="hint">
-          Pick the referee. Server generates a 6-digit code; read it to
-          the referee, who types it on their own device at
-          <code>/sign-off-codes</code>. The code is good for 5 minutes.
+          {{ $msg('Pick the referee. Server generates a 6-digit code; read it to the referee, who types it on their own device at') }}
+          <code>/sign-off-codes</code>{{ $msg('. The code is good for 5 minutes.') }}
         </p>
         <template v-if="!signoffCode">
           <div v-if="!signoffReferees.length" class="empty-mini">
-            No referees in this org yet.
+            {{ $msg('No referees in this org yet.') }}
           </div>
           <select v-else class="select" v-model="signoffPickedRefId" :disabled="busy">
-            <option value="">— Pick a referee —</option>
+            <option value="">{{ $msg('— Pick a referee —') }}</option>
             <option v-for="r in signoffReferees" :key="r.id" :value="r.id">
               {{ r.full_name }}
             </option>
@@ -413,14 +409,14 @@ async function managerAttestSignoff() {
           <div class="signoff-actions">
             <button class="btn btn-primary"
                     :disabled="busy || !signoffPickedRefId"
-                    v-tip="!signoffPickedRefId ? 'Select a referee from the list above first' : ''"
+                    v-tip="!signoffPickedRefId ? $msg('Select a referee from the list above first') : ''"
                     @click="generateSignoffCode">
-              {{ busy ? 'Generating…' : 'Generate code' }}
+              {{ busy ? $msg('Generating…') : $msg('Generate code') }}
             </button>
           </div>
         </template>
         <div v-else class="signoff-code-display">
-          <div class="signoff-code-label">Show this to {{ signoffCode.referee_name }}</div>
+          <div class="signoff-code-label">{{ $msg('Show this to') }} {{ signoffCode.referee_name }}</div>
           <!-- Two-column hand-off: QR on the left, typeable code
                on the right. Whichever the referee can use first
                wins, both feed the same /sign-off/code/verify
@@ -433,22 +429,21 @@ async function managerAttestSignoff() {
               <img
                 class="signoff-code-qr"
                 :src="signoffCode.qr_data_url"
-                alt="QR code for referee sign-off"
+                :alt="$msg('QR code for referee sign-off')"
               />
-              <div class="signoff-code-qr-caption">Scan to sign off</div>
+              <div class="signoff-code-qr-caption">{{ $msg('Scan to sign off') }}</div>
             </div>
-            <div class="signoff-code-divider" v-if="signoffCode.qr_data_url">or</div>
+            <div class="signoff-code-divider" v-if="signoffCode.qr_data_url">{{ $msg('or') }}</div>
             <div class="signoff-code-text-block">
               <div class="signoff-code-value">{{ signoffCode.code }}</div>
-              <div class="signoff-code-text-caption">Enter at <code>/sign-off-codes</code></div>
+              <div class="signoff-code-text-caption">{{ $msg('Enter at') }} <code>/sign-off-codes</code></div>
             </div>
           </div>
           <div class="signoff-code-hint">
-            This panel updates the moment {{ signoffCode.referee_name }} confirms — by scan or
-            by code.
+            {{ $msg('This panel updates the moment') }} {{ signoffCode.referee_name }} {{ $msg('confirms — by scan or by code.') }}
           </div>
           <div class="signoff-actions signoff-actions-center">
-            <button type="button" class="btn btn-ghost" @click="cancelPending">Cancel code</button>
+            <button type="button" class="btn btn-ghost" @click="cancelPending">{{ $msg('Cancel code') }}</button>
           </div>
         </div>
       </div>
@@ -457,16 +452,13 @@ async function managerAttestSignoff() {
            server gate refuses too. -->
       <div v-else-if="signoffMode === 'manager'" class="signoff-pane">
         <p class="hint">
-          You're attesting that you've already confirmed the dive order
-          with the referee verbally. Your name is what gets stamped on
-          the audit trail — pick this only when you've genuinely got
-          the referee's go-ahead.
+          {{ $msg('You\'re attesting that you\'ve already confirmed the dive order with the referee verbally. Your name is what gets stamped on the audit trail — pick this only when you\'ve genuinely got the referee\'s go-ahead.') }}
         </p>
         <div class="signoff-actions">
           <button class="btn btn-primary"
                   :disabled="busy"
                   @click="managerAttestSignoff">
-            {{ busy ? 'Recording…' : "I'll attest — sign off" }}
+            {{ busy ? $msg('Recording…') : $msg('I\'ll attest — sign off') }}
           </button>
         </div>
       </div>
@@ -474,18 +466,16 @@ async function managerAttestSignoff() {
       <!-- Credential path -->
       <div v-else class="signoff-pane">
         <p class="hint">
-          Hand the laptop to the referee. They sign in with their own
-          username + password (and TOTP if enabled). Your manager session
-          stays put.
+          {{ $msg('Hand the laptop to the referee. They sign in with their own username + password (and TOTP if enabled). Your manager session stays put.') }}
         </p>
         <div class="cred-fields">
           <div class="field">
-            <label class="label">Referee username</label>
+            <label class="label">{{ $msg('Referee username') }}</label>
             <input class="input" type="text" v-model="credUsername"
                    autocomplete="off" :disabled="busy">
           </div>
           <div class="field">
-            <label class="label">Password</label>
+            <label class="label">{{ $msg('Password') }}</label>
             <!-- current-password (not new-password): this is a re-auth
                  prompt for an EXISTING referee account, not a new-account
                  creation form. iOS Safari only surfaces AutoFill on
@@ -496,7 +486,7 @@ async function managerAttestSignoff() {
                    autocomplete="current-password" :disabled="busy">
           </div>
           <div v-if="credNeedsTotp" class="field">
-            <label class="label">TOTP / recovery code</label>
+            <label class="label">{{ $msg('TOTP / recovery code') }}</label>
             <input class="input" type="text" v-model="credCode"
                    autocomplete="one-time-code" inputmode="numeric"
                    :disabled="busy">
@@ -505,10 +495,10 @@ async function managerAttestSignoff() {
         <div class="signoff-actions">
           <button class="btn btn-primary"
                   :disabled="busy || !credUsername.trim() || !credPassword"
-                  v-tip="!credUsername.trim() ? 'Enter the referee’s username'
-                    : (!credPassword ? 'Enter the referee’s password' : '')"
+                  v-tip="!credUsername.trim() ? $msg('Enter the referee’s username')
+                    : (!credPassword ? $msg('Enter the referee’s password') : '')"
                   @click="submitCredentialSignoff">
-            {{ busy ? 'Verifying…' : 'Sign off' }}
+            {{ busy ? $msg('Verifying…') : $msg('Sign off') }}
           </button>
         </div>
       </div>

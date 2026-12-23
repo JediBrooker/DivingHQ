@@ -41,13 +41,13 @@ function iconFor(kind) { return ICONS[kind] ?? '' }
         v-if="t.onAction && t.actionLabel"
         class="notify-bar-action"
         @click="fireAction(t.id)"
-        v-tip="`${t.actionLabel} this action`"
+        v-tip="$msg('{0} this action', t.actionLabel)"
       >{{ t.actionLabel }}</button>
       <button
         class="notify-bar-close"
         @click="dismissNotify(t.id)"
-        v-tip="'Dismiss'"
-        aria-label="Dismiss"
+        v-tip="$msg('Dismiss')"
+        :aria-label="$msg('Dismiss')"
       >✕</button>
     </div>
   </TransitionGroup>

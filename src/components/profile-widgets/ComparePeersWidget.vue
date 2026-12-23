@@ -13,13 +13,13 @@ defineProps({
 
 <template>
   <div v-if="data" class="card">
-    <div class="card-head">Compare to Peers ({{ orgName }})</div>
+    <div class="card-head">{{ $msg('Compare to Peers (') }}{{ orgName }})</div>
     <div v-if="!data.peer_dives" class="empty-mini">
-      No peer dives in this date range yet.
+      {{ $msg('No peer dives in this date range yet.') }}
     </div>
     <div v-else class="compare-grid">
       <div class="compare-row">
-        <span class="compare-lbl">Avg DD attempted</span>
+        <span class="compare-lbl">{{ $msg('Avg DD attempted') }}</span>
         <div class="compare-bars">
           <div class="compare-bar compare-me"
                :style="{ width: barWidth(data.my_avg_dd, [
@@ -33,12 +33,12 @@ defineProps({
                ], 'v') + '%' }"></div>
         </div>
         <span class="compare-vals">
-          <span class="compare-me-text">You {{ data.my_avg_dd != null ? Number(data.my_avg_dd).toFixed(2) : '—' }}</span>
-          <span class="compare-peer-text">Peers {{ data.peer_avg_dd != null ? Number(data.peer_avg_dd).toFixed(2) : '—' }}</span>
+          <span class="compare-me-text">{{ $msg('You') }} {{ data.my_avg_dd != null ? Number(data.my_avg_dd).toFixed(2) : '—' }}</span>
+          <span class="compare-peer-text">{{ $msg('Peers') }} {{ data.peer_avg_dd != null ? Number(data.peer_avg_dd).toFixed(2) : '—' }}</span>
         </span>
       </div>
       <div class="compare-row">
-        <span class="compare-lbl">Avg dive total</span>
+        <span class="compare-lbl">{{ $msg('Avg dive total') }}</span>
         <div class="compare-bars">
           <div class="compare-bar compare-me"
                :style="{ width: barWidth(data.my_avg_score, [
@@ -52,12 +52,12 @@ defineProps({
                ], 'v') + '%' }"></div>
         </div>
         <span class="compare-vals">
-          <span class="compare-me-text">You {{ data.my_avg_score != null ? Number(data.my_avg_score).toFixed(1) : '—' }}</span>
-          <span class="compare-peer-text">Peers {{ data.peer_avg_score != null ? Number(data.peer_avg_score).toFixed(1) : '—' }}</span>
+          <span class="compare-me-text">{{ $msg('You') }} {{ data.my_avg_score != null ? Number(data.my_avg_score).toFixed(1) : '—' }}</span>
+          <span class="compare-peer-text">{{ $msg('Peers') }} {{ data.peer_avg_score != null ? Number(data.peer_avg_score).toFixed(1) : '—' }}</span>
         </span>
       </div>
       <div class="compare-row">
-        <span class="compare-lbl">Max DD attempted</span>
+        <span class="compare-lbl">{{ $msg('Max DD attempted') }}</span>
         <div class="compare-bars">
           <div class="compare-bar compare-me"
                :style="{ width: barWidth(data.my_max_dd, [
@@ -71,13 +71,13 @@ defineProps({
                ], 'v') + '%' }"></div>
         </div>
         <span class="compare-vals">
-          <span class="compare-me-text">You {{ data.my_max_dd != null ? Number(data.my_max_dd).toFixed(1) : '—' }}</span>
-          <span class="compare-peer-text">Peers {{ data.peer_max_dd != null ? Number(data.peer_max_dd).toFixed(1) : '—' }}</span>
+          <span class="compare-me-text">{{ $msg('You') }} {{ data.my_max_dd != null ? Number(data.my_max_dd).toFixed(1) : '—' }}</span>
+          <span class="compare-peer-text">{{ $msg('Peers') }} {{ data.peer_max_dd != null ? Number(data.peer_max_dd).toFixed(1) : '—' }}</span>
         </span>
       </div>
     </div>
     <p v-if="data.peer_dives" class="widget-hint">
-      Sample: {{ data.my_dives }} of your dives vs. {{ data.peer_dives }} peer dives.
+      {{ $msg('Sample:') }} {{ data.my_dives }} {{ $msg('of your dives vs.') }} {{ data.peer_dives }} {{ $msg('peer dives.') }}
     </p>
   </div>
 </template>

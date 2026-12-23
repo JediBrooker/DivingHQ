@@ -21,7 +21,7 @@ const error = ref('')
 const done = ref(false)
 
 import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 onMounted(() => {
   if (!token.value) {
@@ -43,7 +43,7 @@ async function submit() {
   try {
     const r = await fetch('/api/auth/reset-password', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({
         token: token.value,
         new_password: newPassword.value,

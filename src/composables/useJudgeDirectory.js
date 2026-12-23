@@ -1,3 +1,4 @@
+import { uiText } from '../lib/copy.js'
 // The judge directory search that /judges and the By Judge tab of
 // /judge-analysis both run: filters, paging, the federation dropdown and
 // the "Showing 1-50 of N" line. The two views carried a line-for-line copy
@@ -9,7 +10,7 @@
 // can't resolve the '@/' alias). Only apiFetch and isLoggedIn are used.
 import { ref, computed, watch } from 'vue'
 
-export function useJudgeDirectory(auth, { errorText = 'Could not load directory' } = {}) {
+export function useJudgeDirectory(auth, { errorText = uiText("Could not load directory") } = {}) {
   const q = ref('')
   const orgId = ref('')
   const countryCode = ref('')
@@ -84,7 +85,7 @@ export function useJudgeDirectory(auth, { errorText = 'Could not load directory'
     if (!total.value) return ''
     const from = offset.value + 1
     const to = Math.min(offset.value + rows.value.length, total.value)
-    return `Showing ${from}–${to} of ${total.value}`
+    return uiText("Showing {0}–{1} of {2}", from, to, total.value)
   })
 
   // Federation and country apply on change. The name search has its own

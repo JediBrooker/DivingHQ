@@ -1,3 +1,4 @@
+import { uiText } from '../lib/copy.js'
 import { clearPendingNativeNavigation } from '@/lib/native-platform'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
@@ -246,7 +247,7 @@ export const useAuthStore = defineStore('auth', () => {
     // No Authorization header any more, the httpOnly session cookie
     // carries the credential and rides along on every same-origin
     // request. Still need Content-Type set for JSON bodies though.
-    return { 'Content-Type': 'application/json' }
+    return { 'Content-Type': 'application/json', 'Accept-Language': currentLocale() }
   }
 
   // A 401 doesn't always mean the session is gone. Change password, the
@@ -273,7 +274,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function requireCurrentSession(generation) {
     if (generation !== sessionGeneration) {
-      throw Object.assign(new Error('Account changed while the request was in progress'), { code: 'session_changed' })
+      throw Object.assign(new Error(uiText("Account changed while the request was in progress")), { code: 'session_changed' })
     }
   }
 

@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 // DiveRecorder Archive Explorer, a public, read-only browse of the
 // historical results mined from diverecorder.co.uk into the dr_*
 // tables (migrations 059/060, /api/dr-archive/*). Mirrors the
@@ -111,10 +112,10 @@ async function api(path) {
   error.value = ''
   try {
     const res = await fetch(`/api/dr-archive${path}`)
-    if (!res.ok) throw new Error(`Request failed (${res.status})`)
+    if (!res.ok) throw new Error(uiText('Request failed ({0})', res.status))
     return await res.json()
   } catch (e) {
-    error.value = e.message || 'Something went wrong'
+    error.value = e.message || uiText('Something went wrong')
     return null
   } finally {
     loading.value = false
@@ -355,7 +356,7 @@ async function triggerImport() {
     })
     pollStatus()
   } catch (e) {
-    error.value = e.message || 'Import failed to start'
+    error.value = e.message || uiText('Import failed to start')
   } finally {
     importBusy.value = false
   }
@@ -398,10 +399,10 @@ onUnmounted(() => {
   <div class="dr-archive">
     <header class="dr-head">
       <div class="dr-head-text">
-        <h1 class="dr-title">Results Archive</h1>
-        <p class="dr-sub">Historical diving results imported from DiveRecorder Meet Explorer.</p>
+        <h1 class="dr-title">{{ $msg('Results Archive') }}</h1>
+        <p class="dr-sub">{{ $msg('Historical diving results imported from DiveRecorder Meet Explorer.') }}</p>
       </div>
-      <RouterLink to="/scoreboard" class="btn btn-ghost btn-sm">← Back to Scoreboard &amp; Results</RouterLink>
+      <RouterLink to="/scoreboard" class="btn btn-ghost btn-sm">{{ $msg('← Back to Scoreboard &amp; Results') }}</RouterLink>
     </header>
 
     <p v-if="error" class="dr-error">{{ error }}</p>
@@ -410,22 +411,21 @@ onUnmounted(() => {
     <section v-if="isSysAdmin" class="dr-admin">
       <div class="dr-admin-row">
         <div class="dr-admin-copy">
-          <span class="dr-admin-title">Import new meets</span>
-          <span class="dr-admin-note">Pulls meets not yet stored from DiveRecorder.</span>
+          <span class="dr-admin-title">{{ $msg('Import new meets') }}</span>
+          <span class="dr-admin-note">{{ $msg('Pulls meets not yet stored from DiveRecorder.') }}</span>
         </div>
         <button class="btn btn-primary btn-sm" type="button" :disabled="importBusy || importStatus?.running" @click="triggerImport">
           <span v-if="importStatus?.running" class="dr-spinner" aria-hidden="true"></span>
-          {{ importStatus?.running ? 'Importing…' : 'Import now' }}
+          {{ importStatus?.running ? $msg('Importing…') : $msg('Import now') }}
         </button>
       </div>
       <p v-if="importStatus?.running" class="dr-admin-status">
-        Running ({{ importStatus.trigger }}) — discovered {{ importStatus.stats?.discovered ?? 0 }},
-        imported {{ importStatus.stats?.meets ?? 0 }} meet(s), {{ importStatus.stats?.results ?? 0 }} result(s)…
+        {{ $msg('Running (') }}{{ importStatus.trigger }}{{ $msg(') — discovered') }} {{ importStatus.stats?.discovered ?? 0 }}{{ $msg(', imported') }} {{ importStatus.stats?.meets ?? 0 }} {{ $msg('meet(s),') }} {{ importStatus.stats?.results ?? 0 }} {{ $msg('result(s)…') }}
       </p>
       <p v-else-if="importStatus?.finishedAt" class="dr-admin-status">
-        Last run finished — {{ importStatus.stats?.meets ?? 0 }} new meet(s),
-        {{ importStatus.stats?.skipped ?? 0 }} already present.
-        <span v-if="importStatus.error" class="dr-error-inline"> Error: {{ importStatus.error }}</span>
+        {{ $msg('Last run finished —') }} {{ importStatus.stats?.meets ?? 0 }} {{ $msg('new meet(s),') }}
+        {{ importStatus.stats?.skipped ?? 0 }} {{ $msg('already present.') }}
+        <span v-if="importStatus.error" class="dr-error-inline"> {{ $msg('Error:') }} {{ importStatus.error }}</span>
       </p>
     </section>
 
@@ -436,15 +436,15 @@ onUnmounted(() => {
         class="input dr-search-input"
         v-model="diverQuery"
         type="search"
-        placeholder="Find a diver by name…"
-        aria-label="Search divers"
+        :placeholder="$msg('Find a diver by name…')"
+        :aria-label="$msg('Search divers')"
       />
       <ul v-if="diverHits.length" class="dr-hits">
         <li v-for="d in diverHits" :key="d.id">
           <button type="button" @click="openDiver(d.id)">
             <span class="dr-hit-name">{{ d.name }}</span>
             <span class="dr-hit-meta">{{ d.club_name }}</span>
-            <span class="badge badge-muted">{{ d.result_count }} result(s)</span>
+            <span class="badge badge-muted">{{ d.result_count }} {{ $msg('result(s)') }}</span>
           </button>
         </li>
       </ul>
@@ -454,7 +454,7 @@ onUnmounted(() => {
     <section v-if="view === 'meets'">
       <form class="dr-filter" @submit.prevent="reloadFirstPage">
         <div class="dr-typeahead">
-          <input class="input" v-model="filters.q" type="search" placeholder="Filter by meet name…" aria-label="Filter meets" autocomplete="off" />
+          <input class="input" v-model="filters.q" type="search" :placeholder="$msg('Filter by meet name…')" :aria-label="$msg('Filter meets')" autocomplete="off" />
           <ul v-if="meetHits.length" class="dr-hits dr-hits-inline">
             <li v-for="m in meetHits" :key="m.id">
               <button type="button" @click="pickMeet(m.id)">
@@ -465,13 +465,13 @@ onUnmounted(() => {
             </li>
           </ul>
         </div>
-        <select class="select dr-country" v-model="filters.nat" aria-label="Filter by country" @change="reloadFirstPage">
-          <option value="">All countries</option>
+        <select class="select dr-country" v-model="filters.nat" :aria-label="$msg('Filter by country')" @change="reloadFirstPage">
+          <option value="">{{ $msg('All countries') }}</option>
           <option v-for="c in countries" :key="c.country_code" :value="c.country_code">
             {{ c.country_name }} ({{ c.meet_count }})
           </option>
         </select>
-        <button type="button" class="btn btn-ghost btn-sm" @click="resetFilters">Reset</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="resetFilters">{{ $msg('Reset') }}</button>
       </form>
 
       <!-- Two-way date range slider. A rail + accent fill sit behind
@@ -479,7 +479,7 @@ onUnmounted(() => {
            events so either end is independently draggable. -->
       <div v-if="sliderReady" class="dr-range">
         <div class="dr-range-head">
-          <span class="dr-range-cap">Date range</span>
+          <span class="dr-range-cap">{{ $msg('Date range') }}</span>
           <span class="dr-range-label">{{ rangeLabel }}</span>
         </div>
         <div class="dr-range-track">
@@ -491,14 +491,14 @@ onUnmounted(() => {
             type="range"
             :min="0" :max="months.length - 1" step="1"
             v-model.number="fromIdx"
-            aria-label="Range start month"
+            :aria-label="$msg('Range start month')"
           />
           <input
             class="dr-range-input"
             type="range"
             :min="0" :max="months.length - 1" step="1"
             v-model.number="toIdx"
-            aria-label="Range end month"
+            :aria-label="$msg('Range end month')"
           />
         </div>
         <div class="dr-range-ends">
@@ -507,8 +507,8 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <p v-if="loading && !meets.length" class="dr-empty">Loading…</p>
-      <p v-else-if="!meets.length" class="dr-empty">No meets found.</p>
+      <p v-if="loading && !meets.length" class="dr-empty">{{ $msg('Loading…') }}</p>
+      <p v-else-if="!meets.length" class="dr-empty">{{ $msg('No meets found.') }}</p>
 
       <!-- Meets accordion: first click expands a meet to reveal its
            events inline; clicking an event opens it. Same shape and
@@ -527,13 +527,13 @@ onUnmounted(() => {
               <span v-if="m.country_name" class="meet-acc-org">{{ m.country_name }}</span>
             </div>
             <div class="meet-acc-meta">
-              <span class="meet-acc-count">{{ m.event_count }} {{ m.event_count === 1 ? 'event' : 'events' }}</span>
+              <span class="meet-acc-count">{{ m.event_count }} {{ m.event_count === 1 ? $msg('event') : $msg('events') }}</span>
               <span v-if="m.meet_date" class="meet-acc-date">{{ fmtDay(m.meet_date) }}</span>
             </div>
           </button>
 
           <div v-if="isMeetOpen(m.id)" class="meet-acc-body">
-            <p v-if="!meetEvents[m.id]" class="dr-loading-inline">Loading events…</p>
+            <p v-if="!meetEvents[m.id]" class="dr-loading-inline">{{ $msg('Loading events…') }}</p>
             <!-- One row per discipline; prelim → semi → final grouped
                  into aligned columns (best-effort from the parsed
                  phase). Clicking a stage opens its results. -->
@@ -551,7 +551,7 @@ onUnmounted(() => {
            (windowed with … gaps) so the user sees how many pages
            there are and can jump straight to one. -->
       <div v-if="meets.length && (totalPages > 1 || page > 0 || hasMore)" class="dr-pager">
-        <button class="btn btn-ghost btn-sm" type="button" :disabled="page === 0 || loading" @click="prevPage">← Prev</button>
+        <button class="btn btn-ghost btn-sm" type="button" :disabled="page === 0 || loading" @click="prevPage">{{ $msg('← Prev') }}</button>
         <div v-if="total" class="dr-pages">
           <template v-for="(it, i) in pageItems" :key="i">
             <span v-if="it === '…'" class="dr-page-gap">…</span>
@@ -567,7 +567,7 @@ onUnmounted(() => {
           </template>
         </div>
         <span v-else class="dr-pager-info">{{ rangeStart }}–{{ rangeEnd }}</span>
-        <button class="btn btn-ghost btn-sm" type="button" :disabled="(total ? page >= totalPages - 1 : !hasMore) || loading" @click="nextPage">Next →</button>
+        <button class="btn btn-ghost btn-sm" type="button" :disabled="(total ? page >= totalPages - 1 : !hasMore) || loading" @click="nextPage">{{ $msg('Next →') }}</button>
       </div>
     </section>
 
@@ -582,7 +582,7 @@ onUnmounted(() => {
       </p>
       <div class="dr-card">
         <table class="dr-table">
-          <thead><tr><th></th><th>Rank</th><th>Diver</th><th>Club</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th></th><th>{{ $msg('Rank') }}</th><th>{{ $msg('Diver') }}</th><th>{{ $msg('Club') }}</th><th class="num">{{ $msg('Total') }}</th></tr></thead>
           <tbody>
             <template v-for="r in event.results" :key="r.id">
               <tr class="dr-trow" :class="{ 'is-open': isResultOpen(r.id) }" @click="toggleResult(r.id)">
@@ -594,9 +594,9 @@ onUnmounted(() => {
               </tr>
               <tr v-if="isResultOpen(r.id)" class="dr-sheet-row">
                 <td colspan="5">
-                  <p v-if="!resultDives[r.id]" class="dr-loading-inline">Loading divesheet…</p>
+                  <p v-if="!resultDives[r.id]" class="dr-loading-inline">{{ $msg('Loading divesheet…') }}</p>
                   <table v-else class="dr-subtable">
-                    <thead><tr><th>Rnd</th><th>Dive</th><th>Pos</th><th class="num">DD</th><th>Judges</th><th class="num">Points</th><th class="num">Score</th></tr></thead>
+                    <thead><tr><th>{{ $msg('Rnd') }}</th><th>{{ $msg('Dive') }}</th><th>{{ $msg('Pos') }}</th><th class="num">DD</th><th>{{ $msg('Judges') }}</th><th class="num">{{ $msg('Points') }}</th><th class="num">{{ $msg('Score') }}</th></tr></thead>
                     <tbody>
                       <tr v-for="d in resultDives[r.id]" :key="d.round_number">
                         <td class="dr-rank">{{ d.round_number }}</td>
@@ -620,7 +620,7 @@ onUnmounted(() => {
     <!-- DIVER history (from search) → results across meets; each row
          expands to that divesheet inline. -->
     <section v-else-if="view === 'diver' && diver">
-      <button class="btn btn-ghost btn-sm dr-back" type="button" @click="view = 'meets'">← All meets</button>
+      <button class="btn btn-ghost btn-sm dr-back" type="button" @click="view = 'meets'">{{ $msg('← All meets') }}</button>
       <h2 class="dr-h2">{{ diver.diver.name }}</h2>
       <p class="dr-crumb">
         {{ diver.diver.club_name }}
@@ -628,7 +628,7 @@ onUnmounted(() => {
       </p>
       <div class="dr-card">
         <table class="dr-table">
-          <thead><tr><th></th><th>Date</th><th>Meet</th><th>Event</th><th class="num">Rank</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th></th><th>{{ $msg('Date') }}</th><th>{{ $msg('Meet') }}</th><th>{{ $msg('Event') }}</th><th class="num">{{ $msg('Rank') }}</th><th class="num">{{ $msg('Total') }}</th></tr></thead>
           <tbody>
             <template v-for="h in diver.history" :key="h.result_id">
               <tr class="dr-trow" :class="{ 'is-open': isResultOpen(h.result_id) }" @click="toggleResult(h.result_id)">
@@ -641,9 +641,9 @@ onUnmounted(() => {
               </tr>
               <tr v-if="isResultOpen(h.result_id)" class="dr-sheet-row">
                 <td colspan="6">
-                  <p v-if="!resultDives[h.result_id]" class="dr-loading-inline">Loading divesheet…</p>
+                  <p v-if="!resultDives[h.result_id]" class="dr-loading-inline">{{ $msg('Loading divesheet…') }}</p>
                   <table v-else class="dr-subtable">
-                    <thead><tr><th>Rnd</th><th>Dive</th><th>Pos</th><th class="num">DD</th><th>Judges</th><th class="num">Points</th><th class="num">Score</th></tr></thead>
+                    <thead><tr><th>{{ $msg('Rnd') }}</th><th>{{ $msg('Dive') }}</th><th>{{ $msg('Pos') }}</th><th class="num">DD</th><th>{{ $msg('Judges') }}</th><th class="num">{{ $msg('Points') }}</th><th class="num">{{ $msg('Score') }}</th></tr></thead>
                     <tbody>
                       <tr v-for="d in resultDives[h.result_id]" :key="d.round_number">
                         <td class="dr-rank">{{ d.round_number }}</td>

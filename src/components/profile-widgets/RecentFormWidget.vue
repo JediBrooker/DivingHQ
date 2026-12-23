@@ -39,9 +39,9 @@ function scoreClass(s) {
 
 <template>
   <div class="card">
-    <div class="card-head">Recent Form</div>
-    <div v-if="loading && !data" class="empty-mini">Loading…</div>
-    <div v-else-if="!data?.length" class="empty-mini">No completed meets yet.</div>
+    <div class="card-head">{{ $msg('Recent Form') }}</div>
+    <div v-if="loading && !data" class="empty-mini">{{ $msg('Loading…') }}</div>
+    <div v-else-if="!data?.length" class="empty-mini">{{ $msg('No completed meets yet.') }}</div>
     <div v-else class="trend-list">
       <template v-for="r in data" :key="r.event_id">
         <div
@@ -60,17 +60,17 @@ function scoreClass(s) {
           <span class="trend-total">{{ Number(r.total).toFixed(1) }}</span>
         </div>
         <div v-if="expandedMeet === r.event_id" class="dive-breakdown">
-          <div v-if="!r.dives?.length" class="empty-mini">No dives recorded.</div>
+          <div v-if="!r.dives?.length" class="empty-mini">{{ $msg('No dives recorded.') }}</div>
           <table v-else class="dive-table">
             <thead>
               <tr>
                 <th>Rd</th>
-                <th>Dive</th>
-                <th>Pos</th>
+                <th>{{ $msg('Dive') }}</th>
+                <th>{{ $msg('Pos') }}</th>
                 <th>Ht</th>
                 <th>DD</th>
-                <th>Judges</th>
-                <th>Total</th>
+                <th>{{ $msg('Judges') }}</th>
+                <th>{{ $msg('Total') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -85,7 +85,7 @@ function scoreClass(s) {
                     v-for="j in annotateJudges(d.judges, d.number_of_judges, d.event_type)"
                     :key="j.judge_number"
                     :class="['j-chip', scoreClass(j.score), { 'j-dropped': j.dropped }]"
-                    v-tip="`Judge ${j.judge_number}` + (j.dropped ? ' (dropped)' : '')"
+                    v-tip="$msg('Judge {0}', j.judge_number) + (j.dropped ? $msg(' (dropped)') : '')"
                   >
                     {{ Number(j.score).toFixed(1) }}
                   </span>
@@ -97,7 +97,7 @@ function scoreClass(s) {
           <div class="dive-breakdown-actions">
             <a :href="`/api/events/${r.event_id}/divers/${targetId}/score-sheet.pdf`"
                target="_blank" rel="noopener"
-               class="btn btn-ghost btn-sm">📄 Download score sheet</a>
+               class="btn btn-ghost btn-sm">{{ $msg('📄 Download score sheet') }}</a>
           </div>
         </div>
       </template>

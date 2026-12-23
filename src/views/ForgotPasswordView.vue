@@ -14,7 +14,7 @@ const sent = ref(false)
 const error = ref('')
 
 import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 async function submit() {
   if (!email.value.trim()) {
@@ -26,7 +26,7 @@ async function submit() {
   try {
     const r = await fetch('/api/auth/forgot-password', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify({ email: email.value.trim() }),
     })
     if (!r.ok) {

@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, watch, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -67,7 +68,7 @@ const showCreateModal = ref(false)     // New Event form lives in a modal
 // them all on submit). Navigation is free, Next/Back never gated, and
 // the only required-field check is a JS guard that jumps back to the
 // right step.
-const CREATE_STEPS = ['Details', 'Rounds', 'Structure', 'Schedule & rules', 'Review']
+const CREATE_STEPS = [uiText('Details'), uiText('Rounds'), uiText('Structure'), uiText('Schedule & rules'), uiText('Review')]
 const createStep = ref(0)
 const lastCreateStep = CREATE_STEPS.length - 1
 const showCreateMeetModal = ref(false) // New Meet form (was inline)
@@ -177,7 +178,7 @@ function closeCreateDiveModal() {
 async function submitCreateDive() {
   newDiveErr.value = ''
   if (!newDiveCode.value || !newDiveDd.value) {
-    newDiveErr.value = 'Dive code and DD are required'
+    newDiveErr.value = uiText('Dive code and DD are required')
     return
   }
   newDiveBusy.value = true
@@ -207,7 +208,7 @@ async function submitCreateDive() {
     editor?.applyDiveAtRow(newDiveRowIdx.value, created)
     showCreateDiveModal.value = false
   } catch (err) {
-    newDiveErr.value = err.message || 'Failed to create dive'
+    newDiveErr.value = err.message || uiText('Failed to create dive')
   } finally {
     newDiveBusy.value = false
   }
@@ -601,10 +602,10 @@ const eventSearch = ref('')
 // browsing second, etc).
 const eventStatusFilter = ref(null)
 const STATUS_CHIPS = [
-  { value: null,        label: 'All' },
-  { value: 'Upcoming',  label: 'Upcoming' },
-  { value: 'Live',      label: 'Live' },
-  { value: 'Completed', label: 'Completed' },
+  { value: null,        get label() { return uiText('All') } },
+  { value: 'Upcoming',  get label() { return uiText('Upcoming') } },
+  { value: 'Live',      get label() { return uiText('Live') } },
+  { value: 'Completed', get label() { return uiText('Completed') } },
 ]
 function statusChipCount(value) {
   // Count is org-aware so the sysadmin's All-orgs view doesn't
@@ -623,7 +624,7 @@ const uniqueOrgs = computed(() => {
     if (!map.has(ev.org_id)) {
       map.set(ev.org_id, {
         id: ev.org_id,
-        name: ev.org_name || 'Unknown',
+        name: ev.org_name || uiText('Unknown'),
         country_code: ev.country_code || null,
         count: 0,
       })
@@ -739,7 +740,7 @@ const accordionSections = computed(() => {
   const out = [{
     key: '',
     kind: 'all',
-    label: auth.user?.is_system_admin ? 'All events' : 'Your events',
+    label: auth.user?.is_system_admin ? uiText('All events') : uiText('Your events'),
     count: allEventsCount.value,
   }]
   for (const m of railMeets.value) {
@@ -758,7 +759,7 @@ const accordionSections = computed(() => {
     out.push({
       key: 'ungrouped',
       kind: 'ungrouped',
-      label: 'Ungrouped events',
+      get label() { return uiText('Ungrouped events') },
       count: ungroupedCount.value,
     })
   }
@@ -892,7 +893,7 @@ const HEIGHT_LABELS = {
   // dives, standing falls. Surfaces in the same height select the
   // 1m..10m boards use so a coach can run a beginner session in
   // DivingHQ without faking a 1m event.
-  '0m': 'Poolside (0m)',
+  '0m': uiText('Poolside (0m)'),
   '1m': '1m Springboard',
   '3m': '3m Springboard',
   '5m': '5m Platform',
@@ -937,7 +938,7 @@ async function loadMeets() {
 async function createMeet() {
   meetFormErr.value = ''
   if (!meetForm.value.name.trim()) {
-    meetFormErr.value = 'Meet name is required'
+    meetFormErr.value = uiText('Meet name is required')
     return
   }
   try {
@@ -1004,28 +1005,30 @@ async function openEditMeet(meet) {
       },
     }
   } catch (err) {
-    showError(`Failed to load meet: ${err.message || err}`)
+    showError(uiText('Failed to load meet: {0}', err.message || err))
   }
 }
 
 async function deleteMeet(meet) {
   if (!await confirmAction({
-    title: `Delete meet "${meet.name}"?`,
-    body:  `The meet bundle is removed but its ${meet.event_count} event${meet.event_count === 1 ? ' stays' : 's stay'} intact.`,
+    title: uiText('Delete meet "{0}"?', meet.name),
+    body: Number(meet.event_count) === 1
+      ? uiText('The meet bundle is removed but its event stays intact.')
+      : uiText('The meet bundle is removed but its {0} events stay intact.', meet.event_count),
     consequences: [
-      `${meet.event_count} event${meet.event_count === 1 ? '' : 's'} will become standalone (no meet attribution)`,
-      'Public meet landing page (/meet/<id>) becomes 404',
-      'Existing scores, audit log, and recap PDFs are unaffected',
+      (meet.event_count === 1 ? uiText('{0} event will become standalone (no meet attribution)', meet.event_count) : uiText('{0} events will become standalone (no meet attribution)', meet.event_count)),
+      uiText('Public meet landing page (/meet/…) becomes 404'),
+      uiText('Existing scores, audit log, and recap PDFs are unaffected'),
     ],
-    confirmLabel: 'Delete meet',
+    confirmLabel: uiText('Delete meet'),
     confirmKind:  'danger',
   })) return
   try {
     await auth.apiFetch(`/api/meets/${meet.id}`, { method: 'DELETE' })
     await Promise.all([loadMeets(), loadEvents()])
-    showSuccess(`Deleted meet "${meet.name}"`)
+    showSuccess(uiText('Deleted meet "{0}"', meet.name))
   } catch (err) {
-    showError(`Failed to delete meet: ${err.message}`)
+    showError(uiText('Failed to delete meet: {0}', err.message))
   }
 }
 
@@ -1040,18 +1043,18 @@ async function createEvent() {
   // focus. We jump the wizard to the step holding each invalid field
   // so the operator actually sees it.
   if (!createName.value.trim()) {
-    formErr.value = 'Give the event a name'
+    formErr.value = uiText('Give the event a name')
     createStep.value = 0
     return
   }
   // Synchro panels must have a defined exec/sync grouping.
   if (createType.value === 'synchro_pair' && ![7, 9, 11].includes(parseInt(createJudges.value))) {
-    formErr.value = 'Synchronised pair events require 7, 9 or 11 judges'
+    formErr.value = uiText('Synchronised pair events require 7, 9 or 11 judges')
     createStep.value = 0
     return
   }
   if (!createRoundDives.value.length) {
-    formErr.value = 'Add at least one dive (or free slot) so the event has rounds'
+    formErr.value = uiText('Add at least one dive (or free slot) so the event has rounds')
     createStep.value = 1
     return
   }
@@ -1202,7 +1205,7 @@ async function openEdit(ev) {
 async function saveEdit() {
   editErr.value = ''
   if (editType.value === 'synchro_pair' && ![7, 9, 11].includes(parseInt(editJudges.value))) {
-    editErr.value = 'Synchronised pair events require 7, 9 or 11 judges'
+    editErr.value = uiText('Synchronised pair events require 7, 9 or 11 judges')
     return
   }
   try {
@@ -1250,22 +1253,22 @@ async function saveEdit() {
 async function deleteEvent(id) {
   const ev = events.value.find(e => e.id === id)
   if (!await confirmAction({
-    title: `Delete "${ev?.name || 'this event'}"?`,
-    body:  'Removes the event entirely — roster, dive lists and scores.',
+    title: uiText('Delete "{0}"?', ev?.name || uiText('this event')),
+    get body() { return uiText('Removes the event entirely — roster, dive lists and scores.') },
     // Records aren't recomputed on delete (the FK just nulls event_id),
     // so don't promise it. See the Records section of the admin guide.
     consequences: [
-      'All dives, scores, and the audit log for this event are deleted',
-      'Records set at this event stay with their holders, without the link back to the event',
-      'This is not undoable',
+      uiText('All dives, scores, and the audit log for this event are deleted'),
+      uiText('Records set at this event stay with their holders, without the link back to the event'),
+      uiText('This is not undoable'),
     ],
-    confirmLabel: 'Delete event',
+    confirmLabel: uiText('Delete event'),
     confirmKind:  'danger',
   })) return
   try {
     await auth.apiFetch(`/api/events/${id}`, { method: 'DELETE' })
     await loadEvents()
-    showSuccess(`Deleted "${ev?.name || 'event'}"`)
+    showSuccess(uiText('Deleted "{0}"', ev?.name || 'event'))
   } catch (err) {
     showError(err.message)
   }
@@ -1296,21 +1299,21 @@ function bumpParticipatingCount(eventId, newCount) {
 // uses to evict a federation), this is the guest's exit door.
 async function selfWithdrawFromEvent(ev) {
   if (!await confirmAction({
-    title: `Withdraw your federation from "${ev.name}"?`,
-    body: 'Existing dive list entries from your divers stay intact — only NEW entries are blocked. The host federation will be notified.',
+    title: uiText('Withdraw your federation from "{0}"?', ev.name),
+    get body() { return uiText('Existing dive list entries from your divers stay intact — only NEW entries are blocked. The host federation will be notified.') },
     consequences: [
-      'Your divers already entered keep their entries',
-      `${ev.org_name || 'The host'} sees a notification that you withdrew`,
-      'You can re-join only if the host invites you again',
+      uiText('Your divers already entered keep their entries'),
+      uiText('{0} sees a notification that you withdrew', ev.org_name || uiText('The host')),
+      uiText('You can re-join only if the host invites you again'),
     ],
-    confirmLabel: 'Withdraw',
+    confirmLabel: uiText('Withdraw'),
     confirmKind: 'danger',
   })) return
   try {
     await auth.apiFetch(`/api/events/${ev.id}/participating-orgs/${auth.user.org_id}`, {
       method: 'DELETE',
     })
-    showSuccess(`Withdrew from ${ev.name}`)
+    showSuccess(uiText('Withdrew from {0}', ev.name))
     // Refresh the events list so the withdrawn event no longer
     // shows up in the manager.
     await loadEvents()
@@ -1378,7 +1381,7 @@ onUnmounted(() => {
             <button type="button" class="event-template-apply" @click="applyEventTemplate(t)">
               <span class="event-template-name">{{ t.name }}</span>
               <span class="event-template-config">
-                {{ t.config?.event_type || 'individual' }}{{ t.config?.height ? ' · ' + t.config.height : '' }}{{ t.config?.gender ? ' · ' + t.config.gender : '' }}{{ t.config?.age_group ? ' · ' + t.config.age_group : '' }}
+                {{ t.config?.event_type || $msg('individual') }}{{ t.config?.height ? ' · ' + t.config.height : '' }}{{ t.config?.gender ? ' · ' + t.config.gender : '' }}{{ t.config?.age_group ? ' · ' + t.config.age_group : '' }}
               </span>
             </button>
             <button type="button" class="btn btn-ghost btn-sm event-template-del"
@@ -1413,9 +1416,9 @@ onUnmounted(() => {
                 @click="suggestedTemplatesOpen = !suggestedTemplatesOpen">
           <span class="std-templates-icon">🎯</span>
           <span class="std-templates-summary">
-            {{ suggestedStandardTemplates.length }} suggested template{{ suggestedStandardTemplates.length === 1 ? '' : 's' }}
+            {{ suggestedStandardTemplates.length }} {{ suggestedStandardTemplates.length === 1 ? $msg('suggested template') : $msg('suggested templates') }}
             <span class="std-templates-context">
-              for {{ createGender }}{{ createAgeGroup ? ' · ' + createAgeGroup : '' }}
+              {{ $msg('for') }} {{ $msg(createGender) }}{{ createAgeGroup ? ' · ' + $msg(createAgeGroup) : '' }}
             </span>
           </span>
           <span class="std-templates-chevron" aria-hidden="true">{{ suggestedTemplatesOpen ? '▴' : '▾' }}</span>
@@ -1435,7 +1438,7 @@ onUnmounted(() => {
       <form @submit.prevent="createEvent" class="form-stack">
         <!-- Wizard progress: click a pip to jump; steps are v-show so every
              field stays mounted for the single createEvent submit. -->
-        <ol class="wizard-steps" aria-label="Create event progress">
+        <ol class="wizard-steps" :aria-label="$msg('Create event progress')">
           <li v-for="(label, i) in CREATE_STEPS" :key="label"
               :class="['wizard-pip', { 'is-current': createStep === i, 'is-done': createStep > i }]">
             <button type="button" class="wizard-pip-btn"
@@ -1454,36 +1457,36 @@ onUnmounted(() => {
              the "+ Add event" button when the form is opened from a
              selected meet. -->
         <div class="field">
-          <label class="label">Add to meet</label>
+          <label class="label">{{ $msg('Add to meet') }}</label>
           <select class="select" v-model="createMeetId">
-            <option v-if="!clubMode" value="">Standalone (no meet)</option>
+            <option v-if="!clubMode" value="">{{ $msg('Standalone (no meet)') }}</option>
             <option v-for="m in meets" :key="m.id" :value="m.id">{{ m.name }}</option>
           </select>
           <p class="hint">
-            Bundle this event into a multi-event meet, or leave standalone for a one-off.
+            {{ $msg('Bundle this event into a multi-event meet, or leave standalone for a one-off.') }}
           </p>
         </div>
         <div class="field">
-          <label class="label">Event Name</label>
-          <input class="input" v-model="createName" placeholder="e.g. Womens 10m Platform">
+          <label class="label">{{ $msg('Event Name') }}</label>
+          <input class="input" v-model="createName" :placeholder="$msg('e.g. Womens 10m Platform')">
         </div>
         <div class="field">
-          <label class="label">Event Type</label>
+          <label class="label">{{ $msg('Event Type') }}</label>
           <select class="select" v-model="createType">
-            <option value="individual">Individual</option>
-            <option value="synchro_pair">Synchronised Pair</option>
-            <option value="team">Team (World Aquatics)</option>
+            <option value="individual">{{ $msg('Individual') }}</option>
+            <option value="synchro_pair">{{ $msg('Synchronised Pair') }}</option>
+            <option value="team">{{ $msg('Team (World Aquatics)') }}</option>
           </select>
           <p v-if="createType === 'synchro_pair'" class="hint">
-            Synchro: positions 1–2 (or 1–3) score Diver A's execution, 3–4 (or 4–6) score Diver B's execution, the rest score synchronisation. World Aquatics requires a 9- or 11-judge panel.
+            {{ $msg('Synchro: positions 1–2 (or 1–3) score Diver A\'s execution, 3–4 (or 4–6) score Diver B\'s execution, the rest score synchronisation. World Aquatics requires a 9- or 11-judge panel.') }}
           </p>
         </div>
         <div class="field">
-          <label class="label">Gender Category</label>
+          <label class="label">{{ $msg('Gender Category') }}</label>
           <select class="select" v-model="createGender">
-            <option value="Female">Female</option>
-            <option value="Male">Male</option>
-            <option value="Mixed">Mixed</option>
+            <option value="Female">{{ $msg('Female') }}</option>
+            <option value="Male">{{ $msg('Male') }}</option>
+            <option value="Mixed">{{ $msg('Mixed') }}</option>
           </select>
         </div>
 
@@ -1495,69 +1498,66 @@ onUnmounted(() => {
              events. Composed string lands in events.age_group on
              submit. -->
         <div class="field age-group-field">
-          <label class="label">Age Group / Division</label>
+          <label class="label">{{ $msg('Age Group / Division') }}</label>
           <select class="select age-category" v-model="createAgeChoice">
-            <option value="">— Un-bracketed —</option>
-            <optgroup label="Age Group (WA Article 13)">
-              <option value="junior:D">Group D — 11 and under</option>
-              <option value="junior:C">Group C — 12/13</option>
-              <option value="junior:B">Group B — 14/15</option>
-              <option value="junior:A">Group A — 16-18</option>
-              <option value="age:masters">Masters (specify range)</option>
+            <option value="">{{ $msg('— Un-bracketed —') }}</option>
+            <optgroup :label="$msg('Age Group (WA Article 13)')">
+              <option value="junior:D">{{ $msg('Group D — 11 and under') }}</option>
+              <option value="junior:C">{{ $msg('Group C — 12/13') }}</option>
+              <option value="junior:B">{{ $msg('Group B — 14/15') }}</option>
+              <option value="junior:A">{{ $msg('Group A — 16-18') }}</option>
+              <option value="age:masters">{{ $msg('Masters (specify range)') }}</option>
             </optgroup>
-            <option value="open">Open</option>
-            <option value="other">Other (custom)</option>
+            <option value="open">{{ $msg('Open') }}</option>
+            <option value="other">{{ $msg('Other (custom)') }}</option>
           </select>
 
           <!-- Sub-inputs only appear when Masters / Other is picked. -->
           <input v-if="createAgeChoice === 'age:masters'"
                  class="input" v-model="createAgeMasters"
-                 placeholder='Masters range — e.g. "30-34", "M40+", "70+"'
+                 :placeholder="$msg('Masters range — e.g. &quot;30-34&quot;, &quot;M40+&quot;, &quot;70+&quot;')"
                  style="margin-top:0.5rem">
           <input v-if="createAgeChoice === 'other'" class="input"
                  v-model="createAgeOther"
-                 placeholder='e.g. "Para Class S1", "Ex-Pat Open"'
+                 :placeholder="$msg('e.g. &quot;Para Class S1&quot;, &quot;Ex-Pat Open&quot;')"
                  style="margin-top:0.5rem">
 
           <p class="hint" v-if="createAgeGroup" style="margin-top:0.4rem">
-            Stored as <strong>{{ createAgeGroup }}</strong>.
+            {{ $msg('Stored as') }} <strong>{{ $msg(createAgeGroup) }}</strong>.
           </p>
         </div>
 
         <div class="field">
-          <label class="label">Board / Platform Height</label>
+          <label class="label">{{ $msg('Board / Platform Height') }}</label>
           <select class="select" v-model="createHeight"
                   :disabled="createMixedHeight">
-            <option value="">— Select Height —</option>
-            <option value="0m">Poolside (0m)</option>
-            <option value="1m">1m Springboard</option>
-            <option value="3m">3m Springboard</option>
-            <option value="5m">5m Platform</option>
-            <option value="7.5m">7.5m Platform</option>
-            <option value="10m">10m Platform</option>
+            <option value="">{{ $msg('— Select Height —') }}</option>
+            <option value="0m">{{ $msg('Poolside (0m)') }}</option>
+            <option value="1m">{{ $msg('1m Springboard') }}</option>
+            <option value="3m">{{ $msg('3m Springboard') }}</option>
+            <option value="5m">{{ $msg('5m Platform') }}</option>
+            <option value="7.5m">{{ $msg('7.5m Platform') }}</option>
+            <option value="10m">{{ $msg('10m Platform') }}</option>
           </select>
           <label class="checkbox-row">
             <input type="checkbox" v-model="createMixedHeight">
-            Mixed-board event
+            {{ $msg('Mixed-board event') }}
             <button type="button" class="help-pill"
                     @click.prevent="showMixedHeightHelp = !showMixedHeightHelp"
-                    v-tip="'What is this?'">?</button>
+                    v-tip="$msg('What is this?')">?</button>
           </label>
           <div v-if="showMixedHeightHelp" class="help-popover">
-            Use this for events that span more than one board — e.g. an
-            "Open Mixed" exhibition with 1m + 3m + 5m + 10m dives. The
-            height field above is ignored and divers can pick any height
-            on each of their dives.
+            {{ $msg('Use this for events that span more than one board — e.g. an &quot;Open Mixed&quot; exhibition with 1m + 3m + 5m + 10m dives. The height field above is ignored and divers can pick any height on each of their dives.') }}
           </div>
         </div>
         <div class="field">
-          <label class="label">Judge Panel Size</label>
+          <label class="label">{{ $msg('Judge Panel Size') }}</label>
           <select class="select" v-model="createJudges">
-            <option v-if="createType !== 'synchro_pair'" value="3">3 Judges</option>
-            <option v-if="createType !== 'synchro_pair'" value="5">5 Judges</option>
-            <option value="7">7 Judges</option>
-            <option value="9">9 Judges</option>
-            <option value="11">11 Judges</option>
+            <option v-if="createType !== 'synchro_pair'" value="3">{{ $msg('3 Judges') }}</option>
+            <option v-if="createType !== 'synchro_pair'" value="5">{{ $msg('5 Judges') }}</option>
+            <option value="7">{{ $msg('7 Judges') }}</option>
+            <option value="9">{{ $msg('9 Judges') }}</option>
+            <option value="11">{{ $msg('11 Judges') }}</option>
           </select>
         </div>
         </div>
@@ -1592,38 +1592,35 @@ onUnmounted(() => {
              them. -->
         <div class="field rr-editor">
           <label class="label" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
-            <span>Round structure (optional)</span>
+            <span>{{ $msg('Round structure (optional)') }}</span>
             <span v-if="createRoundSections.length" class="rr-total"
                   :class="{ 'rr-total-mismatch': sectionsRoundsTotal !== parseInt(createRounds) }">
-              {{ sectionsRoundsTotal }} / {{ createRounds }} rounds
+              {{ sectionsRoundsTotal }} / {{ createRounds }} {{ $msg('rounds') }}
             </span>
           </label>
           <p class="hint" v-if="!createRoundSections.length" style="margin-bottom:0.5rem">
-            For events that need per-section dive rules — e.g.
-            "4 dives @ 7.6 from 4 different groups, then 4 dives
-            unlimited from 4 groups". Add a section below;
-            otherwise the flat DD Limit further down applies.
+            {{ $msg('For events that need per-section dive rules — e.g. &quot;4 dives @ 7.6 from 4 different groups, then 4 dives unlimited from 4 groups&quot;. Add a section below; otherwise the flat DD Limit further down applies.') }}
           </p>
 
           <div v-for="(s, i) in createRoundSections" :key="i" class="rr-section">
             <div class="rr-section-row">
-              <input class="input rr-label" type="text" v-model="s.label" placeholder="Section name (e.g. Voluntary)">
+              <input class="input rr-label" type="text" v-model="s.label" :placeholder="$msg('Section name (e.g. Voluntary)')">
               <button type="button" class="btn btn-ghost btn-sm rr-remove"
-                      @click="removeRoundSection(createRoundSections, i)" v-tip="'Remove section'">✕</button>
+                      @click="removeRoundSection(createRoundSections, i)" v-tip="$msg('Remove section')">✕</button>
             </div>
             <div class="rr-section-row">
               <label class="rr-cell">
-                <span class="rr-cell-label">Rounds</span>
+                <span class="rr-cell-label">{{ $msg('Rounds') }}</span>
                 <input class="input" type="number" min="1" max="12" v-model="s.rounds">
               </label>
               <label class="rr-cell">
-                <span class="rr-cell-label">DD limit (sum)</span>
+                <span class="rr-cell-label">{{ $msg('DD limit (sum)') }}</span>
                 <input class="input" type="number" min="0" max="50" step="0.1"
                        v-model="s.dd_limit"
-                       placeholder="Unlimited">
+                       :placeholder="$msg('Unlimited')">
               </label>
               <label class="rr-cell">
-                <span class="rr-cell-label">Min different groups</span>
+                <span class="rr-cell-label">{{ $msg('Min different groups') }}</span>
                 <input class="input" type="number" min="1" max="6"
                        v-model="s.min_distinct_groups"
                        placeholder="—">
@@ -1631,24 +1628,24 @@ onUnmounted(() => {
             </div>
             <p class="hint" style="margin-top:0.4rem; margin-bottom:0">
               <span v-if="s.min_distinct_groups">
-                {{ s.rounds || '?' }} dive{{ parseInt(s.rounds) === 1 ? '' : 's' }} drawn from at least
-                <strong>{{ s.min_distinct_groups }}</strong> different group{{ parseInt(s.min_distinct_groups) === 1 ? '' : 's' }}
-                (forward / back / reverse / inward / twist / armstand).
+                {{ s.rounds || '?' }} {{ parseInt(s.rounds) === 1 ? $msg('dive') : $msg('dives') }} {{ $msg('drawn from at least') }}
+                <strong>{{ s.min_distinct_groups }}</strong> {{ parseInt(s.min_distinct_groups) === 1 ? $msg('different group') : $msg('different groups') }}
+                {{ $msg('(forward / back / reverse / inward / twist / armstand).') }}
               </span>
               <span v-else style="opacity:0.65">
-                Leave "Min different groups" blank for no group constraint.
+                {{ $msg('Leave &quot;Min different groups&quot; blank for no group constraint.') }}
               </span>
             </p>
           </div>
 
           <div class="rr-actions">
             <button type="button" class="btn btn-ghost btn-sm" @click="addRoundSection(createRoundSections)">
-              + Add section
+              {{ $msg('+ Add section') }}
             </button>
           </div>
           <p class="hint hint-warn"
              v-if="createRoundSections.length && sectionsRoundsTotal !== parseInt(createRounds)">
-            Section round counts ({{ sectionsRoundsTotal }}) don't match total_rounds ({{ createRounds }}). Adjust the rounds-per-section above or change Total Rounds.
+            {{ $msg('Section round counts (') }}{{ sectionsRoundsTotal }}{{ $msg(') don\'t match total_rounds (') }}{{ createRounds }}{{ $msg('). Adjust the rounds-per-section above or change Total Rounds.') }}
           </p>
         </div>
 
@@ -1659,10 +1656,10 @@ onUnmounted(() => {
         <!-- Scheduled start. Powers the meet schedule view,
              notifications, and (later) calendar export. -->
         <div class="field">
-          <label class="label">Scheduled Start (optional)</label>
+          <label class="label">{{ $msg('Scheduled Start (optional)') }}</label>
           <input class="input" type="datetime-local" v-model="createScheduledAt">
           <p class="hint" v-if="createScheduledAt">
-            Notifications will fire 1 hour before this time when a competitor's dive list is in.
+            {{ $msg('Notifications will fire 1 hour before this time when a competitor\'s dive list is in.') }}
           </p>
         </div>
 
@@ -1671,13 +1668,13 @@ onUnmounted(() => {
              though the event is still 'Upcoming'. Blank = the
              event accepts entries up until status flips to 'Live'. -->
         <div class="field">
-          <label class="label">Entries Close (optional)</label>
+          <label class="label">{{ $msg('Entries Close (optional)') }}</label>
           <input class="input" type="datetime-local" v-model="createEntriesCloseAt">
           <p class="hint" v-if="createEntriesCloseAt">
-            Divers can submit until this moment. After it passes, their portal hides the event.
+            {{ $msg('Divers can submit until this moment. After it passes, their portal hides the event.') }}
           </p>
           <p class="hint" v-else>
-            Leave blank to keep entries open until the event goes Live.
+            {{ $msg('Leave blank to keep entries open until the event goes Live.') }}
           </p>
         </div>
 
@@ -1687,17 +1684,17 @@ onUnmounted(() => {
              semi (or are standalone). Chain is operator-defined per
              event. -->
         <div class="field">
-          <label class="label">Event Format</label>
+          <label class="label">{{ $msg('Event Format') }}</label>
           <select class="select" v-model="createFormat" @change="createParentEventId = ''">
-            <option value="final">Final (standalone or terminal stage)</option>
-            <option value="preliminary">Preliminary (feeds a semi or final)</option>
-            <option value="semifinal">Semi-Final (top N from prelim → final)</option>
+            <option value="final">{{ $msg('Final (standalone or terminal stage)') }}</option>
+            <option value="preliminary">{{ $msg('Preliminary (feeds a semi or final)') }}</option>
+            <option value="semifinal">{{ $msg('Semi-Final (top N from prelim → final)') }}</option>
           </select>
           <p class="hint" v-if="createFormat === 'preliminary'">
-            Build the prelim, run it, then create a Semi-Final or Final and use "Advance Top N" on this row to seed the next stage.
+            {{ $msg('Build the prelim, run it, then create a Semi-Final or Final and use &quot;Advance Top N&quot; on this row to seed the next stage.') }}
           </p>
           <p class="hint" v-else-if="createFormat === 'semifinal'">
-            Pick the preliminary it feeds from below. After running the semi, "Advance Top N" pushes the leaders into the final.
+            {{ $msg('Pick the preliminary it feeds from below. After running the semi, &quot;Advance Top N&quot; pushes the leaders into the final.') }}
           </p>
         </div>
 
@@ -1708,14 +1705,14 @@ onUnmounted(() => {
         <div class="field"
              v-if="createFormat !== 'preliminary' && parentCandidates.length">
           <label class="label">
-            {{ createFormat === 'semifinal' ? 'Feeds From Preliminary' : 'Feeds From (optional)' }}
+            {{ createFormat === 'semifinal' ? $msg('Feeds From Preliminary') : $msg('Feeds From (optional)') }}
           </label>
           <select class="select" v-model="createParentEventId">
             <option value="">
-              — {{ createFormat === 'semifinal' ? 'Pick the preliminary' : 'Standalone final (no feeder)' }} —
+              — {{ createFormat === 'semifinal' ? $msg('Pick the preliminary') : $msg('Standalone final (no feeder)') }} —
             </option>
             <option v-for="ev in parentCandidates" :key="ev.id" :value="ev.id">
-              {{ ev.name }} <template v-if="ev.event_format !== 'preliminary'">({{ ev.event_format }})</template>
+              {{ ev.name }} <template v-if="ev.event_format !== 'preliminary'">({{ $msg(ev.event_format) }})</template>
             </option>
           </select>
         </div>
@@ -1724,11 +1721,10 @@ onUnmounted(() => {
              or semifinal). World Aquatics defaults: prelim → semi = 18,
              semi → final or prelim → final = 12. -->
         <div class="field" v-if="createFormat !== 'final'">
-          <label class="label">Advance Top N to Next Stage</label>
+          <label class="label">{{ $msg('Advance Top N to Next Stage') }}</label>
           <input class="input" type="number" min="1" max="50" v-model="createAdvanceCount">
           <p class="hint">
-            World Aquatics: prelim → semi = 18, semi → final = 12.
-            Synchro/team meets often use smaller cuts. {{ RULE_REFERENCES.withdrawalAdvancement }}.
+            {{ $msg('World Aquatics: prelim → semi = 18, semi → final = 12. Synchro/team meets often use smaller cuts.') }} {{ RULE_REFERENCES.withdrawalAdvancement }}.
           </p>
         </div>
 
@@ -1739,49 +1735,40 @@ onUnmounted(() => {
              editor below, since that supersedes this flat
              constraint. -->
         <div class="field" v-if="!createRoundSections.length">
-          <label class="label">DD Limit (optional)</label>
+          <label class="label">{{ $msg('DD Limit (optional)') }}</label>
           <div style="display:flex;gap:0.5rem">
             <input class="input" type="number" min="0" max="12" step="1"
                    v-model="createDdLimitRounds"
-                   placeholder="Rounds (0 = no limit)" style="flex:1">
+                   :placeholder="$msg('Rounds (0 = no limit)')" style="flex:1">
             <input class="input" type="number" min="0" max="5" step="0.1"
                    v-model="createDdLimitValue"
-                   placeholder="Max DD (e.g. 1.8)" style="flex:1">
+                   :placeholder="$msg('Max DD (e.g. 1.8)')" style="flex:1">
           </div>
           <p class="hint" v-if="parseInt(createDdLimitRounds) > 0 && createDdLimitValue">
-            First {{ createDdLimitRounds }} round{{ parseInt(createDdLimitRounds) === 1 ? '' : 's' }} capped to DD ≤ {{ createDdLimitValue }}.
+            {{ $msg('First') }} {{ createDdLimitRounds }} {{ parseInt(createDdLimitRounds) === 1 ? $msg('round') : $msg('rounds') }} {{ $msg('capped to DD ≤') }} {{ createDdLimitValue }}.
           </p>
         </div>
 
         <div class="field">
           <label class="checkbox-row">
             <input type="checkbox" v-model="createEnforceSignoff">
-            Enforce referee sign-off
+            {{ $msg('Enforce referee sign-off') }}
             <button type="button" class="help-pill"
                     @click.prevent="showSignoffHelp = !showSignoffHelp"
-                    v-tip="'What is this?'">?</button>
+                    v-tip="$msg('What is this?')">?</button>
           </label>
           <div v-if="showSignoffHelp" class="help-popover">
-            <strong>What this does</strong>
+            <strong>{{ $msg('What this does') }}</strong>
             <p>
-              Locks the pre-meet workflow's referee sign-off step so the
-              actual referee has to approve the dive order — either by
-              tapping the push notification on their device, by entering
-              their username + password on the meet controller's screen,
-              or by typing a 6-digit handoff code on their own device.
+              {{ $msg('Locks the pre-meet workflow\'s referee sign-off step so the actual referee has to approve the dive order — either by tapping the push notification on their device, by entering their username + password on the meet controller\'s screen, or by typing a 6-digit handoff code on their own device.') }}
             </p>
-            <strong>What changes</strong>
+            <strong>{{ $msg('What changes') }}</strong>
             <p>
-              The "Manager attests on referee's behalf" tab in the sign-off
-              modal disappears, and the underlying API refuses any soft
-              attest. The referee's user-id is what gets stamped on the
-              event's audit trail.
+              {{ $msg('The &quot;Manager attests on referee\'s behalf&quot; tab in the sign-off modal disappears, and the underlying API refuses any soft attest. The referee\'s user-id is what gets stamped on the event\'s audit trail.') }}
             </p>
-            <strong>When to use it</strong>
+            <strong>{{ $msg('When to use it') }}</strong>
             <p>
-              Sanctioned meets, anything with formal results that need
-              proper attribution. For training / club nights, leave it off
-              and the meet controller can sign off after a verbal nod.
+              {{ $msg('Sanctioned meets, anything with formal results that need proper attribution. For training / club nights, leave it off and the meet controller can sign off after a verbal nod.') }}
             </p>
           </div>
         </div>
@@ -1789,11 +1776,10 @@ onUnmounted(() => {
         <div class="field">
           <label class="checkbox-row">
             <input type="checkbox" v-model="createIsRehearsal">
-            Rehearsal / dry-run event
+            {{ $msg('Rehearsal / dry-run event') }}
           </label>
           <p class="hint">
-            Uses the real Control Room workflow, but stays out of public archive,
-            analytics, emails, and records.
+            {{ $msg('Uses the real Control Room workflow, but stays out of public archive, analytics, emails, and records.') }}
           </p>
         </div>
 
@@ -1802,19 +1788,19 @@ onUnmounted(() => {
         <!-- Step 5: Review & create -->
         <div v-show="createStep === 4" class="wizard-step">
           <div class="wizard-review">
-            <h3 class="wizard-review-title">Review</h3>
+            <h3 class="wizard-review-title">{{ $msg('Review') }}</h3>
             <dl class="wizard-review-grid">
-              <div><dt>Name</dt><dd>{{ createName || '—' }}</dd></div>
-              <div><dt>Type</dt><dd>{{ createType }}</dd></div>
-              <div><dt>Gender</dt><dd>{{ createGender }}</dd></div>
-              <div v-if="createAgeGroup"><dt>Age group</dt><dd>{{ createAgeGroup }}</dd></div>
-              <div><dt>Height</dt><dd>{{ createMixedHeight ? 'Mixed-board' : (createHeight || '—') }}</dd></div>
-              <div><dt>Judges</dt><dd>{{ createJudges }}</dd></div>
-              <div><dt>Rounds</dt><dd>{{ createRoundDives.length }}</dd></div>
-              <div><dt>Format</dt><dd>{{ createFormat }}</dd></div>
-              <div v-if="createMeetId"><dt>Meet</dt><dd>{{ (meets.find(m => m.id === createMeetId) || {}).name || '—' }}</dd></div>
+              <div><dt>{{ $msg('Name') }}</dt><dd>{{ createName || '—' }}</dd></div>
+              <div><dt>{{ $msg('Type') }}</dt><dd>{{ createType }}</dd></div>
+              <div><dt>{{ $msg('Gender') }}</dt><dd>{{ $msg(createGender) }}</dd></div>
+              <div v-if="createAgeGroup"><dt>{{ $msg('Age group') }}</dt><dd>{{ $msg(createAgeGroup) }}</dd></div>
+              <div><dt>{{ $msg('Height') }}</dt><dd>{{ createMixedHeight ? $msg('Mixed-board') : (createHeight || '—') }}</dd></div>
+              <div><dt>{{ $msg('Judges') }}</dt><dd>{{ createJudges }}</dd></div>
+              <div><dt>{{ $msg('Rounds') }}</dt><dd>{{ createRoundDives.length }}</dd></div>
+              <div><dt>{{ $msg('Format') }}</dt><dd>{{ createFormat }}</dd></div>
+              <div v-if="createMeetId"><dt>{{ $msg('Meet') }}</dt><dd>{{ (meets.find(m => m.id === createMeetId) || {}).name || '—' }}</dd></div>
             </dl>
-            <p class="hint">Step back to change anything, then create the event.</p>
+            <p class="hint">{{ $msg('Step back to change anything, then create the event.') }}</p>
           </div>
         </div>
 
@@ -1823,10 +1809,10 @@ onUnmounted(() => {
         <!-- Wizard footer: Back / Next, Create on the final step. -->
         <div class="wizard-footer">
           <button type="button" class="btn btn-ghost" v-show="createStep > 0"
-                  @click="createStep = createStep - 1">← Back</button>
+                  @click="createStep = createStep - 1">{{ $msg('← Back') }}</button>
           <span class="wizard-footer-spacer"></span>
           <button type="button" class="btn btn-primary" v-show="createStep < lastCreateStep"
-                  @click="createStep = createStep + 1">Next →</button>
+                  @click="createStep = createStep + 1">{{ $msg('Next →') }}</button>
           <button type="submit" class="btn btn-primary-lg" v-show="createStep === lastCreateStep">{{ $t('manager.modals.new_event_submit') }}</button>
         </div>
       </form>
@@ -1854,11 +1840,11 @@ onUnmounted(() => {
            standalone event never requires opening a section first. -->
       <div class="mgr-acc-toolbar">
         <button type="button" class="btn btn-primary btn-sm"
-                v-tip:bottom.fixed="'Create a meet — a banner that bundles several events together'"
-                @click="showCreateMeetModal = true">+ New meet</button>
+                v-tip:bottom.fixed="$msg('Create a meet — a banner that bundles several events together')"
+                @click="showCreateMeetModal = true">{{ $msg('+ New meet') }}</button>
         <button type="button" class="btn btn-primary btn-sm"
-                v-tip:bottom.fixed="'Create a single standalone event (one discipline / height / category)'"
-                @click="openCreateEvent('')">+ New event</button>
+                v-tip:bottom.fixed="$msg('Create a single standalone event (one discipline / height / category)')"
+                data-testid="manager-create-event" @click="openCreateEvent('')">{{ $msg('+ New event') }}</button>
       </div>
 
       <!-- Each section = a meet (with "All events" / "Ungrouped"
@@ -1874,7 +1860,7 @@ onUnmounted(() => {
           <span class="mgr-acc-chevron" aria-hidden="true">▸</span>
           <span class="mgr-acc-label">{{ sec.label }}<template v-if="sec.kind === 'meet' && auth.user?.is_system_admin && sec.country"> · {{ sec.country }}</template></span>
           <span class="mgr-acc-aside">
-            <span v-if="sec.kind === 'meet' && sec.live" class="mgr-rail-live">· {{ sec.live }} live</span>
+            <span v-if="sec.kind === 'meet' && sec.live" class="mgr-rail-live">· {{ sec.live }} {{ $msg('live') }}</span>
             <span class="mgr-rail-count">{{ sec.count }}</span>
           </span>
         </button>
@@ -1888,21 +1874,21 @@ onUnmounted(() => {
               <div v-if="sec.kind === 'meet'" class="mgr-detail-sub">
                 <span v-if="formatMeetDates(sec.meet)">{{ formatMeetDates(sec.meet) }}</span>
                 <span v-if="sec.meet.venue">· {{ sec.meet.venue }}</span>
-                <span>· {{ sec.meet.event_count }} event{{ sec.meet.event_count === 1 ? '' : 's' }}</span>
+                <span>· {{ sec.meet.event_count }} {{ sec.meet.event_count === 1 ? $msg('event') : $msg('events') }}</span>
               </div>
               <!-- Ungrouped -->
               <div v-else-if="sec.kind === 'ungrouped'" class="mgr-detail-sub">
-                <span>Standalone events not bundled into a meet.</span>
+                <span>{{ $msg('Standalone events not bundled into a meet.') }}</span>
               </div>
               <!-- All events: sysadmin cross-org subcount + filter -->
               <template v-else>
                 <div v-if="auth.user?.is_system_admin && events.length" class="mgr-detail-sub">
-                  <span>{{ events.length }} across {{ uniqueOrgCount }} org{{ uniqueOrgCount === 1 ? '' : 's' }}</span>
+                  <span>{{ events.length }} {{ $msg('across') }} {{ uniqueOrgCount }} {{ uniqueOrgCount === 1 ? $msg('org') : $msg('orgs') }}</span>
                 </div>
                 <div v-if="auth.user?.is_system_admin && uniqueOrgs.length > 1" class="org-filter">
-                  <label class="label">Filter by org</label>
+                  <label class="label">{{ $msg('Filter by org') }}</label>
                   <select class="select" v-model="orgFilter">
-                    <option value="">All organisations ({{ events.length }})</option>
+                    <option value="">{{ $msg('All organisations (') }}{{ events.length }})</option>
                     <option v-for="o in uniqueOrgs" :key="o.id" :value="o.id">
                       {{ o.name }}{{ o.country_code ? ` (${o.country_code})` : '' }} ({{ o.count }})
                     </option>
@@ -1915,11 +1901,11 @@ onUnmounted(() => {
                  and Ungrouped rely on the toolbar's "+ New event". -->
             <div v-if="sec.kind === 'meet'" class="mgr-detail-actions">
               <button type="button" class="btn btn-primary btn-sm"
-                      v-tip:bottom="'Create an event already bundled into this meet'"
-                      @click="openCreateEvent(sec.meet.id)">+ Add event</button>
+                      v-tip:bottom="$msg('Create an event already bundled into this meet')"
+                      @click="openCreateEvent(sec.meet.id)">{{ $msg('+ Add event') }}</button>
               <button type="button" class="btn btn-ghost btn-sm"
-                      v-tip:bottom="'Review every event readiness blocker in this meet'"
-                      @click="openMeetReadinessReport(sec.meet)">Readiness</button>
+                      v-tip:bottom="$msg('Review every event readiness blocker in this meet')"
+                      @click="openMeetReadinessReport(sec.meet)">{{ $msg('Readiness') }}</button>
               <button type="button" class="btn btn-ghost btn-sm"
                       v-tip="$t('manager.modals.edit_meet_tip')"
                       @click="openEditMeet(sec.meet)">{{ $t('manager.modals.edit_label') }}</button>
@@ -1935,8 +1921,8 @@ onUnmounted(() => {
             class="input events-search"
             type="search"
             v-model="eventSearch"
-            placeholder="Search events…"
-            aria-label="Search events"
+            :placeholder="$msg('Search events…')"
+            :aria-label="$msg('Search events')"
           >
           <div class="events-status-chips">
             <button
@@ -1945,7 +1931,7 @@ onUnmounted(() => {
               type="button"
               :class="['status-chip', { active: eventStatusFilter === chip.value }]"
               @click="eventStatusFilter = chip.value"
-              v-tip:bottom="`Show ${chip.label.toLowerCase()} events`"
+              v-tip:bottom="$msg('Show {0} events', chip.label.toLowerCase())"
             >
               {{ chip.label }}
               <span class="status-chip-count">{{ statusChipCount(chip.value) }}</span>
@@ -1965,23 +1951,23 @@ onUnmounted(() => {
           <!-- Selection has events globally but none match the
                current search/status/org filters. -->
           <div v-else-if="!displayedEvents.length && (eventSearch || eventStatusFilter || orgFilter)" class="empty">
-            <span>No events match the current filters.</span>
+            <span>{{ $msg('No events match the current filters.') }}</span>
             <button
               type="button"
               class="link-btn"
               @click="eventSearch = ''; eventStatusFilter = null; orgFilter = ''"
-            >Clear filters</button>
+            >{{ $msg('Clear filters') }}</button>
           </div>
           <!-- Empty meet / ungrouped view (no filters active). -->
           <div v-else-if="!displayedEvents.length && selectedMeet" class="empty">
-            <span>No events in this meet yet.</span>
-            <button type="button" class="link-btn" @click="openCreateEvent(selectedMeet.id)">+ Add event</button>
+            <span>{{ $msg('No events in this meet yet.') }}</span>
+            <button type="button" class="link-btn" @click="openCreateEvent(selectedMeet.id)">{{ $msg('+ Add event') }}</button>
           </div>
           <div v-else-if="!displayedEvents.length && selectedMeetId === 'ungrouped'" class="empty">
-            <span>No ungrouped events — every event is filed under a meet.</span>
+            <span>{{ $msg('No ungrouped events — every event is filed under a meet.') }}</span>
           </div>
           <div v-else-if="!displayedEvents.length" class="empty">
-            <span>No events to show.</span>
+            <span>{{ $msg('No events to show.') }}</span>
           </div>
           <div v-for="ev in displayedEvents" :key="ev.id" class="event-item">
           <div style="flex:1;min-width:0">
@@ -1995,12 +1981,12 @@ onUnmounted(() => {
               <span v-if="auth.user?.is_system_admin && ev.org_name" class="org-badge">
                 {{ ev.org_name }}<span v-if="ev.country_code" class="org-badge-ctry">{{ ev.country_code }}</span>
               </span>
-              <span v-if="ev.event_type === 'synchro_pair'" class="event-type-pill">Synchro</span>
-              <span v-else-if="ev.event_type === 'team'" class="event-type-pill team">Team</span>
+              <span v-if="ev.event_type === 'synchro_pair'" class="event-type-pill">{{ $msg('Synchro') }}</span>
+              <span v-else-if="ev.event_type === 'team'" class="event-type-pill team">{{ $msg('Team') }}</span>
               <span v-if="ev.is_rehearsal"
                     class="event-type-pill rehearsal"
-                    v-tip="'Dry-run event: no public archive, analytics, emails, or records'">
-                Rehearsal
+                    v-tip="$msg('Dry-run event: no public archive, analytics, emails, or records')">
+                {{ $msg('Rehearsal') }}
               </span>
               <!-- International chip: visible when one or more other
                    federations are on the participating list. Click
@@ -2010,18 +1996,18 @@ onUnmounted(() => {
                 type="button"
                 class="event-type-pill intl-pill"
                 @click.stop="openPartOrgsModal(ev)"
-                v-tip="`${ev.participating_orgs_count} federation${ev.participating_orgs_count === 1 ? '' : 's'} invited — click to manage`"
-              >🌐 International ({{ ev.participating_orgs_count }})</button>
+                v-tip="(ev.participating_orgs_count === 1 ? $msg('{0} federation invited — click to manage', ev.participating_orgs_count) : $msg('{0} federations invited — click to manage', ev.participating_orgs_count))"
+              >{{ $msg('🌐 International (') }}{{ ev.participating_orgs_count }})</button>
               <!-- Format badges: distinguish prelim/semi/final at a
                    glance so an operator linking events can find the
                    right pair. -->
-              <span v-if="ev.event_format === 'preliminary'" class="event-type-pill prelim">Prelim</span>
-              <span v-else-if="ev.event_format === 'semifinal'" class="event-type-pill semi-pill">Semi-Final</span>
-              <span v-else-if="ev.parent_event_id" class="event-type-pill final-pill">Final</span>
-              <span v-if="ev.age_group" class="event-type-pill age">{{ ev.age_group }}</span>
-              <span>{{ ev.gender }}</span><span>·</span>
-              <span>{{ ev.number_of_judges }} Judges</span><span>·</span>
-              <span>{{ ev.total_rounds }} Rounds</span>
+              <span v-if="ev.event_format === 'preliminary'" class="event-type-pill prelim">{{ $msg('Prelim') }}</span>
+              <span v-else-if="ev.event_format === 'semifinal'" class="event-type-pill semi-pill">{{ $msg('Semi-Final') }}</span>
+              <span v-else-if="ev.parent_event_id" class="event-type-pill final-pill">{{ $msg('Final') }}</span>
+              <span v-if="ev.age_group" class="event-type-pill age">{{ $msg(ev.age_group) }}</span>
+              <span>{{ $msg(ev.gender) }}</span><span>·</span>
+              <span>{{ ev.number_of_judges }} {{ $msg('Judges') }}</span><span>·</span>
+              <span>{{ ev.total_rounds }} {{ $msg('Rounds') }}</span>
               <template v-if="ev.height">
                 <span>·</span><span>{{ HEIGHT_LABELS[ev.height] || ev.height }}</span>
               </template>
@@ -2030,9 +2016,9 @@ onUnmounted(() => {
               </template>
               <template v-if="ev.entries_close_at">
                 <span>·</span>
-                <span v-tip="`Entries close at ${new Date(ev.entries_close_at).toLocaleString()}`"
+                <span v-tip="$msg('Entries close at {0}', new Date(ev.entries_close_at).toLocaleString())"
                       :style="{ color: new Date(ev.entries_close_at) <= new Date() ? 'var(--text-3)' : 'var(--cyan)' }">
-                  {{ new Date(ev.entries_close_at) <= new Date() ? 'entries closed' : 'entries close ' + new Date(ev.entries_close_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }}
+                  {{ new Date(ev.entries_close_at) <= new Date() ? $msg('entries closed') : $msg('entries close ') + new Date(ev.entries_close_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }}
                 </span>
               </template>
             </div>
@@ -2054,20 +2040,20 @@ onUnmounted(() => {
             <RouterLink v-if="ev.status === 'Upcoming'"
                         :to="`/control?event=${ev.id}`"
                         class="btn btn-primary btn-sm"
-                        v-tip="'Open the Control Room with this event preselected — drive check-in, randomise, sign-off, and start the meet'">
-              Open Control Room →
+                        v-tip="$msg('Open the Control Room with this event preselected — drive check-in, randomise, sign-off, and start the meet')">
+              {{ $msg('Open Control Room →') }}
             </RouterLink>
             <RouterLink v-else-if="ev.status === 'Live'"
                         :to="`/control?event=${ev.id}`"
                         class="btn btn-live btn-sm"
-                        v-tip="'Live — drop back into the Control Room'">
-              🔴 LIVE — Open
+                        v-tip="$msg('Live — drop back into the Control Room')">
+              {{ $msg('🔴 LIVE — Open') }}
             </RouterLink>
             <RouterLink v-else
                         :to="`/scoreboard/${ev.id}`"
                         class="btn btn-ghost btn-sm"
-                        v-tip="'View the recap — podium, full standings, dive-by-dive'">
-              View Results
+                        v-tip="$msg('View the recap — podium, full standings, dive-by-dive')">
+              {{ $msg('View Results') }}
             </RouterLink>
             <!-- ⋯ overflow: secondary maintenance actions the operator
                  only touches occasionally. Edit / Audit Log / Import
@@ -2076,7 +2062,7 @@ onUnmounted(() => {
             <div class="dropdown-host">
               <button class="btn btn-ghost btn-sm btn-icon"
                       :aria-expanded="overflowOpenEventId === ev.id"
-                      v-tip="'More actions'"
+                      v-tip="$msg('More actions')"
                       @click.stop="toggleOverflow(ev.id)">⋯</button>
               <div v-if="overflowOpenEventId === ev.id" class="event-overflow-menu">
                 <!-- State-relevant actions for this event (seed / advance /
@@ -2086,44 +2072,44 @@ onUnmounted(() => {
                      now. -->
                 <button v-if="ev.event_type === 'team'"
                         class="dropdown-item"
-                        @click="openTeamsModal(ev); overflowOpenEventId = null">Teams…</button>
+                        @click="openTeamsModal(ev); overflowOpenEventId = null">{{ $msg('Teams…') }}</button>
                 <button v-if="(ev.event_format === 'preliminary' || ev.event_format === 'semifinal')
                               && eventHasNextStage(ev)
                               && ev.status === 'Completed'"
                         class="dropdown-item"
                         @click="openAdvanceModal(ev); overflowOpenEventId = null"
-                        v-tip="'Choose top N + reserves + dive order, preview the ranking, and seed the next stage'">
-                  Advance to next stage →
+                        v-tip="$msg('Choose top N + reserves + dive order, preview the ranking, and seed the next stage')">
+                  {{ $msg('Advance to next stage →') }}
                 </button>
                 <button v-if="ev.event_format === 'super_final_h2h' && ev.status === 'Upcoming'"
                         class="dropdown-item"
                         @click="superFinalModals?.openH2hModal(ev); overflowOpenEventId = null"
-                        v-tip="`Seed the 6 H2H pairs from the Stop-1 ranking. ${RULE_REFERENCES.superFinalH2H}`">
-                  🥊 Seed Head-to-Head
+                        v-tip="$msg('Seed the 6 H2H pairs from the Stop-1 ranking. {0}', RULE_REFERENCES.superFinalH2H)">
+                  {{ $msg('🥊 Seed Head-to-Head') }}
                 </button>
                 <button v-if="ev.event_format === 'super_final_h2h' && ev.status !== 'Upcoming'"
                         class="dropdown-item"
                         @click="superFinalModals?.openH2hResultsModal(ev); overflowOpenEventId = null"
-                        v-tip="'See pair-by-pair winners — divers who advance to the Semi Final'">
-                  View pair results
+                        v-tip="$msg('See pair-by-pair winners — divers who advance to the Semi Final')">
+                  {{ $msg('View pair results') }}
                 </button>
                 <button v-if="ev.event_format === 'super_final_semi' && ev.status === 'Upcoming'"
                         class="dropdown-item"
                         @click="superFinalModals?.openSfSeedModal(ev); overflowOpenEventId = null"
-                        v-tip="`Seed the Semi Final from the 6 H2H winners. ${RULE_REFERENCES.superFinalSemi}`">
-                  Seed Semi Final
+                        v-tip="$msg('Seed the Semi Final from the 6 H2H winners. {0}', RULE_REFERENCES.superFinalSemi)">
+                  {{ $msg('Seed Semi Final') }}
                 </button>
                 <button v-if="ev.event_format === 'super_final_final' && ev.status === 'Upcoming'"
                         class="dropdown-item"
                         @click="superFinalModals?.openFSeedModal(ev); overflowOpenEventId = null"
-                        v-tip="`Seed the Final with the top 2 from each SF group. ${RULE_REFERENCES.superFinalFinal}`">
-                  Seed Final
+                        v-tip="$msg('Seed the Final with the top 2 from each SF group. {0}', RULE_REFERENCES.superFinalFinal)">
+                  {{ $msg('Seed Final') }}
                 </button>
                 <button v-if="ev.event_format === 'super_final_final' && ev.status === 'Completed'"
                         class="dropdown-item"
                         @click="superFinalModals?.openSuperFinalRankingsModal(ev); overflowOpenEventId = null"
-                        v-tip="`Official Super Final rankings. ${RULE_REFERENCES.superFinalRankings}`">
-                  View Super Final rankings
+                        v-tip="$msg('Official Super Final rankings. {0}', RULE_REFERENCES.superFinalRankings)">
+                  {{ $msg('View Super Final rankings') }}
                 </button>
                 <!-- Host-side actions (event belongs to caller's
                      org or sysadmin). Visiting orgs see only the
@@ -2133,7 +2119,7 @@ onUnmounted(() => {
                 <template v-if="auth.user?.is_system_admin || ev.org_id === auth.user?.org_id">
                   <button class="dropdown-item"
                           @click="openEdit(ev); overflowOpenEventId = null">
-                    Edit event
+                    {{ $msg('Edit event') }}
                   </button>
                   <!-- The panel is seated on its own page. Deep-link with
                        this event picked, so a club admin (who has no
@@ -2142,26 +2128,26 @@ onUnmounted(() => {
                               class="dropdown-item"
                               data-testid="event-assign-judges"
                               v-tip="ev.number_of_judges
-                                ? `Seat the ${ev.number_of_judges}-judge panel for this event, in order`
-                                : 'Seat the judge panel for this event, in order'">
-                    Assign judges…
+                                ? $msg('Seat the {0}-judge panel for this event, in order', ev.number_of_judges)
+                                : $msg('Seat the judge panel for this event, in order')">
+                    {{ $msg('Assign judges…') }}
                   </RouterLink>
                   <RouterLink v-if="!clubMode" :to="`/events/${ev.id}/audit`"
                               class="dropdown-item">
-                    Audit log
+                    {{ $msg('Audit log') }}
                   </RouterLink>
                   <button class="dropdown-item"
                           @click="openRosterImport(ev); overflowOpenEventId = null">
-                    Import roster…
+                    {{ $msg('Import roster…') }}
                   </button>
                   <button v-if="!clubMode" class="dropdown-item"
                           @click="openPartOrgsModal(ev); overflowOpenEventId = null"
-                          v-tip="'Invite other federations\' divers to enter this event'">
-                    Federations…
+                          v-tip="$msg('Invite other federations\' divers to enter this event')">
+                    {{ $msg('Federations…') }}
                   </button>
                   <button class="dropdown-item dropdown-item-danger"
                           @click="deleteEvent(ev.id); overflowOpenEventId = null">
-                    Delete event
+                    {{ $msg('Delete event') }}
                   </button>
                 </template>
                 <template v-else>
@@ -2170,12 +2156,12 @@ onUnmounted(() => {
                        belongs to a different host so we can't edit or
                        delete it. -->
                   <div class="dropdown-item-static">
-                    Hosted by {{ ev.org_name || 'another federation' }}
+                    {{ $msg('Hosted by') }} {{ ev.org_name || $msg('another federation') }}
                   </div>
                   <button class="dropdown-item dropdown-item-danger"
                           @click="selfWithdrawFromEvent(ev); overflowOpenEventId = null"
-                          v-tip="'Stop your divers entering this event. Existing entries stay intact.'">
-                    Withdraw participation
+                          v-tip="$msg('Stop your divers entering this event. Existing entries stay intact.')">
+                    {{ $msg('Withdraw participation') }}
                   </button>
                 </template>
               </div>
@@ -2202,54 +2188,54 @@ onUnmounted(() => {
       </div>
       <form @submit.prevent="saveEdit" class="form-stack">
         <div class="field">
-          <label class="label">Event Name</label>
+          <label class="label">{{ $msg('Event Name') }}</label>
           <input class="input" v-model="editName" required>
         </div>
         <div class="field">
-          <label class="label">Event Type</label>
+          <label class="label">{{ $msg('Event Type') }}</label>
           <select class="select" v-model="editType">
-            <option value="individual">Individual</option>
-            <option value="synchro_pair">Synchronised Pair</option>
-            <option value="team">Team (World Aquatics)</option>
+            <option value="individual">{{ $msg('Individual') }}</option>
+            <option value="synchro_pair">{{ $msg('Synchronised Pair') }}</option>
+            <option value="team">{{ $msg('Team (World Aquatics)') }}</option>
           </select>
         </div>
         <div class="field">
-          <label class="label">Gender Category</label>
+          <label class="label">{{ $msg('Gender Category') }}</label>
           <select class="select" v-model="editGender">
-            <option value="Female">Female</option>
-            <option value="Male">Male</option>
-            <option value="Mixed">Mixed</option>
+            <option value="Female">{{ $msg('Female') }}</option>
+            <option value="Male">{{ $msg('Male') }}</option>
+            <option value="Mixed">{{ $msg('Mixed') }}</option>
           </select>
         </div>
 
         <!-- Structured Age Group / Division, mirrors the Create modal
              so an operator can change it post-event. -->
         <div class="field">
-          <label class="label">Age Group / Division</label>
+          <label class="label">{{ $msg('Age Group / Division') }}</label>
           <select class="select" v-model="editAgeChoice">
-            <option value="">— Un-bracketed —</option>
-            <optgroup label="Age Group (WA Article 13)">
-              <option value="junior:D">Group D — 11 and under</option>
-              <option value="junior:C">Group C — 12/13</option>
-              <option value="junior:B">Group B — 14/15</option>
-              <option value="junior:A">Group A — 16-18</option>
-              <option value="age:masters">Masters (specify range)</option>
+            <option value="">{{ $msg('— Un-bracketed —') }}</option>
+            <optgroup :label="$msg('Age Group (WA Article 13)')">
+              <option value="junior:D">{{ $msg('Group D — 11 and under') }}</option>
+              <option value="junior:C">{{ $msg('Group C — 12/13') }}</option>
+              <option value="junior:B">{{ $msg('Group B — 14/15') }}</option>
+              <option value="junior:A">{{ $msg('Group A — 16-18') }}</option>
+              <option value="age:masters">{{ $msg('Masters (specify range)') }}</option>
             </optgroup>
-            <option value="open">Open</option>
-            <option value="other">Other (custom)</option>
+            <option value="open">{{ $msg('Open') }}</option>
+            <option value="other">{{ $msg('Other (custom)') }}</option>
           </select>
 
           <input v-if="editAgeChoice === 'age:masters'"
                  class="input" v-model="editAgeMasters"
-                 placeholder='Masters range — e.g. "30-34", "M40+", "70+"'
+                 :placeholder="$msg('Masters range — e.g. &quot;30-34&quot;, &quot;M40+&quot;, &quot;70+&quot;')"
                  style="margin-top:0.5rem">
           <input v-if="editAgeChoice === 'other'" class="input"
                  v-model="editAgeOther"
-                 placeholder='e.g. "Para Class S1", "Ex-Pat Open"'
+                 :placeholder="$msg('e.g. &quot;Para Class S1&quot;, &quot;Ex-Pat Open&quot;')"
                  style="margin-top:0.5rem">
 
           <p class="hint" v-if="editAgeGroup && !editAgeWouldRewrite" style="margin-top:0.4rem">
-            Stored as <strong>{{ editAgeGroup }}</strong>.
+            {{ $msg('Stored as') }} <strong>{{ editAgeGroup }}</strong>.
           </p>
           <!-- Legacy-format warning. Surfaces when the event was saved
                with a pre-rework string ("11 and under" etc.) and saving
@@ -2261,68 +2247,63 @@ onUnmounted(() => {
                legacy is checked. -->
           <div v-if="editAgeWouldRewrite" class="msg msg-warning age-legacy-warning"
                style="margin-top:0.5rem">
-            <strong>Heads up — this event's age group is stored as
-              <code>{{ editAgeOriginal }}</code></strong>.
-            Saving as-is will rewrite the column to
-            <code>{{ editAgeGroup }}</code> (same age band, new naming
-            convention from the WA Article 13 rework). That can
-            break any downstream report or saved filter that
-            matches the old text.
+            <strong>{{ $msg('Heads up — this event\'s age group is stored as') }}
+              <code>{{ editAgeOriginal }}</code></strong>{{ $msg('. Saving as-is will rewrite the column to') }}
+            <code>{{ editAgeGroup }}</code> {{ $msg('(same age band, new naming convention from the WA Article 13 rework). That can break any downstream report or saved filter that matches the old text.') }}
             <label class="checkbox-row" style="margin-top:0.4rem">
               <input type="checkbox" v-model="editAgeKeepLegacy">
-              Keep legacy text — save as <code>{{ editAgeOriginal }}</code>
+              {{ $msg('Keep legacy text — save as') }} <code>{{ editAgeOriginal }}</code>
             </label>
           </div>
           <p class="hint" v-else-if="editAgeKeepLegacy && editAgeWasLegacy"
              style="margin-top:0.4rem">
-            Will keep stored as <strong>{{ editAgeOriginal }}</strong>
-            (legacy format preserved).
+            {{ $msg('Will keep stored as') }} <strong>{{ editAgeOriginal }}</strong>
+            {{ $msg('(legacy format preserved).') }}
           </p>
         </div>
 
         <div class="field">
-          <label class="label">Board / Platform Height</label>
+          <label class="label">{{ $msg('Board / Platform Height') }}</label>
           <select class="select" v-model="editHeight" :disabled="editMixedHeight">
-            <option value="">— Select Height —</option>
-            <option value="0m">Poolside (0m)</option>
-            <option value="1m">1m Springboard</option>
-            <option value="3m">3m Springboard</option>
-            <option value="5m">5m Platform</option>
-            <option value="7.5m">7.5m Platform</option>
-            <option value="10m">10m Platform</option>
+            <option value="">{{ $msg('— Select Height —') }}</option>
+            <option value="0m">{{ $msg('Poolside (0m)') }}</option>
+            <option value="1m">{{ $msg('1m Springboard') }}</option>
+            <option value="3m">{{ $msg('3m Springboard') }}</option>
+            <option value="5m">{{ $msg('5m Platform') }}</option>
+            <option value="7.5m">{{ $msg('7.5m Platform') }}</option>
+            <option value="10m">{{ $msg('10m Platform') }}</option>
           </select>
           <label class="checkbox-row">
             <input type="checkbox" v-model="editMixedHeight">
-            Mixed-board event
+            {{ $msg('Mixed-board event') }}
           </label>
         </div>
         <div class="field">
-          <label class="label">Judge Panel Size</label>
+          <label class="label">{{ $msg('Judge Panel Size') }}</label>
           <select class="select" v-model="editJudges">
-            <option v-if="editType !== 'synchro_pair'" value="3">3 Judges</option>
-            <option v-if="editType !== 'synchro_pair'" value="5">5 Judges</option>
-            <option value="7">7 Judges</option>
-            <option value="9">9 Judges</option>
-            <option value="11">11 Judges</option>
+            <option v-if="editType !== 'synchro_pair'" value="3">{{ $msg('3 Judges') }}</option>
+            <option v-if="editType !== 'synchro_pair'" value="5">{{ $msg('5 Judges') }}</option>
+            <option value="7">{{ $msg('7 Judges') }}</option>
+            <option value="9">{{ $msg('9 Judges') }}</option>
+            <option value="11">{{ $msg('11 Judges') }}</option>
           </select>
         </div>
         <div class="field">
           <label class="checkbox-row">
             <input type="checkbox" v-model="editEnforceSignoff">
-            Enforce referee sign-off
+            {{ $msg('Enforce referee sign-off') }}
           </label>
           <p class="hint">
-            When on, only the referee can sign off — via push, code,
-            or credential entry.
+            {{ $msg('When on, only the referee can sign off — via push, code, or credential entry.') }}
           </p>
         </div>
         <div class="field">
           <label class="checkbox-row">
             <input type="checkbox" v-model="editIsRehearsal">
-            Rehearsal / dry-run event
+            {{ $msg('Rehearsal / dry-run event') }}
           </label>
           <p class="hint">
-            Rehearsal scores do not publish to archive, analytics, emails, or records.
+            {{ $msg('Rehearsal scores do not publish to archive, analytics, emails, or records.') }}
           </p>
         </div>
         <!-- Round dives: same editor as the New Event modal, pre-populated
@@ -2344,34 +2325,33 @@ onUnmounted(() => {
              min-distinct-groups after the fact. -->
         <div class="field rr-editor">
           <label class="label" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
-            <span>Round structure (optional)</span>
+            <span>{{ $msg('Round structure (optional)') }}</span>
             <span v-if="editRoundSections.length" class="rr-total"
                   :class="{ 'rr-total-mismatch': editSectionsRoundsTotal !== editRoundDives.length }">
-              {{ editSectionsRoundsTotal }} / {{ editRoundDives.length }} rounds
+              {{ editSectionsRoundsTotal }} / {{ editRoundDives.length }} {{ $msg('rounds') }}
             </span>
           </label>
           <p class="hint" v-if="!editRoundSections.length" style="margin-bottom:0.5rem">
-            Add a section to split the rounds into per-section DD
-            sums or "different groups" rules.
+            {{ $msg('Add a section to split the rounds into per-section DD sums or &quot;different groups&quot; rules.') }}
           </p>
           <div v-for="(s, i) in editRoundSections" :key="i" class="rr-section">
             <div class="rr-section-row">
-              <input class="input rr-label" type="text" v-model="s.label" placeholder="Section name (e.g. Voluntary)">
+              <input class="input rr-label" type="text" v-model="s.label" :placeholder="$msg('Section name (e.g. Voluntary)')">
               <button type="button" class="btn btn-ghost btn-sm rr-remove"
-                      @click="removeRoundSection(editRoundSections, i)" v-tip="'Remove section'">✕</button>
+                      @click="removeRoundSection(editRoundSections, i)" v-tip="$msg('Remove section')">✕</button>
             </div>
             <div class="rr-section-row">
               <label class="rr-cell">
-                <span class="rr-cell-label">Rounds</span>
+                <span class="rr-cell-label">{{ $msg('Rounds') }}</span>
                 <input class="input" type="number" min="1" max="12" v-model="s.rounds">
               </label>
               <label class="rr-cell">
-                <span class="rr-cell-label">DD limit (sum)</span>
+                <span class="rr-cell-label">{{ $msg('DD limit (sum)') }}</span>
                 <input class="input" type="number" min="0" max="50" step="0.1"
-                       v-model="s.dd_limit" placeholder="Unlimited">
+                       v-model="s.dd_limit" :placeholder="$msg('Unlimited')">
               </label>
               <label class="rr-cell">
-                <span class="rr-cell-label">Min different groups</span>
+                <span class="rr-cell-label">{{ $msg('Min different groups') }}</span>
                 <input class="input" type="number" min="1" max="6"
                        v-model="s.min_distinct_groups" placeholder="—">
               </label>
@@ -2379,26 +2359,25 @@ onUnmounted(() => {
           </div>
           <div class="rr-actions">
             <button type="button" class="btn btn-ghost btn-sm" @click="addRoundSection(editRoundSections)">
-              + Add section
+              {{ $msg('+ Add section') }}
             </button>
           </div>
           <p class="hint hint-warn"
              v-if="editRoundSections.length && editSectionsRoundsTotal !== editRoundDives.length">
-            Section round counts ({{ editSectionsRoundsTotal }}) don't match the
-            event's total rounds ({{ editRoundDives.length }}).
+            {{ $msg('Section round counts (') }}{{ editSectionsRoundsTotal }}{{ $msg(') don\'t match the event\'s total rounds (') }}{{ editRoundDives.length }}).
           </p>
         </div>
 
         <!-- Entries-close deadline. Blank to clear, otherwise
              divers can't submit past this moment. -->
         <div class="field">
-          <label class="label">Entries Close (optional)</label>
+          <label class="label">{{ $msg('Entries Close (optional)') }}</label>
           <input class="input" type="datetime-local" v-model="editEntriesCloseAt">
           <p class="hint" v-if="editEntriesCloseAt">
-            Divers can submit until this moment. Clear the field to re-open entries.
+            {{ $msg('Divers can submit until this moment. Clear the field to re-open entries.') }}
           </p>
           <p class="hint" v-else>
-            No deadline set — entries close when the event goes Live.
+            {{ $msg('No deadline set — entries close when the event goes Live.') }}
           </p>
         </div>
         <template v-if="editId && canEditFees">
@@ -2425,31 +2404,29 @@ onUnmounted(() => {
       <button class="btn btn-ghost btn-sm" @click="closeCreateDiveModal">{{ $t('manager.modals.cancel_x') }}</button>
     </div>
     <p class="hint" style="margin-bottom:1rem">
-      The dive will be added to your federation's custom directory and
-      become available to every event. Use the canonical World Aquatics dive
-      code (e.g. <code>5132</code>) for cross-federation matching.
+      {{ $msg('The dive will be added to your federation\'s custom directory and become available to every event. Use the canonical World Aquatics dive code (e.g.') }} <code>5132</code>{{ $msg(') for cross-federation matching.') }}
     </p>
     <form @submit.prevent="submitCreateDive" class="form-stack">
       <div class="field" style="display:flex;gap:0.5rem">
         <div style="flex:1">
-          <label class="label">Dive Code</label>
+          <label class="label">{{ $msg('Dive Code') }}</label>
           <input class="input" v-model="newDiveCode" placeholder="e.g. 5132" maxlength="6" required>
         </div>
         <div style="flex:1">
-          <label class="label">Position</label>
+          <label class="label">{{ $msg('Position') }}</label>
           <select class="select" v-model="newDivePosition">
-            <option value="A">A — Straight</option>
-            <option value="B">B — Pike</option>
-            <option value="C">C — Tuck</option>
-            <option value="D">D — Free</option>
+            <option value="A">{{ $msg('A — Straight') }}</option>
+            <option value="B">{{ $msg('B — Pike') }}</option>
+            <option value="C">{{ $msg('C — Tuck') }}</option>
+            <option value="D">{{ $msg('D — Free') }}</option>
           </select>
         </div>
       </div>
       <div class="field" style="display:flex;gap:0.5rem">
         <div style="flex:1">
-          <label class="label">Height</label>
+          <label class="label">{{ $msg('Height') }}</label>
           <select class="select" v-model="newDiveHeight">
-            <option value="0m">0m — Poolside</option>
+            <option value="0m">{{ $msg('0m — Poolside') }}</option>
             <option value="1m">1m</option>
             <option value="3m">3m</option>
             <option value="5m">5m</option>
@@ -2458,15 +2435,15 @@ onUnmounted(() => {
           </select>
         </div>
         <div style="flex:1">
-          <label class="label">Degree of Difficulty (DD)</label>
+          <label class="label">{{ $msg('Degree of Difficulty (DD)') }}</label>
           <input class="input" type="number" min="0.1" max="9.9" step="0.1"
                  v-model="newDiveDd" placeholder="e.g. 2.4" required>
         </div>
       </div>
       <div class="field">
-        <label class="label">Description (optional)</label>
+        <label class="label">{{ $msg('Description (optional)') }}</label>
         <input class="input" v-model="newDiveDescription"
-               placeholder="e.g. Forward 1½ Som with 1 Twist" maxlength="280">
+               :placeholder="$msg('e.g. Forward 1½ Som with 1 Twist')" maxlength="280">
       </div>
       <div v-if="newDiveErr" class="msg msg-error">{{ newDiveErr }}</div>
       <button type="submit" class="btn btn-primary" :disabled="newDiveBusy">
@@ -2486,26 +2463,24 @@ onUnmounted(() => {
         <button class="btn btn-ghost btn-sm" @click="showCreateMeetModal = false">{{ $t('manager.modals.cancel_x') }}</button>
       </div>
       <p class="hint" style="margin-bottom:1rem">
-        A meet bundles one or more events under a single name —
-        useful for multi-day championships. Leave standalone for
-        one-off events.
+        {{ $msg('A meet bundles one or more events under a single name — useful for multi-day championships. Leave standalone for one-off events.') }}
       </p>
       <form @submit.prevent="createMeet" class="form-stack">
         <div class="field">
-          <label class="label">Meet Name</label>
-          <input class="input" v-model="meetForm.name" placeholder="e.g. 2026 National Open" required>
+          <label class="label">{{ $msg('Meet Name') }}</label>
+          <input class="input" v-model="meetForm.name" :placeholder="$msg('e.g. 2026 National Open')" required>
         </div>
         <div class="field">
-          <label class="label">Venue (optional)</label>
-          <input class="input" v-model="meetForm.venue" placeholder="e.g. Sydney Olympic Aquatic Centre">
+          <label class="label">{{ $msg('Venue (optional)') }}</label>
+          <input class="input" v-model="meetForm.venue" :placeholder="$msg('e.g. Sydney Olympic Aquatic Centre')">
         </div>
         <div class="field" style="display:flex;gap:0.5rem">
           <div style="flex:1">
-            <label class="label">Start Date</label>
+            <label class="label">{{ $msg('Start Date') }}</label>
             <input class="input" type="date" v-model="meetForm.start_date">
           </div>
           <div style="flex:1">
-            <label class="label">End Date</label>
+            <label class="label">{{ $msg('End Date') }}</label>
             <input class="input" type="date" v-model="meetForm.end_date">
           </div>
         </div>

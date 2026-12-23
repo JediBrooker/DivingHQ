@@ -1,10 +1,11 @@
+import { uiText } from './copy.js'
 // File and navigation boundaries are pure so hostile filenames/URLs can be
 // exercised without granting a test runner access to a device's filesystem.
 export const MAX_EXPORT_BYTES = 25 * 1024 * 1024
 export function safeExportName(value, type = '') {
   const extensions = { 'application/pdf': 'pdf', 'text/csv': 'csv', 'text/calendar': 'ics' }
   const extension = extensions[type.split(';')[0].toLowerCase()]
-  if (!extension) throw new Error('This file format cannot be exported')
+  if (!extension) throw new Error(uiText("This file format cannot be exported"))
   const base = String(value || 'DivingHQ').normalize('NFKC').replace(/\.[^.]*$/, '')
     .replace(/[^a-zA-Z0-9 _-]/g, '_').replace(/^[ .]+|[ .]+$/g, '').slice(0, 100) || 'DivingHQ'
   return `${base}.${extension}`
@@ -23,7 +24,7 @@ export function exportRequestPath(value, localBase, apiOrigin) {
 }
 export function safeExternalUrl(value, publicOrigin) {
   const url = new URL(value, publicOrigin)
-  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Only secure HTTPS links can be opened')
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error(uiText("Only secure HTTPS links can be opened"))
   return url.href
 }
 export function responseExportName(headers, path) {

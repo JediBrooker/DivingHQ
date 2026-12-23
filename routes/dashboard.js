@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Dashboard bundle endpoint.
 //
 // The dashboard view used to fan out 5–6 parallel API calls on
@@ -475,7 +476,7 @@ module.exports = function createDashboardRouter({ pool, verifyToken }) {
       res.json(out);
     } catch (err) {
       console.error("[dashboard bundle] error:", err.message);
-      res.status(500).json({ error: "Failed to load dashboard" });
+      res.status(500).json({ error: serviceText('Failed to load dashboard') });
     }
   });
 

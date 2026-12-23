@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { publicAppOrigin } from '@/lib/documents'
 // Session Scheduler: Phases 1, 2 & 3.
 //
@@ -218,7 +219,7 @@ async function loadConflicts() {
 async function fetchJson(url, options = {}) {
   const r = await fetch(url, options)
   const body = await r.json().catch(() => null)
-  if (!r.ok) throw new Error(body?.error || `Server returned ${r.status}`)
+  if (!r.ok) throw new Error(body?.error || uiText('Server returned {0}', r.status))
   return body
 }
 

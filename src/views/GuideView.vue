@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 /* GuideView, lives at `/guide`. The hub page for the in-app user guide.
  * Orientation for new users; topic pages live at `/guide/:topic`.
  *
@@ -116,15 +117,15 @@ const SHORTCUTS = [
 // will actually run into them.
 const GLOSSARY = [
   { term: 'DD',          defKey: 'dd' },
-  { term: 'Trim',        defKey: 'trim' },
-  { term: 'Synchro',     defKey: 'synchro' },
-  { term: 'Redive',      defKey: 'redive' },
-  { term: 'Failed dive', defKey: 'failed' },
-  { term: 'Dive code',   defKey: 'dive_code' },
+  { get term() { return uiText('Trim') },        defKey: 'trim' },
+  { get term() { return uiText('Synchro') },     defKey: 'synchro' },
+  { get term() { return uiText('Redive') },      defKey: 'redive' },
+  { get term() { return uiText('Failed dive') }, defKey: 'failed' },
+  { get term() { return uiText('Dive code') },   defKey: 'dive_code' },
   { term: '1m / 3m / 5m / 7.5m / 10m', defKey: 'boards' },
-  { term: 'Round',       defKey: 'round' },
-  { term: 'Reference judge', defKey: 'reference_judge' },
-  { term: 'Sign-off',    defKey: 'signoff' },
+  { get term() { return uiText('Round') },       defKey: 'round' },
+  { get term() { return uiText('Reference judge') }, defKey: 'reference_judge' },
+  { get term() { return uiText('Sign-off') },    defKey: 'signoff' },
 ]
 
 // Sticky-TOC active-section tracker. IntersectionObserver fires

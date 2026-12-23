@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -60,10 +61,10 @@ function notAcceptingReason(ev) {
   if (!ev) return ''
   if (!isEligible(ev)) return ineligibleReason(ev)
   if (ev.status && ev.status !== 'Upcoming') {
-    return `"${ev.name}" has already started — entries are closed.`
+    return uiText('"{0}" has already started — entries are closed.', ev.name)
   }
   if (ev.entries_close_at && new Date(ev.entries_close_at) <= new Date()) {
-    return `Entries for "${ev.name}" closed at ${new Date(ev.entries_close_at).toLocaleString()}.`
+    return uiText('Entries for "{0}" closed at {1}.', ev.name, new Date(ev.entries_close_at).toLocaleString())
   }
   return ''
 }
@@ -143,7 +144,7 @@ const diveListLockCountdown = computed(() => {
   const totalSec = Math.floor(ms / 1000)
   const min = Math.floor(totalSec / 60)
   const sec = totalSec % 60
-  return min > 0 ? `${min} min ${sec.toString().padStart(2, '0')} sec` : `${sec} sec`
+  return min > 0 ? uiText('{0} min {1} sec', min, sec.toString().padStart(2, '0')) : uiText('{0} sec', sec)
 })
 onMounted(() => startLiveTick())
 onUnmounted(() => stopLiveTick())
@@ -190,7 +191,7 @@ async function confirmInheritedList() {
     confirmStatus.value = 'confirmed'
   } catch (err) {
     confirmStatus.value = 'failed'
-    submitErr.value = err.message || 'Failed to confirm dive list'
+    submitErr.value = err.message || uiText('Failed to confirm dive list')
   } finally {
     confirmingList.value = false
   }
@@ -346,7 +347,7 @@ function applyTemplate(t) {
   }
   selectedDives.value = newSelection
   if (missing) {
-    templateError.value = `Loaded — ${missing} dive(s) skipped (not in directory at this height).`
+    templateError.value = uiText('Loaded — {0} dive(s) skipped (not in directory at this height).', missing)
   }
 }
 
@@ -354,7 +355,7 @@ async function saveAsTemplate() {
   templateError.value = ''
   const name = saveTemplateName.value.trim()
   if (!name) {
-    templateError.value = 'Pick a name first'
+    templateError.value = uiText('Pick a name first')
     return
   }
   saveTemplateBusy.value = true
@@ -390,17 +391,17 @@ async function saveAsTemplate() {
 
 async function deleteTemplate(t) {
   if (!await confirmAction({
-    title: `Delete template "${t.name}"?`,
-    body:  'Templates are personal — deleting yours doesn\'t affect anyone else\'s.',
-    confirmLabel: 'Delete template',
+    title: uiText('Delete template "{0}"?', t.name),
+    body:  uiText('Templates are personal — deleting yours doesn\'t affect anyone else\'s.'),
+    confirmLabel: uiText('Delete template'),
     confirmKind:  'danger',
   })) return
   try {
     await auth.apiFetch(`/api/templates/${t.id}`, { method: 'DELETE' })
     templates.value = templates.value.filter(x => x.id !== t.id)
-    showSuccess(`Deleted template "${t.name}"`)
+    showSuccess(uiText('Deleted template "{0}"', t.name))
   } catch (err) {
-    showError(`Failed to delete: ${err.message}`)
+    showError(uiText('Failed to delete: {0}', err.message))
   }
 }
 
@@ -633,11 +634,11 @@ async function submitList() {
   const eventId = selectedEventId.value
   const filled = selectedDives.value.filter(Boolean)
   if (!eventId || filled.length < selectedDives.value.length) {
-    submitErr.value = `Please select all ${selectedDives.value.length} dives before submitting.`
+    submitErr.value = uiText('Please select all {0} dives before submitting.', selectedDives.value.length)
     return
   }
   if (isSynchro.value && !partnerId.value) {
-    submitErr.value = 'Synchronised events require a partner. Pick one above.'
+    submitErr.value = uiText('Synchronised events require a partner. Pick one above.')
     return
   }
   // Re-evaluate the gate on the client before round-tripping. A
@@ -661,7 +662,7 @@ async function submitList() {
     })
     router.push('/dashboard')
   } catch (err) {
-    submitErr.value = err.message || 'Submission failed. You may have already submitted for this event.'
+    submitErr.value = err.message || uiText('Submission failed. You may have already submitted for this event.')
     // The validator says which round or limit it tripped on. Without
     // this the diver only ever saw the one-line summary.
     submitViolations.value = Array.isArray(err.violations) ? err.violations : []
@@ -697,7 +698,7 @@ async function acceptPairing(p) {
     // so a re-load of the current event picks them up.
     if (currentEvent.value) await loadMyListStatus()
   } catch (err) {
-    showError(err.message || 'Failed to accept pairing')
+    showError(err.message || uiText('Failed to accept pairing'))
   } finally {
     const next = { ...pairingBusy.value }
     delete next[p.id]
@@ -712,7 +713,7 @@ async function declinePairing(p) {
     showSuccess(t('competitor.pairings.declined_toast'))
     await loadPendingPairings()
   } catch (err) {
-    showError(err.message || 'Failed to decline pairing')
+    showError(err.message || uiText('Failed to decline pairing'))
   } finally {
     const next = { ...pairingBusy.value }
     delete next[p.id]
@@ -799,7 +800,7 @@ const myRequestTargetClub = computed(() => {
     const club = r.to_club_name ? ` · ${r.to_club_name}` : ''
     return `${r.to_org_name || '—'}${club}`
   }
-  return r.to_club_name || 'No club'
+  return r.to_club_name || uiText("No club")
 })
 
 async function loadOrgClubs() {
@@ -834,9 +835,9 @@ async function submitClubChange() {
     // Leaving a club ("No club") applies straight away, joining one waits.
     if (made?.finalised) await noteClubMoved(made.id)
     else await loadMyClubRequests()
-    showSuccess(made?.finalised ? 'Club updated' : 'Club change requested')
+    showSuccess(made?.finalised ? uiText('Club updated') : uiText('Club change requested'))
   } catch (err) {
-    clubError.value = err.message || 'Failed to submit request'
+    clubError.value = err.message || uiText('Failed to submit request')
   } finally {
     clubSubmitting.value = false
   }
@@ -848,9 +849,9 @@ async function cancelClubRequest() {
   try {
     await auth.apiFetch(`/api/club-change-requests/${r.id}/cancel`, { method: 'POST' })
     await loadMyClubRequests()
-    showSuccess('Request withdrawn')
+    showSuccess(uiText('Request withdrawn'))
   } catch (err) {
-    showError(err.message || 'Failed to cancel request')
+    showError(err.message || uiText('Failed to cancel request'))
   }
 }
 
@@ -861,9 +862,9 @@ async function confirmClubTransfer() {
     const out = await auth.apiFetch(`/api/club-change-requests/${r.id}/confirm`, { method: 'POST' })
     if (out?.finalised) await noteClubMoved(r.id)
     else await loadMyClubRequests()
-    showSuccess('Transfer confirmed')
+    showSuccess(uiText('Transfer confirmed'))
   } catch (err) {
-    showError(err.message || 'Failed to confirm transfer')
+    showError(err.message || uiText('Failed to confirm transfer'))
   }
 }
 
@@ -881,7 +882,7 @@ async function loadEntryData() {
     ])
     events.value = Array.isArray(evs) ? evs : []
   } catch (err) {
-    eventLoadError.value = err.message || 'Could not load events for entries.'
+    eventLoadError.value = err.message || uiText('Could not load events for entries.')
     events.value = []
   } finally {
     eventLoading.value = false
@@ -913,7 +914,7 @@ watch(currentEvent, async (ev) => {
   <OfflineBanner />
   <div class="page-header">
     <h1 style="font-size:22px;font-weight:600;letter-spacing:-0.015em">{{ $t('competitor.page_label') }}</h1>
-    <RouterLink to="/dashboard" class="btn btn-ghost">← Dashboard</RouterLink>
+    <RouterLink to="/dashboard" class="btn btn-ghost">{{ $msg('← Dashboard') }}</RouterLink>
   </div>
 
   <div class="main">
@@ -963,16 +964,16 @@ watch(currentEvent, async (ev) => {
     <div v-if="isDiver" class="card my-club-card">
       <div class="my-club-head">
         <div>
-          <label class="label" style="margin:0">My club</label>
+          <label class="label" style="margin:0">{{ $msg('My club') }}</label>
           <div class="my-club-current" data-test-id="my-club-current">
-            <template v-if="currentClubName">{{ currentClubName }}<span v-if="currentClubPending" class="my-club-awaiting"> · awaiting approval</span></template>
-            <template v-else>No club set</template>
+            <template v-if="currentClubName">{{ currentClubName }}<span v-if="currentClubPending" class="my-club-awaiting"> {{ $msg('· awaiting approval') }}</span></template>
+            <template v-else>{{ $msg('No club set') }}</template>
           </div>
         </div>
         <button v-if="!myPendingClubRequest && !showClubForm"
                 type="button" class="btn btn-ghost btn-sm"
                 @click="showClubForm = true">
-          Request club change
+          {{ $msg('Request club change') }}
         </button>
       </div>
 
@@ -980,18 +981,18 @@ watch(currentEvent, async (ev) => {
            request is open. -->
       <div v-if="myPendingClubRequest" class="my-club-pending">
         <div class="my-club-pending-head">
-          <span class="badge badge-amber">Pending</span>
+          <span class="badge badge-amber">{{ $msg('Pending') }}</span>
           <span class="my-club-pending-text">
-            Requested move to <strong>{{ myRequestTargetClub }}</strong>
+            {{ $msg('Requested move to') }} <strong>{{ myRequestTargetClub }}</strong>
           </span>
         </div>
         <div class="my-club-actions">
           <button v-if="needsMyConfirm" type="button"
                   class="btn btn-primary btn-sm" @click="confirmClubTransfer">
-            Confirm transfer
+            {{ $msg('Confirm transfer') }}
           </button>
           <button type="button" class="btn btn-danger btn-sm" @click="cancelClubRequest">
-            Cancel request
+            {{ $msg('Cancel request') }}
           </button>
         </div>
       </div>
@@ -999,26 +1000,26 @@ watch(currentEvent, async (ev) => {
       <!-- Inline request form. -->
       <div v-else-if="showClubForm" class="my-club-form">
         <div class="field">
-          <label class="label">New club</label>
+          <label class="label">{{ $msg('New club') }}</label>
           <select class="select" v-model="clubChoice">
-            <option value="">— No club —</option>
+            <option value="">{{ $msg('— No club —') }}</option>
             <option v-for="c in orgClubs" :key="c.id" :value="c.id">
               {{ c.name }}<template v-if="c.short_code"> ({{ c.short_code }})</template>
             </option>
           </select>
         </div>
         <div class="field">
-          <label class="label">Note (optional)</label>
+          <label class="label">{{ $msg('Note (optional)') }}</label>
           <input class="input" type="text" v-model="clubNote"
-                 placeholder="Reason for the change…" maxlength="280">
+                 :placeholder="$msg('Reason for the change…')" maxlength="280">
         </div>
         <div v-if="clubError" class="msg msg-error">{{ clubError }}</div>
         <div class="my-club-actions">
           <button type="button" class="btn btn-ghost btn-sm"
-                  @click="showClubForm = false">Cancel</button>
+                  @click="showClubForm = false">{{ $msg('Cancel') }}</button>
           <button type="button" class="btn btn-primary btn-sm"
                   :disabled="clubSubmitting" @click="submitClubChange">
-            {{ clubSubmitting ? 'Submitting…' : 'Submit request' }}
+            {{ clubSubmitting ? $msg('Submitting…') : $msg('Submit request') }}
           </button>
         </div>
       </div>
@@ -1029,55 +1030,55 @@ watch(currentEvent, async (ev) => {
          at all). The form is useless without a pickable event,
          so explain what's missing rather than show an empty
          dropdown. -->
-    <div v-if="eventLoading && !events.length" class="empty">Loading events…</div>
+    <div v-if="eventLoading && !events.length" class="empty">{{ $msg('Loading events…') }}</div>
     <EmptyState
       v-else-if="eventLoadError"
       icon="!"
-      title="Could not load entry events"
+      :title="$msg('Could not load entry events')"
       :body="eventLoadError"
-      action-label="Retry"
+      :action-label="$msg('Retry')"
       :on-action="loadEntryData"
     />
     <EmptyState
       v-else-if="!eventOptions.open.length && !eventOptions.closed.length && eventOptions.ineligible.length"
       icon="🪪"
-      title="No events you can enter"
+      :title="$msg('No events you can enter')"
       :body="ineligibleReasons.join(' ')"
-      action-label="Open My Profile"
+      :action-label="$msg('Open My Profile')"
       action-to="/profile"
       data-test-id="ineligible-empty"
     />
     <EmptyState
       v-else-if="!eventOptions.open.length && !eventOptions.closed.length"
       icon="📭"
-      title="No events open for entries"
+      :title="$msg('No events open for entries')"
       body="Your federation hasn't opened any events for entries yet. When the meet manager creates an upcoming event, it'll appear here and you'll be able to submit your dive list."
-      action-label="Open guide"
+      :action-label="$msg('Open guide')"
       action-to="/guide"
     />
 
     <div v-else class="card">
-      <label class="label" style="margin-bottom:0.75rem;display:block">Step 1 — Select Event</label>
+      <label class="label" style="margin-bottom:0.75rem;display:block">{{ $msg('Step 1 — Select Event') }}</label>
       <select class="select" v-model="selectedEventId" @change="onEventChange">
-        <option value="">— Choose Active Event —</option>
+        <option value="">{{ $msg('— Choose Active Event —') }}</option>
         <!-- Open events first. Closed events stay listed but
              :disabled so divers can see them but can't pick. -->
-        <optgroup v-if="eventOptions.open.length" label="Accepting entries">
+        <optgroup v-if="eventOptions.open.length" :label="$msg('Accepting entries')">
           <option v-for="ev in eventOptions.open" :key="ev.id" :value="ev.id">
-            {{ ev.name }}{{ ev.event_type === 'synchro_pair' ? ' (Synchro)' : '' }}
+            {{ ev.name }}{{ ev.event_type === 'synchro_pair' ? $msg(' (Synchro)') : '' }}
             <template v-if="ev.entries_close_at">
-              · entries close {{ new Date(ev.entries_close_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }}
+              {{ $msg('· entries close') }} {{ new Date(ev.entries_close_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }}
             </template>
           </option>
         </optgroup>
-        <optgroup v-if="eventOptions.ineligible.length" label="Not eligible">
+        <optgroup v-if="eventOptions.ineligible.length" :label="$msg('Not eligible')">
           <option v-for="ev in eventOptions.ineligible" :key="ev.id" :value="ev.id" disabled>
             {{ ev.name }} — {{ ineligibleReason(ev) }}
           </option>
         </optgroup>
-        <optgroup v-if="eventOptions.closed.length" label="Entries closed">
+        <optgroup v-if="eventOptions.closed.length" :label="$msg('Entries closed')">
           <option v-for="ev in eventOptions.closed" :key="ev.id" :value="ev.id" disabled>
-            {{ ev.name }} — {{ ev.status !== 'Upcoming' ? ev.status.toLowerCase() : 'closed' }}
+            {{ ev.name }} — {{ ev.status !== 'Upcoming' ? ev.status.toLowerCase() : $msg('closed') }}
           </option>
         </optgroup>
       </select>
@@ -1085,13 +1086,13 @@ watch(currentEvent, async (ev) => {
         {{ notAcceptingReason(currentEvent) }}
       </p>
       <p v-if="eventOptions.ineligible.length && (!currentEvent || isCurrentEventOpen)" class="hint-line" style="margin-top:0.5rem" data-test-id="ineligible-hint">
-        {{ eventOptions.ineligible.length === 1 ? 'One event' : `${eventOptions.ineligible.length} events` }}
-        accepting entries {{ eventOptions.ineligible.length === 1 ? 'isn\'t' : 'aren\'t' }} open to you:
+        {{ eventOptions.ineligible.length === 1 ? $msg('One event') : $msg('{0} events', eventOptions.ineligible.length) }}
+        {{ $msg('accepting entries') }} {{ eventOptions.ineligible.length === 1 ? $msg('isn\'t') : $msg('aren\'t') }} {{ $msg('open to you:') }}
         {{ ineligibleReasons.join(' ') }}
-        <RouterLink to="/profile">Check your Competition details.</RouterLink>
+        <RouterLink to="/profile">{{ $msg('Check your Competition details.') }}</RouterLink>
       </p>
       <p v-else-if="currentEvent && currentEvent.entries_close_at" class="hint-line" style="margin-top:0.5rem">
-        Entries close {{ new Date(currentEvent.entries_close_at).toLocaleString() }}.
+        {{ $msg('Entries close') }} {{ new Date(currentEvent.entries_close_at).toLocaleString() }}.
       </p>
 
       <!-- Reserve banner (migration 040, WA Article 4.1.8 / 4.1.10 / 4.1.12). Shown
@@ -1103,17 +1104,12 @@ watch(currentEvent, async (ev) => {
         <div class="reserve-banner-head">
           <span class="reserve-banner-icon">⏳</span>
           <span class="reserve-banner-title">
-            You're Reserve {{ myListStatus.reserve_position || '?' }} for "{{ currentEvent.name }}"
+            {{ $msg('You\'re Reserve') }} {{ myListStatus.reserve_position || '?' }} {{ $msg('for &quot;') }}{{ currentEvent.name }}"
           </span>
         </div>
         <p class="reserve-banner-body">
-          You don't compete unless the meet manager promotes you (e.g. a primary
-          withdraws — <strong>Article 4.1.12</strong>). If promoted into a final,
-          you'll dive <strong>first</strong> in the start order — per
-          <strong>Article 4.1.8</strong> the lowest-ranked qualifier in the field
-          dives first, and as a reserve you're that diver. You can change your
-          dive sheet up to 30 minutes before the event begins, so keep your
-          list current and you're ready the moment you're promoted.
+          {{ $msg('You don\'t compete unless the meet manager promotes you (e.g. a primary withdraws —') }} <strong>{{ $msg('Article 4.1.12') }}</strong>{{ $msg('). If promoted into a final, you\'ll dive') }} <strong>{{ $msg('first') }}</strong> {{ $msg('in the start order — per') }}
+          <strong>{{ $msg('Article 4.1.8') }}</strong> {{ $msg('the lowest-ranked qualifier in the field dives first, and as a reserve you\'re that diver. You can change your dive sheet up to 30 minutes before the event begins, so keep your list current and you\'re ready the moment you\'re promoted.') }}
         </p>
       </div>
 
@@ -1141,45 +1137,38 @@ watch(currentEvent, async (ev) => {
           </span>
           <span class="advance-banner-title">
             <template v-if="diveListLockExpired">
-              Dive list locked at {{ new Date(currentEvent.dive_list_locks_at).toLocaleString() }}
+              {{ $msg('Dive list locked at') }} {{ new Date(currentEvent.dive_list_locks_at).toLocaleString() }}
             </template>
             <template v-else-if="isSuperFinalFinal && diveListLockCountdown">
-              <strong>Dive change deadline: {{ diveListLockCountdown }}</strong>
-              — locks at {{ new Date(currentEvent.dive_list_locks_at).toLocaleTimeString() }}
+              <strong>{{ $msg('Dive change deadline:') }} {{ diveListLockCountdown }}</strong>
+              {{ $msg('— locks at') }} {{ new Date(currentEvent.dive_list_locks_at).toLocaleTimeString() }}
             </template>
             <template v-else>
-              You've advanced to this event — confirm or edit your list by
+              {{ $msg('You\'ve advanced to this event — confirm or edit your list by') }}
               {{ new Date(currentEvent.dive_list_locks_at).toLocaleString() }}
             </template>
           </span>
         </div>
         <p class="advance-banner-body">
           <template v-if="diveListLockExpired">
-            The lock window has passed. Contact the meet manager for late changes.
+            {{ $msg('The lock window has passed. Contact the meet manager for late changes.') }}
           </template>
           <template v-else-if="isSuperFinalFinal">
-            Super Final has a tighter window than the standard event:
-            change requests must be in at LATEST 5 minutes before the Final
-            (Appendix 3 §4.1 — the 15-min break between Semi Final and Final
-            absorbs the standard 30-min change-of-dives buffer). Confirm
-            below or edit a round to lock your final list in.
+            {{ $msg('Super Final has a tighter window than the standard event: change requests must be in at LATEST 5 minutes before the Final (Appendix 3 §4.1 — the 15-min break between Semi Final and Final absorbs the standard 30-min change-of-dives buffer). Confirm below or edit a round to lock your final list in.') }}
           </template>
           <template v-else>
-            Your dives carried forward from the previous stage. If you're happy with
-            them as-is, click <strong>Confirm</strong>. Otherwise edit any round below
-            and submit — that counts as confirmation. After the deadline the
-            inherited list will be used.
+            {{ $msg('Your dives carried forward from the previous stage. If you\'re happy with them as-is, click') }} <strong>{{ $msg('Confirm') }}</strong>{{ $msg('. Otherwise edit any round below and submit — that counts as confirmation. After the deadline the inherited list will be used.') }}
           </template>
         </p>
         <div v-if="!diveListLockExpired" style="display:flex;gap:0.5rem;margin-top:0.5rem">
           <button type="button" class="btn btn-primary btn-sm"
                   :disabled="confirmingList"
                   @click="confirmInheritedList">
-            {{ confirmingList ? 'Confirming…' : 'Confirm inherited list' }}
+            {{ confirmingList ? $msg('Confirming…') : $msg('Confirm inherited list') }}
           </button>
         </div>
         <p v-if="confirmStatus === 'confirmed'" class="advance-banner-confirmed">
-          ✓ Confirmed.
+          {{ $msg('✓ Confirmed.') }}
         </p>
       </div>
     </div>
@@ -1197,7 +1186,7 @@ watch(currentEvent, async (ev) => {
           class="input"
           type="text"
           autocomplete="off"
-          :placeholder="orgDivers.length ? 'Search by name…' : 'No other divers in your org yet'"
+          :placeholder="orgDivers.length ? $msg('Search by name…') : $msg('No other divers in your org yet')"
           :disabled="!orgDivers.length"
           v-model="partnerSearch"
           @focus="focusPartner"
@@ -1208,7 +1197,7 @@ watch(currentEvent, async (ev) => {
                 type="button"
                 class="partner-clear"
                 @mousedown.prevent="clearPartner"
-                v-tip="'Clear'">✕</button>
+                v-tip="$msg('Clear')">✕</button>
         <ul v-if="partnerOpen && partnerMatches.length" class="partner-dropdown">
           <li v-for="(d, i) in partnerMatches" :key="d.id"
               :class="['partner-row', i === partnerActive ? 'partner-row-active' : '', d.id === partnerId ? 'partner-row-selected' : '']"
@@ -1220,14 +1209,14 @@ watch(currentEvent, async (ev) => {
         </ul>
         <div v-else-if="partnerOpen && !partnerMatches.length && partnerSearch.trim()"
              class="partner-dropdown partner-empty">
-          No divers match "{{ partnerSearch }}".
+          {{ $msg('No divers match &quot;') }}{{ partnerSearch }}".
         </div>
       </div>
       <p v-if="!orgDivers.length" class="hint-line" style="margin-top:0.5rem">
-        No other divers found in your organisation yet. Ask your partner to register first.
+        {{ $msg('No other divers found in your organisation yet. Ask your partner to register first.') }}
       </p>
       <p v-else class="hint-line" style="margin-top:0.5rem">
-        Both you and your partner perform the same dive list — you only submit it from one account.
+        {{ $msg('Both you and your partner perform the same dive list — you only submit it from one account.') }}
       </p>
     </div>
 
@@ -1238,25 +1227,25 @@ watch(currentEvent, async (ev) => {
            tweak before submitting. -->
       <div v-if="matchingTemplates.length || templates.length" class="card template-card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;gap:0.5rem;flex-wrap:wrap">
-          <label class="label" style="margin:0">Saved templates</label>
+          <label class="label" style="margin:0">{{ $msg('Saved templates') }}</label>
           <button class="btn btn-ghost btn-sm" @click="saveTemplateOpen = !saveTemplateOpen">
-            {{ saveTemplateOpen ? 'Cancel' : 'Save current as template' }}
+            {{ saveTemplateOpen ? $msg('Cancel') : $msg('Save current as template') }}
           </button>
         </div>
 
         <div v-if="!matchingTemplates.length" class="hint-line">
-          No templates for this height yet. Build a list, then save it.
+          {{ $msg('No templates for this height yet. Build a list, then save it.') }}
         </div>
         <div v-else class="template-list">
           <div v-for="t in matchingTemplates" :key="t.id" class="template-row">
             <div class="template-id">
               <span class="template-name">{{ t.name }}</span>
               <span v-if="t.height" class="template-height">{{ t.height }}</span>
-              <span class="template-count">{{ (t.dives || []).length }} dive{{ (t.dives || []).length === 1 ? '' : 's' }}</span>
+              <span class="template-count">{{ (t.dives || []).length }} {{ (t.dives || []).length === 1 ? $msg('dive') : $msg('dives') }}</span>
             </div>
             <div class="template-actions">
-              <button class="btn btn-ghost btn-sm" @click="applyTemplate(t)">Load</button>
-              <button class="btn btn-ghost btn-sm" @click="deleteTemplate(t)" v-tip="'Delete template'">✕</button>
+              <button class="btn btn-ghost btn-sm" @click="applyTemplate(t)">{{ $msg('Load') }}</button>
+              <button class="btn btn-ghost btn-sm" @click="deleteTemplate(t)" v-tip="$msg('Delete template')">✕</button>
             </div>
           </div>
         </div>
@@ -1266,13 +1255,13 @@ watch(currentEvent, async (ev) => {
             class="input"
             type="text"
             v-model="saveTemplateName"
-            placeholder='Name (e.g. "3m optionals 2026")'
+            :placeholder="$msg('Name (e.g. &quot;3m optionals 2026&quot;)')"
             @keyup.enter="saveAsTemplate"
           >
           <button class="btn btn-primary btn-sm"
                   :disabled="saveTemplateBusy"
                   @click="saveAsTemplate">
-            {{ saveTemplateBusy ? 'Saving…' : 'Save' }}
+            {{ saveTemplateBusy ? $msg('Saving…') : $msg('Save') }}
           </button>
         </div>
         <div v-if="templateError" class="msg msg-error" style="margin-top:0.6rem">{{ templateError }}</div>
@@ -1280,7 +1269,7 @@ watch(currentEvent, async (ev) => {
 
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
-          <h2 style="font-size:18px;font-weight:600">Step 2 — Your Dive List</h2>
+          <h2 style="font-size:18px;font-weight:600">{{ $msg('Step 2 — Your Dive List') }}</h2>
           <div class="total-bar" style="padding:0.5rem 1rem;background:transparent;border:none">
             <div>
               <div class="total-value">{{ totalDD }}</div>
@@ -1298,9 +1287,9 @@ watch(currentEvent, async (ev) => {
           <div v-for="(s, i) in roundRulesSections" :key="i"
                :class="['rr-summary-row', s.dd_limit != null && s.dd_used > s.dd_limit + 0.001 ? 'rr-over' : '']">
             <div class="rr-summary-head">
-              <span class="rr-summary-label">{{ s.label || `Section ${i + 1}` }}</span>
+              <span class="rr-summary-label">{{ s.label || $msg('Section {0}', i + 1) }}</span>
               <span class="rr-summary-rounds">
-                {{ s.rounds }} dive{{ s.rounds === 1 ? '' : 's' }}
+                {{ s.rounds }} {{ s.rounds === 1 ? $msg('dive') : $msg('dives') }}
                 <span class="rr-summary-range">(R{{ s.start_round }}–{{ s.end_round }})</span>
               </span>
             </div>
@@ -1308,9 +1297,9 @@ watch(currentEvent, async (ev) => {
               <span v-if="s.dd_limit != null">
                 DD <strong>{{ s.dd_used.toFixed(1) }}</strong> / {{ s.dd_limit.toFixed(1) }}
               </span>
-              <span v-else>DD <strong>{{ s.dd_used.toFixed(1) }}</strong> (no cap)</span>
+              <span v-else>DD <strong>{{ s.dd_used.toFixed(1) }}</strong> {{ $msg('(no cap)') }}</span>
               <span v-if="s.min_distinct_groups != null">
-                · groups: <strong>{{ s.groups_used.length }}</strong> / {{ s.min_distinct_groups }} required
+                {{ $msg('· groups:') }} <strong>{{ s.groups_used.length }}</strong> / {{ s.min_distinct_groups }} {{ $msg('required') }}
               </span>
             </div>
           </div>
@@ -1331,16 +1320,16 @@ watch(currentEvent, async (ev) => {
             <div class="row-info" v-if="dive">
               <div class="row-code">
                 {{ dive.dive_code }}<span class="result-pos">{{ dive.position }}</span>
-                <span v-if="isPrescribedRound(idx)" class="row-lock-tag" v-tip="'Operator-prescribed dive — can\'t be changed'">🔒 prescribed</span>
+                <span v-if="isPrescribedRound(idx)" class="row-lock-tag" v-tip="$msg('Operator-prescribed dive — can\'t be changed')">{{ $msg('🔒 prescribed') }}</span>
               </div>
               <div class="row-desc">{{ diveDescription(dive) }}</div>
             </div>
             <div class="row-info" v-else>
               <div class="row-placeholder">
                 <template v-if="prescribedDives[idx]?.slot_height != null">
-                  Tap to select a {{ prescribedDives[idx].slot_height }}m dive…
+                  {{ $msg('Tap to select a') }} {{ prescribedDives[idx].slot_height }}{{ $msg('m dive…') }}
                 </template>
-                <template v-else>Tap to select dive…</template>
+                <template v-else>{{ $msg('Tap to select dive…') }}</template>
               </div>
             </div>
             <div v-if="dive" class="row-dd">DD {{ dive.dd }}</div>
@@ -1355,7 +1344,7 @@ watch(currentEvent, async (ev) => {
              submit button locks until cleared. -->
         <div v-if="roundRulesValidation && !roundRulesValidation.valid && selectedDives.some(d => d)"
              class="rr-violations">
-          <div class="rr-violations-head">⚠ Round rules not met</div>
+          <div class="rr-violations-head">{{ $msg('⚠ Round rules not met') }}</div>
           <ul>
             <li v-for="msg in roundRulesValidation.errors" :key="msg">{{ msg }}</li>
           </ul>
@@ -1374,10 +1363,10 @@ watch(currentEvent, async (ev) => {
                 v-tip="!isCurrentEventOpen
                   ? notAcceptingReason(currentEvent)
                   : (roundRulesValidation && !roundRulesValidation.valid)
-                    ? 'Resolve round-rule violations above before submitting'
-                    : 'Submit your dive list for this event'">
+                    ? $msg('Resolve round-rule violations above before submitting')
+                    : $msg('Submit your dive list for this event')">
           {{ loading ? $t('competitor.saving')
-             : !isCurrentEventOpen ? 'Entries closed'
+             : !isCurrentEventOpen ? $msg('Entries closed')
              : (roundRulesValidation && !roundRulesValidation.valid) ? $t('competitor.validate_warning')
              : $t('competitor.submit_list') }}
         </button>
@@ -1390,21 +1379,21 @@ watch(currentEvent, async (ev) => {
     <div class="modal" style="max-width:560px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
         <div style="display:flex;align-items:center;gap:0.75rem">
-          <h3 style="font-size:18px;font-weight:600">Find Dive</h3>
-          <span v-if="activeEventHeight !== null" class="lock-badge">{{ activeEventHeight }}m board</span>
-          <span v-else-if="currentEvent?.is_mixed_height" class="lock-badge mixed-badge">Mixed boards</span>
+          <h3 style="font-size:18px;font-weight:600">{{ $msg('Find Dive') }}</h3>
+          <span v-if="activeEventHeight !== null" class="lock-badge">{{ activeEventHeight }}{{ $msg('m board') }}</span>
+          <span v-else-if="currentEvent?.is_mixed_height" class="lock-badge mixed-badge">{{ $msg('Mixed boards') }}</span>
         </div>
-        <button class="btn btn-ghost btn-sm" @click="showModal = false">Cancel</button>
+        <button class="btn btn-ghost btn-sm" @click="showModal = false">{{ $msg('Cancel') }}</button>
       </div>
       <div class="search-input-wrap" style="margin-bottom:1rem">
         <svg class="search-icon" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35" stroke-linecap="round"/></svg>
-        <input class="input" type="text" v-model="searchInput" placeholder="Search code or description (e.g. 101C)..." style="padding-inline-start:2.5rem">
+        <input class="input" type="text" v-model="searchInput" :placeholder="$msg('Search code or description (e.g. 101C)...')" style="padding-inline-start:2.5rem">
       </div>
       <div v-if="activeEventHeight === null" class="height-pills">
         <button
           :class="['pill', activeHeightFilter === null ? 'active' : '']"
           @click="setHeightFilter(null)"
-        >All</button>
+        >{{ $msg('All') }}</button>
         <button
           v-for="h in allHeights"
           :key="h"
@@ -1413,7 +1402,7 @@ watch(currentEvent, async (ev) => {
         >{{ h }}m</button>
       </div>
       <div style="max-height:340px;overflow-y:auto;overflow-x:clip">
-        <p v-if="!searchResults.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:1.5rem">No dives found</p>
+        <p v-if="!searchResults.length" style="color:var(--text-3);font-size:12px;text-align:center;padding:1.5rem">{{ $msg('No dives found') }}</p>
         <div
           v-for="d in searchResults"
           :key="d.id"

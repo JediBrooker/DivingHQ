@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../lib/service-copy.js');
 // Auth routes, pulled out of the single-file server.js as the
 // first slice of an incremental modularisation. This module
 // exports a factory that takes the wiring it needs (pool,
@@ -63,7 +64,7 @@ function includeBodyToken(req) {
 // Postgres's own "Key (username)=(bob) already exists." (err.detail),
 // which also leaks whatever a future constraint's detail holds, so
 // neither sends err.detail any more.
-const USERNAME_TAKEN = { error: "That username is taken. Pick another one.", code: "username_taken" };
+const USERNAME_TAKEN = { get error() { return serviceText('That username is taken. Pick another one.') }, code: "username_taken" };
 function isUsernameClash(err) {
   return err && err.code === "23505" && err.constraint === "users_username_key";
 }
@@ -288,8 +289,8 @@ async function resolveCountryOrg(client, country) {
 // The 409 body for a signup that hits a pending federation.
 function federationPendingBody(country) {
   return {
-    error: `${country.name}'s federation has registered on DivingHQ and is waiting for approval. `
-      + `Try again once it's approved, or contact ${supportContact()}.`,
+    error: serviceText('{0}\'s federation has registered on DivingHQ and is waiting for approval. ', country.name)
+      + serviceText('Try again once it\'s approved, or contact {0}.', supportContact()),
     code: "federation_pending",
   };
 }
@@ -369,9 +370,9 @@ module.exports = function createAuthRouter({
     // Couldn't check the session (DB blip): say so. A 401 here would
     // read as "you're signed out" and the SPA would drop the session.
     if (!req.user && req.authUnavailable) {
-      return res.status(503).json({ error: "Auth temporarily unavailable" });
+      return res.status(503).json({ error: serviceText('Auth temporarily unavailable') });
     }
-    if (!req.user) return res.status(401).json({ error: "Not authenticated" });
+    if (!req.user) return res.status(401).json({ error: serviceText('Not authenticated') });
     try {
       // Rebuild from the DB so a role/locale change since the cookie
       // was minted is reflected without forcing a re-login. Same goes
@@ -381,7 +382,7 @@ module.exports = function createAuthRouter({
       res.json({ user: payload });
     } catch (err) {
       console.error("[Auth Me Error]", err.message);
-      res.status(500).json({ error: "Failed to load session" });
+      res.status(500).json({ error: serviceText('Failed to load session') });
     }
   });
 
@@ -392,7 +393,7 @@ module.exports = function createAuthRouter({
     try {
       res.json({ ticket: mintSocketTicket(req.user, JWT_SECRET), user_id: req.user.id });
     } catch {
-      res.status(401).json({ error: "Please sign in again" });
+      res.status(401).json({ error: serviceText('Please sign in again') });
     }
   });
 
@@ -414,7 +415,7 @@ module.exports = function createAuthRouter({
     // a non-string and throws. That was leaking 500 vs 401, which
     // a probing attacker could use to distinguish "user exists".
     if (typeof username !== "string" || typeof password !== "string") {
-      return res.status(401).json({ error: "Invalid username or password" });
+      return res.status(401).json({ error: serviceText('Invalid username or password') });
     }
     try {
       // Pull only the columns we need. Defence in depth: a future
@@ -444,7 +445,7 @@ module.exports = function createAuthRouter({
       const hashToCheck = (user && !user.deleted_at) ? user.password : DUMMY_BCRYPT_HASH;
       const passwordOk = await bcrypt.compare(password, hashToCheck || DUMMY_BCRYPT_HASH);
       if (!user || user.deleted_at != null || !passwordOk)
-        return res.status(401).json({ error: "Invalid username or password" });
+        return res.status(401).json({ error: serviceText('Invalid username or password') });
 
       if (isKnownUnderMinimumAge(user.date_of_birth)) {
         return res.status(403).json(AGE_RESTRICTION);
@@ -470,7 +471,7 @@ module.exports = function createAuthRouter({
       // created after the deploy that haven't clicked the link.
       if (user.email_verified_at == null) {
         return res.status(403).json({
-          error: "Please verify your email — check your inbox for the link we sent at sign-up.",
+          error: serviceText('Please verify your email — check your inbox for the link we sent at sign-up.'),
           code: "email_not_verified",
         });
       }
@@ -484,8 +485,8 @@ module.exports = function createAuthRouter({
         const pending = user.org_status === "pending";
         return res.status(403).json({
           error: pending
-            ? "Your organisation is still waiting for approval. We'll email you as soon as it's reviewed."
-            : `Your organisation's access to DivingHQ has been suspended. If you think this is a mistake, contact ${supportContact()}.`,
+            ? serviceText('Your organisation is still waiting for approval. We\'ll email you as soon as it\'s reviewed.')
+            : serviceText('Your organisation\'s access to DivingHQ has been suspended. If you think this is a mistake, contact {0}.', supportContact()),
           code: pending ? "org_pending" : "org_suspended",
         });
       }
@@ -507,7 +508,7 @@ module.exports = function createAuthRouter({
       await sendSession(req, res, user.id, { withExtras: true });
     } catch (err) {
       console.error("[Login Error]", err.message);
-      res.status(500).json({ error: "Login failed" });
+      res.status(500).json({ error: serviceText('Login failed') });
     }
   });
 
@@ -548,16 +549,16 @@ module.exports = function createAuthRouter({
   router.post("/api/auth/login/totp", authLimiter, async (req, res) => {
     const { totp_token, code } = req.body || {};
     if (!totp_token || !code) {
-      return res.status(400).json({ error: "totp_token and code are required" });
+      return res.status(400).json({ error: serviceText('totp_token and code are required') });
     }
     let decoded;
     try {
       decoded = jwt.verify(totp_token, JWT_SECRET, { algorithms: ["HS256"] });
     } catch {
-      return res.status(401).json({ error: "TOTP step-up token is invalid or expired" });
+      return res.status(401).json({ error: serviceText('TOTP step-up token is invalid or expired') });
     }
     if (decoded.type !== "totp_pending" || !decoded.sub) {
-      return res.status(401).json({ error: "TOTP step-up token is invalid" });
+      return res.status(401).json({ error: serviceText('TOTP step-up token is invalid') });
     }
     try {
       const u = await pool.query(
@@ -567,7 +568,7 @@ module.exports = function createAuthRouter({
       );
       const user = u.rows[0];
       if (!user || user.totp_enabled_at == null) {
-        return res.status(401).json({ error: "TOTP not enabled for this user" });
+        return res.status(401).json({ error: serviceText('TOTP not enabled for this user') });
       }
 
       // Try TOTP first (six digits). Fall back to recovery code
@@ -582,18 +583,18 @@ module.exports = function createAuthRouter({
         accepted = consumedRecovery;
       }
       if (!accepted) {
-        return res.status(401).json({ error: "Invalid TOTP / recovery code" });
+        return res.status(401).json({ error: serviceText('Invalid TOTP / recovery code') });
       }
 
       await sendSession(req, res, user.id, {
         withExtras: true,
         after: consumedRecovery
-          ? { warning: "Recovery code consumed. Re-generate your recovery codes when convenient." }
+          ? { warning: serviceText('Recovery code consumed. Re-generate your recovery codes when convenient.') }
           : {},
       });
     } catch (err) {
       console.error("[Login TOTP Error]", err.message);
-      res.status(500).json({ error: "TOTP login failed" });
+      res.status(500).json({ error: serviceText('TOTP login failed') });
     }
   });
 
@@ -645,7 +646,7 @@ module.exports = function createAuthRouter({
       });
     } catch (err) {
       console.error("[2FA Status Error]", err.message);
-      res.status(500).json({ error: "Couldn't load 2FA status" });
+      res.status(500).json({ error: serviceText('Couldn\'t load 2FA status') });
     }
   });
 
@@ -656,10 +657,10 @@ module.exports = function createAuthRouter({
         [req.user.id],
       );
       const user = u.rows[0];
-      if (!user) return res.status(404).json({ error: "User not found" });
+      if (!user) return res.status(404).json({ error: serviceText('User not found') });
       if (user.totp_enabled_at != null) {
         return res.status(409).json({
-          error: "2FA is already enabled. Disable it first if you want to re-set it up.",
+          error: serviceText('2FA is already enabled. Disable it first if you want to re-set it up.'),
         });
       }
       const { base32, otpauth_url, qr_data_url } = await totp.generateSecret(user.username);
@@ -691,14 +692,14 @@ module.exports = function createAuthRouter({
       });
     } catch (err) {
       console.error("[2FA Setup Error]", err.message);
-      res.status(500).json({ error: "Couldn't start 2FA setup" });
+      res.status(500).json({ error: serviceText('Couldn\'t start 2FA setup') });
     }
   });
 
   router.post("/api/auth/2fa/confirm", authLimiter, verifyToken, async (req, res) => {
     const { code } = req.body || {};
     if (typeof code !== "string" || !/^\d{6}$/.test(code)) {
-      return res.status(400).json({ error: "code must be the 6-digit TOTP from your authenticator" });
+      return res.status(400).json({ error: serviceText('code must be the 6-digit TOTP from your authenticator') });
     }
     try {
       const u = await pool.query(
@@ -707,14 +708,14 @@ module.exports = function createAuthRouter({
       );
       const user = u.rows[0];
       if (!user || !user.totp_secret) {
-        return res.status(400).json({ error: "Run /api/auth/2fa/setup first" });
+        return res.status(400).json({ error: serviceText('Run /api/auth/2fa/setup first') });
       }
       if (user.totp_enabled_at != null) {
-        return res.status(409).json({ error: "2FA already enabled" });
+        return res.status(409).json({ error: serviceText('2FA already enabled') });
       }
       const matchedStep = totp.verifyTokenDelta(user.totp_secret, code);
       if (matchedStep == null) {
-        return res.status(401).json({ error: "Code didn't verify against the new secret. Check your authenticator clock and try again." });
+        return res.status(401).json({ error: serviceText('Code didn\'t verify against the new secret. Check your authenticator clock and try again.') });
       }
       await withTx(pool, async (client) => {
         // Record the consumed step alongside the enable stamp so
@@ -733,17 +734,17 @@ module.exports = function createAuthRouter({
         // in on is forced through the new 2FA flow on next request.
         await bumpTokenVersion(client, req.user.id);
       });
-      res.json({ ok: true, message: "2FA enabled. You'll be asked for a code on your next login." });
+      res.json({ ok: true, message: serviceText('2FA enabled. You\'ll be asked for a code on your next login.') });
     } catch (err) {
       console.error("[2FA Confirm Error]", err.message);
-      res.status(500).json({ error: "Couldn't confirm 2FA" });
+      res.status(500).json({ error: serviceText('Couldn\'t confirm 2FA') });
     }
   });
 
   router.post("/api/auth/2fa/disable", authLimiter, verifyToken, async (req, res) => {
     const { password, code } = req.body || {};
     if (typeof password !== "string" || !password) {
-      return res.status(400).json({ error: "Password is required to disable 2FA" });
+      return res.status(400).json({ error: serviceText('Password is required to disable 2FA') });
     }
     try {
       const u = await pool.query(
@@ -752,13 +753,13 @@ module.exports = function createAuthRouter({
         [req.user.id],
       );
       const user = u.rows[0];
-      if (!user) return res.status(404).json({ error: "User not found" });
+      if (!user) return res.status(404).json({ error: serviceText('User not found') });
       if (user.totp_enabled_at == null) {
-        return res.status(409).json({ error: "2FA isn't enabled" });
+        return res.status(409).json({ error: serviceText('2FA isn\'t enabled') });
       }
       const passwordOk = await bcrypt.compare(password, user.password);
       if (!passwordOk) {
-        return res.status(401).json({ error: "Password is incorrect" });
+        return res.status(401).json({ error: serviceText('Password is incorrect') });
       }
       // Require a TOTP or recovery code as proof of authenticator
       // access. Without this, anyone with a hijacked session +
@@ -778,7 +779,7 @@ module.exports = function createAuthRouter({
       }
       if (!codeOk) {
         return res.status(401).json({
-          error: "Provide a current 6-digit TOTP or a recovery code to disable 2FA",
+          error: serviceText('Provide a current 6-digit TOTP or a recovery code to disable 2FA'),
         });
       }
       await withTx(pool, async (client) => {
@@ -796,10 +797,10 @@ module.exports = function createAuthRouter({
         // is the consistent posture after every privilege change.
         await bumpTokenVersion(client, req.user.id);
       });
-      res.json({ ok: true, message: "2FA disabled. Re-enable from your account settings any time." });
+      res.json({ ok: true, message: serviceText('2FA disabled. Re-enable from your account settings any time.') });
     } catch (err) {
       console.error("[2FA Disable Error]", err.message);
-      res.status(500).json({ error: "Couldn't disable 2FA" });
+      res.status(500).json({ error: serviceText('Couldn\'t disable 2FA') });
     }
   });
 
@@ -822,16 +823,16 @@ module.exports = function createAuthRouter({
   // Best-effort in-app heads-up to every sysadmin. Fire and forget: the
   // lookup runs here, and lib/notices does the push without throwing.
   function notifySysadminsOfClub({ clubName, orgId, countryName, startedCountry }) {
-    const where = countryName || "an unclaimed country";
-    const tag = "Club Created Notification Skipped";
+    const where = countryName || serviceText('an unclaimed country');
+    const tag = serviceText('Club Created Notification Skipped');
     sysadminIds(pool)
       .then((userIds) => notices.deliver({ push }, [{
         userIds,
         category:   "club_created",
-        title:      `New club: ${clubName}`,
+        title:      noticeText('New club: {0}', clubName),
         body:       startedCountry
-          ? `First club on DivingHQ from ${where}. The country account was created unclaimed.`
-          : `A new club joined ${where}, which has no federation on DivingHQ yet.`,
+          ? noticeText('First club on DivingHQ from {0}. The country account was created unclaimed.', where)
+          : noticeText('A new club joined {0}, which has no federation on DivingHQ yet.', where),
         data:       { org_id: orgId, club_name: clubName },
         action_url: "/clubs",
         email:      false,
@@ -840,7 +841,7 @@ module.exports = function createAuthRouter({
   }
 
   router.post("/api/auth/register", authLimiter, (req, res, next) => {
-    if (!signupsOpen()) return res.status(403).json({ error: "Account creation is coming soon.", code: "signups_disabled" });
+    if (!signupsOpen()) return res.status(403).json({ error: serviceText('Account creation is coming soon.'), code: "signups_disabled" });
     requireAgeDeclaration(req, res, next);
   }, async (req, res) => {
     const {
@@ -853,15 +854,15 @@ module.exports = function createAuthRouter({
     // which of several federations in one country the registrant picked.
     const country = org_id ? null : countryByCode(country_code);
     if (!org_id && !country) {
-      return res.status(400).json({ error: "Pick your country" });
+      return res.status(400).json({ error: serviceText('Pick your country') });
     }
     // Same answers as an id that matches nothing, rather than the 500 a
     // failed uuid cast used to give.
     if (org_id && !isUuid(org_id)) {
-      return res.status(400).json({ error: "Organisation not found or not yet active" });
+      return res.status(400).json({ error: serviceText('Organisation not found or not yet active') });
     }
     if (club_id && !isUuid(club_id)) {
-      return res.status(400).json({ error: "Selected club doesn't belong to that organisation" });
+      return res.status(400).json({ error: serviceText('Selected club doesn\'t belong to that organisation') });
     }
 
     const fullName = safeText(req.body?.full_name, 100);
@@ -873,22 +874,22 @@ module.exports = function createAuthRouter({
     // those secondary channels.
     const cleanUsername = safeText(username, 50);
     if (!cleanUsername) {
-      return res.status(400).json({ error: "Username is required" });
+      return res.status(400).json({ error: serviceText('Username is required') });
     }
     if (!USERNAME_RE.test(cleanUsername)) {
       return res.status(400).json({
-        error: "Username must be 2–50 characters of letters, digits, dot, underscore, or hyphen",
+        error: serviceText('Username must be 2–50 characters of letters, digits, dot, underscore, or hyphen'),
       });
     }
     if (!fullName) {
-      return res.status(400).json({ error: "Full name is required" });
+      return res.status(400).json({ error: serviceText('Full name is required') });
     }
     const pwErr = validatePassword(password);
     if (pwErr) return res.status(400).json({ error: pwErr });
     // users.email is varchar(255); a longer one failed the INSERT and came
     // back a 500. Same cap as register-org and the email change.
     if (typeof email !== "string" || email.length > 254 || !EMAIL_RE.test(email)) {
-      return res.status(400).json({ error: "A valid email address is required for verification" });
+      return res.status(400).json({ error: serviceText('A valid email address is required for verification') });
     }
     // Competition details. Every entry path checks the event's gender and
     // age group against these (lib/entry-eligibility.js), so an account
@@ -901,8 +902,8 @@ module.exports = function createAuthRouter({
     // younger diver gets a junior profile a parent or the club looks after.
     if (isKnownUnderMinimumAge(date_of_birth)) {
       return res.status(403).json({
-        error: `DivingHQ accounts are for people aged ${MINIMUM_DIRECT_USE_AGE} and older. `
-          + "A parent, coach or club admin can add a younger diver as a junior profile instead.",
+        error: serviceText('DivingHQ accounts are for people aged {0} and older. ', MINIMUM_DIRECT_USE_AGE)
+          + serviceText('A parent, coach or club admin can add a younger diver as a junior profile instead.'),
         code: "minimum_age",
         junior_profiles: "/guide/junior-divers",
       });
@@ -929,12 +930,12 @@ module.exports = function createAuthRouter({
         }
         if (found.closed) {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: `Signups from ${country.name} are paused. Contact ${supportContact()}.` });
+          return res.status(400).json({ error: serviceText('Signups from {0} are paused. Contact {1}.', country.name, supportContact()) });
         }
         if (found.choose) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "More than one organisation runs diving in that country, pick yours",
+            error: serviceText('More than one organisation runs diving in that country, pick yours'),
             code: "org_choice_required",
           });
         }
@@ -960,7 +961,7 @@ module.exports = function createAuthRouter({
           await client.query("ROLLBACK");
           return res
             .status(400)
-            .json({ error: "Organisation not found or not yet active" });
+            .json({ error: serviceText('Organisation not found or not yet active') });
         }
         orgId = org.rows[0].id;
         orgClaimState = org.rows[0].claim_state;
@@ -976,7 +977,7 @@ module.exports = function createAuthRouter({
       if (unclaimed && requested_role === "meet_manager") {
         await client.query("ROLLBACK");
         return res.status(400).json({
-          error: "Meet managers are appointed by club admins in countries without a federation on DivingHQ yet",
+          error: serviceText('Meet managers are appointed by club admins in countries without a federation on DivingHQ yet'),
         });
       }
 
@@ -994,7 +995,7 @@ module.exports = function createAuthRouter({
           await client.query("ROLLBACK");
           return res
             .status(400)
-            .json({ error: "Selected club doesn't belong to that organisation" });
+            .json({ error: serviceText('Selected club doesn\'t belong to that organisation') });
         }
         resolvedClubId = club_id;
         clubStatus = "active";
@@ -1020,7 +1021,7 @@ module.exports = function createAuthRouter({
           regionId = pick?.id || null;
           if (!regionId) {
             await client.query("ROLLBACK");
-            return res.status(400).json({ error: "Pick which state or region your club is in", code: "region_required" });
+            return res.status(400).json({ error: serviceText('Pick which state or region your club is in'), code: "region_required" });
           }
           // Where there's no federation, a region its state body has
           // claimed decides which clubs it takes (PUT /api/clubs/:id/region
@@ -1158,7 +1159,7 @@ module.exports = function createAuthRouter({
 
       res.status(201).json({
         message:
-          "Registration successful. Check your email for a verification link before signing in.",
+          serviceText('Registration successful. Check your email for a verification link before signing in.'),
         // Lets the page say "your club is waiting for {org}" straight away.
         club_status: clubStatus,
         org_name: orgName,
@@ -1167,7 +1168,7 @@ module.exports = function createAuthRouter({
       await client.query("ROLLBACK");
       if (isUsernameClash(err)) return res.status(409).json(USERNAME_TAKEN);
       console.error("[Register Error]", err.message);
-      res.status(500).json({ error: "Registration failed" });
+      res.status(500).json({ error: serviceText('Registration failed') });
     } finally {
       client.release();
     }
@@ -1196,15 +1197,15 @@ module.exports = function createAuthRouter({
   // re-presenting the same token has no effect.
   router.post("/api/auth/verify-email", authLimiter, async (req, res) => {
     const { token } = req.body || {};
-    if (!token) return res.status(400).json({ error: "Verification token required" });
+    if (!token) return res.status(400).json({ error: serviceText('Verification token required') });
     let decoded;
     try {
       decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] });
     } catch {
-      return res.status(400).json({ error: "Verification link is invalid or has expired" });
+      return res.status(400).json({ error: serviceText('Verification link is invalid or has expired') });
     }
     if (decoded.type !== "email_verify" || !decoded.sub) {
-      return res.status(400).json({ error: "Verification link is invalid" });
+      return res.status(400).json({ error: serviceText('Verification link is invalid') });
     }
     try {
       const r = await pool.query(
@@ -1216,7 +1217,7 @@ module.exports = function createAuthRouter({
         [decoded.sub],
       );
       if (!r.rows.length) {
-        return res.status(400).json({ error: "Verification link is invalid" });
+        return res.status(400).json({ error: serviceText('Verification link is invalid') });
       }
       const { fresh, org_status: orgStatus } = r.rows[0];
       const opened = await afterInboxProven(decoded.sub);
@@ -1233,7 +1234,7 @@ module.exports = function createAuthRouter({
       res.json({ ok: true, next });
     } catch (err) {
       console.error("[Verify Email Error]", err.message);
-      res.status(500).json({ error: "Verification failed" });
+      res.status(500).json({ error: serviceText('Verification failed') });
     }
   });
 
@@ -1279,7 +1280,7 @@ module.exports = function createAuthRouter({
 
   // Register a new organisation + its founding org_admin
   router.post("/api/auth/register-org", authLimiter, (req, res, next) => {
-    if (!signupsOpen()) return res.status(403).json({ error: "Account creation is coming soon.", code: "signups_disabled" });
+    if (!signupsOpen()) return res.status(403).json({ error: serviceText('Account creation is coming soon.'), code: "signups_disabled" });
     requireAgeDeclaration(req, res, next);
   }, async (req, res) => {
     const { org_name, country_code, slug, username, password, full_name, email, region_code, website } =
@@ -1294,8 +1295,8 @@ module.exports = function createAuthRouter({
     const cleanFullName = safeText(full_name, 100);
     const cleanSlug     = safeText(slug, 60);
     const cleanUsername = safeText(username, 50);
-    if (!cleanOrgName)  return res.status(400).json({ error: "Organisation name is required" });
-    if (!cleanFullName) return res.status(400).json({ error: "Full name is required" });
+    if (!cleanOrgName)  return res.status(400).json({ error: serviceText('Organisation name is required') });
+    if (!cleanFullName) return res.status(400).json({ error: serviceText('Full name is required') });
     // The slug is made from the name further down, the form stopped
     // asking for it. Older clients (and the test fixtures) still send one,
     // and that's fine as long as it's URL-safe: slugs end up in public
@@ -1303,13 +1304,13 @@ module.exports = function createAuthRouter({
     // future deep-link might not escape.
     if (cleanSlug && !/^[a-z0-9-]{2,60}$/.test(cleanSlug)) {
       return res.status(400).json({
-        error: "slug must be 2-60 chars of lowercase letters, digits, or hyphens",
+        error: serviceText('slug must be 2-60 chars of lowercase letters, digits, or hyphens'),
       });
     }
-    if (!cleanUsername) return res.status(400).json({ error: "Username is required" });
+    if (!cleanUsername) return res.status(400).json({ error: serviceText('Username is required') });
     if (!USERNAME_RE.test(cleanUsername)) {
       return res.status(400).json({
-        error: "Username must be 2-50 characters of letters, digits, dot, underscore, or hyphen",
+        error: serviceText('Username must be 2-50 characters of letters, digits, dot, underscore, or hyphen'),
       });
     }
     const pwErr = validatePassword(password);
@@ -1320,14 +1321,14 @@ module.exports = function createAuthRouter({
     if (typeof email !== "string"
         || email.length > 254
         || !EMAIL_RE.test(email)) {
-      return res.status(400).json({ error: "A valid email address is required" });
+      return res.status(400).json({ error: serviceText('A valid email address is required') });
     }
     // Country is required, alpha-3 only. Signups find their federation by
     // country (/api/orgs/by-country), so an org registered without one, or
     // with a 2-letter code, was an org nobody could ever join.
     if (typeof country_code !== "string" || !/^[A-Z]{3}$/.test(country_code)) {
       return res.status(400).json({
-        error: "Pick your organisation's country (a 3-letter ISO code such as AUS)",
+        error: serviceText('Pick your organisation\'s country (a 3-letter ISO code such as AUS)'),
         code: "country_required",
       });
     }
@@ -1365,14 +1366,14 @@ module.exports = function createAuthRouter({
           let orgRow = unclaimedOrg || (claimedOrgs.length === 1 ? claimedOrgs[0] : null);
           if (!orgRow) {
             if (claimedOrgs.length > 1) {
-              return await refuse(409, { error: `Several federations share this country on DivingHQ. Contact ${supportContact()} to claim your region.`, code: "claim_needs_support" });
+              return await refuse(409, { error: serviceText('Several federations share this country on DivingHQ. Contact {0} to claim your region.', supportContact()), code: "claim_needs_support" });
             }
             // Nobody from this country is here yet. Start its account so
             // the state body has something to claim a region of.
             const found = await resolveCountryOrg(client, country);
             if (found.pending) return await refuse(409, federationPendingBody(country));
             if (found.closed || found.choose) {
-              return await refuse(409, { error: `Contact ${supportContact()} to claim your region.`, code: "claim_needs_support" });
+              return await refuse(409, { error: serviceText('Contact {0} to claim your region.', supportContact()), code: "claim_needs_support" });
             }
             orgRow = { id: found.id, claim_state: found.claim_state };
           }
@@ -1382,7 +1383,7 @@ module.exports = function createAuthRouter({
             [orgRow.id, regionCode],
           )).rows[0];
           if (!rg) {
-            return await refuse(400, { error: "That region isn't set up on DivingHQ for this country", code: "region_unknown" });
+            return await refuse(400, { error: serviceText('That region isn\'t set up on DivingHQ for this country'), code: "region_unknown" });
           }
           // A claimed region whose admins have all gone (removed by the
           // sysadmin, or every one of them deleted their account) has
@@ -1390,15 +1391,15 @@ module.exports = function createAuthRouter({
           // claim rather than stuck until support steps in. Approval
           // just stamps claimed_name again and adds the new admin.
           if (rg.claim_state === "claimed" && (await liveAdminCount(client, "region", rg.id)) > 0) {
-            return await refuse(409, { error: `That region already has its body on DivingHQ. If that's wrong, contact ${supportContact()}.`, code: "already_claimed" });
+            return await refuse(409, { error: serviceText('That region already has its body on DivingHQ. If that\'s wrong, contact {0}.', supportContact()), code: "already_claimed" });
           }
           target = { kind: "region", id: rg.id, orgId: orgRow.id };
         } else {
           let orgId = unclaimedOrg?.id;
           if (!orgId && claimedOrgs.length) {
             return await refuse(409, {
-              error: `${claimedOrgs[0].name} already runs ${country.name} on DivingHQ. `
-                + `A state or regional body can claim its region instead. Otherwise, contact ${supportContact()}.`,
+              error: serviceText('{0} already runs {1} on DivingHQ. ', claimedOrgs[0].name, country.name)
+                + serviceText('A state or regional body can claim its region instead. Otherwise, contact {0}.', supportContact()),
               code: "already_claimed",
             });
           }
@@ -1406,7 +1407,7 @@ module.exports = function createAuthRouter({
             const found = await resolveCountryOrg(client, country);
             if (found.pending) return await refuse(409, federationPendingBody(country));
             if (found.closed || found.choose || found.claim_state !== "unclaimed") {
-              return await refuse(409, { error: `Contact ${supportContact()} to register for ${country.name}.`, code: "claim_needs_support" });
+              return await refuse(409, { error: serviceText('Contact {0} to register for {1}.', supportContact(), country.name), code: "claim_needs_support" });
             }
             orgId = found.id;
           }
@@ -1438,13 +1439,13 @@ module.exports = function createAuthRouter({
         // is clicked, see the verify-email handler.
         sendVerifyEmailEmail(claimant, mintVerifyToken(claimant), { req }).catch(() => {});
         const who = {
-          clubs:    "the clubs already on DivingHQ there vote on it",
-          regions:  "the states and provinces already on DivingHQ vote on it",
-          parent:   "your federation decides",
-          sysadmin: "DivingHQ reviews it",
+          clubs:    serviceText('the clubs already on DivingHQ there vote on it'),
+          regions:  serviceText('the states and provinces already on DivingHQ vote on it'),
+          parent:   serviceText('your federation decides'),
+          sysadmin: serviceText('DivingHQ reviews it'),
         }[claim.approver];
         return res.status(201).json({
-          message: `Verify your email to open your claim. Then ${who}.`,
+          message: serviceText('Verify your email to open your claim. Then {0}.', who),
           claim_id: claim.id,
           approver: claim.approver,
           target_kind: target.kind,
@@ -1467,7 +1468,7 @@ module.exports = function createAuthRouter({
       }
       if (!orgId) {
         await client.query("ROLLBACK");
-        return res.status(400).json({ error: "That organisation slug is already taken" });
+        return res.status(400).json({ error: serviceText('That organisation slug is already taken') });
       }
 
       const hash = await bcrypt.hash(password, 12);
@@ -1504,8 +1505,8 @@ module.exports = function createAuthRouter({
         .then((userIds) => notices.deliver({ push }, [{
           userIds,
           category:   "org_pending",
-          title:      `${cleanOrgName} is awaiting approval`,
-          body:       "A new federation registered and needs a system admin to review it.",
+          title:      noticeText('{0} is awaiting approval', cleanOrgName),
+          body:       noticeText('A new federation registered and needs a system admin to review it.'),
           data:       { org_id: orgId, org_name: cleanOrgName },
           action_url: "/users",
           email:      false,
@@ -1515,7 +1516,7 @@ module.exports = function createAuthRouter({
       res
         .status(201)
         .json({
-          message: "Organisation registered. Check your email for a verification link before signing in.",
+          message: serviceText('Organisation registered. Check your email for a verification link before signing in.'),
           org_id: orgId,
         });
     } catch (err) {
@@ -1528,10 +1529,10 @@ module.exports = function createAuthRouter({
       if (err.constraint === "organisations_slug_key")
         return res
           .status(400)
-          .json({ error: "That organisation slug is already taken" });
+          .json({ error: serviceText('That organisation slug is already taken') });
       res
         .status(500)
-        .json({ error: "Organisation registration failed" });
+        .json({ error: serviceText('Organisation registration failed') });
     } finally {
       client.release();
     }
@@ -1554,7 +1555,7 @@ module.exports = function createAuthRouter({
     standardHeaders: "draft-7",
     legacyHeaders: false,
     keyGenerator: (req) => `password-change:${req.user.id}`,
-    message: { error: "Too many attempts, please try again in 15 minutes." },
+    message: () => ({ error: serviceText('Too many attempts, please try again in 15 minutes.') }),
     skip: () => process.env.RATE_LIMIT_DISABLED === "true",
   });
 
@@ -1563,7 +1564,7 @@ module.exports = function createAuthRouter({
     // bcrypt throws on anything but a string, which came back as a 500.
     if (typeof current_password !== "string" || typeof new_password !== "string"
         || !current_password || !new_password) {
-      return res.status(400).json({ error: "Current and new password are required" });
+      return res.status(400).json({ error: serviceText('Current and new password are required') });
     }
     const pwErr = validatePassword(new_password);
     if (pwErr) return res.status(400).json({ error: pwErr });
@@ -1577,13 +1578,13 @@ module.exports = function createAuthRouter({
         "SELECT id, password, full_name, email FROM users WHERE id = $1",
         [req.user.id],
       )).rows[0];
-      if (!user) return res.status(404).json({ error: "User not found" });
+      if (!user) return res.status(404).json({ error: serviceText('User not found') });
       if (!user.password || !(await bcrypt.compare(current_password, user.password))) {
-        return res.status(401).json({ error: "Current password is incorrect" });
+        return res.status(401).json({ error: serviceText('Current password is incorrect') });
       }
     } catch (err) {
       console.error("[Change Password Error]", err.message);
-      return res.status(500).json({ error: "Password change failed" });
+      return res.status(500).json({ error: serviceText('Password change failed') });
     }
     const hash = await bcrypt.hash(new_password, 12);
     const client = await pool.connect();
@@ -1601,7 +1602,7 @@ module.exports = function createAuthRouter({
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("[Change Password Error]", err.message);
-      res.status(500).json({ error: "Password change failed" });
+      res.status(500).json({ error: serviceText('Password change failed') });
     } finally {
       client.release();
     }
@@ -1628,7 +1629,7 @@ module.exports = function createAuthRouter({
   router.put("/api/users/me/details", verifyToken, async (req, res) => {
     const { date_of_birth, gender } = req.body || {};
     if (date_of_birth === undefined && gender === undefined) {
-      return res.status(400).json({ error: "Nothing to update" });
+      return res.status(400).json({ error: serviceText('Nothing to update') });
     }
     const dobErr = dateOfBirthError(date_of_birth);
     if (dobErr) return res.status(400).json({ error: dobErr });
@@ -1636,8 +1637,8 @@ module.exports = function createAuthRouter({
     if (genErr) return res.status(400).json({ error: genErr });
     if (date_of_birth && isKnownUnderMinimumAge(date_of_birth)) {
       return res.status(403).json({
-        error: `DivingHQ accounts are for people aged ${MINIMUM_DIRECT_USE_AGE} and older. `
-          + `Contact ${supportContact()} if your date of birth needs correcting.`,
+        error: serviceText('DivingHQ accounts are for people aged {0} and older. ', MINIMUM_DIRECT_USE_AGE)
+          + serviceText('Contact {0} if your date of birth needs correcting.', supportContact()),
         code: "minimum_age",
       });
     }
@@ -1646,7 +1647,7 @@ module.exports = function createAuthRouter({
         "SELECT to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth, gender, full_name FROM users WHERE id = $1",
         [req.user.id],
       )).rows[0];
-      if (!before) return res.status(404).json({ error: "User not found" });
+      if (!before) return res.status(404).json({ error: serviceText('User not found') });
       const nextDob = date_of_birth === undefined ? before.date_of_birth : (date_of_birth || null);
       const nextGender = gender === undefined ? before.gender : (gender ? gender.trim().toLowerCase() : null);
       await pool.query(
@@ -1668,7 +1669,7 @@ module.exports = function createAuthRouter({
       res.json({ ok: true, date_of_birth: nextDob, gender: nextGender });
     } catch (err) {
       console.error("[Details Update Error]", err.message);
-      res.status(500).json({ error: "Could not save your details" });
+      res.status(500).json({ error: serviceText('Could not save your details') });
     }
   });
 
@@ -1698,7 +1699,7 @@ module.exports = function createAuthRouter({
       return res.status(400).json({
         error: req.t
           ? req.t("errors.validation_failed")
-          : "locale must be one of the supported codes or null",
+          : serviceText('locale must be one of the supported codes or null'),
         supported: SUPPORTED,
       });
     }
@@ -1716,7 +1717,7 @@ module.exports = function createAuthRouter({
     } catch (err) {
       console.error("[Set Locale Error]", err.message);
       res.status(500).json({
-        error: req.t ? req.t("errors.server_error") : "Failed to set locale",
+        error: req.t ? req.t("errors.server_error") : serviceText('Failed to set locale'),
       });
     }
   });
@@ -1759,10 +1760,10 @@ module.exports = function createAuthRouter({
     if (typeof new_email !== "string"
         || new_email.length > 254
         || !EMAIL_RE.test(new_email)) {
-      return res.status(400).json({ error: "A valid new email address is required" });
+      return res.status(400).json({ error: serviceText('A valid new email address is required') });
     }
     if (typeof current_password !== "string" || !current_password) {
-      return res.status(400).json({ error: "Current password is required" });
+      return res.status(400).json({ error: serviceText('Current password is required') });
     }
     const normalisedNew = new_email.trim().toLowerCase();
     try {
@@ -1771,17 +1772,17 @@ module.exports = function createAuthRouter({
         [req.user.id],
       );
       const user = u.rows[0];
-      if (!user) return res.status(404).json({ error: "User not found" });
+      if (!user) return res.status(404).json({ error: serviceText('User not found') });
 
       const passwordOk = await bcrypt.compare(current_password, user.password);
       if (!passwordOk) {
-        return res.status(401).json({ error: "Current password is incorrect" });
+        return res.status(401).json({ error: serviceText('Current password is incorrect') });
       }
 
       // Reject no-op changes early so we don't email the user a
       // link to confirm an address they already use.
       if (user.email && user.email.trim().toLowerCase() === normalisedNew) {
-        return res.status(400).json({ error: "That's already your current email address" });
+        return res.status(400).json({ error: serviceText('That\'s already your current email address') });
       }
 
       // Uniqueness check: soft, racy by design. The DB constraint
@@ -1795,7 +1796,7 @@ module.exports = function createAuthRouter({
         [normalisedNew, req.user.id],
       );
       if (dup.rows.length) {
-        return res.status(409).json({ error: "That email address is already in use" });
+        return res.status(409).json({ error: serviceText('That email address is already in use') });
       }
 
       // 32 bytes = 256 bits of entropy, hex-encoded into 64 chars
@@ -1826,18 +1827,18 @@ module.exports = function createAuthRouter({
 
       res.json({
         ok: true,
-        message: "Check your new email inbox for a confirmation link. It expires in 30 minutes.",
+        message: serviceText('Check your new email inbox for a confirmation link. It expires in 30 minutes.'),
       });
     } catch (err) {
       console.error("[Email Change Request Error]", err.message);
-      res.status(500).json({ error: "Email change request failed" });
+      res.status(500).json({ error: serviceText('Email change request failed') });
     }
   });
 
   router.post("/api/auth/confirm-email-change", authLimiter, async (req, res) => {
     const { token } = req.body || {};
     if (typeof token !== "string" || !/^[0-9a-f]{64}$/i.test(token)) {
-      return res.status(400).json({ error: "Confirmation token is invalid" });
+      return res.status(400).json({ error: serviceText('Confirmation token is invalid') });
     }
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const client = await pool.connect();
@@ -1857,7 +1858,7 @@ module.exports = function createAuthRouter({
       const user = u.rows[0];
       if (!user) {
         await client.query("ROLLBACK");
-        return res.status(400).json({ error: "Confirmation link is invalid or has already been used" });
+        return res.status(400).json({ error: serviceText('Confirmation link is invalid or has already been used') });
       }
       if (!user.pending_email
           || !user.pending_email_expires_at
@@ -1873,7 +1874,7 @@ module.exports = function createAuthRouter({
           [user.id],
         );
         await client.query("COMMIT");
-        return res.status(400).json({ error: "Confirmation link has expired. Request a new one." });
+        return res.status(400).json({ error: serviceText('Confirmation link has expired. Request a new one.') });
       }
 
       // Final-mile uniqueness check inside the transaction. Catches
@@ -1893,7 +1894,7 @@ module.exports = function createAuthRouter({
           [user.id],
         );
         await client.query("COMMIT");
-        return res.status(409).json({ error: "That email address was just claimed by another account. Request a different one." });
+        return res.status(409).json({ error: serviceText('That email address was just claimed by another account. Request a different one.') });
       }
 
       const oldEmail = user.email;
@@ -1923,11 +1924,11 @@ module.exports = function createAuthRouter({
         sendEmailChangedNotice(user.id, oldEmail, newEmail).catch(() => {});
       }
 
-      res.json({ ok: true, message: "Email address updated. Please sign in again." });
+      res.json({ ok: true, message: serviceText('Email address updated. Please sign in again.') });
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("[Confirm Email Change Error]", err.message);
-      res.status(500).json({ error: "Email change confirmation failed" });
+      res.status(500).json({ error: serviceText('Email change confirmation failed') });
     } finally {
       client.release();
     }
@@ -1985,7 +1986,7 @@ module.exports = function createAuthRouter({
   router.post("/api/auth/reset-password", authLimiter, async (req, res) => {
     const { token, new_password } = req.body || {};
     if (!token || !new_password) {
-      return res.status(400).json({ error: "Token and new password are required" });
+      return res.status(400).json({ error: serviceText('Token and new password are required') });
     }
     const pwErr = validatePassword(new_password);
     if (pwErr) return res.status(400).json({ error: pwErr });
@@ -1994,10 +1995,10 @@ module.exports = function createAuthRouter({
       try {
         decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] });
       } catch {
-        return res.status(400).json({ error: "Reset link is invalid or has expired" });
+        return res.status(400).json({ error: serviceText('Reset link is invalid or has expired') });
       }
       if (decoded.type !== "password_reset" || !decoded.sub) {
-        return res.status(400).json({ error: "Reset link is invalid" });
+        return res.status(400).json({ error: serviceText('Reset link is invalid') });
       }
       const u = await pool.query(
         "SELECT id, password, deleted_at FROM users WHERE id = $1",
@@ -2008,10 +2009,10 @@ module.exports = function createAuthRouter({
       // account. The user has to go through registration (and
       // optionally claim past results) instead.
       if (!user || user.deleted_at != null) {
-        return res.status(400).json({ error: "Reset link is invalid" });
+        return res.status(400).json({ error: serviceText('Reset link is invalid') });
       }
       if (decoded.fp !== hashFingerprint(user.password)) {
-        return res.status(400).json({ error: "Reset link has already been used" });
+        return res.status(400).json({ error: serviceText('Reset link has already been used') });
       }
       const hash = await bcrypt.hash(new_password, 12);
       // Bump token_version atomically with the password write so a
@@ -2031,7 +2032,7 @@ module.exports = function createAuthRouter({
       res.json({ ok: true });
     } catch (err) {
       console.error("[Reset Password Error]", err.message);
-      res.status(500).json({ error: "Password reset failed" });
+      res.status(500).json({ error: serviceText('Password reset failed') });
     }
   });
 

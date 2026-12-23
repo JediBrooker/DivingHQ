@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -103,7 +104,7 @@ const activeDiver = ref(null)
 // endJudgingEvent and clearFinished).
 const finished = ref(null)
 watch([eventIdFromUrl, finished], () => { if (isNativeApp()) acquireWakeLock() })
-const judgeLabel = ref(user?.full_name || 'Judge')
+const judgeLabel = ref(user?.full_name || uiText('Judge'))
 // Connection state lives on the singleton socket itself
 // (`socket.isConnected`, a ref), so a parallel `connStatus` ref
 // would just duplicate that state. Also, since useSocket is now
@@ -229,9 +230,9 @@ watch(
 // 7-judge panel the Manager allows gets a role too; this used to know
 // only 9 and 11.
 const SYNCHRO_ROLE_LABELS = {
-  a: { label: 'EXEC A', tone: 'a' },
-  b: { label: 'EXEC B', tone: 'b' },
-  sync: { label: 'SYNCHRONISATION', tone: 'sync' },
+  a: { label: uiText('EXEC A'), tone: 'a' },
+  b: { label: uiText('EXEC B'), tone: 'b' },
+  sync: { label: uiText('SYNCHRONISATION'), tone: 'sync' },
 }
 const synchroRole = computed(() => {
   if (activeDiver.value?.event_type !== 'synchro_pair') return null
@@ -271,7 +272,7 @@ async function adoptOwnLiveEvent() {
     const mine = await auth.apiFetch('/api/judge/my-events')
     if (viewDisposed || userId !== auth.user?.id || userId !== user?.id) return
     if (requestedId !== eventIdFromUrl.value) { adoptAgain = true; return }
-    if (!Array.isArray(mine)) throw new Error('Invalid assignments')
+    if (!Array.isArray(mine)) throw new Error(uiText('Invalid assignments'))
     const wasLive = selectedEvent.value?.status === 'Live'
     assignedEvents.value = mine
     assignmentsFailed.value = false
@@ -339,7 +340,7 @@ function resetEventState() {
   panelSignals.value = {}
   signaled.value = false
   judgeNumber.value = null
-  judgeLabel.value = user?.full_name || 'Judge'
+  judgeLabel.value = user?.full_name || uiText('Judge')
   isHeld.value = false
   holdReason.value = ''
   bigDisplayOpen.value = false
@@ -387,7 +388,7 @@ function endJudgingEvent(eventId, { status = null, eventName = null, unrecorded 
     panelSignals.value = {}
     signaled.value = false
     judgeNumber.value = null
-    judgeLabel.value = user?.full_name || 'Judge'
+    judgeLabel.value = user?.full_name || uiText('Judge')
     isHeld.value = false
     holdReason.value = ''
     bigDisplayOpen.value = false
@@ -539,8 +540,8 @@ function onJudgeBeforeUnload(e) {
 onBeforeRouteLeave(() => {
   if (!isOffline.value && unsyncedCount.value === 0) return true
   const msg = isOffline.value
-    ? 'You are offline — leaving the Judge Terminal will lose queued scores. Stay on this page?'
-    : `${unsyncedCount.value} score(s) are still syncing. Leave anyway?`
+    ? uiText('You are offline — leaving the Judge Terminal will lose queued scores. Stay on this page?')
+    : uiText('{0} score(s) are still syncing. Leave anyway?', unsyncedCount.value)
   return window.confirm(msg) // eslint-disable-line no-alert
 })
 
@@ -818,7 +819,7 @@ function resetScore() {
 async function submitScore() {
   if (keypadLocked.value || isHeld.value || savingScore.value) return
   if (!activeDiver.value) {
-    showInfo('Waiting for an active diver — please wait for the control room to set the current diver.')
+    showInfo(uiText('Waiting for an active diver — please wait for the control room to set the current diver.'))
     return
   }
   const finalScore = currentScore.value + (isHalf.value ? 0.5 : 0)
@@ -877,7 +878,7 @@ async function submitScore() {
     drainOutboxNow()
   } catch (err) {
     submitted.value = false
-    showInfo(`Could not queue score: ${err.message}`)
+    showInfo(uiText('Could not queue score: {0}', err.message))
   } finally { savingScore.value = false }
 }
 
@@ -907,12 +908,12 @@ function toggleRefereeSignal() {
 const submitLabel = computed(() => {
   if (pendingCount.value > 0) {
     return pendingCount.value === 1
-      ? '⏳ 1 pending — will send when reconnected'
-      : `⏳ ${pendingCount.value} pending — will send when reconnected`
+      ? uiText('⏳ 1 pending — will send when reconnected')
+      : uiText('⏳ {0} pending — will send when reconnected', pendingCount.value)
   }
   // Signaled trumps submitted: the judge has flagged a need to
   // correct, so prompt them to enter + submit a fresh score.
-  if (signaled.value && submitted.value) return 'Submit Corrected Score'
+  if (signaled.value && submitted.value) return uiText('Submit Corrected Score')
   if (submitted.value) {
     const val = currentScore.value + (isHalf.value ? 0.5 : 0)
     return `✓ ${t('judge.score_submitted')} — ${val % 1 === 0 ? val : val.toFixed(1)}`
@@ -944,7 +945,7 @@ const submitLabel = computed(() => {
     <!-- Meet-hold banner: Control Room paused the meet. Score
          input is disabled below until the hold lifts. -->
     <div v-if="isHeld" class="hold-banner">
-      <span class="hold-pulse">⏸ MEET ON HOLD</span>
+      <span class="hold-pulse">{{ $msg('⏸ MEET ON HOLD') }}</span>
       <span v-if="holdReason" class="hold-reason">{{ holdReason }}</span>
     </div>
     <!-- Header -->
@@ -956,13 +957,13 @@ const submitLabel = computed(() => {
       <div class="judge-topbar">
         <div class="judge-id">
           <span class="status-dot" :class="{ connected: socket.isConnected.value }"></span>
-          <span class="judge-id-name">{{ user?.full_name || 'Judge' }}</span>
+          <span class="judge-id-name">{{ user?.full_name || $msg('Judge') }}</span>
           <span v-if="judgeNumber" class="judge-id-num">— J{{ judgeNumber }}</span>
         </div>
         <div class="judge-links">
           <RouterLink to="/judge-profile" class="btn-back-judge"
-                      v-tip="'See how your scoring tracks against the panel-kept mean'">Analysis</RouterLink>
-          <RouterLink to="/dashboard" class="btn-back-judge">← Dashboard</RouterLink>
+                      v-tip="$msg('See how your scoring tracks against the panel-kept mean')">{{ $msg('Analysis') }}</RouterLink>
+          <RouterLink to="/dashboard" class="btn-back-judge">{{ $msg('← Dashboard') }}</RouterLink>
         </div>
       </div>
       <div v-if="!showEventChoices || finished" class="judge-event-row">
@@ -992,10 +993,10 @@ const submitLabel = computed(() => {
         </template>
       </div>
       <div v-if="activeDiver?.team_name" class="judge-team-line">
-        Team: <strong>{{ activeDiver.team_name }}</strong>
+        {{ $msg('Team:') }} <strong>{{ activeDiver.team_name }}</strong>
       </div>
       <div v-if="synchroRole" :class="['synchro-role', `role-${synchroRole.tone}`]">
-        You are scoring: <strong>{{ synchroRole.label }}</strong>
+        {{ $msg('You are scoring:') }} <strong>{{ synchroRole.label }}</strong>
       </div>
       <div v-if="!finished && !showEventChoices" class="dive-info-row">
         <span class="dive-pill code">{{ activeDiver?.diveCode || '—' }}</span>
@@ -1009,7 +1010,7 @@ const submitLabel = computed(() => {
            their own contribution at a glance. -->
       <div v-if="activeDiver && panelSize" class="judge-panel">
         <div class="judge-panel-label">
-          <span class="judge-panel-count">DIVE PANEL · {{ panelInCount }} / {{ panelSize }}</span>
+          <span class="judge-panel-count">{{ $msg('DIVE PANEL ·') }} {{ panelInCount }} / {{ panelSize }}</span>
           <!-- Another panel member tapped Signal Referee, so this judge
                knows to pause or coordinate before locking their score in.
                It shares the label's row on purpose: as a strip of its own
@@ -1020,10 +1021,10 @@ const submitLabel = computed(() => {
             <span class="signal-dot" aria-hidden="true"></span>
             <span class="judge-panel-alert-text">
               <template v-if="signalingOthers.length === 1">
-                Judge {{ signalingOthers[0] }} flagged the referee
+                {{ $msg('Judge') }} {{ signalingOthers[0] }} {{ $msg('flagged the referee') }}
               </template>
               <template v-else>
-                Judges {{ signalingOthers.join(', ') }} flagged the referee
+                {{ $msg('Judges') }} {{ signalingOthers.join(', ') }} {{ $msg('flagged the referee') }}
               </template>
             </span>
           </span>
@@ -1061,7 +1062,7 @@ const submitLabel = computed(() => {
     <!-- Score display -->
     <div class="score-zone">
       <div :class="['score-number', scoreIsZero ? 'zero' : '']">{{ displayValue }}</div>
-      <div class="score-hint">Current Score Entry</div>
+      <div class="score-hint">{{ $msg('Current Score Entry') }}</div>
     </div>
 
     <!-- Keypad: number buttons overwrite the current entry, so
@@ -1096,22 +1097,22 @@ const submitLabel = computed(() => {
         :class="['signal-btn', signaled ? 'signal-btn-on' : '']"
         :disabled="!activeDiver || isHeld"
         @click="toggleRefereeSignal"
-        v-tip="signaled ? 'Tap to clear the signal' : 'Flag the referee — e.g. did not see the dive, request a review'"
+        v-tip="signaled ? $msg('Tap to clear the signal') : $msg('Flag the referee — e.g. did not see the dive, request a review')"
       >
         <span class="signal-dot"></span>
-        {{ signaled ? '✓ Signal sent — tap to cancel' : `${$t('judge.signal_referee')}` }}
+        {{ signaled ? $msg('✓ Signal sent — tap to cancel') : `${$t('judge.signal_referee')}` }}
       </button>
     </div>
 
     <!-- Submit + Clear -->
     <div class="submit-footer">
       <div class="submit-row">
-        <button class="clear-btn" type="button" :disabled="keypadLocked" @click="resetScore">Clear</button>
+        <button class="clear-btn" type="button" :disabled="keypadLocked" @click="resetScore">{{ $msg('Clear') }}</button>
         <button
           :class="['submit-btn', (submitted && !signaled) || finished ? 'locked' : '', isHeld ? 'held' : '']"
           :disabled="keypadLocked || isHeld || !activeDiver"
           @click="submitScore"
-        >{{ finished ? finishedTitle : isHeld ? 'Meet on hold — wait for resume' : submitLabel }}</button>
+        >{{ finished ? finishedTitle : isHeld ? $msg('Meet on hold — wait for resume') : submitLabel }}</button>
       </div>
     </div>
     </template>

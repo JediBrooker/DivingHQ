@@ -24,12 +24,12 @@ const isAdmin = computed(() => Boolean(auth.user?.is_system_admin))
   <div v-if="show" class="maint-bar" role="status" aria-live="polite">
     <Wrench class="maint-icon" :size="16" aria-hidden="true" />
     <span class="maint-text">
-      <strong>Maintenance mode.</strong>
+      <strong>{{ $msg('Maintenance mode.') }}</strong>
       <template v-if="isAdmin">
-        Changes are paused for everyone else while this is on. You can still edit.
+        {{ $msg('Changes are paused for everyone else while this is on. You can still edit.') }}
       </template>
       <template v-else>
-        Changes are paused for a short while. You can still view everything; please try again soon.
+        {{ $msg('Changes are paused for a short while. You can still view everything; please try again soon.') }}
       </template>
     </span>
   </div>

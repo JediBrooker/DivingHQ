@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* MeetEventGrid: one row per discipline, progression stages laid
  * out as aligned ordinal columns.
  *
@@ -31,10 +32,10 @@ function cells(row) {
   return out
 }
 function cta(cell) {
-  if (cell.status === 'live')     return 'Watch'
-  if (cell.status === 'upcoming') return 'Preview'
-  if (cell.status === 'final')    return 'Recap'
-  return 'Results'
+  if (cell.status === 'live')     return uiText('Watch')
+  if (cell.status === 'upcoming') return uiText('Preview')
+  if (cell.status === 'final')    return uiText('Recap')
+  return uiText('Results')
 }
 function cellClass(cell) {
   if (cell.status === 'live')     return 'ev-cell-live'
@@ -60,12 +61,12 @@ function cellClass(cell) {
         >
           <span class="ev-cell-top">
             <span class="ev-cell-stage">{{ cell.label }}</span>
-            <span v-if="cell.status === 'live'" class="ev-cell-badge live">● LIVE</span>
-            <span v-else-if="cell.status === 'upcoming'" class="ev-cell-badge upcoming">SOON</span>
-            <span v-else-if="cell.status === 'final'" class="ev-cell-badge final">FINAL</span>
+            <span v-if="cell.status === 'live'" class="ev-cell-badge live">{{ $msg('● LIVE') }}</span>
+            <span v-else-if="cell.status === 'upcoming'" class="ev-cell-badge upcoming">{{ $msg('SOON') }}</span>
+            <span v-else-if="cell.status === 'final'" class="ev-cell-badge final">{{ $msg('FINAL') }}</span>
           </span>
           <span class="ev-cell-bot">
-            <span v-if="cell.count" class="ev-cell-count">{{ cell.count }} {{ cell.count === 1 ? 'diver' : 'divers' }}</span>
+            <span v-if="cell.count" class="ev-cell-count">{{ cell.count }} {{ cell.count === 1 ? $msg('diver') : $msg('divers') }}</span>
             <span v-else class="ev-cell-count ev-cell-count-dim">—</span>
             <span class="ev-cell-cta">{{ cta(cell) }} →</span>
           </span>

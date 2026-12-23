@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* TeamsEnrolmentModal handles enrolling/removing org teams on a
  * team-type event. Extracted from ManagerView.vue, opened from
  * the event-row "Teams" button (event_type === 'team' only).
@@ -73,13 +74,13 @@ async function addTeamToEvent() {
 
 async function removeTeamFromEvent(team) {
   if (!await confirmAction({
-    title: `Remove "${team.name}" from this event?`,
-    body:  'Unlinks the team from the event roster.',
+    title: uiText('Remove "{0}" from this event?', team.name),
+    body:  uiText('Unlinks the team from the event roster.'),
     consequences: [
-      'Existing dive list rows lose their team attribution',
-      'Per-dive scores and history stay intact — only the team grouping is removed',
+      uiText('Existing dive list rows lose their team attribution'),
+      uiText('Per-dive scores and history stay intact — only the team grouping is removed'),
     ],
-    confirmLabel: 'Remove team',
+    confirmLabel: uiText('Remove team'),
     confirmKind:  'danger',
   })) return
   teamsBusy.value = true
@@ -88,7 +89,7 @@ async function removeTeamFromEvent(team) {
       method: 'DELETE',
     })
     teamsInEvent.value = teamsInEvent.value.filter(t => t.id !== team.id)
-    showSuccess(`Removed "${team.name}" from event`)
+    showSuccess(uiText('Removed "{0}" from event', team.name))
   } catch (err) {
     showError(err.message)
   } finally {
@@ -102,32 +103,32 @@ async function removeTeamFromEvent(team) {
     <template #default="{ titleId }">
       <ModalHeader :title-id="titleId" :title="$t('manager.modals.teams_modal_in_event_prefix')" :subtitle="event?.name" @close="$emit('close')" />
       <div class="lb-body">
-        <div class="teams-section-label">Currently enrolled ({{ teamsInEvent.length }})</div>
+        <div class="teams-section-label">{{ $msg('Currently enrolled (') }}{{ teamsInEvent.length }})</div>
         <ul v-if="teamsInEvent.length" class="enrolled-list">
           <li v-for="t in teamsInEvent" :key="t.id" class="enrolled-row">
             <span class="enrolled-name">
               {{ t.name }}<span v-if="t.short_code" class="enrolled-code">{{ t.short_code }}</span>
             </span>
             <button class="btn btn-danger btn-sm" :disabled="teamsBusy"
-                    @click="removeTeamFromEvent(t)">Remove</button>
+                    @click="removeTeamFromEvent(t)">{{ $msg('Remove') }}</button>
           </li>
         </ul>
-        <div v-else class="enrolled-empty">No teams enrolled yet.</div>
+        <div v-else class="enrolled-empty">{{ $msg('No teams enrolled yet.') }}</div>
 
-        <div class="teams-section-label" style="margin-top:1.25rem">Add a team</div>
+        <div class="teams-section-label" style="margin-top:1.25rem">{{ $msg('Add a team') }}</div>
         <div class="add-team-row">
           <select class="select" v-model="teamToAdd">
-            <option value="">— Select a team —</option>
+            <option value="">{{ $msg('— Select a team —') }}</option>
             <option v-for="t in addableTeams" :key="t.id" :value="t.id">
-              {{ t.name }}{{ t.short_code ? ' (' + t.short_code + ')' : '' }}{{ t.member_count != null ? ' · ' + t.member_count + ' members' : '' }}
+              {{ t.name }}{{ t.short_code ? ' (' + t.short_code + ')' : '' }}{{ t.member_count != null ? ' · ' + t.member_count + $msg(' members') : '' }}
             </option>
           </select>
           <button class="btn btn-primary btn-sm"
                   :disabled="!teamToAdd || teamsBusy"
-                  @click="addTeamToEvent">Add</button>
+                  @click="addTeamToEvent">{{ $msg('Add') }}</button>
         </div>
         <p v-if="!addableTeams.length && !teamsBusy" class="hint-line">
-          No more teams available — every team in the org is already enrolled, or the org has no teams. Create teams from
+          {{ $msg('No more teams available — every team in the org is already enrolled, or the org has no teams. Create teams from') }}
           <RouterLink to="/teams" style="color:var(--cyan)">/teams</RouterLink>.
         </p>
       </div>

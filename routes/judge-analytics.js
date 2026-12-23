@@ -1,3 +1,4 @@
+const { serviceText } = require('../lib/service-copy.js');
 // Judge Analysis, the analytics endpoint for the JudgeProfileView.
 //
 //   GET /api/judges/:id/profile     header stats + recent meets
@@ -462,7 +463,7 @@ module.exports = function createJudgeAnalyticsRouter({
         [req.params.id],
       );
       if (!judgeRes.rows.length) {
-        return res.status(404).json({ error: "Judge not found" });
+        return res.status(404).json({ error: serviceText('Judge not found') });
       }
       const judge = judgeRes.rows[0];
       // Profiles are public, no permission gate here. Owner-only
@@ -540,7 +541,7 @@ module.exports = function createJudgeAnalyticsRouter({
       });
     } catch (err) {
       console.error("[Judge Profile Error]", err.message);
-      res.status(500).json({ error: "Failed to load judge profile" });
+      res.status(500).json({ error: serviceText('Failed to load judge profile') });
     }
   });
 
@@ -560,7 +561,7 @@ module.exports = function createJudgeAnalyticsRouter({
         [req.params.id],
       );
       if (!judgeRes.rows.length) {
-        return res.status(404).json({ error: "Judge not found" });
+        return res.status(404).json({ error: serviceText('Judge not found') });
       }
       // Public endpoint, no permission gate.
 
@@ -706,7 +707,7 @@ module.exports = function createJudgeAnalyticsRouter({
       });
     } catch (err) {
       console.error("[Judge Analytics Error]", err.message);
-      res.status(500).json({ error: "Failed to load judge analytics" });
+      res.status(500).json({ error: serviceText('Failed to load judge analytics') });
     }
   });
 
@@ -824,7 +825,7 @@ module.exports = function createJudgeAnalyticsRouter({
     try {
       const { widgets } = req.body || {};
       if (!Array.isArray(widgets)) {
-        return res.status(400).json({ error: "widgets must be an array" });
+        return res.status(400).json({ error: serviceText('widgets must be an array') });
       }
       // Filter to known IDs and de-dupe, silently drop unknowns
       // rather than 400ing, so a future widget removal doesn't
@@ -846,12 +847,12 @@ module.exports = function createJudgeAnalyticsRouter({
         [JSON.stringify(cleaned), req.user.id],
       );
       if (!r.rows.length) {
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: serviceText('User not found') });
       }
       res.json({ widgets: r.rows[0].judge_dashboard_widgets });
     } catch (err) {
       console.error("[Save Judge Dashboard Error]", err.message);
-      res.status(500).json({ error: "Failed to save dashboard preferences" });
+      res.status(500).json({ error: serviceText('Failed to save dashboard preferences') });
     }
   });
 

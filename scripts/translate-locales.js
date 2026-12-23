@@ -6,6 +6,9 @@
 // translated dictionaries for every other supported locale by
 // asking an AI provider to translate the leaf strings. Keeps the
 // JSON structure and ICU MessageFormat placeholders untouched.
+// Also processes translations/{ui,service,articles} after the original
+// dictionaries. Run npm run extract:copy to refresh their source lists.
+// --diff is limited to the original keyed dictionaries.
 //
 // Usage:
 //   # OpenAI Responses API (default when OPENAI_API_KEY is set)
@@ -212,6 +215,13 @@ async function main() {
     }
   }
 
+  if (!diffMode && fs.existsSync(path.join(__dirname, '../translations/ui/en.json'))) {
+    await require('./translate-copy').translateCopy({
+      scopes: ['ui', 'service', 'articles'],
+      locales: targets.map(([code]) => code),
+      dryRun, provider, model, apiKey,
+    });
+  }
   const keyName = provider === "openai" ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY";
   console.log(dryRun ? `\nDry-run complete. Re-run without --dry-run (and with ${keyName} set) to execute.` : "\nDone.");
   if (diffMode) {
@@ -342,16 +352,19 @@ async function callOpenAI(prompt, apiKey, model) {
     }),
   });
   if (!res.ok) {
-    const body = await res.text();
-    fail(`OpenAI API ${res.status}: ${body.slice(0, 500)}`);
+    const body = await res.json().catch(() => null);
+    const exhausted = body?.error?.type === 'insufficient_quota';
+    const err = new Error(`OpenAI API ${res.status}` + (exhausted ? ' (insufficient quota)' : ''));
+    err.exhausted = exhausted;
+    throw err;
   }
   const body = await res.json();
   if (body?.error) {
-    fail(`OpenAI API error: ${JSON.stringify(body.error).slice(0, 500)}`);
+    throw new Error("OpenAI API error");
   }
   const text = extractOpenAIText(body);
   if (!text) {
-    fail(`OpenAI API returned no text:\n${JSON.stringify(body).slice(0, 500)}`);
+    throw new Error("OpenAI API returned no text");
   }
   return text;
 }
@@ -621,4 +634,5 @@ function fail(msg) {
   process.exit(1);
 }
 
-main().catch((err) => fail(err.message || String(err)));
+if (require.main === module) main().catch((err) => fail(err.message || String(err)));
+module.exports = { TARGET_LANGUAGES, callAiProvider, resolveModel };

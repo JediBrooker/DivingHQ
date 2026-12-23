@@ -7,12 +7,14 @@
 // The source is always a file from this repo imported with ?raw, never
 // anything a user typed, which is why v-html is acceptable here. Don't feed
 // it user content without a sanitiser in front.
-import { computed } from 'vue'
+import { computed, watch, shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { renderMarkdown } from '@/lib/markdown'
 import { useSupportEmail, DEFAULT_SUPPORT_EMAIL } from '@/composables/useSupportEmail'
 
 const props = defineProps({
+  original: Boolean,
   md: { type: String, required: true },
 })
 
@@ -27,7 +29,23 @@ const source = computed(() => {
 })
 
 // renderMarkdown gives every heading an id, so "#setup" links resolve.
-const html = computed(() => renderMarkdown(source.value))
+const { locale } = useI18n()
+const articles = import.meta.glob('../../translations/articles/*.json', { import: 'default' })
+const dictionary = shallowRef({})
+watch([locale, () => props.original], async ([code, original], _, onCleanup) => {
+  dictionary.value = {}
+  if (code === 'en' || original) return
+  let current = true
+  onCleanup(() => { current = false })
+  const load = articles['../../translations/articles/' + code + '.json']
+  if (!load) return
+  try {
+    const messages = await load()
+    if (current) dictionary.value = messages
+  } catch { /* Offline on first visit: keep the original. */ }
+}, { immediate: true })
+const html = computed(() => renderMarkdown(source.value, text =>
+  Object.hasOwn(dictionary.value, text) ? dictionary.value[text] : text))
 
 // In-app links in the markdown ("/guide/faq", "/privacy") are plain <a>
 // tags, so route them through the router instead of reloading the SPA.

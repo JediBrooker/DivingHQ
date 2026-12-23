@@ -31,8 +31,8 @@ const trendChart = computed(() => {
 
 <template>
   <div class="card">
-    <div class="card-head">Score Trend</div>
-    <div v-if="!data?.length" class="empty-mini">No completed meets yet.</div>
+    <div class="card-head">{{ $msg('Score Trend') }}</div>
+    <div v-if="!data?.length" class="empty-mini">{{ $msg('No completed meets yet.') }}</div>
     <template v-else>
       <svg
         v-if="trendChart"
@@ -55,10 +55,10 @@ const trendChart = computed(() => {
           <span class="trend-date">{{ fmtDate(t.created_at) }}</span>
           <span class="trend-name">
             {{ t.event_name }}
-            <span v-if="t.event_type === 'synchro_pair'" class="trend-synchro">SYNCHRO</span>
-            <span v-else-if="t.event_type === 'team'" class="trend-team-badge">TEAM</span>
-            <span v-if="t.partner_name" class="trend-partner">with {{ t.partner_name }}</span>
-            <span v-if="t.team_name" class="trend-partner">on {{ t.team_name }}</span>
+            <span v-if="t.event_type === 'synchro_pair'" class="trend-synchro">{{ $msg('SYNCHRO') }}</span>
+            <span v-else-if="t.event_type === 'team'" class="trend-team-badge">{{ $msg('TEAM') }}</span>
+            <span v-if="t.partner_name" class="trend-partner">{{ $msg('with') }} {{ t.partner_name }}</span>
+            <span v-if="t.team_name" class="trend-partner">{{ $msg('on') }} {{ t.team_name }}</span>
           </span>
           <span :class="['trend-place', placeColor(t.final_rank)]">{{ ordinal(t.final_rank) }}</span>
           <span class="trend-total">{{ Number(t.total_score).toFixed(2) }}</span>

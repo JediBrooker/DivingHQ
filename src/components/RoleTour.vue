@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../lib/copy.js'
 /* First-login role tour. Mounts globally; activates on the
  * first dashboard load that follows a fresh sign-in (per role).
  * The setup wizard already covers fresh-org-admin onboarding,
@@ -37,50 +38,50 @@ const cursor  = ref(0)
 const SLIDES = {
   coach: [
     { emoji: '🤝',
-      title: 'You coach divers, not events',
-      body: 'A coach mentors specific divers — once your federation admin links you, those divers and their analytics, history, and template prep show up here automatically.' },
+      get title() { return uiText('You coach divers, not events') },
+      get body() { return uiText('A coach mentors specific divers — once your federation admin links you, those divers and their analytics, history, and template prep show up here automatically.') } },
     { emoji: '📈',
-      title: 'See every meet at once',
-      body: 'Live, upcoming, and recently completed events are grouped at the top of your dashboard, with the next-up dive for each diver visible at a glance.' },
+      get title() { return uiText('See every meet at once') },
+      get body() { return uiText('Live, upcoming, and recently completed events are grouped at the top of your dashboard, with the next-up dive for each diver visible at a glance.') } },
     { emoji: '📐',
-      title: 'Plan from existing dive lists',
-      body: 'Open any diver to copy a previous list as a template, suggest tweaks, and compare DD totals against peers at the same age + height.' },
+      get title() { return uiText('Plan from existing dive lists') },
+      get body() { return uiText('Open any diver to copy a previous list as a template, suggest tweaks, and compare DD totals against peers at the same age + height.') } },
     { emoji: '📬',
-      title: 'Notifications follow scores',
-      body: 'Subscribe to push from your dashboard and your phone buzzes when a diver you coach gets a finalised result. Catch up later from /inbox.',
-      cta: { label: 'Open my dashboard', to: '/dashboard' },
+      get title() { return uiText('Notifications follow scores') },
+      get body() { return uiText('Subscribe to push from your dashboard and your phone buzzes when a diver you coach gets a finalised result. Catch up later from /inbox.') },
+      cta: { get label() { return uiText('Open my dashboard') }, to: '/dashboard' },
     },
   ],
   judge: [
     { emoji: '⚖️',
-      title: 'You score from one screen',
+      get title() { return uiText('You score from one screen') },
       bodyKey: 'judge.tour_event_choice' },
     { emoji: '📱',
-      title: 'Built for the pool deck',
-      body: 'Lock your phone in landscape, leave it face-up, and DivingHQ keeps the screen awake. Submitting a score buzzes the phone so you can confirm without looking.' },
+      get title() { return uiText('Built for the pool deck') },
+      get body() { return uiText('Lock your phone in landscape, leave it face-up, and DivingHQ keeps the screen awake. Submitting a score buzzes the phone so you can confirm without looking.') } },
     { emoji: '🚩',
-      title: 'Need the referee?',
-      body: 'Tap "Signal Referee" if you missed a dive or the dive list looks wrong. The referee gets a flag on the Control Room — tap again to clear it.' },
+      get title() { return uiText('Need the referee?') },
+      get body() { return uiText('Tap "Signal Referee" if you missed a dive or the dive list looks wrong. The referee gets a flag on the Control Room — tap again to clear it.') } },
     { emoji: '✓',
-      title: 'Score, then wait',
-      body: 'Once you submit, the keypad locks; tap "Signal Referee" to unlock it and send a corrected score before the next diver, and after that the meet manager amends it from the Control Room.',
-      cta: { label: 'Open the dashboard', to: '/dashboard' },
+      get title() { return uiText('Score, then wait') },
+      get body() { return uiText('Once you submit, the keypad locks; tap "Signal Referee" to unlock it and send a corrected score before the next diver, and after that the meet manager amends it from the Control Room.') },
+      cta: { get label() { return uiText('Open the dashboard') }, to: '/dashboard' },
     },
   ],
   diver: [
     { emoji: '🤿',
-      title: 'Welcome — this is your home',
-      body: 'Every meet you enter, every event you compete in, every score, club + federation record, and personal best lives on your profile.' },
+      get title() { return uiText('Welcome — this is your home') },
+      get body() { return uiText('Every meet you enter, every event you compete in, every score, club + federation record, and personal best lives on your profile.') } },
     { emoji: '📋',
-      title: 'Build your dive list before the cut-off',
-      body: 'When a meet you\'re entered in is Upcoming, your list is editable until entries close. After that, only a meet manager can amend it on your behalf.' },
+      get title() { return uiText('Build your dive list before the cut-off') },
+      get body() { return uiText('When a meet you\'re entered in is Upcoming, your list is editable until entries close. After that, only a meet manager can amend it on your behalf.') } },
     { emoji: '🏆',
-      title: 'Compare yourself + improve',
-      body: 'Your profile shows splits, year-on-year deltas, and a peer compare against divers in the same age + height bucket. Use it to pick the next training focus.' },
+      get title() { return uiText('Compare yourself + improve') },
+      get body() { return uiText('Your profile shows splits, year-on-year deltas, and a peer compare against divers in the same age + height bucket. Use it to pick the next training focus.') } },
     { emoji: '💬',
-      title: 'Coaches need permission',
-      body: 'A coach has to ask to link to you, and your federation admin approves. You always know who can see your data — check User Manager → your row → coach links.',
-      cta: { label: 'Browse upcoming meets', to: '/scoreboard' },
+      get title() { return uiText('Coaches need permission') },
+      get body() { return uiText('A coach has to ask to link to you, and your federation admin approves. You always know who can see your data — check User Manager → your row → coach links.') },
+      cta: { get label() { return uiText('Browse upcoming meets') }, to: '/scoreboard' },
     },
   ],
 }
@@ -211,13 +212,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onTourKey))
 
       <div class="role-tour-footer">
         <button class="btn btn-ghost btn-sm role-tour-skip" @click="skip">
-          Skip
+          {{ $msg('Skip') }}
         </button>
         <span class="role-tour-step">{{ cursor + 1 }} / {{ slides.length }}</span>
         <div class="role-tour-controls">
-          <button v-if="cursor > 0" class="btn btn-ghost btn-sm" @click="back">← Back</button>
+          <button v-if="cursor > 0" class="btn btn-ghost btn-sm" @click="back">{{ $msg('← Back') }}</button>
           <button ref="nextBtn" class="btn btn-primary btn-sm" @click="next">
-            {{ isLast ? (slide.cta?.label || 'Got it') : 'Next →' }}
+            {{ isLast ? (slide.cta?.label || $msg('Got it')) : $msg('Next →') }}
           </button>
         </div>
       </div>

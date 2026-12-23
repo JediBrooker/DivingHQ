@@ -26,10 +26,21 @@ test.describe("legal pages", () => {
     await expect(page.getByRole("heading", { level: 1, name: "DivingHQ Privacy Policy" })).toBeVisible();
   });
 
-  test("non-English readers are told the legal text is English", async ({ page }) => {
+  test("readers can switch between translated terms and the authoritative English original", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("locale", "de"));
     await page.goto("/terms");
-    await expect(page.locator(".legal-lang-note")).toContainText("nur auf Englisch");
+    const ui = require('../../translations/ui/de.json');
+    const article = require('../../translations/articles/de.json');
+    const heading = page.locator('.md-article h1');
+    const switchLanguage = page.locator('.legal-lang-note button');
+    await expect(page.locator('.legal-lang-note')).toContainText(ui['This translation is for convenience. The original English text applies.']);
+    await expect(heading).toHaveText(article['DivingHQ Terms of Service']);
+    await expect(heading).not.toHaveText('DivingHQ Terms of Service');
+    await switchLanguage.click();
+    await expect(heading).toHaveText('DivingHQ Terms of Service');
+    await expect(page.locator('.md-article')).toHaveAttribute('lang', 'en');
+    await switchLanguage.click();
+    await expect(heading).toHaveText(article['DivingHQ Terms of Service']);
     await expect(page.locator(".legal-footer")).toContainText("Datenschutzerklärung");
   });
 

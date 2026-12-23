@@ -1,3 +1,4 @@
+const { noticeText, serviceText } = require('../../lib/service-copy.js');
 // Event routes: CRUD + status transitions.
 //
 //   GET    /api/events            list (anon → Live/Completed only)
@@ -51,32 +52,32 @@ const { checkEntryEligibility, loadEntryProfiles } = require("../../lib/entry-el
 function validateRoundDivesShape(round_dives) {
   if (round_dives == null) return { valid: true };
   if (!Array.isArray(round_dives)) {
-    return { valid: false, error: "round_dives must be an array" };
+    return { valid: false, error: serviceText('round_dives must be an array') };
   }
   if (round_dives.length > 12) {
-    return { valid: false, error: "round_dives can have at most 12 rounds" };
+    return { valid: false, error: serviceText('round_dives can have at most 12 rounds') };
   }
   const seen = new Set();
   for (let i = 0; i < round_dives.length; i++) {
     const slot = round_dives[i];
     if (!slot || typeof slot !== "object") {
-      return { valid: false, error: `round_dives[${i}]: not an object` };
+      return { valid: false, error: serviceText('round_dives[{0}]: not an object', i) };
     }
     const rn = Number(slot.round_number);
     if (!Number.isInteger(rn) || rn < 1) {
-      return { valid: false, error: `round_dives[${i}]: round_number must be a positive integer` };
+      return { valid: false, error: serviceText('round_dives[{0}]: round_number must be a positive integer', i) };
     }
     if (seen.has(rn)) {
-      return { valid: false, error: `round_dives[${i}]: duplicate round_number ${rn}` };
+      return { valid: false, error: serviceText('round_dives[{0}]: duplicate round_number {1}', i, rn) };
     }
     seen.add(rn);
     if (slot.dive_id != null && typeof slot.dive_id !== "string") {
-      return { valid: false, error: `round_dives[${i}]: dive_id must be a uuid string or null` };
+      return { valid: false, error: serviceText('round_dives[{0}]: dive_id must be a uuid string or null', i) };
     }
     if (slot.height != null && slot.height !== "") {
       const h = Number(slot.height);
       if (!Number.isFinite(h) || h < 0 || h > 20) {
-        return { valid: false, error: `round_dives[${i}]: height must be between 0 and 20 metres` };
+        return { valid: false, error: serviceText('round_dives[{0}]: height must be between 0 and 20 metres', i) };
       }
     }
   }
@@ -84,7 +85,7 @@ function validateRoundDivesShape(round_dives) {
   // section/round-rules walker assumes this).
   for (let r = 1; r <= round_dives.length; r++) {
     if (!seen.has(r)) {
-      return { valid: false, error: `round_dives missing round_number ${r}` };
+      return { valid: false, error: serviceText('round_dives missing round_number {0}', r) };
     }
   }
   return { valid: true };
@@ -100,7 +101,7 @@ async function prescribedDdError(db, roundDives) {
   const [bad] = await customDivesOutOfRange(db, roundDives.map((slot) => slot?.dive_id));
   if (!bad) return null;
   const slot = roundDives.find((sl) => sl?.dive_id === bad.id);
-  return slot ? `round_dives round ${slot.round_number}: ${bad.message}` : bad.message;
+  return slot ? serviceText('round_dives round {0}: {1}', slot.round_number, bad.message) : bad.message;
 }
 
 function hasOwn(obj, key) {
@@ -181,9 +182,9 @@ module.exports = function createEventsRouter({
           }
         } catch (err) {
           console.error("[orgAdminOrMeetHost]", err.message);
-          return res.status(500).json({ error: "Internal server error" });
+          return res.status(500).json({ error: serviceText('Internal server error') });
         }
-        res.status(403).json({ error: "Forbidden" });
+        res.status(403).json({ error: serviceText('Forbidden') });
       }),
       ...(requireTotpForPrivilegedRoles ? [requireTotpForPrivilegedRoles] : []),
     ];
@@ -238,7 +239,7 @@ module.exports = function createEventsRouter({
       await Promise.all([
         push.sendNotification(judgeIds, {
           category: "event_live",
-          title: "Judging panel is live",
+          title: noticeText('Judging panel is live'),
           body: event.name,
           data: { event_id: event.id, event_name: event.name, role: "judge" },
           action_url: `/judge?event=${event.id}`,
@@ -246,7 +247,7 @@ module.exports = function createEventsRouter({
         }),
         push.sendNotification(competitorIds, {
           category: "event_live",
-          title: "Your event is live",
+          title: noticeText('Your event is live'),
           body: event.name,
           data: { event_id: event.id, event_name: event.name, role: "diver" },
           action_url: `/scoreboard/${event.id}`,
@@ -254,7 +255,7 @@ module.exports = function createEventsRouter({
         }),
         push.sendNotification(coachIds, {
           category: "event_live",
-          title: "Squad event is live",
+          title: noticeText('Squad event is live'),
           body: event.name,
           data: { event_id: event.id, event_name: event.name, role: "coach" },
           action_url: `/coach?event=${event.id}`,
@@ -293,7 +294,7 @@ module.exports = function createEventsRouter({
       const authHeader = req.headers["authorization"];
       const token = authHeader && authHeader.split(" ")[1];
       if (token && !req.user) {
-        return res.status(401).json({ error: "Token expired or invalid; please sign in again" });
+        return res.status(401).json({ error: serviceText('Token expired or invalid; please sign in again') });
       }
 
       // Values mirror init.sql's event_status enum.
@@ -306,7 +307,7 @@ module.exports = function createEventsRouter({
           .filter(Boolean);
         if (!statusFilter.length || statusFilter.some((s) => !EVENT_STATUSES.includes(s))) {
           return res.status(400).json({
-            error: `status must be a comma-separated list of: ${EVENT_STATUSES.join(", ")}`,
+            error: serviceText('status must be a comma-separated list of: {0}', EVENT_STATUSES.join(", ")),
           });
         }
       }
@@ -314,7 +315,7 @@ module.exports = function createEventsRouter({
       if (req.query.limit !== undefined) {
         const n = Number(req.query.limit);
         if (!Number.isInteger(n) || n < 1) {
-          return res.status(400).json({ error: "limit must be a positive integer" });
+          return res.status(400).json({ error: serviceText('limit must be a positive integer') });
         }
         limit = Math.min(n, 500);
       }
@@ -392,7 +393,7 @@ module.exports = function createEventsRouter({
       res.json(result.rows);
     } catch (err) {
       console.error("[Events List Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -408,18 +409,18 @@ module.exports = function createEventsRouter({
     ? requireRoleOrEventDelegate(["org_admin", "meet_manager", "referee"], (req) => req.params.id)
     : requireEventManager();
   router.get("/api/events/:id/readiness", requireReadinessReader, async (req, res) => {
-    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Event not found" });
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: serviceText('Event not found') });
     try {
       const readiness = await getEventReadiness(pool, {
         eventId: req.params.id,
         isSystemAdmin: !!req.user.is_system_admin,
         orgId: req.user.org_id,
       });
-      if (!readiness) return res.status(404).json({ error: "Event not found" });
+      if (!readiness) return res.status(404).json({ error: serviceText('Event not found') });
       res.json(readiness);
     } catch (err) {
       console.error("[Event Readiness Error]", err.message);
-      res.status(500).json({ error: "Failed to load event readiness" });
+      res.status(500).json({ error: serviceText('Failed to load event readiness') });
     }
   });
 
@@ -471,7 +472,7 @@ module.exports = function createEventsRouter({
       if (ddErr) return res.status(400).json({ error: ddErr, code: "dd_out_of_range" });
     } catch (err) {
       console.error("[Create Event DD check]", err.message);
-      return res.status(500).json({ error: "Internal server error" });
+      return res.status(500).json({ error: serviceText('Internal server error') });
     }
     const effectiveTotalRounds =
       Array.isArray(round_dives) && round_dives.length
@@ -494,7 +495,7 @@ module.exports = function createEventsRouter({
     const type = event_type || "individual";
     if (type === "synchro_pair" && ![7, 9, 11].includes(number_of_judges)) {
       return res.status(400).json({
-        error: "Synchronised pair events require 7, 9 or 11 judges",
+        error: serviceText('Synchronised pair events require 7, 9 or 11 judges'),
       });
     }
     // Validate event_format, see ALLOWED_FORMATS at module scope.
@@ -502,7 +503,7 @@ module.exports = function createEventsRouter({
     if (!ALLOWED_FORMATS.includes(fmt)) {
       return res
         .status(400)
-        .json({ error: `event_format must be one of: ${ALLOWED_FORMATS.join(', ')}` });
+        .json({ error: serviceText('event_format must be one of: {0}', ALLOWED_FORMATS.join(', ')) });
     }
     const client = await pool.connect();
     try {
@@ -517,7 +518,7 @@ module.exports = function createEventsRouter({
           await client.query("ROLLBACK");
           return res
             .status(400)
-            .json({ error: "Meet not found in this organisation" });
+            .json({ error: serviceText('Meet not found in this organisation') });
         }
       }
       // Validate parent_event_id if this event is downstream of
@@ -540,7 +541,7 @@ module.exports = function createEventsRouter({
           await client.query("ROLLBACK");
           return res
             .status(400)
-            .json({ error: "Preliminary events can't have a parent stage" });
+            .json({ error: serviceText('Preliminary events can\'t have a parent stage') });
         }
         const p = await client.query(
           "SELECT id, event_format, org_id FROM events WHERE id = $1",
@@ -548,13 +549,13 @@ module.exports = function createEventsRouter({
         );
         if (!p.rows.length || p.rows[0].org_id !== req.user.org_id) {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "Parent event not found in this org" });
+          return res.status(400).json({ error: serviceText('Parent event not found in this org') });
         }
         // A club admin chains stages within their own events, not off a
         // neighbouring club's.
         if (req.viaHostClub && !(isEventDelegate && await isEventDelegate(parent_event_id, req.user.id))) {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "Parent event not found in this org" });
+          return res.status(400).json({ error: serviceText('Parent event not found in this org') });
         }
         const parentFmt = p.rows[0].event_format;
         const allowedParents =
@@ -567,7 +568,7 @@ module.exports = function createEventsRouter({
         if (!allowedParents.includes(parentFmt)) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: `A ${fmt} can only feed from ${allowedParents.join(' or ')} (got '${parentFmt}')`,
+            error: serviceText('A {0} can only feed from {1} (got \'{2}\')', fmt, allowedParents.join(' or '), parentFmt),
           });
         }
       }
@@ -643,7 +644,7 @@ module.exports = function createEventsRouter({
     } catch (err) {
       await client.query("ROLLBACK");
       console.error("[Create Event Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -686,7 +687,7 @@ module.exports = function createEventsRouter({
       currentEvent = current.rows[0];
     } catch (err) {
       console.error("[Update Event Current Read Error]", err.message);
-      return res.status(500).json({ error: "Internal server error" });
+      return res.status(500).json({ error: serviceText('Internal server error') });
     }
     const nextEventType = hasOwn(body, "event_type")
       ? event_type
@@ -696,13 +697,13 @@ module.exports = function createEventsRouter({
       : Number(currentEvent?.number_of_judges);
     if (nextEventType === "synchro_pair" && ![7, 9, 11].includes(nextJudgeCount)) {
       return res.status(400).json({
-        error: "Synchronised pair events require 7, 9 or 11 judges",
+        error: serviceText('Synchronised pair events require 7, 9 or 11 judges'),
       });
     }
     if (event_format && !ALLOWED_FORMATS.includes(event_format)) {
       return res
         .status(400)
-        .json({ error: `event_format must be one of: ${ALLOWED_FORMATS.join(', ')}` });
+        .json({ error: serviceText('event_format must be one of: {0}', ALLOWED_FORMATS.join(', ')) });
     }
     // Validate round_dives shape if supplied. When round_dives is
     // a non-empty array, it becomes the canonical total_rounds.
@@ -715,7 +716,7 @@ module.exports = function createEventsRouter({
       if (ddErr) return res.status(400).json({ error: ddErr, code: "dd_out_of_range" });
     } catch (err) {
       console.error("[Update Event DD check]", err.message);
-      return res.status(500).json({ error: "Internal server error" });
+      return res.status(500).json({ error: serviceText('Internal server error') });
     }
     const effectiveTotalRoundsForRules =
       Array.isArray(round_dives) && round_dives.length
@@ -747,7 +748,7 @@ module.exports = function createEventsRouter({
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(parent_event_id))
             || parent_event_id === req.params.id) {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "Parent event not found in this org" });
+          return res.status(400).json({ error: serviceText('Parent event not found in this org') });
         }
         const p = await client.query(
           "SELECT id, org_id FROM events WHERE id = $1",
@@ -761,7 +762,7 @@ module.exports = function createEventsRouter({
           await client.query("ROLLBACK");
           return res
             .status(400)
-            .json({ error: "Parent event not found in this org" });
+            .json({ error: serviceText('Parent event not found in this org') });
         }
         // Same rule the POST applies. Everyone past requireEventManager
         // who isn't an org admin is here as a delegate of THIS event
@@ -778,7 +779,7 @@ module.exports = function createEventsRouter({
           await client.query("ROLLBACK");
           return res
             .status(400)
-            .json({ error: "Parent event not found in this org" });
+            .json({ error: serviceText('Parent event not found in this org') });
         }
       }
       // ---- SET clause assembly (field-descriptor style, same
@@ -882,7 +883,7 @@ module.exports = function createEventsRouter({
       }
       if (!r.rows.length) {
         await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
 
       // Replace prescribed round_dives if the caller sent the key.
@@ -899,7 +900,7 @@ module.exports = function createEventsRouter({
     } catch (err) {
       await client.query("ROLLBACK");
       console.error("[Update Event Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     } finally {
       client.release();
     }
@@ -920,7 +921,7 @@ module.exports = function createEventsRouter({
         [req.params.id, !!req.user.is_system_admin, req.user.org_id],
       );
       if (!prior.rows.length) {
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
       const ev = prior.rows[0];
       // Refuse delete once any score has landed. The event's audit
@@ -935,7 +936,7 @@ module.exports = function createEventsRouter({
       );
       if (scoreCount.rows[0].n > 0 && !(force && req.user.is_system_admin)) {
         return res.status(409).json({
-          error: `Refusing to delete: event has ${scoreCount.rows[0].n} recorded scores. Cancel or finalise the event instead.`,
+          error: serviceText('Refusing to delete: event has {0} recorded scores. Cancel or finalise the event instead.', scoreCount.rows[0].n),
           score_count: scoreCount.rows[0].n,
         });
       }
@@ -949,7 +950,7 @@ module.exports = function createEventsRouter({
       )).rows[0].n;
       if (paidCount > 0) {
         return res.status(409).json({
-          error: `This event has ${paidCount} paid payment(s) — refund or cancel them before deleting.`,
+          error: serviceText('This event has {0} paid payment(s) — refund or cancel them before deleting.', paidCount),
           paid_count: paidCount,
         });
       }
@@ -964,12 +965,12 @@ module.exports = function createEventsRouter({
         const outcome = await retirePendingPayment({ pool, payments, logger: console }, p);
         if (outcome === "paid") {
           return res.status(409).json({
-            error: "A payment for this event was just completed — refresh and handle it before deleting.",
+            error: serviceText('A payment for this event was just completed — refresh and handle it before deleting.'),
           });
         }
         if (outcome === "unavailable") {
           return res.status(503).json({
-            error: "Couldn't verify an in-flight payment with Stripe — please try again.",
+            error: serviceText('Couldn\'t verify an in-flight payment with Stripe — please try again.'),
           });
         }
       }
@@ -994,10 +995,10 @@ module.exports = function createEventsRouter({
         action:      "event.deleted",
         metadata: { previous_status: ev.status },
       });
-      res.json({ message: "Event deleted" });
+      res.json({ message: serviceText('Event deleted') });
     } catch (err) {
       console.error("[Delete Event Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1014,11 +1015,11 @@ module.exports = function createEventsRouter({
     if (!validStatuses.includes(status)) {
       return res
         .status(400)
-        .json({ error: `Status must be one of: ${validStatuses.join(", ")}` });
+        .json({ error: serviceText('Status must be one of: {0}', validStatuses.join(", ")) });
     }
     try {
       if (status !== "Live" && meetHolds[req.params.id]) {
-        return res.status(409).json({ code: "event_held", error: "Resume this event before changing its status." });
+        return res.status(409).json({ code: "event_held", error: serviceText('Resume this event before changing its status.') });
       }
       const currentStatus = await pool.query("SELECT status FROM events WHERE id = $1", [req.params.id]);
       const leavingLive = currentStatus.rows[0]?.status === "Live" && status !== "Live";
@@ -1027,7 +1028,7 @@ module.exports = function createEventsRouter({
       // A token sent after expiry/release must never become an unclaimed
       // manager write. Same-account tabs have no implicit ownership.
       if ((leavingLive || lease || token != null) && !eventControl.ownsHttp(req.params.id, { userId: req.user.id, token })) {
-        return res.status(409).json({ code: "control_required", error: "Update or reopen the Control Room and take control of this event before changing its status." });
+        return res.status(409).json({ code: "control_required", error: serviceText('Update or reopen the Control Room and take control of this event before changing its status.') });
       }
 
       // Atomic read-prev + flip in ONE statement. The previous
@@ -1060,7 +1061,7 @@ module.exports = function createEventsRouter({
           [req.params.id, !!req.user.is_system_admin, req.user.org_id],
         );
         if (!cur.rows.length)
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         event = cur.rows[0];
         previousStatus = event.status;
       }
@@ -1185,7 +1186,7 @@ module.exports = function createEventsRouter({
       res.json({ ...event, reflow });
     } catch (err) {
       console.error("[Status Update Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
     });
   });
@@ -1231,7 +1232,7 @@ module.exports = function createEventsRouter({
       // it too: its divers can enter, and without the prescribed slots
       // their list just fails validation with no hint which dive.
       if (!ev.rows.length || !(await canSeeEvent(pool, ev.rows[0], req.user))) {
-        return res.status(404).json({ error: "Event not found" });
+        return res.status(404).json({ error: serviceText('Event not found') });
       }
       const rows = await pool.query(
         `SELECT erd.round_number, erd.dive_id, erd.height,
@@ -1246,7 +1247,7 @@ module.exports = function createEventsRouter({
       res.json(rows.rows);
     } catch (err) {
       console.error("[Round Dives Error]", err.message);
-      res.status(500).json({ error: "Internal server error" });
+      res.status(500).json({ error: serviceText('Internal server error') });
     }
   });
 
@@ -1362,11 +1363,11 @@ module.exports = function createEventsRouter({
           [req.params.id],
         );
         if (!parent.rows.length) {
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const ev = parent.rows[0];
         if (!["preliminary", "semifinal"].includes(ev.event_format)) {
-          return res.status(400).json({ error: "Only preliminary or semifinal events advance" });
+          return res.status(400).json({ error: serviceText('Only preliminary or semifinal events advance') });
         }
         const child = await childEvent(client, ev.id);
         const ranked = await rankedDiversForAdvance(client, ev.id);
@@ -1385,7 +1386,7 @@ module.exports = function createEventsRouter({
         });
       } catch (err) {
         console.error("[Advance Preview Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }
@@ -1410,10 +1411,10 @@ module.exports = function createEventsRouter({
       const resN = parseInt(reserves) || 0;
       const lockMin = parseLockMinutes(lock_minutes);
       if (!Number.isInteger(topN) || topN < 1) {
-        return res.status(400).json({ error: "top_n must be a positive integer" });
+        return res.status(400).json({ error: serviceText('top_n must be a positive integer') });
       }
       if (resN < 0 || resN > 50) {
-        return res.status(400).json({ error: "reserves must be between 0 and 50" });
+        return res.status(400).json({ error: serviceText('reserves must be between 0 and 50') });
       }
       const orderMode = ['inherit', 'reverse', 'random'].includes(dive_order)
         ? dive_order
@@ -1428,12 +1429,12 @@ module.exports = function createEventsRouter({
         );
         if (!parentRes.rows.length) {
           await client.query("ROLLBACK");
-          return res.status(404).json({ error: "Event not found" });
+          return res.status(404).json({ error: serviceText('Event not found') });
         }
         const parent = parentRes.rows[0];
         if (!['preliminary', 'semifinal'].includes(parent.event_format)) {
           await client.query("ROLLBACK");
-          return res.status(400).json({ error: "Only preliminary or semifinal events advance" });
+          return res.status(400).json({ error: serviceText('Only preliminary or semifinal events advance') });
         }
         // The ranking below is per diver. For a team event that would
         // pull individual members through and drop the team they dive
@@ -1441,33 +1442,33 @@ module.exports = function createEventsRouter({
         if (parent.event_type === 'team') {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Team events can't be advanced diver by diver. Enter the teams on the next stage from its team lists.",
+            error: serviceText('Team events can\'t be advanced diver by diver. Enter the teams on the next stage from its team lists.'),
           });
         }
         if (parent.status !== 'Completed') {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Parent event must be Completed before advancing divers",
+            error: serviceText('Parent event must be Completed before advancing divers'),
           });
         }
         const child = await childEvent(client, parent.id);
         if (!child) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "No downstream event linked to this one — create the next stage first",
+            error: serviceText('No downstream event linked to this one — create the next stage first'),
           });
         }
         if (child.status !== 'Upcoming') {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Child event must be Upcoming to seed its roster",
+            error: serviceText('Child event must be Upcoming to seed its roster'),
           });
         }
         const ranked = await rankedDiversForAdvance(client, parent.id);
         if (!ranked.length) {
           await client.query("ROLLBACK");
           return res.status(400).json({
-            error: "Parent event has no scored divers to advance",
+            error: serviceText('Parent event has no scored divers to advance'),
           });
         }
         // Diving World Cup §1.5.1 (and WA Art 4.1.9.3): when a tie
@@ -1620,9 +1621,9 @@ module.exports = function createEventsRouter({
               "SELECT name FROM events WHERE id = $1",
               [child.id],
             );
-            const childName = evNameRes.rows[0]?.name || "the next stage";
+            const childName = evNameRes.rows[0]?.name || serviceText('the next stage');
             const lockHint = lockAtIso
-              ? ` Locks at ${new Date(lockAtIso).toLocaleString()}.`
+              ? serviceText(' Locks at {0}.', new Date(lockAtIso).toLocaleString())
               : "";
             // Primaries: "You've advanced". Different copy from
             // reserves so the diver immediately knows whether
@@ -1631,8 +1632,8 @@ module.exports = function createEventsRouter({
             if (primaryIds.length) {
               await push.sendNotification(primaryIds, {
                 category:  "dive_list_advanced",
-                title:     `You've advanced to "${childName}"`,
-                body:      `Your dive list carried over from the previous stage.${lockHint} Tap to confirm or edit before then.`,
+                title:     noticeText('You\'ve advanced to "{0}"', childName),
+                body:      noticeText('Your dive list carried over from the previous stage.{0} Tap to confirm or edit before then.', lockHint),
                 data:      {
                   event_id: child.id,
                   parent_event_id: parent.id,
@@ -1650,8 +1651,8 @@ module.exports = function createEventsRouter({
               const reserveIds = reserveRows.map((d) => d.competitor_id);
               await push.sendNotification(reserveIds, {
                 category:  "dive_list_reserve",
-                title:     `You're a reserve for "${childName}"`,
-                body:      `You'll only compete if a primary withdraws (WA Article 4.1.12).${lockHint} Tap to confirm or edit your list now so you're ready if you're promoted.`,
+                title:     noticeText('You\'re a reserve for "{0}"', childName),
+                body:      noticeText('You\'ll only compete if a primary withdraws (WA Article 4.1.12).{0} Tap to confirm or edit your list now so you\'re ready if you\'re promoted.', lockHint),
                 data:      {
                   event_id: child.id,
                   parent_event_id: parent.id,
@@ -1676,7 +1677,7 @@ module.exports = function createEventsRouter({
       } catch (err) {
         await client.query("ROLLBACK");
         console.error("[Advance Error]", err.message);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ error: serviceText('Internal server error') });
       } finally {
         client.release();
       }

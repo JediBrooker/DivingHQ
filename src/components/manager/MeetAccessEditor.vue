@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 // Manager editor for a meet's public access purchases: spectator ticket,
 // livestream access, and programme. One flat FeeEditor per kind, backed by
 // /api/meets/:id/access-fee?kind=… ; the kind rides extraPayload so the PUT
@@ -10,9 +11,9 @@ import FeeEditor from '@/components/payments/FeeEditor.vue'
 const props = defineProps({ meetId: { type: String, required: true } })
 
 const KINDS = [
-  { key: 'spectator_ticket', label: 'Spectator ticket' },
-  { key: 'livestream', label: 'Livestream access' },
-  { key: 'programme', label: 'Programme' },
+  { key: 'spectator_ticket', label: uiText('Spectator ticket') },
+  { key: 'livestream', label: uiText('Livestream access') },
+  { key: 'programme', label: uiText('Programme') },
 ]
 const active = ref('spectator_ticket')
 const activeLabel = computed(() => KINDS.find(k => k.key === active.value)?.label || '')
@@ -23,8 +24,7 @@ const saveUrl = computed(() => `/api/meets/${props.meetId}/access-fee`)
 <template>
   <div class="meet-access">
     <p class="hint">
-      Sell spectator tickets, livestream access, and the programme for this meet.
-      Set one flat price per item; spectators buy them from the meet's public page.
+      {{ $msg('Sell spectator tickets, livestream access, and the programme for this meet. Set one flat price per item; spectators buy them from the meet\'s public page.') }}
     </p>
     <div class="kind-tabs" role="tablist">
       <button

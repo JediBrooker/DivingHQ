@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '../../lib/copy.js'
 /* SuperFinalModals: the five Super Final dialogs (DWC 2026
  * Appendix 3), extracted from ManagerView.vue.
  *
@@ -53,7 +54,7 @@ async function openH2hModal(ev) {
     const url = `/api/events/${ev.id}/seed-h2h/preview?max_per_org=${h2hMaxPerOrg.value}`
     h2hPreview.value = await auth.apiFetch(url)
   } catch (err) {
-    h2hErr.value = err.message || 'Failed to load preview'
+    h2hErr.value = err.message || uiText('Failed to load preview')
   } finally {
     h2hLoading.value = false
   }
@@ -67,7 +68,7 @@ async function refreshH2hPreview() {
     const url = `/api/events/${h2hEvent.value.id}/seed-h2h/preview?max_per_org=${h2hMaxPerOrg.value}`
     h2hPreview.value = await auth.apiFetch(url)
   } catch (err) {
-    h2hErr.value = err.message || 'Failed to load preview'
+    h2hErr.value = err.message || uiText('Failed to load preview')
   } finally {
     h2hLoading.value = false
   }
@@ -91,11 +92,11 @@ async function confirmH2hSeed() {
         lock_minutes: parseInt(h2hLockMinutes.value) || 0,
       }),
     })
-    showSuccess(`Seeded ${result.seeded} divers across 6 H2H pairs.`)
+    showSuccess(uiText('Seeded {0} divers across 6 H2H pairs.', result.seeded))
     closeH2hModal()
     emit('refresh-events')
   } catch (err) {
-    h2hErr.value = err.message || 'Failed to seed H2H'
+    h2hErr.value = err.message || uiText('Failed to seed H2H')
   } finally {
     h2hLoading.value = false
   }
@@ -112,7 +113,7 @@ async function openH2hResultsModal(ev) {
   try {
     h2hResults.value = await auth.apiFetch(`/api/events/${ev.id}/super-final/h2h-results`)
   } catch (err) {
-    h2hErr.value = err.message || 'Failed to load H2H results'
+    h2hErr.value = err.message || uiText('Failed to load H2H results')
   }
 }
 function closeH2hResultsModal() {
@@ -147,11 +148,11 @@ async function confirmSfSeed() {
       method: 'POST',
       body: JSON.stringify({ lock_minutes: parseInt(sfSeedLockMin.value) || 0 }),
     })
-    showSuccess(`Seeded ${result.seeded} divers into the Semi Final (${result.sf_rounds} dives).`)
+    showSuccess(uiText('Seeded {0} divers into the Semi Final ({1} dives).', result.seeded, result.sf_rounds))
     closeSfSeedModal()
     emit('refresh-events')
   } catch (err) {
-    sfSeedErr.value = err.message || 'Failed to seed Semi Final'
+    sfSeedErr.value = err.message || uiText('Failed to seed Semi Final')
   } finally {
     sfSeedLoading.value = false
   }
@@ -181,11 +182,11 @@ async function confirmFSeed() {
       method: 'POST',
       body: JSON.stringify({ lock_minutes: parseInt(fSeedLockMin.value) || 0 }),
     })
-    showSuccess(`Seeded ${result.seeded} finalists (${result.f_rounds} dives, scores reset).`)
+    showSuccess(uiText('Seeded {0} finalists ({1} dives, scores reset).', result.seeded, result.f_rounds))
     closeFSeedModal()
     emit('refresh-events')
   } catch (err) {
-    fSeedErr.value = err.message || 'Failed to seed Final'
+    fSeedErr.value = err.message || uiText('Failed to seed Final')
   } finally {
     fSeedLoading.value = false
   }
@@ -213,7 +214,7 @@ async function openSuperFinalRankingsModal(ev) {
   try {
     superFinalRankings.value = await auth.apiFetch(`/api/events/${ev.id}/super-final/rankings`)
   } catch (err) {
-    superFinalRankingsErr.value = err.message || 'Failed to load rankings'
+    superFinalRankingsErr.value = err.message || uiText('Failed to load rankings')
   }
 }
 function closeSuperFinalRankingsModal() {
@@ -241,31 +242,29 @@ defineExpose({
     <template #default="{ titleId }">
       <ModalHeader :title-id="titleId" @close="closeH2hModal">
         <template #title>
-          <span style="font-size:22px;font-style:italic">🥊 Seed Head-to-Head</span>
+          <span style="font-size:22px;font-style:italic">{{ $msg('🥊 Seed Head-to-Head') }}</span>
         </template>
       </ModalHeader>
       <div class="lb-body">
       <p class="hint" style="margin-bottom:1rem" v-if="h2hEvent">
-        Seed <strong>"{{ h2hEvent.name }}"</strong> from the Stop-1 ranking
-        — pairs are 12v1, 11v2, 10v3, 9v4, 8v5, 7v6
-        ({{ RULE_REFERENCES.superFinalH2H }}; max {{ h2hMaxPerOrg }} per Federation).
+        {{ $msg('Seed') }} <strong>"{{ h2hEvent.name }}"</strong> {{ $msg('from the Stop-1 ranking — pairs are 12v1, 11v2, 10v3, 9v4, 8v5, 7v6 (') }}{{ RULE_REFERENCES.superFinalH2H }}{{ $msg('; max') }} {{ h2hMaxPerOrg }} {{ $msg('per Federation).') }}
       </p>
 
       <div v-if="h2hErr" class="msg msg-error" style="margin-bottom:0.75rem">{{ h2hErr }}</div>
-      <div v-if="h2hLoading" class="hint" style="margin-bottom:0.75rem">Loading preview…</div>
+      <div v-if="h2hLoading" class="hint" style="margin-bottom:0.75rem">{{ $msg('Loading preview…') }}</div>
 
       <div v-if="!h2hLoading && h2hPreview" class="advance-form">
         <div class="advance-field-row">
           <label class="advance-field">
-            <span class="label">Max per Federation</span>
+            <span class="label">{{ $msg('Max per Federation') }}</span>
             <input class="input" type="number" min="1" max="12"
                    v-model="h2hMaxPerOrg" @change="refreshH2hPreview">
           </label>
           <label class="advance-field">
-            <span class="label">Dive-list lock (minutes)</span>
+            <span class="label">{{ $msg('Dive-list lock (minutes)') }}</span>
             <input class="input" type="number" min="0" max="120" v-model="h2hLockMinutes">
         <span class="hint" style="margin-top:0.25rem">
-          {{ RULE_REFERENCES.changeWindow }} after the previous stage ended.
+          {{ RULE_REFERENCES.changeWindow }} {{ $msg('after the previous stage ended.') }}
         </span>
           </label>
         </div>
@@ -276,11 +275,11 @@ defineExpose({
              class="hint" style="margin-top:0.75rem;padding:0.5rem 0.75rem;
                                  border-inline-start:3px solid var(--cyan);
                                  background:rgba(6,182,212,0.08)">
-          Per-Federation cap dropped:
+          {{ $msg('Per-Federation cap dropped:') }}
           <span v-for="(c, i) in h2hPreview.capped_orgs" :key="c.org_id">
-            <strong>{{ c.dropped }}</strong> from one federation<span v-if="i < h2hPreview.capped_orgs.length - 1">, </span>
+            <strong>{{ c.dropped }}</strong> {{ $msg('from one federation') }}<span v-if="i < h2hPreview.capped_orgs.length - 1">, </span>
           </span>
-          (<strong>{{ h2hPreview.capped_orgs.reduce((s, c) => s + c.kept_count, 0) }}</strong> kept).
+          (<strong>{{ h2hPreview.capped_orgs.reduce((s, c) => s + c.kept_count, 0) }}</strong> {{ $msg('kept).') }}
         </div>
 
         <!-- Shortfall warning -->
@@ -292,7 +291,7 @@ defineExpose({
         <div v-if="h2hPreview.pairs && h2hPreview.pairs.length" class="advance-preview"
              style="margin-top:1rem">
           <div class="advance-preview-head">
-            6 pairs · 12 divers (G1 = pairs 12v1, 9v4, 8v5 · G2 = pairs 11v2, 10v3, 7v6)
+            {{ $msg('6 pairs · 12 divers (G1 = pairs 12v1, 9v4, 8v5 · G2 = pairs 11v2, 10v3, 7v6)') }}
           </div>
           <div v-for="p in h2hPreview.pairs" :key="p.pair_index"
                class="advance-preview-row primary sf-pair-row">
@@ -301,7 +300,7 @@ defineExpose({
               <strong>#{{ p.seed_a }}</strong> {{ p.full_name_a }}
               <span v-if="p.country_code_a" class="hint">· {{ p.country_code_a }}</span>
             </span>
-            <span style="text-align:center;color:var(--muted)">vs</span>
+            <span style="text-align:center;color:var(--muted)">{{ $msg('vs') }}</span>
             <span class="advance-name">
               <strong>#{{ p.seed_b }}</strong> {{ p.full_name_b }}
               <span v-if="p.country_code_b" class="hint">· {{ p.country_code_b }}</span>
@@ -310,11 +309,11 @@ defineExpose({
         </div>
 
         <div style="display:flex;gap:0.5rem;margin-top:1.25rem">
-          <button type="button" class="btn btn-ghost" @click="closeH2hModal">Cancel</button>
+          <button type="button" class="btn btn-ghost" @click="closeH2hModal">{{ $msg('Cancel') }}</button>
           <button type="button" class="btn btn-primary"
                   :disabled="h2hLoading || !!h2hPreview.shortfall"
                   @click="confirmH2hSeed">
-            {{ h2hLoading ? 'Seeding…' : 'Confirm seeding' }}
+            {{ h2hLoading ? $msg('Seeding…') : $msg('Confirm seeding') }}
           </button>
         </div>
       </div>
@@ -328,13 +327,12 @@ defineExpose({
     <template #default="{ titleId }">
       <ModalHeader :title-id="titleId" @close="closeH2hResultsModal">
         <template #title>
-          <span style="font-size:22px;font-style:italic">H2H — pair results</span>
+          <span style="font-size:22px;font-style:italic">{{ $msg('H2H — pair results') }}</span>
         </template>
       </ModalHeader>
       <div class="lb-body">
       <p class="hint" style="margin-bottom:1rem" v-if="h2hEvent">
-        <strong>"{{ h2hEvent.name }}"</strong> — winners advance to the Semi Final.
-        Tied pairs need a dive-off under DWC Appendix 3 §6.
+        <strong>"{{ h2hEvent.name }}"</strong> {{ $msg('— winners advance to the Semi Final. Tied pairs need a dive-off under DWC Appendix 3 §6.') }}
       </p>
       <div v-if="h2hErr" class="msg msg-error" style="margin-bottom:0.75rem">{{ h2hErr }}</div>
 
@@ -352,7 +350,7 @@ defineExpose({
           <span style="text-align:center" class="hint">{{ Number(p.total_b).toFixed(2) }}</span>
         </div>
       </div>
-      <div v-else-if="!h2hErr" class="hint">Loading…</div>
+      <div v-else-if="!h2hErr" class="hint">{{ $msg('Loading…') }}</div>
       </div>
     </template>
   </BaseModal>
@@ -362,27 +360,25 @@ defineExpose({
     <template #default="{ titleId }">
       <ModalHeader :title-id="titleId" @close="closeSfSeedModal">
         <template #title>
-          <span style="font-size:22px;font-style:italic">Seed Semi Final</span>
+          <span style="font-size:22px;font-style:italic">{{ $msg('Seed Semi Final') }}</span>
         </template>
       </ModalHeader>
       <div class="lb-body">
       <p class="hint" style="margin-bottom:1rem" v-if="sfSeedEvent">
-        Seed <strong>"{{ sfSeedEvent.name }}"</strong> with the 6 H2H winners.
-        Scores from H2H carry forward. {{ RULE_REFERENCES.superFinalSemi }}.
-        Starting order is reversed within each group (lowest H2H total dives first).
+        {{ $msg('Seed') }} <strong>"{{ sfSeedEvent.name }}"</strong> {{ $msg('with the 6 H2H winners. Scores from H2H carry forward.') }} {{ RULE_REFERENCES.superFinalSemi }}{{ $msg('. Starting order is reversed within each group (lowest H2H total dives first).') }}
       </p>
       <div v-if="sfSeedErr" class="msg msg-error" style="margin-bottom:0.75rem">{{ sfSeedErr }}</div>
       <label class="advance-field">
-        <span class="label">Dive-list lock (minutes)</span>
+        <span class="label">{{ $msg('Dive-list lock (minutes)') }}</span>
         <input class="input" type="number" min="0" max="120" v-model="sfSeedLockMin">
         <span class="hint" style="margin-top:0.25rem">
-          {{ RULE_REFERENCES.changeWindow }}. Default 30 min.
+          {{ RULE_REFERENCES.changeWindow }}{{ $msg('. Default 30 min.') }}
         </span>
       </label>
       <div style="display:flex;gap:0.5rem;margin-top:1.25rem">
-        <button type="button" class="btn btn-ghost" @click="closeSfSeedModal">Cancel</button>
+        <button type="button" class="btn btn-ghost" @click="closeSfSeedModal">{{ $msg('Cancel') }}</button>
         <button type="button" class="btn btn-primary" :disabled="sfSeedLoading" @click="confirmSfSeed">
-          {{ sfSeedLoading ? 'Seeding…' : 'Confirm seed' }}
+          {{ sfSeedLoading ? $msg('Seeding…') : $msg('Confirm seed') }}
         </button>
       </div>
       </div>
@@ -394,28 +390,25 @@ defineExpose({
     <template #default="{ titleId }">
       <ModalHeader :title-id="titleId" @close="closeFSeedModal">
         <template #title>
-          <span style="font-size:22px;font-style:italic">Seed Final</span>
+          <span style="font-size:22px;font-style:italic">{{ $msg('Seed Final') }}</span>
         </template>
       </ModalHeader>
       <div class="lb-body">
       <p class="hint" style="margin-bottom:1rem" v-if="fSeedEvent">
-        Seed <strong>"{{ fSeedEvent.name }}"</strong> with the top 2 from each SF group.
-        Scores reset. Highest cumulative SF score dives last. {{ RULE_REFERENCES.superFinalFinal }}.
+        {{ $msg('Seed') }} <strong>"{{ fSeedEvent.name }}"</strong> {{ $msg('with the top 2 from each SF group. Scores reset. Highest cumulative SF score dives last.') }} {{ RULE_REFERENCES.superFinalFinal }}.
       </p>
       <div v-if="fSeedErr" class="msg msg-error" style="margin-bottom:0.75rem">{{ fSeedErr }}</div>
       <label class="advance-field">
-        <span class="label">Lock window (minutes)</span>
+        <span class="label">{{ $msg('Lock window (minutes)') }}</span>
         <input class="input" type="number" min="5" max="60" v-model="fSeedLockMin">
         <span class="hint" style="margin-top:0.25rem">
-          {{ RULE_REFERENCES.superFinalFinal }}: 15-min break between SF and F; change requests
-          must be made at LATEST 5 minutes before the Final. The effective
-          lock is set to NOW() + (this − 5) minutes.
+          {{ RULE_REFERENCES.superFinalFinal }}{{ $msg(': 15-min break between SF and F; change requests must be made at LATEST 5 minutes before the Final. The effective lock is set to NOW() + (this − 5) minutes.') }}
         </span>
       </label>
       <div style="display:flex;gap:0.5rem;margin-top:1.25rem">
-        <button type="button" class="btn btn-ghost" @click="closeFSeedModal">Cancel</button>
+        <button type="button" class="btn btn-ghost" @click="closeFSeedModal">{{ $msg('Cancel') }}</button>
         <button type="button" class="btn btn-primary" :disabled="fSeedLoading" @click="confirmFSeed">
-          {{ fSeedLoading ? 'Seeding…' : 'Confirm seed' }}
+          {{ fSeedLoading ? $msg('Seeding…') : $msg('Confirm seed') }}
         </button>
       </div>
       </div>
@@ -427,14 +420,12 @@ defineExpose({
     <template #default="{ titleId }">
       <ModalHeader :title-id="titleId" @close="closeSuperFinalRankingsModal">
         <template #title>
-          <span style="font-size:22px;font-style:italic">Super Final — Official Rankings</span>
+          <span style="font-size:22px;font-style:italic">{{ $msg('Super Final — Official Rankings') }}</span>
         </template>
       </ModalHeader>
       <div class="lb-body">
       <p class="hint" style="margin-bottom:1rem">
-        {{ RULE_REFERENCES.superFinalRankings }}: positions 1-4 from the Final stage; 5-6 from
-        H2H + SF cumulative (the SF non-finalists); 7-12 from H2H total only
-        (the H2H non-advancers).
+        {{ RULE_REFERENCES.superFinalRankings }}{{ $msg(': positions 1-4 from the Final stage; 5-6 from H2H + SF cumulative (the SF non-finalists); 7-12 from H2H total only (the H2H non-advancers).') }}
       </p>
       <div v-if="superFinalRankingsErr" class="msg msg-error" style="margin-bottom:0.75rem">
         {{ superFinalRankingsErr }}
@@ -447,18 +438,18 @@ defineExpose({
                       : 'cut']">
           <span class="advance-rank">#{{ r.rank }}<span
             v-if="r.is_tied" class="tie-marker"
-            v-tip="'Tied — shares this place (World Aquatics Art 4.1.5)'">=</span></span>
+            v-tip="$msg('Tied — shares this place (World Aquatics Art 4.1.5)')">=</span></span>
           <span class="advance-name">
             {{ r.full_name }}
             <span v-if="r.country_code" class="hint">· {{ r.country_code }}</span>
           </span>
           <span class="hint" style="text-align: end">
-            {{ r.source === 'final' ? 'Final' : r.source === 'h2h+semi' ? 'H2H + SF' : 'H2H only' }}
+            {{ r.source === 'final' ? $msg('Final') : r.source === 'h2h+semi' ? 'H2H + SF' : $msg('H2H only') }}
           </span>
           <span class="advance-total">{{ Number(r.total).toFixed(2) }}</span>
         </div>
       </div>
-      <div v-else-if="!superFinalRankingsErr" class="hint">Loading…</div>
+      <div v-else-if="!superFinalRankingsErr" class="hint">{{ $msg('Loading…') }}</div>
       </div>
     </template>
   </BaseModal>

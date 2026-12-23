@@ -7,7 +7,7 @@ import { useCountryOptions } from '@/composables/useCountryOptions'
 import { useFeaturesStore } from '@/stores/features'
 import CheckInboxPanel from '@/components/CheckInboxPanel.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { countryOptions, countryName: nameOfCountry } = useCountryOptions()
 
 // Public signups are gated OFF by default (coming-soon launch): open shows
@@ -152,7 +152,7 @@ async function handleSubmit() {
 
     const res = await fetch('/api/auth/register-org', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': locale.value },
       body: JSON.stringify(body),
     })
     const data = await res.json()
