@@ -219,6 +219,7 @@ async function main() {
     await require('./translate-copy').translateCopy({
       scopes: ['ui', 'service', 'articles'],
       locales: targets.map(([code]) => code),
+      languages: TARGET_LANGUAGES, callAiProvider,
       dryRun, provider, model, apiKey,
     });
   }
@@ -635,4 +636,3 @@ function fail(msg) {
 }
 
 if (require.main === module) main().catch((err) => fail(err.message || String(err)));
-module.exports = { TARGET_LANGUAGES, callAiProvider, resolveModel };
