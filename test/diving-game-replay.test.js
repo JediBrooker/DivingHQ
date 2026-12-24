@@ -1,0 +1,107 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+
+test('The clock, replay and second opening preserve take-off across frame rates', async () => {
+  const { createRun, advance, retryFlight, replayAt, command } = await import('../src/game/replay.js')
+  for (const height of [3, 10]) {
+    const outcomes = []
+    for (const fps of [30, 60, 120]) {
+      const run = createRun(height)
+      const drive = Math.round((height === 3 ? 4 : 2.2) * fps)
+      for (let i = 0; i < fps * 8; i++) {
+        if (i === drive) command(run, 'driveUp')
+        if (i === drive + fps * 0.1) command(run, 'pike')
+        if (i === drive + fps * 1.4) command(run, 'open')
+
+        advance(run, 1 / fps)
+      }
+      const { state, frames } = run
+      assert.equal(state.phase, 'done')
+      assert.deepEqual(replayAt(run, state.tick).result, state.result)
+      assert.equal(replayAt(run, state.launchTick).phase, 'flight')
+      const next = retryFlight(run)
+      assert.equal(next.state.vy, state.vy)
+      assert.equal(next.state.tick, state.launchTick)
+      assert.equal(next.state.angle, frames[state.launchTick].angle)
+      assert.equal(next.state.openTick, null)
+      outcomes.push([state.result, state.tick, state.x, state.y, state.angle])
+    }
+    assert.deepEqual(outcomes[0], outcomes[1])
+    assert.deepEqual(outcomes[1], outcomes[2])
+  }
+})
+
+test('A second pointer cannot release a held pike and interruption disarms it', async () => {
+  const { controls } = await import('../src/game/input.js')
+  const events = []
+  const pad = controls(
+    (a) => events.push('hold ' + a),
+    (a) => events.push('up ' + a),
+    () => events.push('pause'),
+  )
+  pad.down(1, 'pike')
+  pad.down(2, 'pike')
+  pad.up(2)
+  pad.cancel(1)
+  pad.up(1)
+  pad.down('KeyP', 'pike')
+  pad.down('KeyP', 'pike')
+  pad.up('KeyP')
+  assert.deepEqual(events, ['hold pike', 'pause', 'hold pike', 'up pike'])
+})
+
+test('The next control works even when two inputs land between display frames', async () => {
+  const { createRun, advance, command } = await import('../src/game/replay.js')
+  const run = createRun(3)
+  advance(run, run.state.idealDrive / 120)
+  command(run, 'driveUp')
+  assert.equal(run.state.driveTick, run.state.idealDrive)
+  command(run, 'pike')
+  advance(run, 1.3)
+  command(run, 'open')
+  assert.equal(run.state.openTick, run.state.idealDrive + 156)
+  assert.equal(run.state.pressed, false)
+  advance(run, 3)
+  assert.equal(run.state.reach, 1)
+})
+
+test('Watch 107B uses a real input trace with a hands-first entry at each height', async () => {
+  const { demonstration, advance, command, createRun } = await import('../src/game/replay.js')
+  for (const h of [3, 10]) {
+    const demo = demonstration(h)
+    assert.ok(Math.abs(demo.state.result.error) < 5)
+    assert.deepEqual(
+      demo.log.inputs.map((i) => i.action),
+      ['driveUp', 'pike', 'open'],
+    )
+    const replay = createRun(h)
+    for (const input of demo.log.inputs) {
+      advance(replay, (input.tick - replay.state.tick) / 120)
+      command(replay, input.action)
+    }
+    advance(replay, 4)
+    assert.deepEqual(replay.frames, demo.frames)
+  }
+})
+
+test('Quarter speed continues through the waterline until the feet pass through', async () => {
+  const { demonstration, createRun, advancePractice, command } = await import('../src/game/replay.js')
+  const { HZ } = await import('../src/game/physics.js')
+  for (const height of [3, 10]) {
+    const demo = demonstration(height)
+    const run = createRun(height)
+    const { launchTick, contactTick } = demo.state
+    const wallTime = (t) => (t <= launchTick ? t / HZ : (launchTick + 4 * (t - launchTick)) / HZ)
+    let current = 0
+    for (const { tick, action } of demo.log.inputs) {
+      advancePractice(run, wallTime(tick) - current, 0.25)
+      current = wallTime(tick)
+      command(run, action)
+    }
+    advancePractice(run, wallTime(contactTick) - current, 0.25)
+    assert.equal(run.state.contactTick, contactTick)
+    for (let i = 0; i < 60; i++) advancePractice(run, 1 / 60, 0.25)
+    assert.equal(run.state.tick, contactTick + 30)
+    assert.equal(run.state.immersion, 1)
+  }
+})
