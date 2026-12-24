@@ -2379,5 +2379,29 @@
       "payments": "Mga Bayarin",
       "organisation": "Organisasyon"
     }
+  },
+  "game": {
+    "title": "Pagsasanay sa diving",
+    "drive": "Talon",
+    "driveHint": "Pindutin nang matagal ang Talon at bitawan sa berde.",
+    "pikeHint": "Pindutin nang matagal ang Pike sa pagtalon.",
+    "openHint": "Bitawan ang Pike sa berde.",
+    "later": "Bumuka nang mas huli.",
+    "earlier": "Bumuka nang mas maaga.",
+    "clean": "Tuwid ang pasok!",
+    "estimate": "Iskor sa pagsasanay",
+    "again": "Parehong talon",
+    "replay": "Ulitin ang video",
+    "pause": "I-pause",
+    "help": "Mga kontrol",
+    "duplicate": "Naulit na numero ng dive",
+    "groups": "Magdagdag ng nawawalang grupo",
+    "up": "Itaas",
+    "down": "Ibaba",
+    "only": "107B lang ang malalaro sa pagsasanay.",
+    "entry": "Pagpasok",
+    "speed": "Bilis",
+    "zoom": "Malapitang tingin",
+    "demo": "Panoorin ang 107B"
   }
 }

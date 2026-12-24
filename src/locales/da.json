@@ -2379,5 +2379,29 @@
       "payments": "Betalinger",
       "organisation": "Organisation"
     }
+  },
+  "game": {
+    "title": "Udspringstræning",
+    "drive": "Afsæt",
+    "driveHint": "Hold Afsæt nede og slip i det grønne felt.",
+    "pikeHint": "Hold Hoftebøjet nede ved afsæt.",
+    "openHint": "Slip Hoftebøjet i det grønne felt.",
+    "later": "Åbn senere.",
+    "earlier": "Åbn tidligere.",
+    "clean": "Lodret nedslag!",
+    "estimate": "Træningspoint",
+    "again": "Samme afsæt",
+    "replay": "Gense",
+    "pause": "Sæt på pause",
+    "help": "Styring",
+    "duplicate": "Gentaget springnummer",
+    "groups": "Tilføj en manglende gruppe",
+    "up": "Flyt op",
+    "down": "Flyt ned",
+    "only": "Du kan kun træne 107B.",
+    "entry": "Nedslag",
+    "speed": "Hastighed",
+    "zoom": "Nærbillede",
+    "demo": "Se 107B"
   }
 }

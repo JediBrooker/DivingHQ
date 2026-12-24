@@ -2379,5 +2379,29 @@
       "payments": "Paiements",
       "organisation": "Organisation"
     }
+  },
+  "game": {
+    "title": "Entraînement au plongeon",
+    "drive": "Impulsion",
+    "driveHint": "Maintenez Impulsion et relâchez dans le vert.",
+    "pikeHint": "Maintenez Carpé à l’envol.",
+    "openHint": "Relâchez Carpé dans le vert.",
+    "later": "Ouvrez plus tard.",
+    "earlier": "Ouvrez plus tôt.",
+    "clean": "Entrée verticale !",
+    "estimate": "Score d’entraînement",
+    "again": "Même impulsion",
+    "replay": "Revoir",
+    "pause": "Mettre en pause",
+    "help": "Commandes",
+    "duplicate": "Numéro de plongeon répété",
+    "groups": "Ajoutez un groupe manquant",
+    "up": "Monter",
+    "down": "Descendre",
+    "only": "Seul le 107B est jouable à l’entraînement.",
+    "entry": "Entrée",
+    "speed": "Vitesse",
+    "zoom": "Gros plan",
+    "demo": "Voir le 107B"
   }
 }

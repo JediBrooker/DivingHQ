@@ -1447,5 +1447,7 @@
   "{0}{1} asked to be linked to {2}": "{0}{1} ζήτησε σύνδεση με το {2}",
   "{0}{1} has started a new club on DivingHQ and asked to join {2}.": "{0}{1} ξεκίνησε νέο σύλλογο στο DivingHQ και ζήτησε να ενταχθεί στο {2}.",
   "{0}{1} was added as ": "{0}{1} προστέθηκε ως",
-  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} ενεργό, {3} ανεπιτυχείς"
+  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} ενεργό, {3} ανεπιτυχείς",
+  "Diving practice": "Προπόνηση καταδύσεων",
+  "Enable the 107B practice game on the website.": "Ενεργοποίηση του παιχνιδιού προπόνησης 107B στον ιστότοπο."
 }

@@ -1447,5 +1447,7 @@
   "{0}{1} asked to be linked to {2}": "{0}{1} ha chiesto di essere collegato a {2}",
   "{0}{1} has started a new club on DivingHQ and asked to join {2}.": "{0}{1} ha avviato un nuovo club su DivingHQ e ha chiesto di unirsi a {2}.",
   "{0}{1} was added as ": "{0}{1} è stato aggiunto come",
-  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} attivi, {3} incompleti"
+  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} attivi, {3} incompleti",
+  "Diving practice": "Allenamento tuffi",
+  "Enable the 107B practice game on the website.": "Attiva il gioco di allenamento sul 107B nel sito."
 }

@@ -2379,5 +2379,29 @@
       "payments": "Pembayaran",
       "organisation": "Organisasi"
     }
+  },
+  "game": {
+    "title": "Latihan loncat indah",
+    "drive": "Tolakan",
+    "driveHint": "Tahan Tolakan dan lepaskan di zona hijau.",
+    "pikeHint": "Tahan Pike saat lepas landas.",
+    "openHint": "Lepaskan Pike di zona hijau.",
+    "later": "Buka lebih lambat.",
+    "earlier": "Buka lebih awal.",
+    "clean": "Masuk vertikal!",
+    "estimate": "Skor latihan",
+    "again": "Tolakan yang sama",
+    "replay": "Putar ulang",
+    "pause": "Jeda",
+    "help": "Kendali",
+    "duplicate": "Nomor loncatan berulang",
+    "groups": "Tambahkan grup yang belum ada",
+    "up": "Geser ke atas",
+    "down": "Geser ke bawah",
+    "only": "Hanya 107B yang bisa dimainkan dalam latihan.",
+    "entry": "Masuk air",
+    "speed": "Kecepatan",
+    "zoom": "Tampilan dekat",
+    "demo": "Tonton 107B"
   }
 }

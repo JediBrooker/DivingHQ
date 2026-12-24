@@ -37,6 +37,15 @@ test("each deep link gets its own canonical URL and og:url", () => {
   assert.equal(out.replace(/guide\/faq/g, ""), SHELL);
 });
 
+test("the game prototype stays out of search results and the sitemap", () => {
+  for (const path of ["/game", "/game/"]) {
+    assert.match(renderShell(SHELL, { path }), /<meta name="robots" content="noindex">/);
+  }
+  assert.doesNotMatch(renderShell(SHELL, { path: "/" }), /noindex/);
+  const sitemap = fs.readFileSync(path.join(ROOT, "public", "sitemap.xml"), "utf8");
+  assert.doesNotMatch(sitemap, /\/(?:game|play)\/?<\/loc>/);
+});
+
 test("a self-hosted origin replaces the hosted one everywhere", () => {
   const out = renderShell(SHELL, { origin: "https://diving.example.org", path: "/privacy" });
   assert.equal(canonical(out), "https://diving.example.org/privacy");

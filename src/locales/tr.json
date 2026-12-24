@@ -2379,5 +2379,29 @@
       "payments": "Ödemeler",
       "organisation": "Kuruluş"
     }
+  },
+  "game": {
+    "title": "Atlama antrenmanı",
+    "drive": "Sıçra",
+    "driveHint": "Sıçra düğmesini basılı tut ve yeşilde bırak.",
+    "pikeHint": "Kalkışta Pike düğmesini basılı tut.",
+    "openHint": "Pike düğmesini yeşilde bırak.",
+    "later": "Daha geç açıl.",
+    "earlier": "Daha erken açıl.",
+    "clean": "Dikey giriş!",
+    "estimate": "Antrenman puanı",
+    "again": "Aynı kalkış",
+    "replay": "Tekrar izle",
+    "pause": "Duraklat",
+    "help": "Kontroller",
+    "duplicate": "Atlayış numarası tekrarlanıyor",
+    "groups": "Eksik bir grubu ekle",
+    "up": "Yukarı taşı",
+    "down": "Aşağı taşı",
+    "only": "Antrenmanda sadece 107B oynanabilir.",
+    "entry": "Giriş",
+    "speed": "Hız",
+    "zoom": "Yakın plan",
+    "demo": "107B izle"
   }
 }

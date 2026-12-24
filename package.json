@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "dev": "vite",
+    "game": "node scripts/preview-diving-game.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server.js",

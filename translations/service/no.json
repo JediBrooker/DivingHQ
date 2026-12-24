@@ -1447,5 +1447,7 @@
   "{0}{1} asked to be linked to {2}": "{0}{1} ba om å bli koblet til {2}",
   "{0}{1} has started a new club on DivingHQ and asked to join {2}.": "{0}{1} har startet en ny klubb på DivingHQ og bedt om å bli med i {2}.",
   "{0}{1} was added as ": "{0}{1} ble lagt til som",
-  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} aktiv, {3} ufullført"
+  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} aktiv, {3} ufullført",
+  "Diving practice": "Stuptrening",
+  "Enable the 107B practice game on the website.": "Aktiver treningsspillet for 107B på nettstedet."
 }

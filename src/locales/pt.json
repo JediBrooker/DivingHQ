@@ -2379,5 +2379,29 @@
       "payments": "Pagamentos",
       "organisation": "Organização"
     }
+  },
+  "game": {
+    "title": "Treino de saltos",
+    "drive": "Impulsão",
+    "driveHint": "Segure Impulsão e solte na zona verde.",
+    "pikeHint": "Segure Carpado na saída.",
+    "openHint": "Solte Carpado na zona verde.",
+    "later": "Abra mais tarde.",
+    "earlier": "Abra mais cedo.",
+    "clean": "Entrada vertical!",
+    "estimate": "Pontuação de treino",
+    "again": "Mesma saída",
+    "replay": "Rever",
+    "pause": "Pausa",
+    "help": "Controlos",
+    "duplicate": "Número de salto repetido",
+    "groups": "Adicione um grupo em falta",
+    "up": "Subir",
+    "down": "Descer",
+    "only": "No treino só pode executar o 107B.",
+    "entry": "Entrada",
+    "speed": "Velocidade",
+    "zoom": "Plano aproximado",
+    "demo": "Ver 107B"
   }
 }

@@ -2379,5 +2379,29 @@
       "payments": "付款",
       "organisation": "机构"
     }
+  },
+  "game": {
+    "title": "跳水练习",
+    "drive": "蹬伸",
+    "driveHint": "按住“蹬伸”，在绿色区域松开。",
+    "pikeHint": "起跳时按住“屈体”。",
+    "openHint": "在绿色区域松开“屈体”。",
+    "later": "晚一点打开。",
+    "earlier": "早一点打开。",
+    "clean": "垂直入水！",
+    "estimate": "练习得分",
+    "again": "沿用本次起跳",
+    "replay": "回放",
+    "pause": "暂停",
+    "help": "操作说明",
+    "duplicate": "动作编号重复",
+    "groups": "添加缺少的组别",
+    "up": "上移",
+    "down": "下移",
+    "only": "目前只能练习 107B。",
+    "entry": "入水",
+    "speed": "速度",
+    "zoom": "特写",
+    "demo": "观看 107B"
   }
 }

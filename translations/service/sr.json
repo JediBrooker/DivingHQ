@@ -1447,5 +1447,7 @@
   "{0}{1} asked to be linked to {2}": "{0}{1} је затражио/ла повезивање са {2}",
   "{0}{1} has started a new club on DivingHQ and asked to join {2}.": "{0}{1} је покренуо/ла нови клуб на DivingHQ и затражио/ла да се придружи {2}.",
   "{0}{1} was added as ": "{0}{1} је додат као",
-  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} активних, {3} непotpуних"
+  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} активних, {3} непotpуних",
+  "Diving practice": "Тренинг скокова у воду",
+  "Enable the 107B practice game on the website.": "Омогући игру за вежбање скока 107B на сајту."
 }
