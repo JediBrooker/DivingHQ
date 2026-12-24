@@ -1447,5 +1447,7 @@
   "{0}{1} asked to be linked to {2}": "{0}{1} が {2} とのリンクを希望しました",
   "{0}{1} has started a new club on DivingHQ and asked to join {2}.": "{0}{1} が DivingHQ で新しいクラブを立ち上げ、{2} への参加を希望しました。",
   "{0}{1} was added as ": "{0}{1} が",
-  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} 動作中、{3} 無効"
+  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} 動作中、{3} 無効",
+  "Diving practice": "飛び込み練習",
+  "Enable the 107B practice game on the website.": "ウェブサイトで107Bの練習ゲームを有効にします。"
 }

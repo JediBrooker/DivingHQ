@@ -7,6 +7,11 @@ import { routeTitle } from '@/lib/pageTitle'
 
 const routes = [
   {
+    path: '/game',
+    component: () => import('@/views/DivingGameView.vue'),
+    meta: { titleKey: 'game.title', feature: 'diving_game' },
+  },
+  {
     path: '/',
     component: () => import('@/views/HomeView.vue'),
     meta: { guestOnly: true, titleKey: 'home.meta_title', brandFirst: true },
@@ -504,6 +509,7 @@ router.beforeEach((to, from, next) => {
   // flags off, so the worst a race can do is bounce someone who then finds
   // the link waiting for them on the next navigation.
   if (to.meta.feature && !useFeaturesStore().enabled(to.meta.feature)) {
+    if (to.meta.feature === 'diving_game' && !isLoggedIn) return next('/')
     return next('/dashboard')
   }
 

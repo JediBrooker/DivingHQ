@@ -1447,5 +1447,7 @@
   "{0}{1} asked to be linked to {2}": "{0}{1} meminta untuk ditautkan ke {2}",
   "{0}{1} has started a new club on DivingHQ and asked to join {2}.": "{0}{1} telah memulai klub baru di DivingHQ dan meminta bergabung dengan {2}.",
   "{0}{1} was added as ": "{0}{1} ditambahkan sebagai",
-  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} aktif, {3} tidak lengkap"
+  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} aktif, {3} tidak lengkap",
+  "Diving practice": "Latihan loncat indah",
+  "Enable the 107B practice game on the website.": "Aktifkan gim latihan 107B di situs web."
 }

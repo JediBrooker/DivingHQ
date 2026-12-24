@@ -2379,5 +2379,29 @@
       "payments": "Pembayaran",
       "organisation": "Organisasi"
     }
+  },
+  "game": {
+    "title": "Latihan terjun",
+    "drive": "Tolakan",
+    "driveHint": "Tekan lama Tolakan dan lepaskan di zon hijau.",
+    "pikeHint": "Tekan lama Pike semasa melonjak.",
+    "openHint": "Lepaskan Pike di zon hijau.",
+    "later": "Buka lebih lewat.",
+    "earlier": "Buka lebih awal.",
+    "clean": "Kemasukan menegak!",
+    "estimate": "Skor latihan",
+    "again": "Tolakan yang sama",
+    "replay": "Ulang tayang",
+    "pause": "Jeda",
+    "help": "Kawalan",
+    "duplicate": "Nombor terjunan berulang",
+    "groups": "Tambah kumpulan yang tiada",
+    "up": "Alih ke atas",
+    "down": "Alih ke bawah",
+    "only": "Hanya 107B boleh dimainkan semasa latihan.",
+    "entry": "Masuk air",
+    "speed": "Kelajuan",
+    "zoom": "Paparan dekat",
+    "demo": "Tonton 107B"
   }
 }

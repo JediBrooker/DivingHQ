@@ -2379,5 +2379,29 @@
       "payments": "Maksut",
       "organisation": "Organisaatio"
     }
+  },
+  "game": {
+    "title": "Uimahyppyharjoittelu",
+    "drive": "Ponnista",
+    "driveHint": "Pidä Ponnista painettuna ja vapauta vihreällä.",
+    "pikeHint": "Pidä Taitto painettuna irrotessa.",
+    "openHint": "Vapauta Taitto vihreällä.",
+    "later": "Avaa myöhemmin.",
+    "earlier": "Avaa aiemmin.",
+    "clean": "Pystysuora veteenmeno!",
+    "estimate": "Harjoituspisteet",
+    "again": "Sama ponnistus",
+    "replay": "Uusinta",
+    "pause": "Tauko",
+    "help": "Ohjaimet",
+    "duplicate": "Hyppynumero toistuu",
+    "groups": "Lisää puuttuva ryhmä",
+    "up": "Siirrä ylös",
+    "down": "Siirrä alas",
+    "only": "Vain hyppyä 107B voi harjoitella.",
+    "entry": "Veteenmeno",
+    "speed": "Nopeus",
+    "zoom": "Lähikuva",
+    "demo": "Katso 107B"
   }
 }

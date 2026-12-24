@@ -1447,5 +1447,7 @@
   "{0}{1} asked to be linked to {2}": "{0}{1} humiling na mai-link sa {2}",
   "{0}{1} has started a new club on DivingHQ and asked to join {2}.": "{0}{1} nagsimula ng bagong club sa DivingHQ at humiling na sumali sa {2}.",
   "{0}{1} was added as ": "{0}{1} ay idinagdag bilang",
-  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} aktibo, {3} hindi tapos"
+  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} aktibo, {3} hindi tapos",
+  "Diving practice": "Pagsasanay sa diving",
+  "Enable the 107B practice game on the website.": "Paganahin ang larong pagsasanay sa 107B sa website."
 }

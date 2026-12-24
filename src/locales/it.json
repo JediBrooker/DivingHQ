@@ -2379,5 +2379,29 @@
       "payments": "Pagamenti",
       "organisation": "Organizzazione"
     }
+  },
+  "game": {
+    "title": "Allenamento tuffi",
+    "drive": "Spinta",
+    "driveHint": "Tieni premuto Spinta e rilascia sul verde.",
+    "pikeHint": "Tieni premuto Carpiato allo stacco.",
+    "openHint": "Rilascia Carpiato sul verde.",
+    "later": "Apri più tardi.",
+    "earlier": "Apri prima.",
+    "clean": "Entrata verticale!",
+    "estimate": "Punteggio di prova",
+    "again": "Stesso stacco",
+    "replay": "Rivedi",
+    "pause": "Pausa",
+    "help": "Comandi",
+    "duplicate": "Numero di tuffo ripetuto",
+    "groups": "Aggiungi un gruppo mancante",
+    "up": "Sposta su",
+    "down": "Sposta giù",
+    "only": "In allenamento puoi eseguire solo il 107B.",
+    "entry": "Entrata",
+    "speed": "Velocità",
+    "zoom": "Primo piano",
+    "demo": "Guarda il 107B"
   }
 }

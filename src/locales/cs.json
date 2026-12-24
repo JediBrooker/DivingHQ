@@ -2379,5 +2379,29 @@
       "payments": "Platby",
       "organisation": "Organizace"
     }
+  },
+  "game": {
+    "title": "Trénink skoků do vody",
+    "drive": "Odraz",
+    "driveHint": "Držte Odraz a pusťte v zelené zóně.",
+    "pikeHint": "Při odrazu držte Schylmo.",
+    "openHint": "Pusťte Schylmo v zelené zóně.",
+    "later": "Otevřete se později.",
+    "earlier": "Otevřete se dříve.",
+    "clean": "Svislý vstup!",
+    "estimate": "Tréninkové skóre",
+    "again": "Stejný odraz",
+    "replay": "Přehrát znovu",
+    "pause": "Pozastavit",
+    "help": "Ovládání",
+    "duplicate": "Číslo skoku se opakuje",
+    "groups": "Doplňte chybějící skupinu",
+    "up": "Posunout nahoru",
+    "down": "Posunout dolů",
+    "only": "V tréninku lze provést jen skok 107B.",
+    "entry": "Vstup",
+    "speed": "Rychlost",
+    "zoom": "Detailní záběr",
+    "demo": "Ukázka 107B"
   }
 }

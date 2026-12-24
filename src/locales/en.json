@@ -2379,5 +2379,29 @@
       "payments": "Payments",
       "organisation": "Organisation"
     }
+  },
+  "game": {
+    "title": "Diving practice",
+    "drive": "Drive",
+    "driveHint": "Hold Drive and release in green.",
+    "pikeHint": "Hold Pike at take-off.",
+    "openHint": "Release Pike in green.",
+    "later": "Open later.",
+    "earlier": "Open earlier.",
+    "clean": "Vertical entry!",
+    "estimate": "Practice score",
+    "again": "Same take-off",
+    "replay": "Replay",
+    "pause": "Pause",
+    "help": "Controls",
+    "duplicate": "Repeated dive number",
+    "groups": "Add a missing group",
+    "up": "Move up",
+    "down": "Move down",
+    "only": "Only 107B is playable in practice.",
+    "entry": "Entry",
+    "speed": "Speed",
+    "zoom": "Close-up",
+    "demo": "Watch 107B"
   }
 }

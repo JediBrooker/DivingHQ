@@ -2379,5 +2379,29 @@
       "payments": "Plaćanja",
       "organisation": "Organizacija"
     }
+  },
+  "game": {
+    "title": "Trening skokova u vodu",
+    "drive": "Odraz",
+    "driveHint": "Drži Odraz i otpusti u zelenom polju.",
+    "pikeHint": "Pri odrazu drži Sklonjeno.",
+    "openHint": "Otpusti Sklonjeno u zelenom polju.",
+    "later": "Otvori se kasnije.",
+    "earlier": "Otvori se ranije.",
+    "clean": "Okomit ulazak!",
+    "estimate": "Rezultat treninga",
+    "again": "Isti odraz",
+    "replay": "Snimka",
+    "pause": "Pauza",
+    "help": "Kontrole",
+    "duplicate": "Ponovljeni broj skoka",
+    "groups": "Dodaj skupinu koja nedostaje",
+    "up": "Pomakni gore",
+    "down": "Pomakni dolje",
+    "only": "Na treningu možeš izvesti samo 107B.",
+    "entry": "Ulazak",
+    "speed": "Brzina",
+    "zoom": "Krupni plan",
+    "demo": "Pogledaj 107B"
   }
 }

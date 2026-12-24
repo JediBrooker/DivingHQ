@@ -1,0 +1,113 @@
+# DivingHQ individual diving game implementation plan
+
+**Goal** — Let a player control an elite diver through the four individual Olympic-format events on DivingHQ, then take the same game to iOS and Android if the web version proves worth playing again.
+
+**Architecture** — A local simulation owns movement, referee decisions, simulated judges, and event progression. A lazy-loaded Vue view handles controls, replay, and presentation. The web and native builds share the same game and the existing scoring helpers.
+
+**Tech stack** — Node 22, Vue 3, Vite 6, JavaScript modules, Vue I18n, node:test, Playwright, and later Capacitor 8. The 107B prototype uses a side-on, articulated Canvas 2D diver. Assess WebGL when the first twisting dive needs three-dimensional movement.
+
+**Spec** — [Four Paris 2024 dive lists, controls, YouTube motion study, and rule-by-rule tests](../specs/2026-12-24-diving-game-design.md)
+
+## Try the first two phases
+
+With Node 22 and dependencies installed, run `npm run game` and open [the local game](http://127.0.0.1:5187/game). The preview serves an isolated guest session and needs no meet database. On the website, the `diving_game` flag enables direct access at `/game`. The prototype stays out of navigation, the guide, and the sitemap, and requests no indexing. Native builds keep it off.
+
+Select 3 m or 10 m. Use **Watch 107B** to inspect a demonstration, drag the timeline, or jump to **Drive** or **Entry** and step frame by frame. In replay, **Drive** pauses just before the arms throw forwards while the toes are still planted. Close the replay to play. Hold **Drive** (Space) through the approach and release in green. Immediately hold **Pike** (P) and release in the second green window. The hands extend automatically. **Same take-off** preserves the original launch so you can compare openings. The speed selector slows flight and replay. The live approach runs at normal speed.
+
+All four lists are editable for the session. Only 107B is controllable. The seven marks are practice estimates. The judging model, full events, public release, and native builds remain later phases.
+
+## The moment to build towards
+
+You’re the last diver in the men’s 3 m final, exactly 100 points behind. Your submitted last dive is **109C**, forward 4½ somersaults in tuck. At DD 3.8 you need three counting marks worth at least 26.5. You catch the rebound, pull into a tuck, and decide when to open. The replay shows the instant you released.
+
+| Three counting marks | Dive points | Result |
+|---|---:|---|
+| 8.5, 8.5, 9 | 98.80 | Miss gold by 1.20 |
+| 8.5, 9, 9 | 100.70 | Win by 0.70 |
+
+Both scores occurred on 109C in the [Paris men’s springboard final](https://resources.fina.org/fina/document/2024/10/03/28802278-c220-48cc-996a-d4fd7200d9ce/Paris-2024-Diving-Results-Report-V2.pdf#page=11). The gap and sample marks are illustrative. Use this scenario as the end-to-end acceptance test.
+
+## Recommended release sequence
+
+**Prove 107B on both heights first.** The forward 3½ somersaults pike appeared in both winning women’s lists in Paris. On 3 m the player has to catch the rebound. On 10 m the edge stays still and the player has longer to open. Holding the dive number constant makes it easy to tell whether the two events actually feel different. The DD also changes from 3.1 to 3.0, which tests the scoring integration immediately.
+
+| Phase | What a player can do at the end | Indicative effort |
+|---|---|---:|
+| 1 · Rules and lists | Choose an Olympic final and inspect a valid, high-DD list | 1–2 weeks |
+| 2 · Playable trial | Perform 107B on both heights, repeat the take-off, and compare openings | 2–3 weeks |
+| 3 · Full movement set | Perform all six groups, including twisting and armstand dives, on a phone | 4–6 weeks |
+| 4 · Judging | See seven marks, the referee’s decision, and why the score changed | 2–3 weeks |
+| 5 · Competition | Play all four finals or compete from the preliminary stage | 2–3 weeks |
+| 6 · DivingHQ web release | Play signed out at `/game` on desktop or mobile | 2–3 weeks |
+| 7 · Conditional mobile release | Play the same events inside the existing iOS and Android apps | 3–5 weeks after the web trial |
+
+These are planning estimates for one game developer with part-time character animation, design, and diver or judge review. Allow **3–5 weeks to test the central idea** and **13–20 weeks to a web release** if the animation and judging trials pass. Re-estimate after Phase 2. Native estimates exclude store review. All thresholds below are proposed product targets.
+
+## Global constraints
+
+- Apply [Part Four of the repo’s February 2026 World Aquatics regulations](../../2026-02-18_World-Aquatics_CR-Final.pdf#page=123). Use the linked spec for exact articles, movements, and numerical fixtures. Version the rules, catalogue, and simulation in every replay.
+- Individual 3 m springboard and 10 m platform only. Women perform five dives from five groups. Men perform six from six on platform and six across five on springboard. No repeated dive number within a stage.
+- Use elite competition dives from the first attempt. Teach through slow motion and repeatable practice. Competition runs in real time with assistance switched off after the signal.
+- Keep fictional divers, games, and results local and separate from real meets. No account required, score API writes, real identities, Socket.IO game events, or public leaderboards. Use original art.
+- Keep routes and navigation off by default. Follow [DivingHQ’s design system](../../design-system.md), translate each new string, and support both touch and keyboard from Phase 2.
+
+## Review focus
+
+1. A repeated number with a different letter must be rejected. A second valid springboard twisting dive for men must be accepted.
+2. A dropped frame, interrupted press, or second thumb must never create a phantom take-off, extra twist, or extra attempt.
+3. A tuck exit, a poor pike, and a clearly incorrect declared position must produce distinct explanations.
+4. A tied cut can produce 19 semi-finalists or 13 finalists. A previous stage’s points must never decide a medal.
+5. A disabled or unreachable feature flag must keep the game out of navigation and protect the loading time of meet, judging, and scoreboard pages.
+
+## Implementation tasks
+
+Use the repository’s Node 22 environment. For each task, write the named failing case first, run it to verify the failure, implement the change, then rerun it and commit that logical change with its tests. Keep the feature disabled outside development and staged trials until Phase 6.
+
+### Phase 1 · Rules and dive selection
+
+- [x] **Catalogue.** Add `test/diving-game-catalogue.test.js`. In `src/game/catalogue.js`, implement `lookupDive(height, code)` returning number, position, group, take-off direction, half-somersaults, half-twists, entry end, description, and DD. Bundle only the reviewed Appendix 9 and 11 entries in the spec. Compare with `init.sql` in tests. Avoid the authenticated, customisable directory for guests. Check 107B and 109C at both heights, 6245D as group 6, and unavailable positions and heights.
+- [x] **Validation.** In `test/diving-game-lists.test.js` assert every preset’s DD total, invalid counts, 407B plus 407C, missing groups, and an armstand on springboard. In `src/game/lists.js` implement `validateList(eventId, codes)` returning per-slot errors, missing groups, and total DD. Accept both a women’s platform list without armstand and a men’s springboard list repeating forward instead of twisting.
+- [x] **Selection screen.** Create `src/views/DivingGameView.vue` and `src/game/ui/ListBuilder.vue` behind a lazy `/game` route in `src/router/index.js`. Register `diving_game` in `lib/features.js` and `src/stores/features.js`. Use `meta.feature`, `meta.titleKey`, and `diveDescription` from `src/composables/useDiveLabel.js`. Keep the native entry closed. For this public route only, send disabled visitors home. Cover the flag in `test/feature-flags.test.js` and the signed-out route in `test/e2e/diving-game.spec.js` using a per-page features response. Use the existing localisation pipeline for client and service copy.
+- [x] **Pass** `node --test test/diving-game-{catalogue,lists}.test.js test/feature-flags.test.js` and `npx playwright test test/e2e/diving-game.spec.js --project=chromium`. Verify that a guest can edit all four lists, see a precise error, and fix it before starting.
+
+### Phase 2 · One controllable dive on both apparatuses
+
+- [x] **Simulation.** Test `src/game/physics.js` with `test/diving-game-physics.test.js`. Implement `step(state, actions)` at a fixed 120 Hz. Store movement in metres, seconds, and radians. Resolve foot contact, the loaded and unloaded board, a fixed platform, take-off impulse, a ballistic centre of mass, and rotation from angular momentum and body configuration. Start with a side-on pike. Test zero platform deflection, continuing board oscillation, and no airborne steering of the centre of mass.
+- [x] **Controls and replay.** Implement `src/game/input.js` and `src/game/replay.js`. Record simulation version, seed, apparatus, declaration, and tick-stamped input changes. Test keyboard, touch, pointer cancellation, focus loss, and app interruption in `test/diving-game-replay.test.js`. Pause on interruption and resume the stored state with an explicit input reset. Replay identical input at 30, 60, and 120 rendered frames per second. Require identical decisions and points, with joint positions agreeing within 1 mm.
+- [x] **Playable practice.** Render an original articulated diver in `src/game/render/scene.js` and `src/views/DivingGameView.vue`. Show the hurdle, compression, release, pike, opening, arm extension, and waterline. Replay one launch and vary the opening time. Label early, vertical, and late entries. Check the mobile layout in browser emulation.
+- [ ] **Device review.** Test on a physical iPhone and Android phone. Compare touch timing and motion at normal speed and in slow motion.
+- [ ] **Pass** `node --test test/diving-game-{physics,replay}.test.js`. Then ask five first-time players to try both heights. At least four should be able to change an entry from short to long deliberately and explain the different take-offs. Ask two experienced divers to check the movement against the linked footage. If this fails, improve controls or motion before building the remaining dives.
+
+### Phase 3 · Build the hardest movements first
+
+- [ ] **Twist and armstand trial.** Implement a joint hierarchy in `src/game/pose.js`, contact states in `src/game/takeoff.js`, and 3D orientation in `src/game/rotation.js`. First prove 5353B and 6245D. Track total somersault and twist progress separately from final orientation. Test one full twist missing despite matching final orientation, steady armstand, hand relocation, and feet returning to the platform in `test/diving-game-motion.test.js`.
+- [ ] **Complete the catalogue.** Add 109C, then the remaining preset and substitution rows. Parameterise the starting direction, hurdle, standing press, free-position transitions, and opening. Track hand, foot, and head clearance. Have `src/game/entry.js` record first contact, alignment, limb sequence, and immersion. Derive splash and bubbles from the same trace. Add a replay camera that reveals twisting without changing gameplay.
+- [ ] **Check the held tuck.** In `test/diving-game-motion.test.js`, sample the fully tucked reference pose for every C dive, including 109C, 207C, 305C, 307C, and 407C. On each side, check that the elbow is closer to the hip than to the knee in 3D and the hand stays on the shin. Compare the side view with the [illustrated sequence](../specs/diving-game-opening.svg). Allow the elbows to move freely during the pull-in and release. Keep this check in animation tests only.
+- [ ] **Pass** `node --test test/diving-game-motion.test.js`. Save successful input traces for every selectable height and code, plus deliberately poor and failed attempts. Verify no animation jumps between poses and no automatic alignment to vertical. Ask divers to identify group, position, and rotation count in unlabelled normal-speed and slow-motion clips. Resolve misidentified movements before tuning judging.
+
+### Phase 4 · Explainable judging
+
+- [ ] **Referee.** In `src/game/referee.js` implement `review(declaration, trace, attempt)` returning findings with article, evidence tick, restart, fail, and cap information. Use `test/diving-game-referee.test.js` to cover every applicable row of the spec, including a legal press vs a double bounce, 89° vs 90° in either direction, unsuccessful restart, and hand contact vs an unsafe verdict. Mark discretionary findings explicitly.
+- [ ] **Panel.** Implement `judge(trace, declaration, profile)` in `src/game/judging.js` with seven independent, repeatable profiles. Exclude DD and standings from the inputs. Test clear wrong position, partial loss of shape, normal tuck opening, and majority unsafe calls. Validate finite half-point awards in range before applying calls. Use `heldAward` for failures and caps, a separate two-point restart adjustment once per award with a zero floor, then `livePanel(rows, 7, 'individual', dd)` from `src/composables/useScoreTrim.js`. Confirm compound calls with a referee before freezing their precedence.
+- [ ] **Results.** Create `src/game/ui/Scorecard.vue`. Show seven marks together, cross out the four discarded ones, expose the calculation and any ruling, and let the player jump to the relevant replay frame. Use integer hundredths for cumulative points. In `test/diving-game-scoring.test.js` encode the spec’s 45.00, 65.10, 102.60, 99.90, and isolated penalty examples. Assert that changing only DD leaves the panel unchanged.
+- [ ] **Pass** `node --test test/diving-game-{referee,scoring}.test.js test/score-trim.test.js`. Have at least three judges independently review 24 previously unseen attempts across the four events. Target a simulated panel median within one mark of the human median on at least 80% of ordinary attempts. Resolve disagreements over mandatory calls separately. Retest on fresh clips after changing the model.
+
+### Phase 5 · Finals and full competitions
+
+- [ ] **Rounds.** Add `src/game/competition.js` and `src/game/opponents.js`. Queue one dive per athlete in start order. Give fictional opponents valid lists and seeded input traces scored by the same simulation. Simulate their turns off screen when skipped. In `test/diving-game-competition.test.js` verify that skipping produces identical results, a single final has 12 starters, and the player completes exactly five or six rounds.
+- [ ] **Progression.** Use 24 fictional preliminary starters as a game default. Follow the spec for draws, submitted lists, the virtual change window, ties, withdrawals, and resets. Sort totals and reuse `sharedRanks` from `src/lib/standings.js`. Test 18th and 12th place ties, tied replacements, an unneeded replacement, a tied gold medal, and edits at 30:00 and 30:01. An eliminated player can review the result or start a new event.
+- [ ] **Play a full event.** In `src/game/ui/Competition.vue` show the cue to start, current round, start order, competitors, points gap, and the next qualification cut. Store a versioned, local checkpoint between turns so a refresh cannot duplicate a score. Recover cleanly if storage is unavailable or a previous build’s checkpoint is incompatible.
+- [ ] **Pass** `node --test test/diving-game-competition.test.js test/standings-ranks.test.js`. In the browser spec finish all four events, including an elimination, a medal run, and both outcomes of the 100-point chase above. A player reaching the final performs 15 or 18 scored dives across three stages. Only the last five or six score towards the medal.
+
+### Phase 6 · Release on DivingHQ
+
+- [ ] **Isolate the game.** Add the flag-aware link in `src/views/HomeView.vue` and `src/views/GuideView.vue`, and the public URL in `public/sitemap.xml` for launch. Check all `src/locales/*.json`, long translations, right-to-left layouts, keyboard focus, reduced motion, safe areas, and the single-pointer alternative. Provide a readable recovery screen if 3D rendering fails.
+- [ ] **Protect the existing app.** Extend the mobile and Firefox project filters in `playwright.config.js` to include `diving-game.spec.js`. Exercise a missing flag, disabled deep link, slow network, stale app shell, orientation change, and suspended tab. Assert no game assets on live meet routes and no game calls to submit real scores. Measure frame times across a complete final on physical devices. Target 60 fps with a stable 30 fps lower-quality mode and unchanged physics.
+- [ ] **Verify and stage.** Run `npm run verify:local`, `npm test`, and `npx playwright test` with a dedicated test database. Check existing bundle ceilings, then release with the flag off. Enable on staging for a club trial. After sign-off, enable web access, smoke-test signed-out play and a real meet page, and rehearse disabling the flag. Flag changes reach existing visitors on reload.
+- [ ] **Decide on mobile.** Over a two-week opt-in pilot, aim for at least 30 players, 70% completing a final, and 30% returning on another day. Collect session outcomes through a voluntary pilot diary, including device, control issues, and disputed calls. Proceed when the player targets, judging checks, and device performance pass and there are no unresolved scoring defects. Otherwise improve the web game and repeat the trial.
+
+### Phase 7 · iOS and Android if the web trial passes
+
+- [ ] **Reuse the shared app.** Follow [Native apps](../../native-apps.md) and [Native testing and releases](../../native-testing-releases.md). Enable game access for native beta builds separately from the web launch. Use the existing `ios/`, `android/`, `src/native-main.js`, and `capacitor.config.json`. Bundle assets in `dist-native/` via `VITE_NATIVE_API_ORIGIN="$STAGING_HTTPS_ORIGIN" npm run native:sync` with an explicit HTTPS staging origin. Preserve native HTTP, session handling, and disabled browser service workers.
+- [ ] **Verify parity.** Reuse existing simulators and emulators. Test on physical iPhones, iPads, and Android phones for multi-touch, orientation, interruptions, heat, memory, and return from background. Play back the exact Phase 3 traces in both WebViews. Require identical calls, scores, and rankings across all three platforms.
+- [ ] **Release gradually.** Use TestFlight and the Play internal track, then a staged store rollout after the beta passes. Verify the release origin, store metadata, and rollback switch on each platform. Consider a separate app only if the pilot demonstrates a distinct audience.

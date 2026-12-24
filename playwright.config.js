@@ -95,7 +95,7 @@ module.exports = defineConfig({
     // CI already has it from the @playwright/test postinstall
     // hook. Local devs get a friendly prompt the first time they
     // run this project if it's missing.
-    // Firefox project, runs the cross-browser spec only.
+    // Firefox project, runs the cross-browser and diving game specs.
     // Gecko has different CSS quirks than WebKit/Blink and
     // a few of our fixes (autocorrect attribute, -webkit-
     // backdrop-filter prefix, env(safe-area-inset)) behave
@@ -104,7 +104,7 @@ module.exports = defineConfig({
     // attributes are scoped to the mobile-safari project.
     {
       name: "firefox",
-      testMatch: /cross-browser\.spec\.js$/,
+      testMatch: /(cross-browser|diving-game)\.spec\.js$/,
       use: {
         browserName: "firefox",
         viewport: { width: 1280, height: 800 },
@@ -116,7 +116,7 @@ module.exports = defineConfig({
     // viewport handling).
     {
       name: "mobile-chrome",
-      testMatch: /cross-browser\.spec\.js$/,
+      testMatch: /(cross-browser|diving-game)\.spec\.js$/,
       use: {
         ...devices["Pixel 7"],
       },
@@ -126,7 +126,7 @@ module.exports = defineConfig({
     // own phone contexts, so the iPhone 13 below doesn't apply to it.
     {
       name: "mobile-safari",
-      testMatch: /(mobile-safari|judge-pad-fit)\.spec\.js$/,
+      testMatch: /(mobile-safari|judge-pad-fit|diving-game)\.spec\.js$/,
       use: {
         ...devices["iPhone 13"],
         // Newer WebKit features (dvh, safe-area-inset, :has()) all

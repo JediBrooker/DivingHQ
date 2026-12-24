@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { isNativeApp } from '@/lib/native-platform'
 
 // Client mirror of the server's feature_flags table (migration 085).
 //
@@ -13,7 +14,7 @@ import { ref, computed } from 'vue'
 // shows up a beat late is a shrug; one that flashes on screen and then
 // vanishes, or worse leads to a checkout we meant to keep dark, is not.
 export const useFeaturesStore = defineStore('features', () => {
-  const flags = ref({ payments: false, classes: false, signups: false, maintenance: false })
+  const flags = ref({ payments: false, classes: false, signups: false, maintenance: false, diving_game: false })
 
   async function load() {
     try {
@@ -27,6 +28,7 @@ export const useFeaturesStore = defineStore('features', () => {
   }
 
   function enabled(key) {
+    if (key === 'diving_game' && isNativeApp()) return false
     return flags.value[key] === true
   }
 

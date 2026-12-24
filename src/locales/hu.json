@@ -2379,5 +2379,29 @@
       "payments": "Fizetések",
       "organisation": "Szervezet"
     }
+  },
+  "game": {
+    "title": "Műugróedzés",
+    "drive": "Elrugaszkodás",
+    "driveHint": "Tartsd lenyomva az Elrugaszkodást, majd engedd el a zöld sávban.",
+    "pikeHint": "Elugráskor tartsd lenyomva a Csukát.",
+    "openHint": "Engedd el a Csukát a zöld sávban.",
+    "later": "Nyiss később.",
+    "earlier": "Nyiss korábban.",
+    "clean": "Függőleges érkezés!",
+    "estimate": "Edzéspontszám",
+    "again": "Ugyanaz az elugrás",
+    "replay": "Visszajátszás",
+    "pause": "Szünet",
+    "help": "Irányítás",
+    "duplicate": "Ismétlődő ugrásszám",
+    "groups": "Adj hozzá egy hiányzó csoportot",
+    "up": "Feljebb",
+    "down": "Lejjebb",
+    "only": "Csak a 107B ugrás gyakorolható.",
+    "entry": "Vízbe érkezés",
+    "speed": "Sebesség",
+    "zoom": "Közelkép",
+    "demo": "107B bemutató"
   }
 }

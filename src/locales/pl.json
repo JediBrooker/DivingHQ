@@ -2379,5 +2379,29 @@
       "payments": "Płatności",
       "organisation": "Organizacja"
     }
+  },
+  "game": {
+    "title": "Trening skoków do wody",
+    "drive": "Odbicie",
+    "driveHint": "Przytrzymaj Odbicie i puść na zielonym polu.",
+    "pikeHint": "Przy odbiciu przytrzymaj Łamaną.",
+    "openHint": "Puść Łamaną na zielonym polu.",
+    "later": "Otwórz się później.",
+    "earlier": "Otwórz się wcześniej.",
+    "clean": "Pionowe wejście!",
+    "estimate": "Wynik treningowy",
+    "again": "To samo odbicie",
+    "replay": "Powtórka",
+    "pause": "Pauza",
+    "help": "Sterowanie",
+    "duplicate": "Powtórzony numer skoku",
+    "groups": "Dodaj brakującą grupę",
+    "up": "Przesuń w górę",
+    "down": "Przesuń w dół",
+    "only": "Na treningu dostępny jest tylko skok 107B.",
+    "entry": "Wejście",
+    "speed": "Prędkość",
+    "zoom": "Zbliżenie",
+    "demo": "Obejrzyj 107B"
   }
 }

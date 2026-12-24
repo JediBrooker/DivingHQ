@@ -1447,5 +1447,7 @@
   "{0}{1} asked to be linked to {2}": "{0}{1} pyysi linkitystä kohteeseen {2}",
   "{0}{1} has started a new club on DivingHQ and asked to join {2}.": "{0}{1} on perustanut uuden seuran DivingHQ:ssa ja pyysi liittymistä kohteeseen {2}.",
   "{0}{1} was added as ": "{0}{1} lisättiin",
-  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} aktiivinen, {3} epävalmis"
+  "{0}{1}: {2} active, {3} incomplete": "{0}{1}: {2} aktiivinen, {3} epävalmis",
+  "Diving practice": "Uimahyppyharjoittelu",
+  "Enable the 107B practice game on the website.": "Ota hypyn 107B harjoituspeli käyttöön sivustolla."
 }

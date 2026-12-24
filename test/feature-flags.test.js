@@ -80,6 +80,7 @@ test("features default to off when the table has no rows", async () => {
   await f.load();
   assert.equal(f.enabled("payments"), false);
   assert.equal(f.enabled("classes"), false);
+  assert.equal(f.enabled("diving_game"), false);
   // Every registered key, all off. Asserted against the registry rather than a
   // hard-coded list so adding a flag doesn't silently skip it here.
   assert.deepEqual(f.all(), Object.fromEntries(f.KEYS.map((k) => [k, false])));

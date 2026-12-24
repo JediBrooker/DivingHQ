@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 454" width="1200" height="454" role="img" aria-labelledby="title desc">
+  <title id="title">Opening a tuck on a forward 4½ somersaults dive</title>
+  <desc id="desc">Four side views show the last part of a 109C dive. In the held tuck the knees are close to the chest, elbows drawn back towards the hips, and hands on the shins. The diver releases the shins, straightens the knees, opens the hips, and reaches past the head as rotation continues. Orange dots mark the elbow, knee, and hip in successive poses.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #10324a }
+      .tag { font-size: 15px; letter-spacing: 2px; font-weight: 700; fill: #006c71 }
+      .caption { font-size: 21px; font-weight: 700 }
+      .note { font-size: 17px; fill: #38596a }
+      .body, .leg, .arm, .foot, .neck { fill: none; stroke-linecap: round; stroke-linejoin: round }
+      .leg, .foot { stroke: #00898b; stroke-width: 16 }
+      .body, .neck { stroke: #10324a; stroke-width: 23 }
+      .arm { stroke: #426782; stroke-width: 10 }
+      .neck, .foot { stroke-width: 10 }
+      .joint { stroke: white; stroke-width: 2.5; fill: #e97732 }
+      .arrow { stroke: #739ba5; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none }
+    </style>
+    <g id="flow"><path d="M-16,0H16 M8,-8L16,0 8,8" class="arrow"/></g>
+    <g id="joint"><circle r="6.5" class="joint"/></g>
+  </defs>
+  <rect width="1200" height="454" fill="#f5fafa" rx="18"/>
+  <text x="38" y="37" class="tag">109C  /  FORWARD 4½ SOMERSAULTS  /  TUCK</text>
+  <text x="36" y="82" font-weight="700" font-size="34">Opening the last somersault</text>
+  <text x="1161" y="79" class="note" text-anchor="end">Selected poses · timing and heights vary</text>
+  <path d="M38 102H1162" stroke="#b2cecf"/>
+  <use href="#flow" x="302" y="225"/><use href="#flow" x="600" y="225"/><use href="#flow" x="898" y="225"/>
+  <g id="held-tuck" transform="translate(132 238)">
+    <path d="M28 -41L46 -46" class="neck"/>
+    <circle cx="48" cy="-46" r="12" fill="#10324a"/>
+    <path d="M0 0Q-4 -33 28 -41" class="body"/>
+    <path d="M0 0L39 -24 23 18" class="leg"/>
+    <path d="M23 18L17 31" class="foot"/>
+    <path d="M28 -41L5 -20 27 -4 31 -3" class="arm"/>
+    <use href="#joint" x="5" y="-20"/>
+  </g>
+  <g transform="translate(405 187) rotate(83)">
+    <path d="M5 -52L14 -68" class="neck"/>
+    <circle cx="14" cy="-70" r="12" fill="#10324a"/>
+    <path d="M0 0Q-5 -29 5 -52" class="body"/>
+    <path d="M0 0L36 -27 72 -54" class="leg"/>
+    <path d="M72 -54L83 -61" class="foot"/>
+    <path d="M5 -52L32 -48 58 -46" class="arm"/>
+    <use href="#joint" x="36" y="-27"/>
+  </g>
+  <g transform="translate(752 225) rotate(135)">
+    <path d="M0 -54L3 -70" class="neck"/>
+    <circle cx="4" cy="-73" r="12" fill="#10324a"/>
+    <path d="M0 0L0 -54" class="body"/>
+    <path d="M0 0L18 41 36 82" class="leg"/>
+    <path d="M36 82L40 95" class="foot"/>
+    <path d="M0 -54L25 -68 44 -88" class="arm"/>
+    <use href="#joint"/>
+  </g>
+  <g transform="translate(1043 214) rotate(180)">
+    <path d="M0 -54L1 -70" class="neck"/>
+    <circle cx="1" cy="-73" r="12" fill="#10324a"/>
+    <path d="M0 0V-54" class="body"/>
+    <path d="M0 0V90" class="leg"/>
+    <path d="M0 90V102" class="foot"/>
+    <path d="M0 -54L0 -82 0 -111" class="arm"/>
+  </g>
+  <path d="M947 314H1138V334H947Z" fill="#9fe3e7" opacity=".72"/>
+  <path d="M947 314H1029L1036 310L1043 316L1050 310L1057 314H1138" fill="none" stroke="#00898b" stroke-width="2"/>
+  <g text-anchor="middle">
+    <text x="157" y="368" class="caption">1  Hold the tuck</text>
+    <text x="157" y="399" class="note">Elbows back towards the hips,</text><text x="157" y="423" class="note">hands on the shins.</text>
+    <text x="450" y="368" class="caption">2  Release the shins</text>
+    <text x="450" y="399" class="note">The knees straighten while</text><text x="450" y="423" class="note">the hips stay folded.</text>
+    <text x="749" y="368" class="caption">3  Open the hips</text>
+    <text x="749" y="399" class="note">Rotation slows as the body</text><text x="749" y="423" class="note">lengthens towards entry.</text>
+    <text x="1043" y="368" class="caption">4  Reach for entry</text>
+    <text x="1043" y="399" class="note">Hands together overhead,</text><text x="1043" y="423" class="note">legs joined, toes pointed.</text>
+  </g>
+</svg>

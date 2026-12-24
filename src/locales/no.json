@@ -2379,5 +2379,29 @@
       "payments": "Betalinger",
       "organisation": "Organisasjon"
     }
+  },
+  "game": {
+    "title": "Stuptrening",
+    "drive": "Fraspark",
+    "driveHint": "Hold Fraspark inne og slipp i det grønne feltet.",
+    "pikeHint": "Hold Knekk inne i satsen.",
+    "openHint": "Slipp Knekk i det grønne feltet.",
+    "later": "Åpne senere.",
+    "earlier": "Åpne tidligere.",
+    "clean": "Loddrett nedslag!",
+    "estimate": "Treningspoeng",
+    "again": "Samme sats",
+    "replay": "Reprise",
+    "pause": "Sett på pause",
+    "help": "Kontroller",
+    "duplicate": "Gjentatt stupnummer",
+    "groups": "Legg til en manglende gruppe",
+    "up": "Flytt opp",
+    "down": "Flytt ned",
+    "only": "Du kan bare trene på 107B.",
+    "entry": "Nedslag",
+    "speed": "Hastighet",
+    "zoom": "Nærbilde",
+    "demo": "Se 107B"
   }
 }

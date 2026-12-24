@@ -2379,5 +2379,29 @@
       "payments": "Pagos",
       "organisation": "Organización"
     }
+  },
+  "game": {
+    "title": "Práctica de saltos",
+    "drive": "Impulso",
+    "driveHint": "Mantén Impulso y suelta en la zona verde.",
+    "pikeHint": "Mantén Carpado al despegar.",
+    "openHint": "Suelta Carpado en la zona verde.",
+    "later": "Abre más tarde.",
+    "earlier": "Abre antes.",
+    "clean": "¡Entrada vertical!",
+    "estimate": "Puntuación de práctica",
+    "again": "Mismo despegue",
+    "replay": "Repetición",
+    "pause": "Pausa",
+    "help": "Controles",
+    "duplicate": "Número de salto repetido",
+    "groups": "Añade un grupo que falte",
+    "up": "Subir",
+    "down": "Bajar",
+    "only": "Solo puedes practicar el 107B.",
+    "entry": "Entrada",
+    "speed": "Velocidad",
+    "zoom": "Primer plano",
+    "demo": "Ver 107B"
   }
 }
