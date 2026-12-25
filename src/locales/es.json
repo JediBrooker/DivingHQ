@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Juega al juego de saltos",
     "title": "Práctica de saltos",
     "drive": "Impulso",
     "handoverHint": "Desliza el dedo hasta el siguiente botón o mantén pulsada la siguiente tecla antes de soltar la actual.",

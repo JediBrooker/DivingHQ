@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Jogar o jogo de saltos ornamentais",
     "title": "Treino de saltos",
     "drive": "Impulsão",
     "handoverHint": "Deslize o dedo até o próximo botão ou segure a próxima tecla antes de soltar a atual.",

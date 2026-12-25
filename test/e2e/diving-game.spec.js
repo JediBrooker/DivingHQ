@@ -7,15 +7,15 @@ async function preview(page, enabled = true) {
 test('An unavailable game sends a guest home', async ({ page }) => {
   await preview(page, false)
   await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByTestId('hero-start-club')).toBeVisible()
+  await expect(page.locator('a[href="/game"]')).toHaveCount(0)
   await expect(page.locator('canvas')).toHaveCount(0)
 })
-test('The enabled prototype has no links on the home or guide pages', async ({ page }) => {
+test('The guide stays independent of the game', async ({ page }) => {
   await page.route('**/api/features', (r) => r.fulfill({ json: { diving_game: true } }))
-  for (const url of ['/', '/guide']) {
-    await page.goto(url)
-    await expect(page.locator(url === '/' ? '.hero-links' : '.guide-preview')).toBeVisible()
-    await expect(page.locator('a[href="/game"], a[href="/game/"], a[href="/play"]')).toHaveCount(0)
-  }
+  await page.goto('/guide')
+  await expect(page.locator('.guide-preview')).toBeVisible()
+  await expect(page.locator('a[href="/game"], a[href="/game/"], a[href="/play"]')).toHaveCount(0)
 })
 test('A guest can edit each event, detect duplicate numbers and reset the list', async ({ page }) => {
   await preview(page)
@@ -577,9 +577,42 @@ test('An ignored press cannot steer a one-finger armstand off balance', async ({
   await expect(page.getByTestId('twist')).toBeEnabled()
 })
 
-test.describe('Unlisted game delivery', () => {
+test.describe('Game access', () => {
   test.use({ serviceWorkers: 'block' })
   const gameAsset = /\/assets\/DivingGameView-[^/]+\.(?:js|css)$/
+
+  for (const signedIn of [false, true]) {
+    const route = signedIn ? '/dashboard' : '/'
+    test(`The game link on ${route} opens the game only when enabled`, async ({ page, request }) => {
+      if (signedIn) {
+        const setup = require('./_setup')
+        const { orgId } = await setup.createOrgAndAdmin(request)
+        const { username, password } = await setup.insertUser({ orgId, role: 'diver' })
+        await setup.bypassRoleTour(page)
+        const login = await page.request.post('/api/auth/login', { data: { username, password } })
+        expect(login.ok()).toBe(true)
+      }
+      const assets = []
+      page.on('request', (r) => {
+        if (gameAsset.test(r.url())) assets.push(r.url())
+      })
+      let enabled = false
+      await page.route('**/api/features', (r) => r.fulfill({ json: { diving_game: enabled } }))
+      await page.goto(route)
+      const header = page.locator(signedIn ? '.header-inner' : '.hero')
+      await expect(header).toBeVisible()
+      await expect(page.locator('a[href="/game"]')).toHaveCount(0)
+      enabled = true
+      await page.reload()
+      const link = header.getByRole('link', { name: 'Play the diving game' })
+      await expect(link).toHaveAttribute('href', '/game')
+      await expect(link).toBeInViewport({ ratio: 1 })
+      expect(assets).toEqual([])
+      await link.click()
+      await expect(page).toHaveURL(/\/game$/)
+      await expect(page.getByTestId('drive')).toBeEnabled()
+    })
+  }
 
   test('A missing switch blocks the game before downloading any game assets', async ({ page }) => {
     const assets = []

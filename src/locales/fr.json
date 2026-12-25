@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Jouer au jeu de plongeon",
     "title": "Entraînement au plongeon",
     "drive": "Impulsion",
     "handoverHint": "Glissez le doigt jusqu’au bouton suivant ou maintenez la touche suivante enfoncée avant de relâcher la touche actuelle.",

@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Spill stupespillet",
     "title": "Stuptrening",
     "drive": "Fraspark",
     "handoverHint": "Skyv fingeren til neste knapp, eller hold neste tast inne før du slipper den du holder inne nå.",

@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Atlama oyununu oyna",
     "title": "Atlama antrenmanı",
     "drive": "Sıçra",
     "handoverHint": "Parmağını sonraki düğmeye kaydır veya basılı tuttuğun tuşu bırakmadan önce sonraki tuşa basılı tut.",

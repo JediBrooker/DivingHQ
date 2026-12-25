@@ -36,6 +36,7 @@ import { useSocket } from '@/composables/useSocket'
 import { useDiverSearch } from '@/composables/useDiverSearch'
 import { contributesToDiverChip, rankAttentionChips } from '@/composables/useAttention'
 import AttentionLane from '@/components/dashboard/AttentionLane.vue'
+import DivingGameLink from '@/components/DivingGameLink.vue'
 import FlagAU from '@/components/FlagAU.vue'
 import { fmtCloses, fmtDate, fmtRelative } from '@/lib/format'
 import { signoffLink } from '@/lib/signoffLink'
@@ -1084,13 +1085,7 @@ function detachSocketHandlers() {
         <div class="welcome-name">{{ welcomeName }}</div>
         <div class="role-line">{{ roleLine }}</div>
       </div>
-      <!-- Top-right account area: diver search + My Profile +
-           Sign Out. Search lives here because users hunt for
-           people the same way they hunt for their own profile,
-           top-right "account / find someone" pattern. The
-           dropdown is anchored to the input wrapper, so it
-           drops below the input regardless of how the header
-           wraps on narrow viewports. -->
+      <!-- Keep search and play accessible across all role tabs. -->
       <div class="header-account">
         <div class="find-diver-wrapper">
           <input
@@ -1125,6 +1120,7 @@ function detachSocketHandlers() {
             </button>
           </div>
         </div>
+        <DivingGameLink />
       </div>
     </div>
 
@@ -1278,14 +1274,13 @@ function detachSocketHandlers() {
   white-space: normal; word-break: break-word;
 }
 
-/* Account area (the diver-search input) in the top-right of the
-   header. The parent .header-inner wraps the whole block below the
-   welcome on narrow viewports if needed. */
+/* Wrap both actions below the welcome message when space is tight. */
 .header-account {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-shrink: 0;
+  max-width: 100%;
 }
 
 /* Find Diver, typeahead lives in the top-right account row.
@@ -1495,6 +1490,7 @@ function detachSocketHandlers() {
     width: 100%;
   }
   .find-diver-wrapper { flex: 1 1 100%; }
+  .header-account .game-link { width: 100%; }
   .tab-strip { padding: 0 1rem; }
   .tab {
     padding: 0.7rem 0.8rem;

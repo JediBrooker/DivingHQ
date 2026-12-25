@@ -10,7 +10,7 @@
 
 ## Try the practice game
 
-With Node 22 and dependencies installed, run `npm run game` and open [the local game](http://127.0.0.1:5187/game). The preview serves an isolated guest session and needs no meet database. On the website, the `diving_game` flag enables direct access at `/game`. The prototype stays out of navigation, the guide, and the sitemap, and requests no indexing. Native builds keep it off.
+With Node 22 and dependencies installed, run `npm run game` and open [the local game](http://127.0.0.1:5187/game). The preview serves an isolated guest session and needs no meet database. On the website, the `diving_game` flag enables `/game` and its links on the home page and signed-in dashboard. The game stays out of the guide and sitemap and requests no indexing. Native builds keep it off.
 
 Select 3 m or 10 m, then select a dive code. You can also open **Dive lists** and press ▶ beside a dive to practise it. All four lists are editable for the session. The game covers 19 codes across 24 height and dive combinations, including the available substitutions.
 
@@ -128,7 +128,7 @@ Use the repository’s Node 22 environment. For each task, write the named faili
 
 ### Phase 6 · Release on DivingHQ
 
-- [x] **Keep the preview unlisted.** Allow direct access at `/game` when the switch is on. Keep the noindex directive, leave the home page, guide, and sitemap unchanged, and keep native access off.
+- [x] **Link to the web game.** Show the game in the home page and dashboard headers when the switch is on. Keep the noindex directive, leave the guide and sitemap unchanged, and keep native access off.
 - [x] **Recover interrupted play.** If the canvas is unavailable, let players restore the pool without losing the current turn. Pause a held action on interruption. Exclude time in a hidden tab from the start signal. Check single-pointer steering, focus, reduced motion, and compact layouts in both writing directions.
 - [x] **Test the boundary with real meets.** Run the game spec in desktop Chromium, Firefox, mobile Chrome, and mobile WebKit. Cover disabled and missing flags, a slow response, an outdated game script, rotation, and suspended tabs. Check that opening the scoreboard downloads no game assets and that playing a turn sends no score writes.
 - [x] **Check rendering in a browser.** Use a lower pixel density when the display repeatedly falls below 40 fps. Keep the simulation at 120 Hz. Check the replay clock at both densities and measure a complete final on an emulated phone.

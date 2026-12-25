@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Játssz a műugrójátékkal",
     "title": "Műugróedzés",
     "drive": "Elrugaszkodás",
     "handoverHint": "Csúsztasd az ujjad a következő gombra, vagy tartsd lenyomva a következő billentyűt, mielőtt felengeded a jelenlegit.",

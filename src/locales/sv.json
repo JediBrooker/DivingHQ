@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Spela simhoppsspelet",
     "title": "Simhoppsträning",
     "drive": "Avstamp",
     "handoverHint": "Dra fingret till nästa knapp eller håll ned nästa tangent innan du släpper den nuvarande.",

@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Wasserspringen spielen",
     "title": "Sprungtraining",
     "drive": "Absprung",
     "handoverHint": "Ziehe den Finger zur nächsten Schaltfläche oder halte die nächste Taste gedrückt, bevor du die aktuelle loslässt.",

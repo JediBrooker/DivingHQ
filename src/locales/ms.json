@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Main permainan terjun",
     "title": "Latihan terjun",
     "drive": "Tolakan",
     "handoverHint": "Luncurkan jari ke butang seterusnya atau tekan dan tahan kekunci seterusnya sebelum melepaskan kekunci semasa.",

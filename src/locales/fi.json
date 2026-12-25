@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Pelaa uimahyppypeliä",
     "title": "Uimahyppyharjoittelu",
     "drive": "Ponnista",
     "handoverHint": "Liu’uta sormi seuraavalle painikkeelle tai paina seuraava näppäin pohjaan ennen kuin vapautat nykyisen.",
