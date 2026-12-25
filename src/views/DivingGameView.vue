@@ -2,6 +2,9 @@
 import { ref, shallowRef, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import {
   ListOrdered,
+  ChevronDown,
+  Rotate3D,
+  Orbit,
   CircleHelp,
   X,
   RotateCcw,
@@ -20,17 +23,32 @@ import {
   FoldVertical,
 } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { uiText } from '@/lib/copy.js'
 import LogoMark from '@/components/LogoMark.vue'
 import { diveDescription } from '@/composables/useDiveLabel.js'
-import { lookupDive } from '@/game/catalogue.js'
+import { twistMeter } from '@/game/rotation.js'
+import { catalogue, lookupDive } from '@/game/catalogue.js'
 import { advancePractice, command, createRun, demonstration, replayAt, retryFlight } from '@/game/replay.js'
-import { openingMeter, HZ, clamp, footwork } from '@/game/physics.js'
+import { openingMeter, HZ, clamp } from '@/game/physics.js'
 import { createScene } from '@/game/render/scene.js'
 import { controls } from '@/game/input.js'
 import ListBuilder from '@/game/ui/ListBuilder.vue'
 
 const { t } = useI18n()
-const gameText = (key) => t('game.' + key)
+function gameText(key, shape = shapeName.value) {
+  if (key === 'twistLater' || key === 'twistEarlier') {
+    const degrees = Math.round(frame.value.result.twistError)
+    return (
+      t('game.twist') +
+      ' ' +
+      (degrees > 0 ? '+' : '') +
+      degrees +
+      '° · ' +
+      t('game.openHint', { shape: t('game.twist') })
+    )
+  }
+  return t('game.' + key, { shape })
+}
 const canvas = ref(null)
 const dialog = ref(null)
 const builder = ref(null)
@@ -39,7 +57,11 @@ const height = ref(3)
 const speed = ref(0.25)
 const mode = ref('ready')
 const paused = ref(false)
-const best = ref({ 3: 0, 10: 0 })
+const best = ref({})
+const code = ref('107B')
+const bestKey = computed(() => height.value + '-' + code.value)
+const options = computed(() => catalogue.filter((row) => row.height === height.value))
+const orbit = ref(false)
 const waiting = ref(false)
 const replayTick = ref(0)
 const closeUp = ref(true)
@@ -47,19 +69,37 @@ const demo = ref(false)
 let run = createRun(height.value)
 const frame = shallowRef(run.frames[0])
 const active = computed(() => mode.value === 'live' || mode.value === 'replay')
-const dive = computed(() => lookupDive(height.value, '107B'))
+const dive = computed(() => lookupDive(height.value, code.value))
+const shape = computed(() => (dive.value.position === 'C' ? 'tuck' : 'pike'))
+const shapeName = computed(() => (shape.value === 'tuck' ? t('game.tuck') : uiText('Pike')))
+const shapeKey = computed(() => (shape.value === 'tuck' ? 'T' : 'P'))
+const steps = computed(() =>
+  dive.value.halfTwists ? ['drive', 'twist', shape.value] : ['drive', shape.value],
+)
+const labels = computed(() => ({
+  drive: t('game.drive'),
+  twist: t('game.twist'),
+  [shape.value]: shapeName.value,
+}))
+const keys = computed(() => ({ drive: 'Space', twist: 'Shift', [shape.value]: shapeKey.value }))
+const icons = { drive: ChevronsUp, twist: Orbit, pike: FoldVertical, tuck: FoldVertical }
+const holdShape = computed(() => (dive.value.halfTwists ? 'holdHint' : 'pikeHint'))
 const result = computed(() => frame.value.result)
 const stage = computed(() => {
   const f = frame.value
   if (f.contactTick !== null || f.openTick !== null) return 'entry'
-  if (f.driveTick !== null || f.phase === 'flight') return 'pike'
+  if (f.driveTick !== null || f.phase === 'flight') {
+    return f.twistTarget && f.squareTick === null ? 'twist' : shape.value
+  }
   return 'drive'
 })
 const hint = computed(() => {
   const f = frame.value
-  if (stage.value === 'entry') return 'entry'
-  if (stage.value === 'pike') return f.pressed && !waiting.value ? 'openHint' : 'pikeHint'
-  return 'driveHint'
+  if (stage.value === 'entry') return t('game.entry')
+  if (stage.value === 'drive') return t('game.driveHint')
+  if (stage.value === 'twist')
+    return gameText(f.twisting && !waiting.value ? 'openHint' : 'pikeHint', t('game.twist'))
+  return gameText(f.pressed && !waiting.value ? 'openHint' : holdShape.value)
 })
 const progress = computed(() => {
   const s = frame.value
@@ -69,13 +109,13 @@ const progress = computed(() => {
     const remaining = s.idealDrive - s.tick
     return remaining > 50 ? (0.45 * s.tick) / (s.idealDrive - 50) : clamp(0.8 - remaining * 0.007)
   }
-  if (stage.value === 'pike') return clamp(((openingMeter(s) - 0.3) / 0.7) * 0.8)
+  if (stage.value === 'twist') return clamp(twistMeter(s, HZ) * 0.8)
+  if (stage.value === shape.value) return clamp(((openingMeter(s) - 0.3) / 0.7) * 0.8)
   return 1
 })
-const steps = ['drive', 'pike']
-const keys = ['Space', 'P']
-const icons = [ChevronsUp, FoldVertical]
-const index = computed(() => (stage.value === 'entry' ? steps.length : steps.indexOf(stage.value)))
+const index = computed(() =>
+  stage.value === 'entry' ? steps.value.length : steps.value.indexOf(stage.value),
+)
 const pad = controls(press, release, interrupt)
 let lastTime = 0,
   anim,
@@ -88,12 +128,18 @@ function paint() {
     : mode.value === 'ready'
       ? performance.now() / 1000
       : frame.value.tick / HZ
-  renderer?.draw(frame.value, time, mode.value === 'replay' && closeUp.value)
+  renderer?.draw(
+    frame.value,
+    time,
+    mode.value === 'replay' && closeUp.value,
+    mode.value === 'replay' && orbit.value,
+  )
 }
-function restart(h = height.value) {
+function restart(h = height.value, chosen = code.value) {
   pad.clear()
   height.value = h
-  run = createRun(h)
+  code.value = lookupDive(h, chosen) ? chosen : '107B'
+  run = createRun(h, code.value)
   demo.value = false
   mode.value = 'ready'
   waiting.value = false
@@ -120,26 +166,47 @@ function press(action) {
     return true
   }
   if (mode.value !== 'live' || run.state.contactTick !== null) return false
-  if (action === 'pike' && run.state.openTick === null) {
-    sendInput('pike')
+  if (action === stage.value && ['pike', 'tuck', 'twist'].includes(action)) {
+    sendInput(action)
     return true
   }
   return false
 }
 function release(action) {
-  if (mode.value === 'live' && !paused.value) sendInput(action === 'drive' ? 'driveUp' : 'open')
+  if (action === 'drive') steer('centre')
+  if (mode.value === 'live' && !paused.value)
+    sendInput(action === 'drive' ? 'driveUp' : action === 'twist' ? 'square' : 'open')
+}
+let originX = 0
+function steer(direction) {
+  const s = run.state
+  if (!s.armstand || mode.value !== 'live' || paused.value || s.phase !== 'approach') return
+  const value = direction === 'left' ? 1 : direction === 'right' ? -1 : 0
+  if (s.steer !== value) sendInput(direction)
+}
+function balanceTouch(e, action) {
+  if (action !== 'drive' || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+  const dx = e.clientX - originX
+  steer(Math.abs(dx) < 16 ? 'centre' : dx > 0 ? 'right' : 'left')
 }
 function pointer(event, action) {
+  if (action === 'drive') originX = event.clientX
   if (event.button !== 0) return
   event.currentTarget.setPointerCapture(event.pointerId)
   pad.down(event.pointerId, action)
 }
 function interrupt() {
   if (!active.value || paused.value) return
+  steer('centre')
   paused.value = true
   // A cancelled touch or focus change discards the physical press. Re-arm
   // the same pad on resume so time cannot run on with a stuck button.
-  if (mode.value === 'live' && (stage.value === 'drive' || frame.value.pressed)) waiting.value = true
+  if (
+    mode.value === 'live' &&
+    stage.value !== 'entry' &&
+    (stage.value === 'drive' || frame.value.pressed || frame.value.twisting)
+  )
+    waiting.value = true
   pad.clear()
 }
 function resume() {
@@ -159,7 +226,13 @@ function keyboard(e) {
   if (popup.value || e.altKey || e.ctrlKey || e.metaKey) return
   if (e.target.closest('select,input,textarea')) return
   if (e.code === 'Space' && e.target.closest('button:not(.pad)')) return
-  if (!['Space', 'KeyP', 'KeyR', 'KeyD', 'Escape'].includes(e.code)) return
+  if (frame.value.armstand && ['ArrowLeft', 'ArrowRight'].includes(e.code) && mode.value === 'live') {
+    e.preventDefault()
+    steer(e.code === 'ArrowLeft' ? 'left' : 'right')
+    return
+  }
+  if (!['Space', 'KeyP', 'KeyT', 'KeyR', 'KeyD', 'Escape', 'ShiftLeft', 'ShiftRight'].includes(e.code)) return
+  if (e.key === 'Shift' && stage.value !== 'twist') return
   e.preventDefault()
   if (e.repeat) return
   if (e.code === 'KeyR') {
@@ -182,10 +255,11 @@ function keyboard(e) {
     if (e.code === 'Space') togglePause()
     return
   }
-  const primary = stage.value
-  pad.down(e.code, e.code === 'KeyP' ? 'pike' : e.code === 'KeyD' ? 'drive' : primary)
+  const shortcuts = { KeyD: 'drive', KeyP: 'pike', KeyT: 'tuck', ShiftLeft: 'twist', ShiftRight: 'twist' }
+  pad.down(e.code, shortcuts[e.code] ?? stage.value)
 }
 function keyup(e) {
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') steer('centre')
   pad.up(e.code)
 }
 function hidden() {
@@ -199,10 +273,10 @@ function loop(now) {
     else if (mode.value === 'live') {
       const s = run.state
       advancePractice(run, dt, speed.value)
-      frame.value = run.frames.at(-1)
+      frame.value = { ...s }
       if (s.phase === 'done') {
         mode.value = 'review'
-        best.value[s.height] = Math.max(best.value[s.height], s.result.points)
+        best.value[bestKey.value] = Math.max(best.value[bestKey.value] || 0, s.result.points)
         pad.clear()
       }
     } else {
@@ -217,6 +291,10 @@ function loop(now) {
   }
   anim = requestAnimationFrame(loop)
 }
+function toggleOrbit() {
+  orbit.value = !orbit.value
+  paint()
+}
 function toggleZoom() {
   closeUp.value = !closeUp.value
   paint()
@@ -224,7 +302,7 @@ function toggleZoom() {
 function watchDive() {
   if (mode.value !== 'ready') return
   demo.value = true
-  run = demonstration(height.value)
+  run = demonstration(height.value, code.value)
   replay()
 }
 function replay() {
@@ -234,8 +312,8 @@ function replay() {
   resume()
 }
 function seekDrive() {
-  const { launchTick, height } = run.state
-  scrub(launchTick - footwork(height).throwTicks - 2)
+  const { launchTick, plan } = run.state
+  scrub(launchTick - plan.throwTicks - 2)
 }
 function scrub(tick) {
   paused.value = true
@@ -269,9 +347,17 @@ function hide() {
   dialog.value.close()
   popup.value = ''
 }
-function saveList(h) {
+function saveList(h, codes) {
   hide()
-  if (h !== height.value) restart(h)
+  restart(h, codes.includes(code.value) ? code.value : codes[0])
+}
+function selectDive(h, chosen) {
+  hide()
+  restart(h, chosen)
+}
+function choose(e) {
+  restart(height.value, e.target.value)
+  e.target.blur()
 }
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -343,8 +429,17 @@ onBeforeUnmount(() => {
       <div class="overlay">
         <div class="identity">
           <div>
-            <strong>107B</strong
-            ><span
+            <label v-if="mode === 'ready' || mode === 'review'" class="picker">
+              <strong>{{ code }}</strong
+              ><ChevronDown :size="20" />
+              <select :aria-label="$msg('Dive code')" :value="code" @change="choose">
+                <option v-for="row in options" :key="row.code" :value="row.code">
+                  {{ row.code }} · {{ diveDescription(row) }} · DD {{ row.dd.toFixed(1) }}
+                </option>
+              </select>
+            </label>
+            <strong v-else>{{ code }}</strong>
+            <span
               >DD <b data-testid="dd">{{ dive.dd.toFixed(1) }}</b></span
             >
           </div>
@@ -386,8 +481,13 @@ onBeforeUnmount(() => {
             <strong>{{ result.points.toFixed(2) }}</strong>
           </div>
           <div class="stats">
-            <span><Trophy :size="15" /> {{ $msg('Best') }} {{ best[height].toFixed(2) }}</span>
-            <span v-if="Math.abs(result.error) > 180">{{ result.turns.toFixed(2) }} / 3½ ↻</span>
+            <span v-if="dive.halfTwists"
+              >{{ $t('game.twist') }} {{ result.twists.toFixed(2) }} / {{ dive.halfTwists / 2 }}</span
+            >
+            <span><Trophy :size="15" /> {{ $msg('Best') }} {{ (best[bestKey] || 0).toFixed(2) }}</span>
+            <span v-if="Math.abs(result.error) > 180"
+              >{{ result.turns.toFixed(2) }} / {{ dive.halfSomersaults / 2 }} ↻</span
+            >
             <span v-else
               >{{ $t('game.entry') }} {{ result.error > 0 ? '+' : '' }}{{ Math.round(result.error) }}°</span
             >
@@ -403,13 +503,17 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div v-if="mode === 'ready' || mode === 'live'" class="coach" :class="{ quiet: paused }">
+        <div v-if="frame.armstand && stage === 'drive'" class="balance">
+          <span>{{ $t('game.balance') }}</span>
+          <b><i :style="{ left: clamp(0.5 - frame.sway * 1.3) * 100 + '%' }"></i></b>
+        </div>
         <div class="instruction" aria-live="polite">
           <span class="step" v-if="index < steps.length">{{ index + 1 }}</span>
-          {{ gameText(hint) }}
+          {{ hint }}
         </div>
-        <div v-if="index < 2" class="meter" dir="ltr">
+        <div v-if="index < steps.length" class="meter" dir="ltr">
           <div class="fill" :style="{ width: progress * 100 + '%' }"></div>
-          <div class="target" :class="{ narrow: index === 1 }"></div>
+          <div class="target" :class="{ narrow: index > 0 }"></div>
           <i :style="{ left: progress * 100 + '%' }"></i>
         </div>
       </div>
@@ -417,10 +521,23 @@ onBeforeUnmount(() => {
         <button class="square" :aria-label="$t('game.zoom')" :aria-pressed="closeUp" @click="toggleZoom">
           <ZoomIn />
         </button>
+        <button
+          v-if="dive.halfTwists"
+          class="square"
+          :aria-label="$t('game.angle')"
+          :aria-pressed="orbit"
+          @click="toggleOrbit"
+        >
+          <Rotate3D />
+        </button>
         {{ (replayTick / HZ).toFixed(2) }} s
         <button class="seek-entry" @click="seekDrive">{{ $t('game.drive') }}</button>
         <button class="seek-entry" @click="scrub(run.state.contactTick)">{{ $t('game.entry') }}</button>
         <span v-if="result">{{ gameText(result.hint) }}</span>
+        <span v-else-if="dive.halfTwists" class="turns"
+          ><Orbit :size="15" /> {{ (frame.twist / (Math.PI * 2)).toFixed(2) }} /
+          {{ dive.halfTwists / 2 }}</span
+        >
       </div>
     </section>
 
@@ -435,11 +552,14 @@ onBeforeUnmount(() => {
             primary: stage === action,
             held:
               !waiting &&
-              ((action === 'drive' && stage === 'drive' && mode === 'live') ||
-                (action === 'pike' && frame.pressed)),
+              stage === action &&
+              ((action === 'drive' && mode === 'live') ||
+                (action === 'twist' && frame.twisting) ||
+                (action === shape && frame.pressed)),
           }"
           :disabled="paused || action !== stage"
           @pointerdown.prevent="pointer($event, action)"
+          @pointermove="balanceTouch($event, action)"
           @pointerup.prevent="pad.up($event.pointerId)"
           @pointercancel="pad.cancel($event.pointerId)"
           @lostpointercapture="pad.cancel($event.pointerId)"
@@ -447,12 +567,12 @@ onBeforeUnmount(() => {
           @keydown.enter.prevent="!$event.repeat && pad.down('Enter', action)"
           @keyup.enter.prevent="pad.up('Enter')"
         >
-          <Check v-if="i < index" :size="22" /><component v-else :is="icons[i]" :size="23" />
-          <span>{{ action === 'pike' ? $msg('Pike') : gameText(action) }}</span
-          ><kbd>{{ keys[i] }}</kbd>
+          <Check v-if="i < index" :size="22" /><component v-else :is="icons[action]" :size="23" />
+          <span>{{ labels[action] }}</span
+          ><kbd>{{ keys[action] }}</kbd>
         </button>
-        <button class="action" :disabled="mode !== 'ready'" @click="watchDive" data-testid="demo">
-          <Play :size="21" />{{ $t('game.demo') }}
+        <button class="action watch" :disabled="mode !== 'ready'" @click="watchDive" data-testid="demo">
+          <Play :size="21" />{{ $t('game.demo', { code }) }}
         </button>
       </div>
       <div v-else-if="mode === 'review'" class="controls review">
@@ -501,16 +621,22 @@ onBeforeUnmount(() => {
         v-show="popup === 'lists'"
         ref="builder"
         :height="height"
+        :current="code"
+        @play="selectDive"
         @save="saveList"
         @cancel="hide"
       />
       <div v-if="popup === 'help'" class="help">
         <h2>{{ $t('game.help') }}</h2>
-        <p>{{ $t('game.only') }}</p>
-        <div v-for="(key, i) in ['driveHint', 'pikeHint', 'openHint']" :key="key">
-          <ChevronRight :size="18" /><span>{{ gameText(key) }}</span
-          ><kbd>{{ i === 1 || i === 2 ? 'P' : 'Space' }}</kbd>
-        </div>
+        <p>{{ code }} · {{ diveDescription(dive) }}</p>
+        <div v-if="frame.armstand"><ChevronRight :size="18" />{{ $t('game.balance') }}<kbd>← →</kbd></div>
+        <div><ChevronRight :size="18" />{{ $t('game.driveHint') }}<kbd>Space</kbd></div>
+        <template v-for="action in steps.slice(1)" :key="action">
+          <div v-for="key in [action === 'twist' ? 'pikeHint' : holdShape, 'openHint']" :key="key">
+            <ChevronRight :size="18" /><span>{{ gameText(key, labels[action]) }}</span
+            ><kbd>{{ keys[action] }}</kbd>
+          </div>
+        </template>
         <button class="btn btn-primary" @click="hide">{{ $t('common.close') }}</button>
       </div>
     </dialog>

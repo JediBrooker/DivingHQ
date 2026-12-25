@@ -2384,8 +2384,8 @@
     "title": "Simhoppsträning",
     "drive": "Avstamp",
     "driveHint": "Håll Avstamp och släpp i det gröna fältet.",
-    "pikeHint": "Håll Pik vid avstampet.",
-    "openHint": "Släpp Pik i det gröna fältet.",
+    "pikeHint": "Håll {shape} vid avstampet.",
+    "openHint": "Släpp {shape} i det gröna fältet.",
     "later": "Öppna senare.",
     "earlier": "Öppna tidigare.",
     "clean": "Lodrätt nedslag!",
@@ -2398,10 +2398,16 @@
     "groups": "Lägg till en grupp som saknas",
     "up": "Flytta upp",
     "down": "Flytta ned",
-    "only": "Endast 107B kan spelas i träningsläget.",
     "entry": "Nedslag",
     "speed": "Hastighet",
     "zoom": "Närbild",
-    "demo": "Visa 107B"
+    "demo": "Visa {code}",
+    "tuck": "Grupperat",
+    "twist": "Skruv",
+    "holdHint": "Håll {shape} nu.",
+    "play": "Öva på {code}",
+    "choose": "Tryck på ▶ bredvid hoppet för att öva.",
+    "angle": "Byt kameravinkel",
+    "balance": "Håll balansen med ← → eller dra på avstampsknappen."
   }
 }

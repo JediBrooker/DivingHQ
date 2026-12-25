@@ -2384,8 +2384,8 @@
     "title": "Műugróedzés",
     "drive": "Elrugaszkodás",
     "driveHint": "Tartsd lenyomva az Elrugaszkodást, majd engedd el a zöld sávban.",
-    "pikeHint": "Elugráskor tartsd lenyomva a Csukát.",
-    "openHint": "Engedd el a Csukát a zöld sávban.",
+    "pikeHint": "Elugráskor tartsd lenyomva a {shape}.",
+    "openHint": "Engedd el a {shape} a zöld sávban.",
     "later": "Nyiss később.",
     "earlier": "Nyiss korábban.",
     "clean": "Függőleges érkezés!",
@@ -2398,10 +2398,16 @@
     "groups": "Adj hozzá egy hiányzó csoportot",
     "up": "Feljebb",
     "down": "Lejjebb",
-    "only": "Csak a 107B ugrás gyakorolható.",
     "entry": "Vízbe érkezés",
     "speed": "Sebesség",
     "zoom": "Közelkép",
-    "demo": "107B bemutató"
+    "demo": "{code} bemutató",
+    "tuck": "Zsugor",
+    "twist": "Csavar",
+    "holdHint": "Most tartsd lenyomva a {shape} gombot.",
+    "play": "{code} gyakorlása",
+    "choose": "A gyakorláshoz nyomd meg az ugrás melletti ▶ gombot.",
+    "angle": "Kameranézet váltása",
+    "balance": "Egyensúlyozz a nyilakkal vagy az elugrás gombon csúsztatva."
   }
 }

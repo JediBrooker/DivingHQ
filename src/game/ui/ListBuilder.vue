@@ -1,18 +1,28 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { ArrowUp, ArrowDown, Check, X } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { ArrowUp, ArrowDown, Check, Play, X } from '@lucide/vue'
 import { events, validateList } from '../lists.js'
 import { catalogue, lookupDive } from '../catalogue.js'
 import { diveDescription } from '../../composables/useDiveLabel.js'
 import { uiText } from '../../lib/copy.js'
 
-const props = defineProps({ height: Number })
-const emit = defineEmits(['save', 'cancel'])
+const props = defineProps({ height: Number, current: String })
+const emit = defineEmits(['save', 'cancel', 'play'])
 const event = ref('w3')
 const saved = Object.fromEntries(Object.entries(events).map(([k, v]) => [k, [...v.preset]]))
 const drafts = ref({})
+let resumeDraft = false
+function play(code) {
+  // Trying a substitution should leave the edited list available to save.
+  resumeDraft = true
+  emit('play', height.value, code)
+}
 function edit() {
   event.value = event.value[0] + props.height
+  if (resumeDraft) {
+    resumeDraft = false
+    return
+  }
   drafts.value = Object.fromEntries(Object.entries(saved).map(([id, codes]) => [id, [...codes]]))
 }
 defineExpose({ edit })
@@ -38,9 +48,8 @@ function save() {
   for (const [id, list] of Object.entries(drafts.value)) {
     if (validateList(id, list).valid) saved[id] = [...list]
   }
-  emit('save', height.value)
+  emit('save', height.value, codes.value)
 }
-watch(() => props.height, edit, { immediate: true })
 </script>
 
 <template>
@@ -63,9 +72,17 @@ watch(() => props.height, edit, { immediate: true })
         {{ $t(id[0] === 'w' ? 'records.women' : 'records.men') }} · {{ option.height }} m
       </button>
     </div>
-    <p class="sub">{{ $t('game.only') }}</p>
+    <p class="sub">{{ $t('game.choose') }}</p>
     <div v-for="(code, i) in codes" :key="i" class="row" :class="{ bad: info.duplicates.includes(i) }">
-      <b>{{ i + 1 }}</b>
+      <button
+        class="start"
+        :class="{ selected: props.height === height && current === code }"
+        :aria-label="$t('game.play', { code })"
+        v-tip="$t('game.play', { code })"
+        @click="play(code)"
+      >
+        <Play :size="16" fill="currentColor" />
+      </button>
       <div>
         <select v-model="codes[i]" class="select" :aria-label="$msg('Dive') + ' ' + (i + 1)">
           <option v-for="row in options" :key="row.code" :value="row.code">
@@ -73,7 +90,7 @@ watch(() => props.height, edit, { immediate: true })
           </option>
         </select>
         <small
-          >{{ names[lookupDive(height, code).group] }} · DD
+          >{{ i + 1 }} · {{ names[lookupDive(height, code).group] }} · DD
           {{ lookupDive(height, code).dd.toFixed(1) }}</small
         >
       </div>
@@ -149,11 +166,28 @@ small {
 }
 .row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 4px;
   padding: 6px 0;
   border-top: 1px solid var(--border);
+}
+.start {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.start.selected,
+.start:hover {
+  color: var(--fg-on-accent);
+  background: var(--accent);
 }
 .row .btn,
 .list-top button[aria-label] {

@@ -2384,8 +2384,8 @@
     "title": "Diving practice",
     "drive": "Drive",
     "driveHint": "Hold Drive and release in green.",
-    "pikeHint": "Hold Pike at take-off.",
-    "openHint": "Release Pike in green.",
+    "pikeHint": "Hold {shape} at take-off.",
+    "openHint": "Release {shape} in green.",
     "later": "Open later.",
     "earlier": "Open earlier.",
     "clean": "Vertical entry!",
@@ -2398,10 +2398,16 @@
     "groups": "Add a missing group",
     "up": "Move up",
     "down": "Move down",
-    "only": "Only 107B is playable in practice.",
     "entry": "Entry",
     "speed": "Speed",
     "zoom": "Close-up",
-    "demo": "Watch 107B"
+    "demo": "Watch {code}",
+    "tuck": "Tuck",
+    "twist": "Twist",
+    "holdHint": "Hold {shape} now.",
+    "play": "Practise {code}",
+    "choose": "Press ▶ beside a dive to practise it.",
+    "angle": "Change camera angle",
+    "balance": "Balance with ← → or slide on Drive."
   }
 }

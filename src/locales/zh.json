@@ -2384,8 +2384,8 @@
     "title": "跳水练习",
     "drive": "蹬伸",
     "driveHint": "按住“蹬伸”，在绿色区域松开。",
-    "pikeHint": "起跳时按住“屈体”。",
-    "openHint": "在绿色区域松开“屈体”。",
+    "pikeHint": "起跳时按住“{shape}”。",
+    "openHint": "在绿色区域松开“{shape}”。",
     "later": "晚一点打开。",
     "earlier": "早一点打开。",
     "clean": "垂直入水！",
@@ -2398,10 +2398,16 @@
     "groups": "添加缺少的组别",
     "up": "上移",
     "down": "下移",
-    "only": "目前只能练习 107B。",
     "entry": "入水",
     "speed": "速度",
     "zoom": "特写",
-    "demo": "观看 107B"
+    "demo": "观看 {code}",
+    "tuck": "抱膝",
+    "twist": "转体",
+    "holdHint": "现在按住“{shape}”。",
+    "play": "练习 {code}",
+    "choose": "点击动作旁的 ▶ 开始练习。",
+    "angle": "切换视角",
+    "balance": "按 ← → 或滑动起跳按钮保持平衡。"
   }
 }

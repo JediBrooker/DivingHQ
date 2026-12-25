@@ -2384,8 +2384,8 @@
     "title": "Trening skoków do wody",
     "drive": "Odbicie",
     "driveHint": "Przytrzymaj Odbicie i puść na zielonym polu.",
-    "pikeHint": "Przy odbiciu przytrzymaj Łamaną.",
-    "openHint": "Puść Łamaną na zielonym polu.",
+    "pikeHint": "Przy odbiciu przytrzymaj {shape}.",
+    "openHint": "Puść {shape} na zielonym polu.",
     "later": "Otwórz się później.",
     "earlier": "Otwórz się wcześniej.",
     "clean": "Pionowe wejście!",
@@ -2398,10 +2398,16 @@
     "groups": "Dodaj brakującą grupę",
     "up": "Przesuń w górę",
     "down": "Przesuń w dół",
-    "only": "Na treningu dostępny jest tylko skok 107B.",
     "entry": "Wejście",
     "speed": "Prędkość",
     "zoom": "Zbliżenie",
-    "demo": "Obejrzyj 107B"
+    "demo": "Obejrzyj {code}",
+    "tuck": "Grupowanie",
+    "twist": "Śruba",
+    "holdHint": "Teraz przytrzymaj {shape}.",
+    "play": "Ćwicz {code}",
+    "choose": "Naciśnij ▶ obok skoku, aby go przećwiczyć.",
+    "angle": "Zmień kąt kamery",
+    "balance": "Utrzymuj równowagę strzałkami lub przesuwając palec po przycisku odbicia."
   }
 }

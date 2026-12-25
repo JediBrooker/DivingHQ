@@ -2384,8 +2384,8 @@
     "title": "Atlama antrenmanı",
     "drive": "Sıçra",
     "driveHint": "Sıçra düğmesini basılı tut ve yeşilde bırak.",
-    "pikeHint": "Kalkışta Pike düğmesini basılı tut.",
-    "openHint": "Pike düğmesini yeşilde bırak.",
+    "pikeHint": "Kalkışta {shape} düğmesini basılı tut.",
+    "openHint": "{shape} düğmesini yeşilde bırak.",
     "later": "Daha geç açıl.",
     "earlier": "Daha erken açıl.",
     "clean": "Dikey giriş!",
@@ -2398,10 +2398,16 @@
     "groups": "Eksik bir grubu ekle",
     "up": "Yukarı taşı",
     "down": "Aşağı taşı",
-    "only": "Antrenmanda sadece 107B oynanabilir.",
     "entry": "Giriş",
     "speed": "Hız",
     "zoom": "Yakın plan",
-    "demo": "107B izle"
+    "demo": "{code} izle",
+    "tuck": "Toplu",
+    "twist": "Burgu",
+    "holdHint": "Şimdi {shape} düğmesini basılı tut.",
+    "play": "{code} çalış",
+    "choose": "Çalışmak için atlayışın yanındaki ▶ düğmesine bas.",
+    "angle": "Kamera açısını değiştir",
+    "balance": "← → veya kalkış düğmesinde kaydırarak dengede kal."
   }
 }

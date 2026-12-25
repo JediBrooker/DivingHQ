@@ -2384,8 +2384,8 @@
     "title": "Udspringstræning",
     "drive": "Afsæt",
     "driveHint": "Hold Afsæt nede og slip i det grønne felt.",
-    "pikeHint": "Hold Hoftebøjet nede ved afsæt.",
-    "openHint": "Slip Hoftebøjet i det grønne felt.",
+    "pikeHint": "Hold {shape} nede ved afsæt.",
+    "openHint": "Slip {shape} i det grønne felt.",
     "later": "Åbn senere.",
     "earlier": "Åbn tidligere.",
     "clean": "Lodret nedslag!",
@@ -2398,10 +2398,16 @@
     "groups": "Tilføj en manglende gruppe",
     "up": "Flyt op",
     "down": "Flyt ned",
-    "only": "Du kan kun træne 107B.",
     "entry": "Nedslag",
     "speed": "Hastighed",
     "zoom": "Nærbillede",
-    "demo": "Se 107B"
+    "demo": "Se {code}",
+    "tuck": "Sammenbøjet",
+    "twist": "Skrue",
+    "holdHint": "Hold {shape} nede nu.",
+    "play": "Øv {code}",
+    "choose": "Tryk på ▶ ud for et spring for at øve det.",
+    "angle": "Skift kameravinkel",
+    "balance": "Hold balancen med ← → eller træk på afsætsknappen."
   }
 }

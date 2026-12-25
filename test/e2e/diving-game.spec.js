@@ -129,3 +129,121 @@ test('Watch 107B lets a guest inspect both entries and go straight back to pract
     await expect(page.getByTestId('result')).toHaveCount(0)
   }
 })
+
+test('Practise an armstand straight from the platform list and inspect its twist', async ({
+  page,
+  hasTouch,
+}) => {
+  await preview(page)
+  const lists = page.getByRole('button', { name: 'Dive lists' })
+  await lists.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByTestId('m10').click()
+  const play = dialog.getByRole('button', { name: 'Practise 6245D' })
+  if (hasTouch) await play.tap()
+  else await play.click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByTestId('height-10')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('dd')).toHaveText('3.6')
+  await expect(page.getByText(/Balance with/)).toBeVisible()
+  await page.getByRole('button', { name: 'Watch 6245D' }).click()
+  await page.getByRole('button', { name: 'Drive', exact: true }).click()
+  const angle = page.getByRole('button', { name: 'Change camera angle' })
+  await angle.click()
+  await expect(angle).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Entry', exact: true }).click()
+  await expect(page.getByText(/Vertical entry!/)).toBeVisible()
+  await page.getByTestId('close-replay').click()
+  await expect(page.getByTestId('twist')).toBeDisabled()
+  await lists.click()
+  await expect(dialog.getByTestId('m10')).toHaveAttribute('aria-pressed', 'true')
+  await dialog.locator('select').nth(3).selectOption('6243D')
+  await dialog.getByRole('button', { name: 'Practise 6243D' }).click()
+  await expect(page.getByTestId('dd')).toHaveText('3.2')
+  await expect(page.getByTestId('demo')).toHaveText('Watch 6243D')
+  await lists.click()
+  await expect(dialog.locator('select').nth(3)).toHaveValue('6243D')
+  await dialog.getByRole('button', { name: 'Save dive list' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByTestId('demo')).toHaveText('Watch 6243D')
+})
+
+for (const [height, code, launch, drive, twist, fold, open] of [
+  [3, '109C', 502, 480, 0, 480, 641],
+  [3, '205B', 264, 242, 0, 242, 382],
+  [3, '5156B', 502, 480, 631, 639, 661],
+  [3, '5353B', 502, 480, 564, 572, 638],
+  [10, '6243D', 260, 243, 338, 346, 371],
+  [10, '6245D', 260, 243, 359, 367, 402],
+])
+  test('Play ' + code + ' from the picker through entry and retry', async ({ page }) => {
+    await page.clock.install()
+    await preview(page)
+    await page.getByTestId('height-' + height).click()
+    const picker = page.getByLabel('Dive code', { exact: true })
+    await expect(picker.locator('option')).toHaveCount(height === 3 ? 13 : 11)
+    await picker.selectOption(code)
+    await expect(page.getByTestId('demo')).toHaveText('Watch ' + code)
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+    // The approach runs at speed and flight runs at quarter speed.
+    let elapsed = 0
+    async function until(tick) {
+      const ms = Math.round(((tick + 3 * Math.max(0, tick - launch)) * 1000) / 120)
+      if (ms > elapsed) await page.clock.runFor(ms - elapsed)
+      elapsed = ms
+    }
+    await page.keyboard.down('Space')
+    await until(drive)
+    await page.keyboard.up('Space')
+    if (twist) {
+      await page.keyboard.down('Shift')
+      await until(twist)
+      await expect(page.getByText('Release Twist in green.')).toBeVisible()
+      await page.keyboard.up('Shift')
+    }
+    await until(fold)
+    const key = code.endsWith('C') ? 't' : 'p'
+    await page.keyboard.down(key)
+    await until(open)
+    await expect(page.getByText('Release ' + (key === 't' ? 'Tuck' : 'Pike') + ' in green.')).toBeVisible()
+    await page.keyboard.up(key)
+    await page.clock.runFor(3900)
+    const result = page.getByTestId('result')
+    await expect(result).toBeVisible()
+    await expect(result).not.toContainText('Failed dive')
+    if (twist) await expect(result).toContainText('Twist')
+    await expect(picker).toHaveValue(code)
+    await page.getByText('Same take-off').click()
+    await expect(page.getByTestId(twist ? 'twist' : key === 't' ? 'tuck' : 'pike')).toBeEnabled()
+  })
+
+for (const [height, code, key, action, driveMs, nearWaterMs] of [
+  [3, '109C', 't', 'Tuck', 3600, 9600],
+  [10, '6245D', 'Shift', 'Twist', 1650, 7500],
+])
+  test('A weak ' + code + ' keeps ' + action + ' held until impact', async ({ page }) => {
+    await page.clock.install()
+    await preview(page)
+    await page.getByTestId('height-' + height).click()
+    await page.getByLabel('Dive code', { exact: true }).selectOption(code)
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+    await page.keyboard.down('Space')
+    await page.clock.runFor(driveMs)
+    await page.keyboard.up('Space')
+    await page.keyboard.down(key)
+    await page.clock.runFor(nearWaterMs - driveMs)
+    const instruction = 'Release ' + action + ' in green.'
+    await expect(page.getByText(instruction)).toBeVisible()
+    await expect(page.getByTestId(action.toLowerCase())).toHaveClass(/held/)
+    await page.clock.runFor(600)
+    // Pausing during immersion requires no new press to finish the dive.
+    await page.keyboard.press('Escape')
+    await page.keyboard.up(key)
+    await page.keyboard.press('Escape')
+    await page.clock.runFor(3000)
+    await expect(page.getByTestId('result')).toContainText(instruction)
+    await page.getByRole('button', { name: 'Replay', exact: true }).click()
+    await page.clock.runFor(100)
+    await page.getByRole('button', { name: 'Entry', exact: true }).click()
+    await expect(page.getByText(instruction, { exact: false })).toBeVisible()
+  })

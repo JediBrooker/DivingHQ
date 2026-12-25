@@ -2384,8 +2384,8 @@
     "title": "Práctica de saltos",
     "drive": "Impulso",
     "driveHint": "Mantén Impulso y suelta en la zona verde.",
-    "pikeHint": "Mantén Carpado al despegar.",
-    "openHint": "Suelta Carpado en la zona verde.",
+    "pikeHint": "Mantén {shape} al despegar.",
+    "openHint": "Suelta {shape} en la zona verde.",
     "later": "Abre más tarde.",
     "earlier": "Abre antes.",
     "clean": "¡Entrada vertical!",
@@ -2398,10 +2398,16 @@
     "groups": "Añade un grupo que falte",
     "up": "Subir",
     "down": "Bajar",
-    "only": "Solo puedes practicar el 107B.",
     "entry": "Entrada",
     "speed": "Velocidad",
     "zoom": "Primer plano",
-    "demo": "Ver 107B"
+    "demo": "Ver {code}",
+    "tuck": "Agrupado",
+    "twist": "Giro",
+    "holdHint": "Mantén {shape} ahora.",
+    "play": "Practicar {code}",
+    "choose": "Pulsa ▶ junto a un salto para practicarlo.",
+    "angle": "Cambiar el ángulo de cámara",
+    "balance": "Equilíbrate con ← → o desliza sobre Impulso."
   }
 }

@@ -2384,8 +2384,8 @@
     "title": "Entraînement au plongeon",
     "drive": "Impulsion",
     "driveHint": "Maintenez Impulsion et relâchez dans le vert.",
-    "pikeHint": "Maintenez Carpé à l’envol.",
-    "openHint": "Relâchez Carpé dans le vert.",
+    "pikeHint": "Maintenez {shape} à l’envol.",
+    "openHint": "Relâchez {shape} dans le vert.",
     "later": "Ouvrez plus tard.",
     "earlier": "Ouvrez plus tôt.",
     "clean": "Entrée verticale !",
@@ -2398,10 +2398,16 @@
     "groups": "Ajoutez un groupe manquant",
     "up": "Monter",
     "down": "Descendre",
-    "only": "Seul le 107B est jouable à l’entraînement.",
     "entry": "Entrée",
     "speed": "Vitesse",
     "zoom": "Gros plan",
-    "demo": "Voir le 107B"
+    "demo": "Voir le {code}",
+    "tuck": "Groupé",
+    "twist": "Vrille",
+    "holdHint": "Maintenez {shape} maintenant.",
+    "play": "Travailler le {code}",
+    "choose": "Appuyez sur ▶ à côté du plongeon pour vous entraîner.",
+    "angle": "Changer l’angle de vue",
+    "balance": "Gardez l’équilibre avec ← → ou glissez sur le bouton d’impulsion."
   }
 }
