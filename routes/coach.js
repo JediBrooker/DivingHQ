@@ -1,3 +1,4 @@
+const { emitResult } = require("../lib/result-privacy");
 const { noticeText, serviceText } = require('../lib/service-copy.js');
 // Coach routes: a coach picks up divers via coach_diver_links
 // (created by an org admin in the User Manager). These endpoints
@@ -1106,7 +1107,7 @@ module.exports = function createCoachRouter({
         // Withdrawn divers keep the dives they already did, but the cached
         // scoreboard payload still has them queued up next.
         scoreboardCache?.invalidate(event_id);
-        io?.to(`event:${event_id}`).emit("roster_changed", {
+        if (io) await emitResult(io, pool, event_id, "roster_changed", {
           event_id, competitor_id: diver_id, change: "withdrawn",
         });
         if (push && typeof push.sendNotification === "function") {

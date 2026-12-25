@@ -1,4 +1,5 @@
 <script setup>
+import { hasResultProfile } from '@/lib/resultProfile'
 import { uiText } from '../lib/copy.js'
 import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -1039,6 +1040,12 @@ useSocketEvent(socket, 'score_corrected', (data) => {
   if (isActiveDive(data)) askActiveDiver(currentEventId.value, { refresh: false })
 })
 
+useSocketEvent(socket, 'result_visibility_changed', data => {
+  if (!currentEventId.value || data?.event_id !== currentEventId.value) return
+  invalidateEventScores(data.event_id)
+  refreshData({ fresh: true })
+})
+
 useSocketEvent(socket, 'final_score_announced', () => {
   // Was a 4-second fullscreen overlay. The audience now sees
   // the dive total inline under the active-diver block (computed
@@ -1548,14 +1555,14 @@ onMounted(async () => {
           <div :class="['sb-name', centrePerformer?.kind === 'next' ? 'sb-name-next' : '']"
                :style="{ opacity: centrePerformer ? (centrePerformer.kind === 'next' ? '0.7' : '1') : '0.2' }">
             <template v-if="centrePerformer?.partner_name">
-              <RouterLink v-if="centrePerformer?.competitor_id" :to="`/profile/${centrePerformer.competitor_id}`" class="diver-link">{{ centrePerformer.diverName }}</RouterLink>
+              <RouterLink v-if="hasResultProfile(centrePerformer?.competitor_id)" :to="`/profile/${centrePerformer.competitor_id}`" class="diver-link">{{ centrePerformer.diverName }}</RouterLink>
               <template v-else>{{ centrePerformer.diverName }}</template>
               <span class="sb-name-amp">&amp;</span>
-              <RouterLink v-if="centrePerformer?.partner_id" :to="`/profile/${centrePerformer.partner_id}`" class="diver-link">{{ centrePerformer.partner_name }}</RouterLink>
+              <RouterLink v-if="hasResultProfile(centrePerformer?.partner_id)" :to="`/profile/${centrePerformer.partner_id}`" class="diver-link">{{ centrePerformer.partner_name }}</RouterLink>
               <template v-else>{{ centrePerformer.partner_name }}</template>
             </template>
             <template v-else>
-              <RouterLink v-if="centrePerformer?.competitor_id" :to="`/profile/${centrePerformer.competitor_id}`" class="diver-link">{{ centrePerformer.diverName }}</RouterLink>
+              <RouterLink v-if="hasResultProfile(centrePerformer?.competitor_id)" :to="`/profile/${centrePerformer.competitor_id}`" class="diver-link">{{ centrePerformer.diverName }}</RouterLink>
               <template v-else>{{ centrePerformer?.diverName || $msg('Waiting...') }}</template>
             </template>
           </div>
@@ -1718,14 +1725,14 @@ onMounted(async () => {
                 <span class="up-next-rd">R{{ u.round_number }}</span>
                 <span class="up-next-pos">{{ u.round_order }}</span>
                 <span class="up-next-name">
-                  <RouterLink v-if="u.competitor_id"
+                  <RouterLink v-if="hasResultProfile(u.competitor_id)"
                               :to="`/profile/${u.competitor_id}`"
                               class="diver-link">{{ u.full_name }}</RouterLink>
                   <template v-else>{{ u.full_name }}</template>
                   <span v-if="u.country_code" class="up-next-ctry">{{ u.country_code }}</span>
                   <template v-if="u.partner_name">
                     <span class="up-next-amp">&amp;</span>
-                    <RouterLink v-if="u.partner_id"
+                    <RouterLink v-if="hasResultProfile(u.partner_id)"
                                 :to="`/profile/${u.partner_id}`"
                                 class="diver-link">{{ u.partner_name }}</RouterLink>
                     <template v-else>{{ u.partner_name }}</template>
@@ -1780,7 +1787,7 @@ onMounted(async () => {
               <div :class="['standing-rank', rankClass((s.rank ?? i + 1) - 1)]">{{ s.rank ?? i + 1 }}</div>
               <div class="standing-id">
                 <div class="standing-name">
-                  <RouterLink v-if="s.competitor_id"
+                  <RouterLink v-if="hasResultProfile(s.competitor_id)"
                               :to="`/profile/${s.competitor_id}`"
                               class="diver-link">{{ s.full_name }}</RouterLink>
                   <template v-else>{{ s.full_name }}</template>
@@ -1788,7 +1795,7 @@ onMounted(async () => {
                 </div>
                 <div v-if="s.partner_name" class="standing-partner">
                   &amp;
-                  <RouterLink v-if="s.partner_id"
+                  <RouterLink v-if="hasResultProfile(s.partner_id)"
                               :to="`/profile/${s.partner_id}`"
                               class="diver-link">{{ s.partner_name }}</RouterLink>
                   <template v-else>{{ s.partner_name }}</template>
@@ -1826,7 +1833,7 @@ onMounted(async () => {
                     {{ movementSymbol(r.movement) }}
                   </div>
                   <div class="lb-name">
-                    <RouterLink v-if="r.competitor_id"
+                    <RouterLink v-if="hasResultProfile(r.competitor_id)"
                                 :to="`/profile/${r.competitor_id}`"
                                 class="diver-link">{{ r.full_name }}</RouterLink>
                     <template v-else>{{ r.full_name }}</template>
@@ -1892,7 +1899,7 @@ onMounted(async () => {
           <div class="podium-step podium-2">
             <div class="podium-medal silver">2</div>
             <div class="podium-name">
-              <RouterLink v-if="standings[1].competitor_id"
+              <RouterLink v-if="hasResultProfile(standings[1].competitor_id)"
                           :to="`/profile/${standings[1].competitor_id}`"
                           class="diver-link">{{ standings[1].full_name }}</RouterLink>
               <template v-else>{{ standings[1].full_name }}</template>
@@ -1903,7 +1910,7 @@ onMounted(async () => {
           <div class="podium-step podium-1">
             <div class="podium-medal gold">1</div>
             <div class="podium-name">
-              <RouterLink v-if="standings[0].competitor_id"
+              <RouterLink v-if="hasResultProfile(standings[0].competitor_id)"
                           :to="`/profile/${standings[0].competitor_id}`"
                           class="diver-link">{{ standings[0].full_name }}</RouterLink>
               <template v-else>{{ standings[0].full_name }}</template>
@@ -1914,7 +1921,7 @@ onMounted(async () => {
           <div class="podium-step podium-3">
             <div class="podium-medal bronze">3</div>
             <div class="podium-name">
-              <RouterLink v-if="standings[2].competitor_id"
+              <RouterLink v-if="hasResultProfile(standings[2].competitor_id)"
                           :to="`/profile/${standings[2].competitor_id}`"
                           class="diver-link">{{ standings[2].full_name }}</RouterLink>
               <template v-else>{{ standings[2].full_name }}</template>
@@ -2004,14 +2011,14 @@ onMounted(async () => {
                   <div class="fs-rank" :class="rankClass(block.rank - 1)">{{ block.rank }}</div>
                   <div class="fs-id">
                     <div class="fs-name">
-                      <RouterLink v-if="!block.isTeam && block.dives[0]?.competitor_id"
+                      <RouterLink v-if="!block.isTeam && hasResultProfile(block.dives[0]?.competitor_id)"
                                   :to="`/profile/${block.dives[0].competitor_id}`"
                                   class="diver-link">{{ block.name }}</RouterLink>
                       <template v-else>{{ block.name }}</template>
                       <span v-if="block.country" class="diver-country">{{ block.country }}</span>
                       <template v-if="block.partner">
                         <span class="diver-amp">&amp;</span>
-                        <RouterLink v-if="block.partner_id"
+                        <RouterLink v-if="hasResultProfile(block.partner_id)"
                                     :to="`/profile/${block.partner_id}`"
                                     class="diver-link">{{ block.partner }}</RouterLink>
                         <template v-else>{{ block.partner }}</template>
@@ -2037,14 +2044,14 @@ onMounted(async () => {
                              individual + synchro the leader's
                              competitor_id sits on every one of their
                              dive rows. -->
-                        <RouterLink v-if="!block.isTeam && block.dives[0]?.competitor_id"
+                        <RouterLink v-if="!block.isTeam && hasResultProfile(block.dives[0]?.competitor_id)"
                                     :to="`/profile/${block.dives[0].competitor_id}`"
                                     class="diver-link">{{ block.name }}</RouterLink>
                         <template v-else>{{ block.name }}</template>
                         <span v-if="block.country" class="diver-country">{{ block.country }}</span>
                         <template v-if="block.partner">
                           <span class="diver-amp">&amp;</span>
-                          <RouterLink v-if="block.partner_id"
+                          <RouterLink v-if="hasResultProfile(block.partner_id)"
                                       :to="`/profile/${block.partner_id}`"
                                       class="diver-link">{{ block.partner }}</RouterLink>
                           <template v-else>{{ block.partner }}</template>
@@ -2071,7 +2078,7 @@ onMounted(async () => {
                         <!-- Per-dive team-member name links to
                              that diver's profile so the recap
                              reads as a navigable scoresheet. -->
-                        <RouterLink v-if="d.competitor_id"
+                        <RouterLink v-if="hasResultProfile(d.competitor_id)"
                                     :to="`/profile/${d.competitor_id}`"
                                     class="diver-link">{{ d.full_name }}</RouterLink>
                         <template v-else>{{ d.full_name }}</template>
@@ -2127,7 +2134,7 @@ onMounted(async () => {
                            naturally). Component self-gates on
                            org-admin, spectators don't see anything. -->
                       <ScoreHistoryButton
-                        v-if="currentEventId && d.competitor_id"
+                        v-if="currentEventId && hasResultProfile(d.competitor_id)"
                         :event-id="currentEventId"
                         :competitor-id="d.competitor_id || block.id"
                         :round-number="d.round_number"
@@ -2162,7 +2169,7 @@ onMounted(async () => {
                     </div>
                     <div class="lb-id">
                       <div class="lb-name">
-                        <RouterLink v-if="r.competitor_id"
+                        <RouterLink v-if="hasResultProfile(r.competitor_id)"
                                     :to="`/profile/${r.competitor_id}`"
                                     class="diver-link">{{ r.full_name }}</RouterLink>
                         <template v-else>{{ r.full_name }}</template>

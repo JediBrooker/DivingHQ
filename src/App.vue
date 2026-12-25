@@ -7,6 +7,7 @@ import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 // Public screens do not need the authenticated phone/tablet navigation bundle.
+const TwoFactorDialog = defineAsyncComponent(() => import('@/components/TwoFactorDialog.vue'))
 const AppShell = defineAsyncComponent(() => import('@/components/AppShell.vue'))
 // Global maintenance-mode notice. Sits above every route so it shows on the
 // dashboard and the standalone screens alike. Deliberately suppressed in the
@@ -73,7 +74,8 @@ const useShell = computed(() =>
 
 <template>
   <MaintenanceBanner v-if="!isChromeless" />
-  <AppShell v-if="useShell">
+  <TwoFactorDialog v-if="auth.user?.totp_required && route.path !== '/privacy'" required />
+  <AppShell v-else-if="useShell">
     <RouterView />
   </AppShell>
   <RouterView v-else />

@@ -75,8 +75,8 @@ before(async () => {
   ids.clubs.push(activeClub, pendingClub);
 
   const mkUser = (name, orgId, clubId) => one(
-    `INSERT INTO users (username, password, full_name, org_id, club_id, email_verified_at)
-     VALUES ($1, 'x', $2, $3, $4, now()) RETURNING id`,
+    `INSERT INTO users (username, password, full_name, org_id, club_id, email_verified_at, date_of_birth)
+     VALUES ($1, 'x', $2, $3, $4, now(), '1995-01-01') RETURNING id`,
     [`${name}-${sfx}`, name, orgId, clubId]);
   const dActive  = await mkUser("Avery Active", org, activeClub);
   const dPending = await mkUser("Parker Pending", org, pendingClub);

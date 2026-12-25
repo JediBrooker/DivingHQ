@@ -209,16 +209,22 @@ r2_upload() {
   # curl signs a PUT from a file as UNSIGNED-PAYLOAD, which R2 accepts;
   # the ETag check below covers the payload instead. --fail-with-body
   # still fails on a 4xx/5xx but keeps R2's answer, so the log can say why.
-  r2_curl_auth | curl --silent --show-error --fail-with-body --config - \
+  local status
+  status="$(r2_curl_auth | curl --silent --show-error --fail-with-body --config - --write-out '%{http_code}' \
       --aws-sigv4 "aws:amz:auto:s3" \
       --retry 3 --retry-delay 10 --connect-timeout 20 --max-time "${R2_UPLOAD_TIMEOUT:-3600}" \
       --header "Content-Type: application/octet-stream" \
       --upload-file "$ENC" --dump-header "$HDRS" --output "$BODY" \
-      "$url" || rc=$?
+      "$url")" || rc=$?
+  # Use the final transfer, not a 100 Continue or a stale header from a
+  # previous attempt. Only a successful transport AND a 2xx confirm a PUT.
+  if (( rc == 0 )) && [[ ! "$status" =~ ^2[0-9][0-9]$ ]]; then
+    if [[ "$status" =~ ^[345][0-9][0-9]$ ]]; then rc=22; else rc=1; fi
+  fi
   if (( rc != 0 )); then
     # 22 is "R2 answered with an error". Anything else (a timeout, a reset)
     # never got an answer, and curl's own line above has said so.
-    if (( rc == 22 )); then said="$(r2_said "$HDRS" "$BODY")"; fi
+    if (( rc == 22 )) && [[ "$status" =~ ^[345][0-9][0-9]$ ]]; then said="$(r2_said "$HDRS" "$BODY")"; fi
     ops_error "the upload to R2 failed$said"
     return 1
   fi

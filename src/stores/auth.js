@@ -45,7 +45,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   function cacheIdentity(u) {
     try {
-      if (u && u.id) sessionStorage.setItem(IDENTITY_KEY, JSON.stringify(u))
+      if (u && u.id) {
+        const mirror = { ...u }
+        delete mirror.date_of_birth
+        delete mirror.gender
+        sessionStorage.setItem(IDENTITY_KEY, JSON.stringify(mirror))
+      }
       else sessionStorage.removeItem(IDENTITY_KEY)
     } catch { /* private mode, quota; the app works without it */ }
   }
@@ -315,6 +320,9 @@ export const useAuthStore = defineStore('auth', () => {
       const errorGeneration = sessionGeneration
       const body = await res.json().catch(() => ({}))
       requireCurrentSession(errorGeneration)
+      if (res.status === 403 && body.code === 'totp_required' && user.value) {
+        user.value = { ...user.value, totp_required: true }
+      }
       // A write refused because the server just went into maintenance mode.
       // The banner is driven by the features store, which only reloads at
       // boot, so flip it here: this is usually the first a non-admin hears of

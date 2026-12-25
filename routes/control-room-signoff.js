@@ -543,7 +543,11 @@ module.exports = function createSignoffRoutes({
       if (!user || !passwordOk) {
         return res.status(401).json({ error: CREDENTIAL_FAIL });
       }
-      // TOTP if enabled.
+      // The desk hand-over is a separate sign-in, outside verifyToken.
+      if (require("../lib/privileged-access").enforceMfa() && !user.totp_enabled_at) {
+        return res.status(403).json({code:"totp_required",
+          error:serviceText('Your role requires 2FA. Set it up in account settings before continuing.')});
+      }
       if (user.totp_enabled_at) {
         if (!totp) return res.status(503).json({ error: serviceText('TOTP verifier not wired') });
         if (!code) {

@@ -1,3 +1,4 @@
+const { recoveryTag } = require("../lib/member-retention");
 const { serviceText } = require('../lib/service-copy.js');
 // User & role management routes.
 //
@@ -135,7 +136,7 @@ module.exports = function createUsersRouter({
                 EXISTS (SELECT 1 FROM junior_profiles jp
                          WHERE jp.user_id = u.id AND jp.status IN ('pending', 'active')) AS is_junior,
                 to_char(u.date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
-                u.gender, u.nationality, u.suspended_at,
+                u.gender, u.nationality, u.suspended_at, u.results_hidden,
                 u.org_id,  o.name AS org_name,  o.country_code, o.slug AS org_slug,
                 u.club_id, c.name AS club_name, c.short_code AS club_code,
                 COALESCE(
@@ -185,7 +186,7 @@ module.exports = function createUsersRouter({
       // below); for system_admins editing users across orgs, this
       // is what makes the cross-org case work.
       const target = await client.query(
-        "SELECT org_id FROM users WHERE id = $1",
+        "SELECT org_id, date_of_birth FROM users WHERE id = $1",
         [req.params.id],
       );
       if (!target.rows.length)
@@ -225,6 +226,10 @@ module.exports = function createUsersRouter({
       const after = new Set(wanted);
       const granted = wanted.filter((r) => !before.has(r));
       const revoked = [...before].filter((r) => !after.has(r));
+      if (granted.includes("diver") && !target.rows[0].date_of_birth) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ code: "missing_dob", error: serviceText('Date of birth is required') });
+      }
 
       // Only the revoked rows go. The kept ones are restamped in place
       // (granted_by and granted_at, as the old delete-everything-and-
@@ -374,7 +379,7 @@ module.exports = function createUsersRouter({
       // is still fine, that's how it leaves the queue.
       if (decision === "approved") {
         const who = (await client.query(
-          "SELECT org_id, deleted_at FROM users WHERE id = $1", [rq.user_id],
+          "SELECT org_id, deleted_at, date_of_birth FROM users WHERE id = $1", [rq.user_id],
         )).rows[0];
         if (!who || who.deleted_at || who.org_id !== rq.org_id) {
           await client.query("ROLLBACK");
@@ -382,6 +387,10 @@ module.exports = function createUsersRouter({
             error: serviceText('That person isn\'t a member of this organisation any more'),
             code: "not_a_member",
           });
+        }
+        if (rq.requested_role === "diver" && !who.date_of_birth) {
+          await client.query("ROLLBACK");
+          return res.status(409).json({ code: "missing_dob", error: serviceText('Date of birth is required') });
         }
       }
 
@@ -665,10 +674,8 @@ module.exports = function createUsersRouter({
   // Self-service account deletion. Strips every PII column from the
   // user row, wipes settings, push subscriptions, role grants and
   // club / region admin rows, withdraws any claim still being decided
-  // and closes any open club change, then stamps deleted_at = now(). What stays: full_name, org_id,
-  // club_id, so the user's name remains on the dives they actually
-  // competed in (sporting record). See docs/privacy-policy.md §7
-  // for the user-facing contract.
+  // and closes open club changes. Competition rows retain a reference
+  // and a neutral label. Only eligible adults get a 30-day recovery tag.
   //
   // Body: { password }. We re-verify the current password so a
   // hijacked session can't silently destroy the account, same
@@ -694,7 +701,8 @@ module.exports = function createUsersRouter({
       // doesn't open and immediately roll back an empty transaction
       // on every brute-force probe.
       const u = await client.query(
-        `SELECT id, password, org_id, deleted_at, full_name
+        `SELECT id, password, org_id, deleted_at, full_name, email, email_verified_at, results_hidden,
+                date_of_birth <= (now() AT TIME ZONE 'UTC')::date - interval '18 years' AS adult
          FROM users WHERE id = $1`,
         [req.user.id],
       );
@@ -729,22 +737,18 @@ module.exports = function createUsersRouter({
         }
       }
 
-      // The big-redact UPDATE. Keep full_name, org_id, club_id
-      // intact, they anchor the historical sporting record and the
-      // claim-on-return flow. Rewrite username so a future sign-up
-      // choosing the same handle isn't blocked by the UNIQUE
-      // constraint; password / email / public_slug go to NULL so
-      // duplicate-email checks and the public profile route lose
-      // their hooks. The token_version bump invalidates every
-      // outstanding JWT immediately.
-      // public_slug is NOT NULL in the schema (init.sql line ~191),
-      // so we can't just NULL it. To make /diver/<old_slug> 404
-      // cleanly we swap in a deterministic placeholder that is NOT
-      // a 32-hex string: the public-profile regex check
-      // (`/^[0-9a-f]{32}$/i`) rejects it before the DB round-trip,
-      // so the slug ends up effectively unreachable.
+      // No name-only matching. Keep a time-limited keyed match separately
+      // for an adult with control of a verified email address.
+      const tag = recoveryTag(user, JWT_SECRET);
+      if (tag) await client.query(
+        "INSERT INTO result_recovery(user_id,tag,expires_at) VALUES ($1,$2,now()+interval '30 days')",
+        [user.id,tag],
+      );
       await client.query(
         `UPDATE users SET
+            full_name                = 'Former diver',
+            club_id                  = NULL,
+            results_hidden           = TRUE,
             password                 = NULL,
             email                    = NULL,
             public_slug              = 'deleted-' || left(id::text, 8),
@@ -870,7 +874,7 @@ module.exports = function createUsersRouter({
   // POST /api/users/me/claim-candidates  (Migration 053)
   //
   // Reunite-on-return: returns the deleted-user rows in the
-  // caller's org that share their full_name (case-insensitive).
+  // same organisation that match a verified adult recovery tag.
   // The caller picks which (if any) are theirs and POSTs to
   // /api/users/me/claim to re-link them.
   //
@@ -890,7 +894,8 @@ module.exports = function createUsersRouter({
       // alone (it doesn't carry full_name), and we need org_id from
       // the row anyway for the scoping clause.
       const meRes = await pool.query(
-        `SELECT id, full_name, org_id, deleted_at
+        `SELECT id, full_name, org_id, deleted_at, email, email_verified_at, results_hidden,
+                date_of_birth <= (now() AT TIME ZONE 'UTC')::date - interval '18 years' AS adult
          FROM users WHERE id = $1`,
         [req.user.id],
       );
@@ -898,15 +903,12 @@ module.exports = function createUsersRouter({
       if (!me || me.deleted_at != null) {
         return res.status(404).json({ error: serviceText('User not found') });
       }
-      // Look up every deleted user in the same org with the
-      // same full_name. The partial index on
-      // (org_id, lower(full_name)) WHERE deleted_at IS NOT NULL
-      // makes this a constant-time check even on a federation
-      // with millions of historical rows.
+      const tag=recoveryTag(me,JWT_SECRET);
+      if(!tag) return res.json({candidates:[]});
       const r = await pool.query(
         `SELECT
             u.id,
-            u.full_name,
+            $3::text AS full_name,
             u.club_id,
             cl.name        AS club_name,
             cl.short_code  AS club_code,
@@ -930,10 +932,10 @@ module.exports = function createUsersRouter({
          LEFT JOIN clubs cl ON cl.id = u.club_id
          WHERE u.org_id = $1
            AND u.deleted_at IS NOT NULL
-           AND lower(u.full_name) = lower($2)
+           AND EXISTS (SELECT 1 FROM result_recovery k WHERE k.user_id=u.id AND k.tag=$2 AND k.expires_at>now())
          ORDER BY u.deleted_at DESC NULLS LAST
          LIMIT 20`,
-        [me.org_id, me.full_name],
+        [me.org_id, tag, me.full_name],
       );
       res.json({ candidates: r.rows });
     } catch (err) {
@@ -981,7 +983,8 @@ module.exports = function createUsersRouter({
     const client = await pool.connect();
     try {
       const meRes = await client.query(
-        `SELECT id, password, org_id, full_name, deleted_at
+        `SELECT id, password, org_id, full_name, deleted_at, email, email_verified_at, results_hidden,
+                date_of_birth <= (now() AT TIME ZONE 'UTC')::date - interval '18 years' AS adult
          FROM users WHERE id = $1`,
         [req.user.id],
       );
@@ -1012,9 +1015,9 @@ module.exports = function createUsersRouter({
         const oldRes = await client.query(
           `SELECT id FROM users
             WHERE id = $1 AND org_id = $2 AND deleted_at IS NOT NULL
-              AND lower(full_name) = lower($3)
+              AND EXISTS (SELECT 1 FROM result_recovery k WHERE k.user_id=users.id AND k.tag=$3 AND k.expires_at>now())
             FOR UPDATE`,
-          [oldId, me.org_id, me.full_name],
+          [oldId, me.org_id, recoveryTag(me,JWT_SECRET)],
         );
         if (!oldRes.rows.length) continue;
 
@@ -1325,7 +1328,7 @@ module.exports = function createUsersRouter({
         // Same rule as signup and the member's own editor
         // (lib/account-rules.js): a day that exists, 1900 on, not in
         // the future.
-        const dobErr = dateOfBirthError(dob);
+        const dobErr = dateOfBirthError(dob, { required: true });
         if (dobErr) return res.status(400).json({ error: dobErr });
         sets.push(`date_of_birth = $${i++}`); vals.push(dob);
       }
@@ -1357,7 +1360,7 @@ module.exports = function createUsersRouter({
         ...auditFromReq(req), org_id: target.org_id, entity_type: "user",
         entity_id: req.params.id, entity_name: full_name || target.full_name,
         action: "user.profile_updated",
-        metadata: { full_name, date_of_birth, gender, nationality },
+        metadata: { fields: Object.keys({full_name, date_of_birth, gender, nationality}).filter(k => req.body[k] !== undefined) },
       });
       res.json({ message: serviceText('Profile updated') });
     } catch (err) {

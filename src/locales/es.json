@@ -533,7 +533,7 @@
     "field_club": "Club deportivo",
     "delete": {
       "title": "Eliminar cuenta",
-      "body": "Elimina tu inicio de sesión, datos de contacto, ajustes y vínculos con otras personas. Tu nombre permanece en las competiciones en las que realmente saltaste (historial deportivo). Si vuelves a registrarte más tarde, podrás reclamar esas inscripciones desde tu nuevo perfil.",
+      "body": "Elimina tu nombre de usuario y tus datos personales. Tu nombre estará oculto en los resultados.",
       "action": "Eliminar mi cuenta…",
       "dialog_title": "¿Estás seguro?",
       "dialog_password_label": "Confirma con tu contraseña",
@@ -543,8 +543,8 @@
       "dialog_what_goes": "Se elimina:",
       "dialog_what_goes_items": "Inicio de sesión y contraseña, correo de contacto, fecha de nacimiento, género y nacionalidad, suscripciones push, ajustes del panel, asignaciones de rol, funciones de administrador de club y región, vínculos entrenador-saltador, slug de perfil público.",
       "dialog_what_stays": "Se conserva:",
-      "dialog_what_stays_items": "Tu nombre en los saltos en los que competiste, en los jurados en los que participaste y en los eventos en los que apareciste. Las entradas del registro de auditoría que generaste (se purgan en la rotación normal de 30 días).",
-      "confirmation_toast": "Cuenta eliminada. Tu historial de competición queda anonimizado. Inicia sesión con una nueva cuenta para reclamarlo más adelante.",
+      "dialog_what_stays_items": "Resultados de concursos y registros de auditoría. Los adultos elegibles pueden reclamar las entradas durante 30 días utilizando el mismo correo electrónico verificado, nombre y organización.",
+      "confirmation_toast": "Cuenta eliminada. Tu nombre está oculto en los resultados.",
       "password_wrong": "Contraseña incorrecta",
       "deleting": "Eliminando…",
       "last_org_admin": "Eres el último administrador de tu organización, así que tu cuenta todavía no se puede eliminar. Nombra primero a otro administrador, o escribe a {email} y te ayudaremos."
@@ -716,7 +716,7 @@
       "tfa_q": "¿Cómo activo la verificación en dos pasos?",
       "tfa_a": "Abre <strong>Mi Perfil</strong> → <strong>Seguridad</strong> → <strong>Verificación en dos pasos</strong> y escanea el código QR con tu app de autenticación (1Password, Authy, Google Authenticator). Guarda los códigos de recuperación en un lugar seguro — son la única forma de volver a entrar si pierdes el móvil.",
       "account_q": "¿Cómo cambio mi correo, mi contraseña o elimino mi cuenta?",
-      "account_a": "Todo en <strong>Mi perfil</strong>: cambia tu correo o contraseña arriba, y <strong>Eliminar mi cuenta</strong> está abajo. Una dirección de correo nueva tiene que confirmarse antes de sustituir a la anterior. Eliminar la cuenta es permanente y borra tu acceso y tus datos personales; tu nombre se queda en los resultados de las competiciones en las que participaste, como registro deportivo. Si hay que retirar un resultado por completo, escribe a {email}.",
+      "account_a": "Abra Mi perfil para cambiar sus datos, administrar los resultados públicos o elegir Eliminar mi cuenta. Para obtener ayuda, comunícate con {email}.",
       "records_q": "¿Cómo funcionan los récords?",
       "records_a": "Los récords se mantienen solos. En cuanto el último juez puntúa un salto individual, DivingHQ lo compara con los récords del club, regionales, nacionales y continentales del saltador, separados en femenino y masculino, y sustituye cualquier marca que supere. Todas las tablas de récords están en la página {records_link}, sin necesidad de iniciar sesión. Una tabla figura como no oficial hasta que su órgano rector la reclama en DivingHQ, y las mismas marcas pasan a ser oficiales en cuanto se aprueba una reclamación. Las mejores marcas personales están en el perfil de cada saltador."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Eliminar perfil",
     "withdraw": "Retirar",
     "remove_title": "¿Eliminar el perfil de {name}?",
-    "remove_body": "Su perfil se elimina. Si ha participado en alguna competición, su nombre se mantiene en esos resultados.",
+    "remove_body": "Su perfil se elimina y su nombre se oculta en los resultados.",
     "withdraw_title": "¿Retirar a {name}?",
     "withdraw_body": "La solicitud se cancela y no se guarda nada.",
     "removed": "Eliminado.",

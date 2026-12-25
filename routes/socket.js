@@ -1,3 +1,4 @@
+const { emitResult, officialSockets, spectatorPacket } = require("../lib/result-privacy");
 const { resolveLocale } = require("../lib/server-i18n");
 const { serviceText, withLanguage } = require('../lib/service-copy.js');
 // Socket engine: every io.on / socket.on handler the app uses.
@@ -721,7 +722,7 @@ module.exports = function attachSocket({
         if (typeof persistActiveDiver === "function") {
           await persistActiveDiver(payload.event_id, payload);
         }
-        io.to(`event:${payload.event_id}`).emit("state_update", payload);
+        await emitResult(io, pool, payload.event_id, "state_update", payload);
 
         // Fire-and-forget coach alerts. The fan-out helper looks
         // ahead N=dives_ahead slots from this new active diver and
@@ -752,7 +753,7 @@ module.exports = function attachSocket({
     // pills from score_received, so a spectator who opened it mid-dive, or
     // whose phone dropped the socket for a few seconds, never saw the
     // judges already in, and that dive never got a total. The judge keypad
-    // and the Control Room still ask without an ack and get no DB read.
+    // and the Control Room ask without an ack and skip the scores query.
     //
     // These are the numbers the room heard as score_received, so a public
     // event gives nothing away. They are stored scores though, so they
@@ -763,18 +764,23 @@ module.exports = function attachSocket({
     on("get_active_diver", async (data, ack) => {
       if (!joinEvent(data?.event_id)) return;
       const state = activeDivers[data.event_id];
-      if (state) socket.emit("state_update", state);
+      if (state && liveScoreWindows.limited(socket.id, LIVE_SCORES_LIMIT)) {
+        ackWith(ack, { ok: false, error: "rate_limited" });
+        return;
+      }
+      const [staff] = state ? await officialSockets(pool,data.event_id,[socket]) : [];
+      const snapshot = state && !staff ? await spectatorPacket(pool,data.event_id,"state_update",state) : state;
+      if (snapshot) socket.emit("state_update", snapshot);
       if (typeof ack !== "function") return;
-      ack(await liveDiveScores(data.event_id, state));
+      const reply=await liveDiveScores(data.event_id,state);
+      if (reply?.competitor_id && snapshot) reply.competitor_id=snapshot.competitor_id;
+      ack(reply);
     });
 
     async function liveDiveScores(eventId, state) {
       const round = Number(state?.round_number);
       if (!state || !isUuid(state.competitor_id) || !Number.isInteger(round) || round < 1) {
         return { ok: true, scores: null };
-      }
-      if (liveScoreWindows.limited(socket.id, LIVE_SCORES_LIMIT)) {
-        return { ok: false, error: "rate_limited" };
       }
       const ev = await pool.query("SELECT id, org_id, status FROM events WHERE id = $1", [eventId]);
       const viewer = socket.userId
@@ -1066,7 +1072,7 @@ module.exports = function attachSocket({
             });
             await client.query("COMMIT");
             // Emit conflict so the operator can see the mismatch.
-            io.to(`event:${data.event_id}`).emit("conflict_pending", {
+            await emitResult(io, pool, data.event_id, "conflict_pending", {
               conflict_id: existing.id,
               action_type: "submit_score_vs_manual_entry",
               actor_id: judgeId,
@@ -1197,7 +1203,7 @@ module.exports = function attachSocket({
         judge_id: judgeId,
         judge_number: judgeNumber,
       };
-      io.to(`event:${data.event_id}`).emit("score_received", scoreReceivedBody);
+      await emitResult(io, pool, data.event_id, "score_received", scoreReceivedBody);
       // Per-submit ack to the originating socket. The outbox
       // drain protocol resolves its pending entry on this ack;
       // legacy clients (no outbox) ignore it.
@@ -1222,7 +1228,7 @@ module.exports = function attachSocket({
       // already there (a corrected score, a judge scoring again after a
       // redive) can lower it, or raise a mark the dive itself set, so
       // those replay the dive's books instead.
-      announceRecords({
+      announceRecords({ pool,
         checkAndApplyRecords,
         recomputeRecordKeys: isInsert ? null : recomputeRecordKeys,
         io, scoreboardCache,
@@ -1235,7 +1241,7 @@ module.exports = function attachSocket({
     on("announce_score", async (data, ack) => {
       if (!(await guardControl(socket, data, ack, "announce_score",
                                { unauthorized: "not authorised", rateLimited: "rate limited" }))) return;
-      io.to(`event:${data.event_id}`).emit("final_score_announced", data);
+      await emitResult(io, pool, data.event_id, "final_score_announced", data);
       // Venue bridges want the post-final state: dive_total is now
       // present, running_total + rank updated, leaderboard reshuffled.
       if (data.event_id) emitVenue(data.event_id, "announce_score");
@@ -1277,7 +1283,7 @@ module.exports = function attachSocket({
         );
         if (!r.rows.length) return;        // not on this panel
         const judgeNumber = r.rows[0].judge_number;
-        io.to(`event:${data.event_id}`).emit("judge_signal", {
+        await emitResult(io, pool, data.event_id, "judge_signal", {
           event_id:      data.event_id,
           competitor_id: data.competitor_id,
           round_number:  round,
@@ -1488,7 +1494,7 @@ module.exports = function attachSocket({
       // it any more, and a redive's old total never counted. Replay its
       // books. Not awaited, same as submit_score's check.
       if (recomputeRecordKeys) {
-        announceRecords({
+        announceRecords({ pool,
           recomputeRecordKeys, io, scoreboardCache,
           eventId: data.event_id, competitorId: data.competitor_id, roundNumber: data.round_number,
         });
@@ -1515,8 +1521,8 @@ module.exports = function attachSocket({
         ackWith(ack, { ok: false, error: result.error });
         return;
       }
-      io.to(`event:${data.event_id}`).emit("referee_action_failed", refereeCallBody(data));
-      io.to(`event:${data.event_id}`).emit("score_corrected", {
+      await emitResult(io, pool, data.event_id, "referee_action_failed", refereeCallBody(data));
+      await emitResult(io, pool, data.event_id, "score_corrected", {
         event_id: data.event_id,
         competitor_id: data.competitor_id,
         round_number: data.round_number,
@@ -1531,8 +1537,8 @@ module.exports = function attachSocket({
         ackWith(ack, { ok: false, error: result.error });
         return;
       }
-      io.to(`event:${data.event_id}`).emit("referee_action_cap", refereeCallBody(data, { cap_value: result.capValue }));
-      io.to(`event:${data.event_id}`).emit("score_corrected", {
+      await emitResult(io, pool, data.event_id, "referee_action_cap", refereeCallBody(data, { cap_value: result.capValue }));
+      await emitResult(io, pool, data.event_id, "score_corrected", {
         event_id: data.event_id,
         competitor_id: data.competitor_id,
         round_number: data.round_number,
@@ -1549,7 +1555,7 @@ module.exports = function attachSocket({
         ackWith(ack, { ok: false, error: result.error });
         return;
       }
-      io.to(`event:${data.event_id}`).emit("referee_action_redive", refereeCallBody(data));
+      await emitResult(io, pool, data.event_id, "referee_action_redive", refereeCallBody(data));
       ackWith(ack, { ok: true });
     });
 

@@ -533,7 +533,7 @@
     "field_club": "Samahan",
     "delete": {
       "title": "I-delete ang account",
-      "body": "Tatanggalin ang iyong login, contact details, mga setting, at mga koneksyon sa ibang tao. Mananatili ang iyong pangalan sa mga competition na talagang sinalihan mo (sporting record). Kung magrerehistro ka muli sa hinaharap, maaari mong i-claim pabalik ang mga entry na iyon mula sa bagong profile mo.",
+      "body": "Alisin ang iyong login at personal na detalye. Ang iyong pangalan ay itago sa mga resulta.",
       "action": "Tanggalin ang aking account…",
       "dialog_title": "Sigurado ka ba?",
       "dialog_password_label": "Kumpirmahin gamit ang iyong password",
@@ -543,8 +543,8 @@
       "dialog_what_goes": "Matatanggal:",
       "dialog_what_goes_items": "Login at password, contact email, petsa ng kapanganakan, kasarian at nasyonalidad, push subscriptions, dashboard settings, role grants, mga role na club at region admin, koneksyong coach-diver, public profile slug.",
       "dialog_what_stays": "Mananatili:",
-      "dialog_what_stays_items": "Ang iyong pangalan sa mga dive na sinalihan mo, mga judging panel na inupuan mo, at mga event na ginanapan mo. Mga audit log entry na pinagana mo (mapupurga sa normal na 30-araw na rotation).",
-      "confirmation_toast": "Na-delete ang account. Anonymized ang iyong competition history. Mag-sign in gamit ang bagong account para ma-claim ito ulit mamaya.",
+      "dialog_what_stays_items": "Mga resulta ng kumpetisyon at mga talaan ng pag-audit. Maaaring muling i-claim ng mga kwalipikadong matatanda ang mga entry sa loob ng 30 araw gamit ang parehong na-verify na email, pangalan at organisasyon.",
+      "confirmation_toast": "Ang account ay tinanggal. Ang iyong pangalan ay nakatago sa mga resulta.",
       "password_wrong": "Mali ang password",
       "deleting": "Dini-delete…",
       "last_org_admin": "Ikaw ang huling administrator ng organisasyon mo, kaya hindi pa pwedeng i-delete ang account mo. Magtalaga muna ng ibang administrator, o sumulat sa {email} at tutulungan ka namin."
@@ -716,7 +716,7 @@
       "tfa_q": "Paano paganahin ang two-factor authentication?",
       "tfa_a": "Buksan ang <strong>My Profile</strong> → <strong>Security</strong> → <strong>Two-factor authentication</strong> at i-scan ang QR code gamit ang iyong authenticator app (1Password, Authy, Google Authenticator). I-save ang recovery codes sa ligtas na lugar — iyon lang ang paraan para makabalik kung mawala ang iyong phone.",
       "account_q": "Paano palitan ang aking email, password, o burahin ang aking account?",
-      "account_a": "Nasa <strong>Aking Profile</strong> lahat: palitan ang email o password sa itaas, at nasa ibaba ang <strong>Tanggalin ang aking account</strong>. Kailangang makumpirma muna ang bagong email address bago ito gamitin. Permanente ang pagtanggal ng account at inaalis nito ang iyong sign-in at personal na detalye; mananatili ang pangalan mo sa mga resulta ng mga meet na sinalihan mo, bilang sporting record. Kung kailangang tuluyang alisin ang isang resulta, sumulat sa {email}.",
+      "account_a": "Buksan ang Aking Profile upang baguhin ang iyong mga detalye, pamahalaan ang mga pampublikong resulta, o pumili ng Tanggalin ang aking account. Para sa tulong, makipag-ugnayan sa {email}.",
       "records_q": "Paano gumagana ang mga rekord?",
       "records_a": "Kusang naa-update ang mga rekord. Sa sandaling maiskor ng huling hurado ang isang indibidwal na dive, ikinukumpara ito ng DivingHQ sa mga rekord ng club, rehiyon, bansa, at kontinente ng diver, hiwalay para sa kababaihan at kalalakihan, at pinapalitan ang anumang markang nalampasan nito. Nasa pahinang {records_link} ang lahat ng talaan ng rekord, kahit hindi naka-sign in. Hindi opisyal ang isang talaan hangga't hindi ito kine-claim ng namamahalang lupon nito sa DivingHQ, at nagiging opisyal ang parehong mga marka kapag naaprubahan ang claim. Nasa profile ng bawat diver ang kanilang personal best."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Burahin ang profile",
     "withdraw": "Bawiin",
     "remove_title": "Burahin ang profile ni {name}?",
-    "remove_body": "Mabubura ang kanilang profile. Kung nakasali na sila sa isang meet, mananatili ang kanilang pangalan sa mga resultang iyon.",
+    "remove_body": "Ang kanilang profile ay tinanggal at ang kanilang pangalan ay nakatago sa mga resulta.",
     "withdraw_title": "Bawiin si {name}?",
     "withdraw_body": "Kakanselahin ang kahilingan at walang itatagong anuman.",
     "removed": "Naalis na.",

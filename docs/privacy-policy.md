@@ -1,18 +1,18 @@
 # DivingHQ Privacy Policy
 
-Last updated: 25 December 2026
+Last updated 26 December 2026
 
 This policy explains what DivingHQ collects, why, who can see it, how long it's kept, and how to get it removed. It covers the hosted service at [divinghq.app](https://divinghq.app) and the DivingHQ iOS and Android apps that connect to it.
 
 ## 1. The short version
 
-DivingHQ is diving competition software for clubs, state and regional bodies, and federations. We collect what's needed to run meets (accounts, dive lists, scores, judging assignments) and we publish ordinary sporting results (names, clubs, rankings, scores) the way every competition does. We don't sell data, we don't run ads, and we don't track you across other websites.
+DivingHQ uses accounts, dive lists, scores, and judging assignments to run meets. We don't sell your data, run ads, or track you across other websites.
 
 Three things are worth knowing up front:
 
-- **Public results are permanent.** Competition records stay in the public archive, the same way they'd appear in a printed programme. Your *name* stays attached to the dives you actually competed in, because that's the sporting record. Deleting your account removes the *profile* (login, contact details, settings, analytics), not the historical entry.
+- **You can compete without publishing your name online.** If you are under 18, we use an event code by default. Meet officials still need your name. Anyone can copy public results.
 - **Your club's data can come under a federation later.** A club can start on DivingHQ before its national federation or state body does. If that body later joins and its claim is approved, its administrators can see and manage the accounts of members of clubs in its area. See §6.
-- **You can delete your account at any time** from your profile page. We delete personal data straight away and sign out every session. If you create a new account later, you can claim your old competition entries back. See §7.
+- **You control your information.** Open Privacy and public results in your profile to hide your name, ask for a copy, fix a mistake, or request deletion. You can also contact us without an account.
 
 ## 2. Who we are
 
@@ -30,11 +30,12 @@ A summary of every kind of data DivingHQ stores. Detail follows in §4 and §6.
 | Data | Where it comes from | Who can see it | How long we keep it |
 |---|---|---|---|
 | Account (username, full name, email, password hash, country, club, state or region) | You, at sign-up | You; your club's admins; your region's admins; your federation's admins once there is one (§6) | Until you delete the account |
-| Competition details (date of birth, gender, nationality) | An admin in your organisation | You; the admins above; used for age groups and eligibility | Until you delete the account |
-| Junior profiles for divers under 13 (name, date of birth, gender, club; who added it, who agreed and when) | A parent, coach or club admin (§9) | The child's linked parents, linked coaches, their club's and region's admins, the federation's admins; results are public like anyone's | Until it's deleted or handed over to the diver at 13 (§9) |
+| Competition details (date of birth, gender, nationality) | You or an authorised adult or administrator | You and authorised organisers for eligibility checks | Until account deletion |
+| Junior profiles for divers under 13 (name, date of birth, gender, club; who added it, who agreed and when) | A parent, coach or club admin (§9) | The child's linked parents, linked coaches, their club's and region's admins, the federation's admins (§6) | Until it's deleted or handed over to the diver at 13 (§9) |
 | Role requests (the role you asked for and your note) | You | The admins who review them (§6) | Until you delete the account |
-| Dive lists, synchro partner pairings | You or your coach | You, your coach and the meet's organisers; everyone once the event goes Live | Permanent (sporting record) |
-| Scores, rankings, judging history | Judges and meet officials | Public from the moment an event goes Live | Permanent (sporting record) |
+| Dive lists and pairings | You or your coach | You, your coach, organisers, and public viewers subject to §6 | Retained with event results under §7 |
+| Scores, rankings, and judging history | Judges and officials | Public subject to §6 | Retained for results and disputes under §7 |
+| Publication decisions and privacy requests | You or your guardian | You, linked guardians where applicable, and authorised staff | Decisions for two years after the last choice per event. Requests for one year after closure |
 | Game high scores | Optional submission after a final | Public top ten by event and period with initials or a nickname. Administrators review reports. This browser holds a removal key. We store its hash separately from accounts | We keep the best score per tag until replaced or removed. We discard the replay after verification |
 | Claims (the body's name, website, votes and objection reasons) | The body applying, and the clubs or regions voting | The claimant, the voters, the deciding admins, DivingHQ | Kept as the record of who runs an account |
 | Two-factor secret and recovery codes (hashed) | You, at 2FA setup | Only used at sign-in | Until you turn 2FA off or delete the account |
@@ -53,7 +54,7 @@ When you sign up: **username, full name, email address, password** (stored as a 
 
 Set later:
 
-- **Competition details**: date of birth, gender and nationality, entered by an admin in your organisation and used for age groups, event eligibility and results.
+- **Competition details** include your date of birth, gender, and nationality. We require a birth date for event entry. Contact your organiser to correct it.
 - **Two-factor authentication**: a TOTP secret and bcrypt-hashed recovery codes. You see the codes once at setup; we only keep their hashes.
 - **Language preference**: one of the 26 supported languages.
 - **Dashboard widgets**: which analytics panels you've pinned.
@@ -137,7 +138,7 @@ We use the data above to:
 
 - run your account: sign-in, password reset, email confirmation, 2FA (**to provide the service you signed up for**);
 - run meets: events, dive lists, judging panels, scoring, results and archives (**to provide the service**, for you and for the organisations running the meets);
-- publish results and keep the sporting record (**legitimate interest** in accurate, public competition results, the same as any printed programme);
+- calculate scores and publish competition results subject to the choices in §6, so participants can check their performance and standings,
 - send the service emails and push notifications described in §4 (**to provide the service**; push only with your **consent**, which you can withdraw in browser or app settings);
 - produce PDFs and CSV exports (programmes, start lists, score sheets, results);
 - give divers, coaches and judges their analytics dashboards;
@@ -145,6 +146,10 @@ We use the data above to:
 - protect the service against abuse, fraud and unauthorised access, and debug and improve it (**legitimate interest**).
 
 We don't sell data, run ads, or share data with anyone for advertising or profiling.
+
+### Decisions made with software
+
+DivingHQ automatically checks date of birth, role, and account status to control access. It checks entry details, date of birth, gender, and event rules to accept or block entries. It uses your dive list, difficulty, and judges’ marks to calculate points and rankings. These rankings help officials decide who progresses to the next round. Ask the organiser or contact support for a human review.
 
 ## 6. Who else sees your data
 
@@ -176,7 +181,9 @@ If you think a claim affecting your club is wrong, reply to the claim email or w
 
 ### The public
 
-Spectators see what every meet programme has always shown: divers' names, clubs, states or countries, events, dive lists, scores and rankings. This is public from the moment an event goes Live and stays public in the results archive afterwards. Judges' scores are public too, and so is the analysis of how each judge scored.
+Live results and archives can show events, dive lists, scores, rankings, and judges’ marks. Adult competitors normally appear with their names and representation. If a diver is under 18 now or was under 18 at that event, we use an event code unless permission is given under §9. We withhold the diver’s club and profile link even with permission. Missing age information also means a code. People may still recognise a performance. Officials use names to run meets, and announcements at the pool may identify you.
+
+You can hide your name across events in your profile. Contact support to reverse this. Hiding a name changes future views. We cannot recall copies people have already saved or shared.
 
 ### DivingHQ
 
@@ -217,21 +224,21 @@ If you're the only administrator left in your federation, we ask you to appoint 
 
 **What stays, and why:**
 
-- **Your name on your historical competition entries.** Diving meets are public sporting records, like a printed programme from a national championship decades ago that still lists every diver. Your dive lists, scores, rankings, and the events you competed in or judged keep your name, and your club and country stay on those entries. What changes is that your name is no longer a link: there's no profile, no analytics and no contact details behind it.
+- We remove your name from the account and hide it on results. Scores, entries, representation snapshots, and an internal reference remain for competition history and disputes. These can still identify someone in context. Contact us to request destruction of specific information, including on older records.
 - **Audit log entries** of privileged actions you took (for example score corrections you signed off as a referee). Kept for dispute and integrity reasons, then purged on the normal 30-day cycle.
 
-**Coming back later: claim your old results.**
+**Returning adults**
 
-If you create a new account in the future with the same name, we check whether any historical entries in your organisation match. At sign-in we show you past meets that look like yours; you pick the ones that are, and we link them to your new profile. You can also do this from **Profile → Claim past competition entries**. We ask you to confirm rather than matching automatically, because two divers can share a name. Team places, memberships, accreditations and payment records on the old account come across with them.
+For up to 30 days after deletion, an adult whose results were not hidden can claim previous entries with the same name, verified email, and organisation. We store a coded match for this purpose. Claiming can also transfer team places, memberships, accreditations, and payment history. Contact support about other cases.
 
 **If a result needs removing completely** (safeguarding, child protection, a court order, mistaken identity), contact the club or federation that ran the event, and us at [support@divinghq.app](mailto:support@divinghq.app). We'll work with the organisation that ran it.
 
 ## 8. Security
 
 - Passwords are stored with bcrypt and are never readable.
-- Two-factor authentication with an authenticator app, with one-time recovery codes (also hashed).
+- Administrators, event and meet managers, and referees must enrol an authenticator app. Save your one-time recovery codes privately.
 - All traffic is encrypted (HTTPS).
-- Your session lives in an httpOnly cookie that scripts on the page can't read, and sessions can be ended everywhere at once: changing your password, a change to your roles, a suspension or deleting the account signs out every device.
+- An HttpOnly cookie holds your session. Changing your password, suspension, and account deletion end active sessions. Changes to roles update access.
 - Rate limits on sign-in, password reset and bulk actions.
 - A strict Content Security Policy: no third-party scripts and no inline JavaScript.
 - An audit log of every privileged action.
@@ -246,9 +253,9 @@ Parents, guardians, coaches and authorised officials may use their own authorise
 
 **Junior profiles.** A diver under 13 can compete through a junior profile, which a parent, a coach or a club admin adds for them. It holds the child’s name, date of birth, gender and club, and nothing to sign in with: no email address, no password, no photo. Whoever adds it confirms that they are the child’s parent or guardian, or that a parent or guardian has agreed; we record who confirmed it and when. That confirmation is a declaration, not verified consent. A junior profile can’t be used until someone who confirms that club’s divers (the club’s or region’s admins, or the federation’s admins) has checked it; one they turn down is deleted.
 
-While a diver is under 13, their results show publicly like anyone’s (name, club and country on scoreboards, results and records), but their profile page is not public and they don’t appear in the diver search: only their linked parents and coaches, their club’s and region’s admins and the federation’s admins can open it. Notifications and the “meet is live” and “results posted” emails meant for the child go to their linked parents instead, with the child’s name on them.
+A linked adult guardian with parental responsibility can give permission to show a child’s name for one event before age 15. From 15, the diver decides. Permission lasts up to a year and a guardian’s permission ends at 15 or when the link ends. You or a linked guardian can withdraw through Privacy and public results. You can ask us for help at any age.
 
-When the diver turns 13, a parent or the club can send a one-time link to the diver’s own email address. The diver chooses a username and password and the profile becomes their own account, with that email address. A parent or the club can delete a junior profile at any time; if the child has already competed, their name stays on those results as part of the sporting record (§7).
+Under 18, access to your profile and search listing is restricted. Under 13, your linked guardians receive your notifications and event emails. At 13, a parent or club can invite you to take over the profile with your own email and password. Deletion is covered in §7.
 
 Teenagers aged 13–17 should involve a parent or guardian. Additional parental permission or other protections may be required where they live; a 13+ minimum does not establish compliance with every country’s rules.
 
@@ -264,7 +271,7 @@ You can:
 - **Object** to, or ask us to **restrict**, specific processing: contact us.
 - **Complain** to your data protection regulator if you're not happy with our answer.
 
-Email [support@divinghq.app](mailto:support@divinghq.app) for any of these. We'll check it's really you before acting, and we'll answer within 30 days.
+Use Privacy and public results in your profile or email [support@divinghq.app](mailto:support@divinghq.app), even after account closure. Tell us which information you want us to review or destroy. We will check your authority, respond within 30 days, and explain any refusal and complaint options.
 
 ## 11. Data breaches
 

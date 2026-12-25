@@ -1,3 +1,4 @@
+const { emitResult } = require("../lib/result-privacy");
 const { serviceText } = require('../lib/service-copy.js');
 // Score correction (HTTP) + score audit log read.
 //
@@ -152,7 +153,7 @@ module.exports = function createScoreCorrectionRouter({
       // Broadcast so live consumers re-pull standings. Spectators
       // viewing the recap or live scoreboard will see the corrected
       // total without a manual refresh.
-      io.to(`event:${existing.event_id}`).emit("score_corrected", {
+      await emitResult(io, pool, existing.event_id, "score_corrected", {
         event_id: existing.event_id,
         competitor_id: existing.competitor_id,
         round_number: existing.round_number,
@@ -169,7 +170,7 @@ module.exports = function createScoreCorrectionRouter({
       // not reported as a failed correction.
       if (recomputeRecordKeys) {
         try {
-          await announceRecords({
+          await announceRecords({ pool,
             recomputeRecordKeys, io, scoreboardCache,
             eventId: existing.event_id, competitorId: existing.competitor_id, roundNumber: existing.round_number,
           });

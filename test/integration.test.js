@@ -196,6 +196,20 @@ function fetchJson(method, path, { body, token } = {}) {
 // =====================================================================
 const bcrypt = require("bcrypt");
 
+async function verifiedReturnAddress(id, old) {
+  await pool.query("UPDATE users SET email=$2, email_verified_at=now(), date_of_birth='1992-01-01' WHERE id=$1",
+    [id, `return-${old}@example.invalid`]);
+}
+
+async function returningDiverFixture(old, current) {
+  await verifiedReturnAddress(old, old);
+  const { rows: [former] } = await pool.query("SELECT *, true AS adult FROM users WHERE id=$1", [old]);
+  const tag = require("../lib/member-retention").recoveryTag(former, process.env.JWT_SECRET);
+  await pool.query("UPDATE users SET deleted_at=now(), email=NULL, email_verified_at=NULL, full_name='Former diver', results_hidden=true WHERE id=$1", [old]);
+  await pool.query("INSERT INTO result_recovery(user_id,tag,expires_at) VALUES ($1,$2,now()+interval '30 days')", [old, tag]);
+  await verifiedReturnAddress(current, old);
+}
+
 async function insertUser({ orgId, username, fullName, role }) {
   const hash = await bcrypt.hash("not-used-here", 4); // cost 4, fixture only
   // email_verified_at = now() so /api/auth/login doesn't refuse
@@ -4210,7 +4224,7 @@ test("claiming an old account keeps its synchro-partner snapshot", async (t) => 
       "INSERT INTO competitor_dive_lists (event_id, competitor_id, partner_id, dive_id, round_number) VALUES ($1, $2, $3, $4, 1)",
       [ev.body.id, lead.id, old.id, dive],
     );
-    await pool.query("UPDATE users SET deleted_at = now() WHERE id = $1", [old.id]);
+    await returningDiverFixture(old.id, me.id);
 
     const login = await fetchJson("POST", "/api/auth/login", { body: { username: me.username, password: "not-used-here" } });
     assert.equal(login.status, 200, JSON.stringify(login.body));
@@ -4863,7 +4877,7 @@ test("support email: public config and the contact lines in messages", async (t)
 
 // Account deletion has to live up to the privacy policy (docs/privacy-
 // policy.md section 7): the competition details and the club admin seat go
-// with the account, the name stays on the sporting record. Cocos (Keeling)
+// with the account, the scores keep a non-identifying label. Cocos (Keeling)
 // Islands, which nothing else in the suite uses.
 test("account deletion clears personal details and admin seats", async (t) => {
   if (!dbReachable) return t.skip("DB not reachable");
@@ -4895,7 +4909,7 @@ test("account deletion clears personal details and admin seats", async (t) => {
       "SELECT full_name, email, date_of_birth, gender, nationality, deleted_at FROM users WHERE id = $1", [founder.id],
     )).rows[0];
     assert.ok(row.deleted_at);
-    assert.equal(row.full_name, "West Island Divers Admin", "the name stays for the sporting record");
+    assert.equal(row.full_name, "Former diver", "the historical entry no longer retains the account name");
     assert.equal(row.email, null);
     assert.equal(row.date_of_birth, null);
     assert.equal(row.gender, null);
@@ -4985,7 +4999,7 @@ test("support email: suspended sessions and merge conflicts say who to ask", asy
     // and pointed at support rather than a federation admin.
     const oldId = await insertUser({ orgId: state.orgId, username: `int-old-${state.slug}`, fullName: "Ebanks Twin", role: "diver" });
     const newId = await insertUser({ orgId: state.orgId, username: `int-new-${state.slug}`, fullName: "Ebanks Twin", role: "diver" });
-    await pool.query("UPDATE users SET deleted_at = now() WHERE id = $1", [oldId]);
+    await returningDiverFixture(oldId, newId);
     const dive = (await pool.query("SELECT id FROM dive_directory LIMIT 1")).rows[0].id;
     const eventId = (await pool.query(
       "INSERT INTO events (org_id, name, gender, number_of_judges) VALUES ($1, 'Seven Mile Open', 'Mixed', 5) RETURNING id",
@@ -7249,7 +7263,7 @@ test("claiming a past account with scored dives moves them", async (t) => {
     const me = await insertUser({ orgId: st.orgId, role: "diver", username: meName, fullName: "Mo Scored" });
     const women = await recordKit.event(st.orgId, { gender: "Female" });
     await recordKit.dive(women, old, 1, await recordKit.threeMetreDive(), 6);
-    await pool.query("UPDATE users SET deleted_at = now() WHERE id = $1", [old]);
+    await returningDiverFixture(old, me);
     const login = await fetchJson("POST", "/api/auth/login", { body: { username: meName, password: "not-used-here" } });
     const claim = await fetchJson("POST", "/api/users/me/claim", {
       token: login.body.token, body: { old_user_ids: [old], password: "not-used-here" },
@@ -7295,7 +7309,7 @@ test("claiming a past account carries its records over", async (t) => {
       "SELECT score::float FROM records_personal WHERE user_id = $1 AND dive_code = (SELECT dive_code FROM dive_directory WHERE id = $2)",
       [old, d1],
     )).rows[0].score;
-    await pool.query("UPDATE users SET deleted_at = now() WHERE id = $1", [old]);
+    await returningDiverFixture(old, me);
 
     const login = await fetchJson("POST", "/api/auth/login", { body: { username: meName, password: "not-used-here" } });
     const claim = await fetchJson("POST", "/api/users/me/claim", {
@@ -9887,11 +9901,13 @@ test("claiming a deleted account brings its payments, team places, memberships, 
     await pool.query(
       "INSERT INTO class_enrolments (class_id, diver_user_id, club_id, org_id) VALUES ($1, $2, $3, $4)", [cls, old, clubId, st.orgId]);
 
+    await verifiedReturnAddress(old, old);
     const gone = await fetchJson("POST", "/api/users/me/delete", { token: await b3Login(oldName), body: { password: "not-used-here" } });
     assert.equal(gone.status, 200, JSON.stringify(gone.body));
 
     const newName = `int-b3new-${st.slug}`;
     const me = await insertUser({ orgId: st.orgId, role: "diver", username: newName, fullName: name });
+    await verifiedReturnAddress(me, old);
     const claim = await fetchJson("POST", "/api/users/me/claim", {
       token: await b3Login(newName), body: { old_user_ids: [old], password: "not-used-here" },
     });
@@ -9930,7 +9946,9 @@ test("claiming an account that overlaps the new one on a live charge is a 409, n
         "INSERT INTO entry_charges (org_id, event_id, entrant_user_id, kind, amount_cents) VALUES ($1, $2, $3, 'scratch', 1000)",
         [st.orgId, st.eventId, who]);
     }
+    await verifiedReturnAddress(old, old);
     assert.equal((await fetchJson("POST", "/api/users/me/delete", { token: await b3Login(oldName), body: { password: "not-used-here" } })).status, 200);
+    await verifiedReturnAddress(me, old);
     const claim = await fetchJson("POST", "/api/users/me/claim", {
       token: await b3Login(newName), body: { old_user_ids: [old], password: "not-used-here" },
     });
@@ -9983,6 +10001,43 @@ test("guardian linking works for a parent: scoped search, pending shown, withdra
   } finally {
     await teardownFixture(st);
     await teardownFixture(other);
+  }
+});
+
+test("privileged enrolment starts at next sign-in and recovery keeps access", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip();
+  const st = await setupFixture({ withEvent: false });
+  const prev = process.env.TOTP_REQUIRED_FOR_ADMINS;
+  try {
+    process.env.TOTP_REQUIRED_FOR_ADMINS = "true";
+    await pool.query("INSERT INTO mfa_transition SELECT id,token_version,now()+interval '1 day' FROM users WHERE id=$1", [st.adminId]);
+    const work = token => fetchJson("GET", "/api/users", { token });
+    const login = () => fetchJson("POST", "/api/auth/login", { body: { username: st.username, password: TEST_PASSWORD } });
+    assert.equal((await work(st.adminToken)).status, 200);
+    const signed = await login();
+    assert.equal(signed.body.user.totp_required, true);
+    const token = signed.body.token;
+    assert.equal((await work(token)).body.code, "totp_required");
+    assert.equal((await work(st.adminToken)).status, 403);
+    const setup = await fetchJson("POST", "/api/auth/2fa/setup", { token });
+    assert.equal(setup.status, 200);
+    const code = require("speakeasy").totp({ secret: setup.body.base32, encoding: "base32" });
+    assert.equal((await fetchJson("POST", "/api/auth/2fa/confirm", { token, body: { code } })).status, 200);
+    assert.equal((await work(token)).status, 401);
+    const challenge = await login();
+    const recovered = await fetchJson("POST", "/api/auth/login/totp", {
+      body: { totp_token: challenge.body.totp_token, code: setup.body.recovery_codes[0] },
+    });
+    assert.equal(recovered.status, 200);
+    assert.equal((await work(recovered.body.token)).status, 200);
+    const disable = await fetchJson("POST", "/api/auth/2fa/disable/", {
+      token: recovered.body.token, body: { password: TEST_PASSWORD, code: setup.body.recovery_codes[1] },
+    });
+    assert.equal(disable.status, 403);
+  } finally {
+    if (prev === undefined) delete process.env.TOTP_REQUIRED_FOR_ADMINS;
+    else process.env.TOTP_REQUIRED_FOR_ADMINS = prev;
+    await teardownFixture(st);
   }
 });
 
@@ -11841,7 +11896,7 @@ test("claiming a past account needs the same name, not just the same org", async
     const champ = await recordKit.diver(st.orgId, null, "female", "Olympic Champion");
     const ev = await recordKit.event(st.orgId, { gender: "Female" });
     await recordKit.dive(ev, champ, 1, await recordKit.threeMetreDive(), 9);
-    await pool.query("UPDATE users SET deleted_at = now() WHERE id = $1", [champ]);
+    await returningDiverFixture(champ, me.id);
 
     const claim = await fetchJson("POST", "/api/users/me/claim", {
       token: me.token, body: { old_user_ids: [champ], password: "not-used-here" },
@@ -11856,7 +11911,7 @@ test("claiming a past account needs the same name, not just the same org", async
 
     // Same name (any case) still works, that's the whole feature.
     const mine = await recordKit.diver(st.orgId, null, "female", "sophie EVANS");
-    await pool.query("UPDATE users SET deleted_at = now() WHERE id = $1", [mine]);
+    await returningDiverFixture(mine, me.id);
     const ok = await fetchJson("POST", "/api/users/me/claim", {
       token: me.token, body: { old_user_ids: [mine], password: "not-used-here" },
     });
@@ -14156,8 +14211,9 @@ test("13+ direct use: DOB edits revoke sessions and retain junior competition re
     assert.equal(blocked.body.code, "minimum_age");
     const retained = (await pool.query("SELECT deleted_at, suspended_at FROM users WHERE id = $1", [member])).rows[0];
     assert.deepEqual(retained, { deleted_at: null, suspended_at: null });
-    // Clearing an incorrect DOB permits a fresh sign-in but never revives old JWTs.
-    assert.equal((await fetchJson("PUT", `/api/users/${member}/profile`, { token: st.adminToken, body: { date_of_birth: null } })).status, 200);
+    // Correct an incorrect DOB without making the diver's age unknown or reviving old JWTs.
+    assert.equal((await fetchJson("PUT", `/api/users/${member}/profile`, { token: st.adminToken, body: { date_of_birth: null } })).status, 400);
+    assert.equal((await fetchJson("PUT", `/api/users/${member}/profile`, { token: st.adminToken, body: { date_of_birth: "1990-01-01" } })).status, 200);
     assert.equal((await fetchJson("GET", "/api/auth/me", { token: oldToken })).status, 401);
     assert.equal((await fetchJson("POST", "/api/auth/login", { body: { username: `int-age-${st.slug}`, password: "not-used-here" } })).status, 200);
   } finally {

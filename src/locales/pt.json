@@ -544,7 +544,7 @@
     "field_club": "Clube",
     "delete": {
       "title": "Eliminar conta",
-      "body": "Remove o teu acesso, dados de contacto, definições e ligações a outras pessoas. O teu nome permanece nas competições em que efetivamente saltaste (historial desportivo). Se te registares novamente mais tarde, podes reclamar essas inscrições a partir do teu novo perfil.",
+      "body": "Remova seu login e detalhes pessoais. Seu nome será ocultado nos resultados.",
       "action": "Eliminar a minha conta…",
       "dialog_title": "Tens a certeza?",
       "dialog_password_label": "Confirma com a tua palavra-passe",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Removido:",
       "dialog_what_goes_items": "Acesso e palavra-passe, e-mail de contacto, data de nascimento, género e nacionalidade, subscrições push, definições do painel, atribuições de papel, funções de administrador de clube e de região, ligações treinador-saltador, slug do perfil público.",
       "dialog_what_stays": "Mantido:",
-      "dialog_what_stays_items": "O teu nome nos saltos em que competiste, nos júris em que estiveste e nas provas em que apareceste. Entradas do registo de auditoria que geraste (eliminadas na rotação normal de 30 dias).",
-      "confirmation_toast": "Conta eliminada. O teu historial de competição foi anonimizado. Inicia sessão com uma nova conta para o reclamares mais tarde.",
+      "dialog_what_stays_items": "Resultados de competições e registos de auditoria. Adultos elegíveis podem reivindicar inscrições por 30 dias usando o mesmo e-mail verificado, nome e organização.",
+      "confirmation_toast": "Conta de usuário excluída. Seu nome está oculto nos resultados.",
       "password_wrong": "Palavra-passe incorreta",
       "deleting": "A eliminar…",
       "last_org_admin": "És o último administrador da tua organização, por isso a tua conta ainda não pode ser eliminada. Nomeia primeiro outro administrador, ou escreve para {email} e nós ajudamos."
@@ -727,7 +727,7 @@
       "tfa_q": "Como ativo a autenticação de dois fatores?",
       "tfa_a": "Abre <strong>O Meu Perfil</strong> → <strong>Segurança</strong> → <strong>Autenticação de dois fatores</strong> e lê o código QR com a tua app de autenticação (1Password, Authy, Google Authenticator). Guarda os códigos de recuperação num sítio seguro — são a única forma de voltar a entrar se perderes o telemóvel.",
       "account_q": "Como altero o meu email, a palavra-passe, ou elimino a minha conta?",
-      "account_a": "Tudo em <strong>O meu perfil</strong>: muda o e-mail ou a palavra-passe no topo, e <strong>Eliminar a minha conta</strong> está no fundo. Um novo endereço de e-mail tem de ser confirmado antes de passar a valer. Eliminar a conta é definitivo e remove o teu acesso e os teus dados pessoais; o teu nome fica nos resultados das provas em que participaste, como registo desportivo. Se um resultado tiver de ser removido por completo, escreve para {email}.",
+      "account_a": "Abra Meu perfil para alterar seus detalhes, gerenciar resultados públicos ou escolher Excluir minha conta. Para obter ajuda, entre em contato com {email}.",
       "records_q": "Como funcionam os recordes?",
       "records_a": "Os recordes mantêm-se sozinhos. Assim que o último juiz pontua um salto individual, o DivingHQ compara-o com os recordes do clube, regionais, nacionais e continentais do saltador, separados em femininos e masculinos, e substitui qualquer marca que supere. Todas as tabelas de recordes estão na página {records_link}, sem necessidade de iniciar sessão. Uma tabela aparece como não oficial até o respetivo órgão dirigente a reivindicar no DivingHQ, e as mesmas marcas passam a oficiais assim que uma reivindicação é aprovada. Os recordes pessoais estão no perfil de cada saltador."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Eliminar perfil",
     "withdraw": "Retirar",
     "remove_title": "Eliminar o perfil de {name}?",
-    "remove_body": "O perfil é eliminado. Se já saltou numa competição, o nome mantém-se nesses resultados.",
+    "remove_body": "O perfil deles é excluído e o nome deles é ocultado nos resultados.",
     "withdraw_title": "Retirar {name}?",
     "withdraw_body": "O pedido é cancelado e nada fica guardado.",
     "removed": "Removido.",

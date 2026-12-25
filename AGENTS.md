@@ -383,8 +383,14 @@ so a pending junior can't be entered anywhere. Three things lean on
 DOB says under 13): `lib/push.js sendNotification` sends their
 notifications to their approved guardians with the child's name on the
 front, `sendEventAudienceEmails` mails the guardians instead, and the
-profile/search routes hide anyone under 13 from everyone but their own
-people (`profileHiddenFrom`, `underAgeSql`). A new diver-facing profile or
+public search excludes protected divers. Profile access for under-18s,
+unknown ages, and people who have hidden their results is limited to their
+own people (`profileHiddenFrom`). Migration 114 adds event-level publication
+decisions. Apply `lib/result-privacy.js` at the public boundary after a cache
+hit, for both partners, and never store the filtered version in an official
+roster. Require a date of birth to grant the diver role or accept entries.
+Production privileged accounts require 2FA at their next sign-in. See
+`lib/privileged-access.js` and [privacy operations](./ops/privacy.md). A new diver-facing profile or
 search surface has to do the same, and a new notification path should go
 through `push.sendNotification` rather than writing `notifications` rows
 itself, or a child's parents never hear about it.

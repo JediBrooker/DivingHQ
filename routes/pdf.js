@@ -1,3 +1,4 @@
+const { publicRows, resultPolicy } = require("../lib/result-privacy");
 const { serviceText } = require('../lib/service-copy.js');
 // PDF + CSV exports: printable artefacts for officials and
 // federations. Six public endpoints (the same data the live
@@ -138,7 +139,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
                 /* Migration 090: the meet's representation code. */
                 event_rep_code(cdl.event_id, u.id, o.country_code) AS country_code,
                 cl.short_code AS club_code, cl.name AS club_name,
-                pu.full_name  AS partner_name,
+                pu.id AS partner_id, pu.full_name  AS partner_name,
                 tm.name       AS team_name,
                 cdl.round_number, cdl.display_order, cdl.withdrawn_at,
                 cdl.is_reserve, cdl.reserve_position,
@@ -187,7 +188,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
     for (const id of eventIds) byEvent.set(id, { diveLists: null, judges: null });
 
     if (diveListsRes) {
-      for (const row of diveListsRes.rows) {
+      for (const row of await publicRows(pool,null,diveListsRes.rows)) {
         const slot = byEvent.get(row.event_id);
         if (!slot.diveLists) slot.diveLists = new Map();
         if (!slot.diveLists.has(row.competitor_id)) {
@@ -343,6 +344,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
   //   ?seconds_per_dive=30|45|60          : paired with timing
   // -------------------------------------------------------------
   router.get("/api/meets/:id/program.pdf", async (req, res) => {
+    res.set("Cache-Control","private, no-store");
     try {
       const { include, secondsPerDive } = parseProgramOptions(req.query);
       const { meet, events } = await loadProgram(req.params.id, "m.*");
@@ -585,6 +587,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
   //   ?seconds_per_dive=30|45|60
   // -------------------------------------------------------------
   router.get("/api/meets/:id/program.csv", async (req, res) => {
+    res.set("Cache-Control","private, no-store");
     try {
       const { include, secondsPerDive } = parseProgramOptions(req.query);
       const { meet, events } = await loadProgram(req.params.id, "m.id, m.name");
@@ -709,6 +712,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
   // per-diver dive-list table sorted by display_order then name.
   // -------------------------------------------------------------
   router.get("/api/events/:id/start-list.pdf", async (req, res) => {
+    res.set("Cache-Control","private, no-store");
     try {
       const [evRes, rosterRes] = await Promise.all([
         pool.query(
@@ -725,7 +729,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
           `SELECT u.id AS competitor_id, u.full_name,
                   event_rep_code($1, u.id, o.country_code) AS country_code,
                   cl.name AS club_name, cl.short_code AS club_code,
-                  pu.full_name AS partner_name,
+                  pu.id AS partner_id, pu.full_name AS partner_name,
                   tm.name AS team_name,
                   cdl.round_number, cdl.display_order, cdl.withdrawn_at,
                   cdl.is_reserve, cdl.reserve_position,
@@ -751,7 +755,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       // indexed by round (1-based). Reflects the layout PDFKit
       // will render.
       const byDiver = new Map();
-      for (const r of rosterRes.rows) {
+      for (const r of await publicRows(pool,req.params.id,rosterRes.rows)) {
         if (!byDiver.has(r.competitor_id)) {
           byDiver.set(r.competitor_id, {
             full_name: r.full_name,
@@ -919,6 +923,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
   // trim rules, the same way the live scoreboard renders them).
   // -------------------------------------------------------------
   router.get("/api/events/:id/divers/:diverId/score-sheet.pdf", maybeAuth, async (req, res) => {
+    res.set("Cache-Control","private, no-store");
     try {
       const eventId = req.params.id;
       const diverId = req.params.diverId;
@@ -1016,8 +1021,11 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       if (!evRes.rows.length)    return res.status(404).json({ error: serviceText('Event not found') });
       if (!diverRes.rows.length) return res.status(404).json({ error: serviceText('Diver not found') });
       const event = evRes.rows[0];
-      const diver = diverRes.rows[0];
-      const partnerName = partnerRes.rows[0]?.full_name || null;
+      const [diver] = await publicRows(pool,eventId,[{
+        ...diverRes.rows[0],competitor_id:diverId,partner_id:pair.partner_id,
+        partner_name:partnerRes.rows[0]?.full_name || null,
+      }]);
+      const partnerName=diver.partner_name;
       const dives = divesRes.rows;
       const totals = totalRes.rows[0] || {};
 
@@ -1137,6 +1145,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
   // so downstream pivot tables work cleanly.
   // -------------------------------------------------------------
   router.get("/api/events/:id/results.csv", maybeAuth, async (req, res) => {
+    res.set("Cache-Control","private, no-store");
     try {
       if (!(await ensureEventVisible(pool, req, res, req.params.id))) return;
       const [evRes, divesRes, totalsRes] = await Promise.all([
@@ -1152,7 +1161,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
               "u.id AS competitor_id", "u.full_name AS diver_name",
               "event_rep_code($1, u.id, o.country_code) AS country_code",
               "cl.name AS club_name", "cl.short_code AS club_code",
-              "pu.full_name AS partner_name", "cdl.team_id", "tm.name AS team_name",
+              "pu.id AS partner_id, pu.full_name AS partner_name", "cdl.team_id", "tm.name AS team_name",
               "s.round_number", "d.dive_code", "d.position", "d.dd",
             ],
             dd:          "d.dd",
@@ -1170,7 +1179,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
             where: "s.event_id = $1",
             groupBy: [
               "u.id", "u.full_name", "o.country_code", "cl.name", "cl.short_code",
-              "pu.full_name", "cdl.team_id", "tm.name",
+              "pu.id", "pu.full_name", "cdl.team_id", "tm.name",
               "s.round_number", "d.dive_code", "d.position", "d.dd",
             ],
           })}
@@ -1190,6 +1199,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
       res.setHeader("Content-Disposition", `attachment; filename="${slug}_results.csv"`);
 
+      const { render } = await resultPolicy(pool,req.params.id,divesRes.rows);
       const placingById = new Map(
         totalsRes.rows.map((r) => [r.unit_id, { total: r.total, rank: r.rank }]),
       );
@@ -1202,8 +1212,9 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
         "judge_scores", "dive_total",
         "final_total", "final_rank",
       ]));
-      for (const r of divesRes.rows) {
-        const placing = placingById.get(isTeam ? r.team_id : r.competitor_id) || {};
+      for (const source of divesRes.rows) {
+        const placing = placingById.get(isTeam ? source.team_id : source.competitor_id) || {};
+        const r = render(source);
         res.write(csvRow([
           r.diver_name, r.country_code,
           r.club_name, r.club_code,
@@ -1228,6 +1239,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
   // same as the scoreboard and recap.
   // -------------------------------------------------------------
   router.get("/api/events/:id/results.pdf", maybeAuth, async (req, res) => {
+    res.set("Cache-Control","private, no-store");
     try {
       if (!(await ensureEventVisible(pool, req, res, req.params.id))) return;
       const [ev, standings, dives] = await Promise.all([
@@ -1248,16 +1260,16 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
               only prints the columns merged picks out below. */
            ${compStandingsCte()},
            merged AS (
-             SELECT team_id, full_name, country_code, club_name, partner_name, total
+             SELECT NULL::uuid AS competitor_id, partner_id, team_id, full_name, country_code, club_name, partner_name, total
              FROM team_standings
              UNION ALL
-             SELECT NULL::uuid, full_name, country_code, club_name, partner_name, total
+             SELECT competitor_id, partner_id, NULL::uuid, full_name, country_code, club_name, partner_name, total
              FROM comp_standings
            )
            /* World Aquatics Art 4.1.5: equal totals share a place.
               RANK() over total gives the shared placing; rows ordered
               by total then name for a stable display order. */
-           SELECT team_id, full_name, country_code, club_name, partner_name, total,
+           SELECT competitor_id, partner_id, team_id, full_name, country_code, club_name, partner_name, total,
                   RANK() OVER (ORDER BY total DESC) AS rank
            FROM merged
            ORDER BY total DESC, full_name ASC`,
@@ -1277,7 +1289,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
               "u.id AS competitor_id", "u.full_name", "cl.name AS club_name",
               // Only printed for team events, next to each member's dive.
               "event_rep_code($1, u.id, o.country_code) AS country_code",
-              "pu.full_name AS partner_name",
+              "pu.id AS partner_id, pu.full_name AS partner_name",
               "cdl.team_id", "tm.name AS team_name",
               "s.round_number", "d.dive_code", "d.position", "d.dd",
             ],
@@ -1295,7 +1307,7 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
             ],
             where: "s.event_id = $1",
             groupBy: [
-              "u.id", "u.full_name", "cl.name", "o.country_code", "pu.full_name",
+              "u.id", "u.full_name", "cl.name", "o.country_code", "pu.id", "pu.full_name",
               "cdl.team_id", "tm.name",
               "s.round_number", "d.dive_code", "d.position", "d.dd",
             ],
@@ -1307,6 +1319,9 @@ module.exports = function createPdfRouter({ pool, optionalAuth }) {
 
       if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
       const event = ev.rows[0];
+      const { render } = await resultPolicy(pool,req.params.id,[...standings.rows,...dives.rows]);
+      standings.rows = standings.rows.map(render);
+      dives.rows = dives.rows.map(render);
       const slug = event.name.replace(/[^a-z0-9]+/gi, "_").toLowerCase();
 
       const doc = createPdfDocument({ margin: 50, size: "A4" });

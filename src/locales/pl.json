@@ -544,7 +544,7 @@
     "field_club": "Klub",
     "delete": {
       "title": "Usuń konto",
-      "body": "Usuwa Twój login, dane kontaktowe, ustawienia i powiązania z innymi osobami. Twoje imię pozostaje przy zawodach, w których faktycznie startowałeś (historia sportowa). Jeśli zarejestrujesz się ponownie później, będziesz mógł odzyskać te wpisy z nowego profilu.",
+      "body": "Usuń swój login i dane osobowe. Twoje imię będzie ukryte w wynikach.",
       "action": "Usuń moje konto…",
       "dialog_title": "Czy na pewno?",
       "dialog_password_label": "Potwierdź hasłem",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Usuwane:",
       "dialog_what_goes_items": "Login i hasło, e-mail kontaktowy, data urodzenia, płeć i obywatelstwo, subskrypcje push, ustawienia pulpitu, przypisania ról, role administratora klubu i regionu, powiązania trener-skoczek, publiczny slug profilu.",
       "dialog_what_stays": "Zachowane:",
-      "dialog_what_stays_items": "Twoje imię przy skokach, w których startowałeś, panelach sędziowskich, w których zasiadałeś, i wydarzeniach, w których wystąpiłeś. Wpisy dziennika audytu, które wywołałeś (usuwane w normalnej rotacji 30-dniowej).",
-      "confirmation_toast": "Konto usunięte. Twoja historia startów została zanonimizowana. Zaloguj się na nowe konto, aby odzyskać ją później.",
+      "dialog_what_stays_items": "Wyniki konkursów i zapisy z audytów. Uprawnieni dorośli mogą odbierać zgłoszenia przez 30 dni, używając tego samego zweryfikowanego adresu e-mail, nazwiska i organizacji.",
+      "confirmation_toast": "Konto zostało usunięte. Twoje imię jest ukryte w wynikach.",
       "password_wrong": "Nieprawidłowe hasło",
       "deleting": "Usuwanie…",
       "last_org_admin": "Jesteś ostatnim administratorem swojej organizacji, więc Twojego konta nie można jeszcze usunąć. Najpierw wyznacz innego administratora albo napisz na {email}, a pomożemy."
@@ -727,7 +727,7 @@
       "tfa_q": "Jak włączyć uwierzytelnianie dwuskładnikowe?",
       "tfa_a": "Otwórz <strong>Mój profil</strong> → <strong>Bezpieczeństwo</strong> → <strong>Uwierzytelnianie dwuskładnikowe</strong> i zeskanuj kod QR aplikacją uwierzytelniającą (1Password, Authy, Google Authenticator). Zapisz kody odzyskiwania w bezpiecznym miejscu — to jedyna droga powrotu, jeśli zgubisz telefon.",
       "account_q": "Jak zmienić e-mail, hasło lub usunąć konto?",
-      "account_a": "Wszystko w <strong>Mój profil</strong>: e-mail lub hasło zmienisz na górze, a <strong>Usuń moje konto</strong> jest na dole. Nowy adres e-mail trzeba potwierdzić, zanim zacznie obowiązywać. Usunięcie konta jest trwałe i usuwa Twoje logowanie oraz dane osobowe; Twoje imię i nazwisko zostaje w wynikach zawodów, w których startowałeś, jako zapis sportowy. Jeśli wynik trzeba usunąć całkowicie, napisz na {email}.",
+      "account_a": "Otwórz Mój profil, aby zmienić swoje dane, zarządzać wynikami publicznymi lub wybrać Usuń moje konto. Aby uzyskać pomoc, skontaktuj się z {email}.",
       "records_q": "Jak działają rekordy?",
       "records_a": "Rekordy aktualizują się same. Gdy tylko ostatni sędzia oceni skok indywidualny, DivingHQ porównuje go z rekordami klubowymi, regionalnymi, krajowymi i kontynentalnymi skoczka, osobno dla kobiet i mężczyzn, i zastępuje każdy wynik, który pobije. Wszystkie tabele rekordów są na stronie {records_link}, bez logowania. Tabela jest nieoficjalna, dopóki właściwy organ zarządzający nie przejmie jej w DivingHQ, a te same wyniki stają się oficjalne, gdy tylko roszczenie zostanie zatwierdzone. Rekordy życiowe są w profilu każdego skoczka."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Usuń profil",
     "withdraw": "Wycofaj",
     "remove_title": "Usunąć profil skoczka {name}?",
-    "remove_body": "Profil zostanie usunięty. Jeśli skoczek startował już w zawodach, jego imię i nazwisko pozostanie w tych wynikach.",
+    "remove_body": "Ich profil zostanie usunięty, a ich nazwisko ukryte w wynikach.",
     "withdraw_title": "Wycofać zgłoszenie skoczka {name}?",
     "withdraw_body": "Prośba zostanie anulowana i nic nie zostanie zachowane.",
     "removed": "Usunięto.",

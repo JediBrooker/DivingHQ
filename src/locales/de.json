@@ -544,7 +544,7 @@
     "field_club": "Verein",
     "delete": {
       "title": "Konto löschen",
-      "body": "Entfernt deinen Login, deine Kontaktdaten, Einstellungen und Verknüpfungen zu anderen Personen. Dein Name bleibt bei den Wettkämpfen, an denen du tatsächlich gesprungen bist (sportlicher Werdegang). Wenn du dich später erneut registrierst, kannst du diese Einträge von deinem neuen Profil aus zurückfordern.",
+      "body": "Entfernen Sie Ihren Login und Ihre persönlichen Daten. Ihr Name wird in den Ergebnissen nicht angezeigt.",
       "action": "Mein Konto löschen…",
       "dialog_title": "Bist du sicher?",
       "dialog_password_label": "Mit deinem Passwort bestätigen",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Wird entfernt:",
       "dialog_what_goes_items": "Login und Passwort, Kontakt-E-Mail, Geburtsdatum, Geschlecht und Nationalität, Push-Abonnements, Dashboard-Einstellungen, Rollenzuweisungen, Vereins- und Regionsadmin-Rollen, Trainer-Springer-Verknüpfungen, öffentlicher Profil-Slug.",
       "dialog_what_stays": "Bleibt erhalten:",
-      "dialog_what_stays_items": "Dein Name bei den Sprüngen, bei denen du angetreten bist, bei den Kampfgerichten, in denen du gesessen hast, und bei den Veranstaltungen, an denen du teilgenommen hast. Audit-Log-Einträge, die du ausgelöst hast (werden in der normalen 30-Tage-Rotation gelöscht).",
-      "confirmation_toast": "Konto gelöscht. Dein Wettkampfverlauf wurde anonymisiert. Melde dich später mit einem neuen Konto an, um ihn zurückzufordern.",
+      "dialog_what_stays_items": "Wettbewerbergebnisse und Audit-Aufzeichnungen. Berechtigte Erwachsene können ihre Einsendungen 30 Tage lang mit derselben verifizierten E-Mail-Adresse, demselben Namen und derselben Organisation wieder anfordern.",
+      "confirmation_toast": "Diese Seite wurde gelöscht. Ihr Name wird in den Ergebnissen nicht angezeigt.",
       "password_wrong": "Passwort falsch",
       "deleting": "Löschen…",
       "last_org_admin": "Sie sind der letzte Administrator Ihres Verbands, deshalb kann Ihr Konto noch nicht gelöscht werden. Ernennen Sie zuerst einen anderen Administrator, oder schreiben Sie an {email}, dann helfen wir Ihnen weiter."
@@ -727,7 +727,7 @@
       "tfa_q": "Wie aktiviere ich die Zwei-Faktor-Authentifizierung?",
       "tfa_a": "Öffnen Sie <strong>Mein Profil</strong> → <strong>Sicherheit</strong> → <strong>Zwei-Faktor-Authentifizierung</strong> und scannen Sie den QR-Code mit Ihrer Authenticator-App (1Password, Authy, Google Authenticator). Bewahren Sie die Wiederherstellungscodes an einem sicheren Ort auf — sie sind der einzige Weg zurück, falls Sie Ihr Smartphone verlieren.",
       "account_q": "Wie ändere ich meine E-Mail, mein Passwort oder lösche mein Konto?",
-      "account_a": "Alles unter <strong>Mein Profil</strong>: E-Mail oder Passwort ändern Sie oben, <strong>Mein Konto löschen</strong> finden Sie unten. Eine neue E-Mail-Adresse muss bestätigt werden, bevor sie gilt. Das Löschen des Kontos ist endgültig und entfernt Ihre Anmeldung und Ihre persönlichen Daten; Ihr Name bleibt als sportliche Aufzeichnung bei den Ergebnissen der Wettkämpfe stehen, an denen Sie teilgenommen haben. Muss ein Ergebnis vollständig entfernt werden, schreiben Sie an {email}.",
+      "account_a": "Öffne Mein Profil, um deine Daten zu ändern, öffentliche Ergebnisse zu verwalten oder Mein Konto löschen auszuwählen. Für Hilfe wenden Sie sich bitte an {email}.",
       "records_q": "Wie funktionieren Rekorde?",
       "records_a": "Rekorde pflegen sich selbst. Sobald der letzte Kampfrichter einen Einzelsprung bewertet hat, gleicht DivingHQ ihn mit den Vereins-, Regional-, National- und Kontinentalrekorden des Springers ab, jeweils getrennt nach Damen und Herren, und ersetzt jede Bestmarke, die er übertrifft. Alle Rekordlisten finden Sie auf der Seite {records_link}, ganz ohne Anmeldung. Eine Liste gilt als inoffiziell, bis der zuständige Verband sie auf DivingHQ beansprucht hat; sobald ein Anspruch bestätigt ist, gelten dieselben Bestmarken als offiziell. Persönliche Bestleistungen stehen im Profil jedes Springers."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Profil löschen",
     "withdraw": "Zurückziehen",
     "remove_title": "Profil von {name} löschen?",
-    "remove_body": "Das Profil wird gelöscht. Hat das Kind bereits an einem Wettkampf teilgenommen, bleibt sein Name in diesen Ergebnissen stehen.",
+    "remove_body": "Ihr Profil wird gelöscht und ihr Name wird in den Ergebnissen nicht angezeigt.",
     "withdraw_title": "{name} zurückziehen?",
     "withdraw_body": "Die Anfrage wird storniert, und es wird nichts gespeichert.",
     "removed": "Entfernt.",

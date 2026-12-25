@@ -194,6 +194,10 @@ app.use((req, res, next) =>
 //   2. Accept-Language header
 //   3. 'en' fallback
 // Mounted before the routers so every handler sees req.t.
+// Do not let browser or intermediary caches replay member records.
+app.use(/^\/api\/(?:users|admin|auth|privacy|juniors|divers|guardians|coach|archive|dr-archive|records|scoreboard|public|venue|events\/[^/]+\/(?:history|roster|judge-ranking[^/]*|.*\.(?:pdf|csv))|meets\/[^/]+\/.*\.(?:pdf|csv))(?:\/|$)/i,
+  (_req,res,next) => { res.set("Cache-Control","private, no-store"); next(); });
+
 app.use(require("./lib/server-i18n").middleware());
 
 // Rate-limit bypass for the e2e + integration suites. Both run
@@ -584,9 +588,8 @@ const {
 //
 // Each is an array of middleware (Express accepts arrays anywhere
 // a single function is accepted, so the call sites that take
-// these as factory deps don't need to know). The TOTP gate is
-// pre-wired but no-ops unless TOTP_REQUIRED_FOR_ADMINS=true is
-// set in the env, see lib/middleware.js for the rollout rationale.
+// these as factory deps don't need to know). Privileged sessions also
+// require a second factor in production, including delegated roles.
 const requireMeetEditor = [
   requireOrgRole(["org_admin", "meet_manager"]),
   requireTotpForPrivilegedRoles,
@@ -833,6 +836,7 @@ app.use(
     sendClaimEmail: email.sendClaimEmail,
     sendNoticeEmail: email.sendNoticeEmail,
     bumpTokenVersion,
+    invalidateTokenVersion,
     JWT_SECRET,
     JWT_EXPIRY,
   }),
@@ -890,6 +894,28 @@ app.use(require("./routes/claims")({ pool, push, email, verifyToken, requireSyst
 // the untouched body. It stays live whenever Stripe is configured, flag
 // or no flag, so money already in flight can still settle.
 // =============================================================
+app.use(["/api/privacy","/api/admin/privacy"],createSearchLimiter());
+app.use(require("./routes/privacy")({
+  pool, verifyToken, requireSystemAdmin,
+  async onChange(eventId, diverId) {
+    const { emitResult }=require("./lib/result-privacy");
+    const { emitVenueState }=require("./lib/venue-state");
+    require("./lib/archive-cache").invalidate();
+    const events=eventId ? [eventId] : (await pool.query(
+      "SELECT DISTINCT event_id FROM competitor_dive_lists WHERE competitor_id=$1 OR partner_id=$1",[diverId],
+    )).rows.map(r=>r.event_id);
+    for (const id of events) {
+      scoreboardCache.invalidate(id);
+      io.to(`event:${id}`).emit("result_visibility_changed", {event_id:id});
+      const state=activeDivers[id];
+      if(state && (state.competitor_id===diverId || state.partner_id===diverId)) {
+        await emitResult(io,pool,id,"state_update",state);
+      }
+      if (state) await emitVenueState({io,pool,eventId:id,activePayload:state,onHoldReason:meetHolds[id]?.reason});
+    }
+  },
+}));
+
 app.use(require("./routes/features")({
   features,
   verifyToken,
@@ -1665,6 +1691,8 @@ async function bootChecks() {
 }
 
 function startBackgroundJobs() {
+  require("./lib/member-retention").startRetention(pool,logger);
+
   // Start the idempotency-keys TTL sweeper (migration 054).
   // Background interval inside this Node process; deletes rows
   // older than 72 hours every hour. Safe to call before any

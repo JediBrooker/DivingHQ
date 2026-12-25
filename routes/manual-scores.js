@@ -1,3 +1,4 @@
+const { emitResult } = require("../lib/result-privacy");
 const { serviceText } = require('../lib/service-copy.js');
 // Manual-entry score path (P5 manual fallback mode).
 //
@@ -231,7 +232,7 @@ module.exports = function createManualScoresRouter({
         // submit_score does, so spectators see the new score
         // appear right away.
         if (scoreboardCache) scoreboardCache.invalidate(event_id);
-        io.to(`event:${event_id}`).emit("score_received", {
+        await emitResult(io, pool, event_id, "score_received", {
           event_id,
           competitor_id,
           round_number: round,
@@ -247,7 +248,7 @@ module.exports = function createManualScoresRouter({
         // A typo fix on a score that was already there can lower the
         // dive, so that replays its books rather than only raising them.
         if (checkAndApplyRecords) {
-          await announceRecords({
+          await announceRecords({ pool,
             checkAndApplyRecords,
             recomputeRecordKeys: isInsert ? null : recomputeRecordKeys,
             io, scoreboardCache,

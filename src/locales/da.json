@@ -544,7 +544,7 @@
     "field_club": "Klub",
     "delete": {
       "title": "Slet konto",
-      "body": "Fjerner dit login, kontaktoplysninger, indstillinger og forbindelser til andre personer. Dit navn bliver stående på de stævner, du faktisk sprang i (sportshistorik). Hvis du tilmelder dig igen senere, kan du gøre krav på disse poster fra din nye profil.",
+      "body": "Fjern dit login og dine personlige oplysninger. Dit navn vil blive skjult på resultaterne.",
       "action": "Slet min konto…",
       "dialog_title": "Er du sikker?",
       "dialog_password_label": "Bekræft med din adgangskode",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Fjernes:",
       "dialog_what_goes_items": "Login og adgangskode, kontakt-e-mail, fødselsdato, køn og nationalitet, push-abonnementer, dashboardindstillinger, rolletildelinger, klub- og regionsadministratorroller, træner-springer-forbindelser, offentlig profil-slug.",
       "dialog_what_stays": "Bevares:",
-      "dialog_what_stays_items": "Dit navn på de spring, du konkurrerede i, de dommerpaneler, du sad i, og de stævner, du optrådte i. Auditlogposter, du udløste (slettes ved den normale 30-dages rotation).",
-      "confirmation_toast": "Konto slettet. Din konkurrencehistorik er anonymiseret. Log ind med en ny konto for at gøre krav på den senere.",
+      "dialog_what_stays_items": "Konkurrenceresultater og revisionsdokumenter. Berettigede voksne kan indløse bidrag i 30 dage ved hjælp af samme bekræftede e-mail, navn og organisation.",
+      "confirmation_toast": "Kontoen er blevet slettet. Dit navn er skjult på resultaterne.",
       "password_wrong": "Forkert adgangskode",
       "deleting": "Sletter…",
       "last_org_admin": "Du er den sidste administrator i dit forbund, så din konto kan ikke slettes endnu. Udpeg en anden administrator først, eller skriv til {email}, så hjælper vi."
@@ -727,7 +727,7 @@
       "tfa_q": "Hvordan slår jeg tofaktorgodkendelse til?",
       "tfa_a": "Åbn <strong>Min profil</strong> → <strong>Sikkerhed</strong> → <strong>Tofaktorgodkendelse</strong> og scan QR-koden med din godkendelses-app (1Password, Authy, Google Authenticator). Gem gendannelseskoderne et sikkert sted — de er den eneste vej tilbage, hvis du mister din telefon.",
       "account_q": "Hvordan ændrer jeg min e-mail eller adgangskode, eller sletter min konto?",
-      "account_a": "Alt sammen under <strong>Min profil</strong>: skift e-mail eller adgangskode øverst, og <strong>Slet min konto</strong> ligger nederst. En ny e-mailadresse skal bekræftes, før den tages i brug. Sletning af kontoen er permanent og fjerner dit login og dine personlige oplysninger; dit navn bliver stående på resultaterne fra de stævner, du deltog i, som sportslig historik. Skal et resultat fjernes helt, så skriv til {email}.",
+      "account_a": "Åbn Min profil for at ændre dine oplysninger, administrere offentlige resultater eller vælge Slet min konto. Kontakt {email} for at få hjælp.",
       "records_q": "Hvordan fungerer rekorder?",
       "records_a": "Rekorderne holder sig selv ajour. Så snart den sidste dommer har bedømt et individuelt spring, sammenligner DivingHQ det med udspringerens klub-, regions-, nationale og kontinentale rekorder, delt i kvinder og mænd, og erstatter enhver rekord, springet slår. Alle rekordlister findes på siden {records_link}, uden login. En liste står som uofficiel, indtil dens styrende organ har gjort krav på den på DivingHQ, og de samme resultater tæller som officielle, så snart et krav er godkendt. Personlige rekorder står på hver udspringers profil."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Slet profil",
     "withdraw": "Træk tilbage",
     "remove_title": "Slet profilen for {name}?",
-    "remove_body": "Profilen bliver slettet. Hvis barnet har deltaget i et stævne, bliver navnet stående i de resultater.",
+    "remove_body": "Deres profil slettes, og deres navn er skjult i resultaterne.",
     "withdraw_title": "Træk {name} tilbage?",
     "withdraw_body": "Anmodningen annulleres, og intet bliver gemt.",
     "removed": "Fjernet.",

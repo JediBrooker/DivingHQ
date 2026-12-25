@@ -544,7 +544,7 @@
     "field_club": "Klubb",
     "delete": {
       "title": "Ta bort konto",
-      "body": "Tar bort din inloggning, dina kontaktuppgifter, inställningar och kopplingar till andra personer. Ditt namn finns kvar på de tävlingar där du faktiskt hoppade (idrottshistorik). Om du registrerar dig igen senare kan du återta dessa anmälningar från din nya profil.",
+      "body": "Ta bort dina inloggningsuppgifter och personuppgifter. Ditt namn kommer att döljas i resultaten.",
       "action": "Ta bort mitt konto…",
       "dialog_title": "Är du säker?",
       "dialog_password_label": "Bekräfta med ditt lösenord",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Tas bort:",
       "dialog_what_goes_items": "Inloggning och lösenord, kontaktmejl, födelsedatum, kön och nationalitet, push-prenumerationer, dashboard-inställningar, rolltilldelningar, klubb- och regionadministratörsroller, tränare-hoppare-kopplingar, publik profil-slug.",
       "dialog_what_stays": "Behålls:",
-      "dialog_what_stays_items": "Ditt namn på de hopp du tävlade i, de domarpaneler du satt i och de tävlingar du deltog i. Granskningsloggposter du utlöste (rensas i normal 30-dagars rotation).",
-      "confirmation_toast": "Konto borttaget. Din tävlingshistorik är anonymiserad. Logga in med ett nytt konto för att återta den senare.",
+      "dialog_what_stays_items": "Tävlingsresultat och revisionshandlingar. Berättigade vuxna kan göra anspråk på bidrag i 30 dagar med samma verifierade e-postadress, namn och organisation.",
+      "confirmation_toast": "Konto har raderats. Ditt namn är dolt i resultaten.",
       "password_wrong": "Fel lösenord",
       "deleting": "Tar bort…",
       "last_org_admin": "Du är den sista administratören i ditt förbund, så ditt konto kan inte tas bort än. Utse en annan administratör först, eller skriv till {email} så hjälper vi dig."
@@ -727,7 +727,7 @@
       "tfa_q": "Hur aktiverar jag tvåfaktorsautentisering?",
       "tfa_a": "Öppna <strong>Min profil</strong> → <strong>Säkerhet</strong> → <strong>Tvåfaktorsautentisering</strong> och skanna QR-koden med din autentiseringsapp (1Password, Authy, Google Authenticator). Spara återställningskoderna på ett säkert ställe — de är enda vägen tillbaka in om du tappar bort mobilen.",
       "account_q": "Hur byter jag e-post, lösenord eller tar bort mitt konto?",
-      "account_a": "Allt finns under <strong>Min profil</strong>: byt e-post eller lösenord högst upp, och <strong>Ta bort mitt konto</strong> finns längst ned. En ny e-postadress måste bekräftas innan den gäller. Att ta bort kontot är permanent och tar bort din inloggning och dina personuppgifter; ditt namn står kvar i resultaten från tävlingarna du deltog i, som idrottshistorik. Behöver ett resultat tas bort helt, skriv till {email}.",
+      "account_a": "Öppna Min profil för att ändra dina uppgifter, hantera offentliga resultat eller välja Radera mitt konto. Kontakta {email} för hjälp.",
       "records_q": "Hur fungerar rekord?",
       "records_a": "Rekorden håller sig själva uppdaterade. Så snart den sista domaren har bedömt ett individuellt hopp jämför DivingHQ det med hopparens klubb-, regions-, nationella och kontinentala rekord, uppdelat på damer och herrar, och ersätter varje notering som hoppet slår. Alla rekordlistor finns på sidan {records_link}, utan inloggning. En lista räknas som inofficiell tills dess styrande organ har gjort anspråk på den på DivingHQ, och samma resultat blir officiella så snart ett anspråk godkänns. Personbästan finns på varje hoppares profil."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Ta bort profilen",
     "withdraw": "Dra tillbaka",
     "remove_title": "Ta bort profilen för {name}?",
-    "remove_body": "Profilen tas bort. Om barnet har hoppat i en tävling finns namnet kvar i de resultaten.",
+    "remove_body": "Deras profil tas bort och deras namn döljs i resultaten.",
     "withdraw_title": "Dra tillbaka {name}?",
     "withdraw_body": "Förfrågan avbryts och inget sparas.",
     "removed": "Borttagen.",

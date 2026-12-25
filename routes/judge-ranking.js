@@ -1,3 +1,4 @@
+const { resultPolicy } = require("../lib/result-privacy");
 const { serviceText } = require('../lib/service-copy.js');
 // Judge Ranking Analysis: "what would the standings have been if
 // every judge had scored unanimously like one specific judge?"
@@ -315,6 +316,7 @@ async function buildAnalysis(pool, eventId) {
   // always keyed by competitor_id since chip tooltips tag the
   // individual diver who performed the dive, regardless of event
   // type.
+  const { render, lookup } = await resultPolicy(pool,eventId,[...standingsRes.rows,...totalsRes.rows]);
   const judgeTotals = new Map();        // key = `${judge_id}:${rankeeId}`
   const perDiveRanks = {};              // key = `${judge_id}:${competitor_id}:${round_number}`
   for (const row of totalsRes.rows) {
@@ -326,7 +328,7 @@ async function buildAnalysis(pool, eventId) {
         rank: row.rank,
       });
     } else {
-      perDiveRanks[`${row.judge_id}:${row.competitor_id}:${row.round_number}`] = {
+      perDiveRanks[`${row.judge_id}:${lookup(eventId,row.competitor_id)?.id || row.competitor_id}:${row.round_number}`] = {
         rank: row.rank,
         judge_dive_points: Number(row.judge_total_or_points),
         total_in_round: row.total_in_round,
@@ -383,7 +385,7 @@ async function buildAnalysis(pool, eventId) {
       country_code: event.country_code,
     },
     judges,
-    divers,
+    divers: divers.map(render),
     per_dive_ranks: perDiveRanks,
   };
 }

@@ -1,4 +1,5 @@
 <script setup>
+import { hasResultProfile } from '@/lib/resultProfile'
 // Shared identity block: renders a diver, synchro pair, or team
 // entrant the same way wherever it shows up in the SPA. Both
 // the Control Room and the Scoreboard mount this on their
@@ -83,7 +84,7 @@ const id = computed(() => diverIdentity(props.row))
         <span class="di-name di-name-lead">
           <span v-if="rank != null" class="di-rank">{{ rank }}.</span>
           <RouterLink
-            v-if="linkProfiles && competitorId"
+            v-if="linkProfiles && hasResultProfile(competitorId)"
             :to="`/profile/${competitorId}`"
             class="di-link"
             @click.stop
@@ -93,7 +94,7 @@ const id = computed(() => diverIdentity(props.row))
         <span v-if="id.partnerName" class="di-name di-name-partner">
           <span class="di-amp">&amp;</span>
           <RouterLink
-            v-if="linkProfiles && partnerId"
+            v-if="linkProfiles && hasResultProfile(partnerId)"
             :to="`/profile/${partnerId}`"
             class="di-link"
             @click.stop

@@ -533,7 +533,7 @@
     "field_club": "Club",
     "delete": {
       "title": "Delete account",
-      "body": "Removes your login, contact details, settings, and links to other people. Your name stays on the competition entries you actually dived in (sporting record). If you sign up again later, you can claim those entries back from your new profile.",
+      "body": "Remove your login and personal details. Your name will be hidden on results.",
       "action": "Delete my account…",
       "dialog_title": "Are you sure?",
       "dialog_password_label": "Confirm with your password",
@@ -543,8 +543,8 @@
       "dialog_what_goes": "Removed:",
       "dialog_what_goes_items": "Login + password, contact email, date of birth, gender and nationality, push subscriptions, dashboard settings, role grants, club and region admin roles, coach-diver links, public profile slug.",
       "dialog_what_stays": "Kept:",
-      "dialog_what_stays_items": "Your name on the dives you competed in, judging panels you sat on, and the events you appeared in. Audit log entries you triggered (purged on the normal 30-day rotation).",
-      "confirmation_toast": "Account deleted. Your competition history is anonymised. Sign in with a new account to claim it back later.",
+      "dialog_what_stays_items": "Competition results and audit records. Eligible adults can reclaim entries for 30 days using the same verified email, name, and organisation.",
+      "confirmation_toast": "Account deleted. Your name is hidden on results.",
       "password_wrong": "Password incorrect",
       "deleting": "Deleting…",
       "last_org_admin": "You're the last administrator of your organisation, so your account can't be deleted yet. Appoint another administrator first, or write to {email} and we'll help."
@@ -716,7 +716,7 @@
       "tfa_q": "How do I enable two-factor authentication?",
       "tfa_a": "Open <strong>My Profile</strong> → <strong>Security</strong> → <strong>Two-factor authentication</strong> and scan the QR code with your authenticator app (1Password, Authy, Google Authenticator). Save the recovery codes somewhere safe — they're the only way back in if you lose your phone.",
       "account_q": "How do I change my email, password, or delete my account?",
-      "account_a": "All on <strong>My Profile</strong>: change your email or password at the top, and <strong>Delete my account</strong> is at the bottom. A new email address has to be confirmed before it takes over. Deleting your account is permanent and removes your sign-in and personal details; your name stays on the results of meets you competed in, as the sporting record. If a result needs removing completely, write to {email}.",
+      "account_a": "Open <strong>My Profile</strong> to change your details, manage public results, or choose <strong>Delete my account</strong>. For help, contact {email}.",
       "records_q": "How do records work?",
       "records_a": "Records keep themselves. The moment the last judge scores an individual dive, DivingHQ checks it against the diver's club, regional, national and continental books, each split into women's and men's, and replaces any mark it beats. Every book is on the {records_link} page, no sign-in needed. A book reads Unofficial until its governing body has claimed it on DivingHQ, and the same marks count as official once a claim is approved. Personal bests live on each diver's profile."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Delete profile",
     "withdraw": "Withdraw",
     "remove_title": "Delete {name}'s profile?",
-    "remove_body": "Their profile is deleted. If they've dived in a meet, their name stays on those results.",
+    "remove_body": "Their profile is deleted and their name is hidden on results.",
     "withdraw_title": "Withdraw {name}?",
     "withdraw_body": "The request is cancelled and nothing is kept.",
     "removed": "Removed.",

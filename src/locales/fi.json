@@ -544,7 +544,7 @@
     "field_club": "Seura",
     "delete": {
       "title": "Poista tili",
-      "body": "Poistaa kirjautumisesi, yhteystietosi, asetuksesi ja yhteytesi muihin henkilöihin. Nimesi säilyy niissä kilpailuissa, joissa todella hyppäsit (urheiluhistoria). Jos rekisteröidyt uudelleen myöhemmin, voit hakea nämä merkinnät takaisin uudesta profiilistasi.",
+      "body": "Poista kirjautumis- ja henkilötietosi. Nimesi piilotetaan hakutuloksista.",
       "action": "Poista tilini…",
       "dialog_title": "Oletko varma?",
       "dialog_password_label": "Vahvista salasanallasi",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Poistuu:",
       "dialog_what_goes_items": "Kirjautuminen ja salasana, yhteystietosähköposti, syntymäaika, sukupuoli ja kansallisuus, push-tilaukset, paneelin asetukset, roolien myönnöt, seuran ja alueen ylläpitäjän roolit, valmentaja-hyppääjä-yhteydet, julkisen profiilin slug.",
       "dialog_what_stays": "Säilyy:",
-      "dialog_what_stays_items": "Nimesi hypyissä, joissa kilpailit, tuomaristoissa, joissa istuit, ja tapahtumissa, joissa esiinnyit. Auditointilokin merkinnät, jotka aiheutit (poistetaan normaalin 30 päivän kierron mukaan).",
-      "confirmation_toast": "Tili poistettu. Kilpailuhistoriasi on anonymisoitu. Kirjaudu uudella tilillä saadaksesi sen takaisin myöhemmin.",
+      "dialog_what_stays_items": "Kilpailujen tulokset ja tarkastustiedot. Oikeutetut aikuiset voivat lunastaa osallistumisoikeudet uudelleen 30 päivän ajan käyttämällä samaa vahvistettua sähköpostiosoitetta, nimeä ja organisaatiota.",
+      "confirmation_toast": "Tämä tili on poistettu. Nimesi on piilotettu tuloksista.",
       "password_wrong": "Virheellinen salasana",
       "deleting": "Poistetaan…",
       "last_org_admin": "Olet organisaatiosi viimeinen ylläpitäjä, joten tiliäsi ei voi vielä poistaa. Nimeä ensin toinen ylläpitäjä tai kirjoita osoitteeseen {email}, niin autamme."
@@ -727,7 +727,7 @@
       "tfa_q": "Miten otan kaksivaiheisen tunnistuksen käyttöön?",
       "tfa_a": "Avaa <strong>Oma profiili</strong> → <strong>Turvallisuus</strong> → <strong>Kaksivaiheinen tunnistus</strong> ja skannaa QR-koodi todennussovelluksellasi (1Password, Authy, Google Authenticator). Tallenna palautuskoodit turvalliseen paikkaan — ne ovat ainoa tie takaisin, jos kadotat puhelimesi.",
       "account_q": "Miten vaihdan sähköpostini tai salasanani tai poistan tilini?",
-      "account_a": "Kaikki kohdassa <strong>Oma profiili</strong>: vaihda sähköposti tai salasana ylhäältä, ja <strong>Poista tilini</strong> löytyy alhaalta. Uusi sähköpostiosoite on vahvistettava ennen kuin se otetaan käyttöön. Tilin poistaminen on pysyvää ja poistaa kirjautumisesi ja henkilötietosi; nimesi jää niiden kilpailujen tuloksiin, joihin osallistuit, urheiluhistoriana. Jos tulos pitää poistaa kokonaan, kirjoita osoitteeseen {email}.",
+      "account_a": "Avaa Oma profiili, jos haluat muuttaa tietojasi, hallita julkisia tuloksia tai valita Poista tili. Pyydä apua ottamalla yhteyttä {email}.",
       "records_q": "Miten ennätykset toimivat?",
       "records_a": "Ennätykset pitävät itse itsensä ajan tasalla. Heti kun viimeinen tuomari on arvostellut henkilökohtaisen hypyn, DivingHQ vertaa sitä hyppääjän seura-, alue-, kansallisiin ja maanosaennätyksiin, erikseen naisille ja miehille, ja korvaa jokaisen tuloksen, jonka hyppy ylittää. Kaikki ennätysluettelot ovat sivulla {records_link}, ilman kirjautumista. Luettelo on epävirallinen, kunnes sen hallintoelin on ottanut sen haltuunsa DivingHQ:ssa, ja samat tulokset muuttuvat virallisiksi heti, kun vaatimus hyväksytään. Henkilökohtaiset ennätykset näkyvät jokaisen hyppääjän profiilissa."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Poista profiili",
     "withdraw": "Peru",
     "remove_title": "Poistetaanko hyppääjän {name} profiili?",
-    "remove_body": "Profiili poistetaan. Jos hän on jo hypännyt kilpailussa, hänen nimensä jää kyseisiin tuloksiin.",
+    "remove_body": "Heidän profiilinsa poistetaan ja heidän nimensä piilotetaan hakutuloksista.",
     "withdraw_title": "Perutaanko hyppääjän {name} lisäys?",
     "withdraw_body": "Pyyntö perutaan, eikä mitään säilytetä.",
     "removed": "Poistettu.",

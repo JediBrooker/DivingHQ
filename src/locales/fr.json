@@ -544,7 +544,7 @@
     "field_club": "Club sportif",
     "delete": {
       "title": "Supprimer le compte",
-      "body": "Supprime votre identifiant, vos coordonnées, vos paramètres et vos liens avec d’autres personnes. Votre nom reste sur les compétitions auxquelles vous avez réellement plongé (palmarès sportif). Si vous vous réinscrivez plus tard, vous pourrez récupérer ces inscriptions depuis votre nouveau profil.",
+      "body": "Supprimez vos identifiants et vos données personnelles. Votre nom sera masqué sur les résultats.",
       "action": "Supprimer mon compte…",
       "dialog_title": "Êtes-vous sûr ?",
       "dialog_password_label": "Confirmez avec votre mot de passe",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Supprimé :",
       "dialog_what_goes_items": "Identifiant et mot de passe, e-mail de contact, date de naissance, genre et nationalité, abonnements push, paramètres du tableau de bord, attributions de rôle, rôles d'administrateur de club et de région, liens entraîneur-plongeur, slug de profil public.",
       "dialog_what_stays": "Conservé :",
-      "dialog_what_stays_items": "Votre nom sur les plongeons que vous avez disputés, les jurys auxquels vous avez siégé et les épreuves auxquelles vous avez participé. Les entrées du journal d’audit que vous avez déclenchées (purgées selon la rotation normale de 30 jours).",
-      "confirmation_toast": "Compte supprimé. Votre historique de compétition est anonymisé. Connectez-vous avec un nouveau compte pour le récupérer plus tard.",
+      "dialog_what_stays_items": "Résultats du concours et dossiers de vérification. Les adultes admissibles peuvent réclamer des inscriptions pendant 30 jours en utilisant le même e-mail, nom et organisation vérifiés.",
+      "confirmation_toast": "Le compte a été supprimé. Votre nom est caché sur les résultats.",
       "password_wrong": "Mot de passe incorrect",
       "deleting": "Suppression…",
       "last_org_admin": "Vous êtes le dernier administrateur de votre organisme, votre compte ne peut donc pas encore être supprimé. Nommez d’abord un autre administrateur, ou écrivez à {email} et nous vous aiderons."
@@ -727,7 +727,7 @@
       "tfa_q": "Comment activer l'authentification à deux facteurs ?",
       "tfa_a": "Ouvre <strong>Mon profil</strong> → <strong>Sécurité</strong> → <strong>Authentification à deux facteurs</strong> et scanne le code QR avec ton application d'authentification (1Password, Authy, Google Authenticator). Conserve les codes de récupération en lieu sûr — c'est le seul moyen de te reconnecter si tu perds ton téléphone.",
       "account_q": "Comment changer mon e-mail, mon mot de passe, ou supprimer mon compte ?",
-      "account_a": "Tout se passe dans <strong>Mon profil</strong> : change ton e-mail ou ton mot de passe en haut, et <strong>Supprimer mon compte</strong> se trouve en bas. Une nouvelle adresse e-mail doit être confirmée avant de remplacer l'ancienne. La suppression du compte est définitive et efface ta connexion et tes données personnelles ; ton nom reste sur les résultats des compétitions auxquelles tu as participé, comme archive sportive. Si un résultat doit être retiré complètement, écris à {email}.",
+      "account_a": "Ouvrez Mon profil pour modifier vos détails, gérer les résultats publics ou choisir Supprimer mon compte. Pour obtenir de l'aide, contactez {email}.",
       "records_q": "Comment fonctionnent les records ?",
       "records_a": "Les records se tiennent à jour tout seuls. Dès que le dernier juge a noté un plongeon individuel, DivingHQ le compare aux records du club, de la région, du pays et du continent du plongeur, chacun séparé entre dames et messieurs, et remplace toute marque qu'il bat. Tous les livres de records sont sur la page {records_link}, sans connexion. Un livre reste non officiel tant que son instance dirigeante ne l'a pas revendiqué sur DivingHQ, et les mêmes marques deviennent officielles dès qu'une revendication est approuvée. Les records personnels figurent sur le profil de chaque plongeur."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Supprimer le profil",
     "withdraw": "Retirer",
     "remove_title": "Supprimer le profil de {name} ?",
-    "remove_body": "Le profil est supprimé. Si l'enfant a déjà participé à une compétition, son nom reste dans ces résultats.",
+    "remove_body": "Leur profil est supprimé et leur nom est masqué dans les résultats.",
     "withdraw_title": "Retirer {name} ?",
     "withdraw_body": "La demande est annulée et rien n'est conservé.",
     "removed": "Supprimé.",

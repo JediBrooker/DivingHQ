@@ -533,7 +533,7 @@
     "field_club": "Klub",
     "delete": {
       "title": "Hapus akun",
-      "body": "Menghapus login, detail kontak, pengaturan, dan tautan ke orang lain. Nama Anda tetap ada pada kompetisi yang benar-benar Anda ikuti (rekor olahraga). Jika Anda mendaftar lagi nanti, Anda dapat mengklaim entri tersebut kembali dari profil baru Anda.",
+      "body": "Hapus login dan detil pribadi Anda. Namamu akan tersembunyi di hasil.",
       "action": "Hapus akun saya…",
       "dialog_title": "Anda yakin?",
       "dialog_password_label": "Konfirmasi dengan kata sandi Anda",
@@ -543,8 +543,8 @@
       "dialog_what_goes": "Dihapus:",
       "dialog_what_goes_items": "Login dan kata sandi, email kontak, tanggal lahir, jenis kelamin, dan kewarganegaraan, langganan push, pengaturan dasbor, pemberian peran, peran admin klub dan wilayah, tautan pelatih-penyelam, slug profil publik.",
       "dialog_what_stays": "Tetap ada:",
-      "dialog_what_stays_items": "Nama Anda pada loncatan yang Anda ikuti, panel juri yang Anda jalani, dan acara di mana Anda muncul. Entri log audit yang Anda picu (dihapus dalam rotasi normal 30 hari).",
-      "confirmation_toast": "Akun dihapus. Riwayat kompetisi Anda telah dianonimkan. Masuk dengan akun baru untuk mengklaimnya kembali nanti.",
+      "dialog_what_stays_items": "Hasil kompetisi dan catatan audit. Orang dewasa yang memenuhi syarat dapat menuntut kembali entri selama 30 hari menggunakan alamat email, nama, dan organisasi yang sama yang telah diverifikasi.",
+      "confirmation_toast": "Akun dihapus. Namamu tersembunyi di hasil.",
       "password_wrong": "Kata sandi salah",
       "deleting": "Menghapus…",
       "last_org_admin": "Anda adalah administrator terakhir di organisasi Anda, jadi akun Anda belum bisa dihapus. Tunjuk administrator lain terlebih dahulu, atau kirim email ke {email} dan kami akan membantu."
@@ -716,7 +716,7 @@
       "tfa_q": "Bagaimana cara mengaktifkan autentikasi dua faktor?",
       "tfa_a": "Buka <strong>Profil Saya</strong> → <strong>Keamanan</strong> → <strong>Autentikasi dua faktor</strong> dan pindai kode QR dengan aplikasi autentikator Anda (1Password, Authy, Google Authenticator). Simpan kode pemulihan di tempat yang aman — itulah satu-satunya cara masuk kembali jika Anda kehilangan ponsel.",
       "account_q": "Bagaimana cara mengubah email, kata sandi, atau menghapus akun saya?",
-      "account_a": "Semuanya ada di <strong>Profil saya</strong>: ubah email atau kata sandi di bagian atas, dan <strong>Hapus akun saya</strong> ada di bagian bawah. Alamat email baru harus dikonfirmasi sebelum berlaku. Menghapus akun bersifat permanen dan menghapus akses masuk serta data pribadi Anda; nama Anda tetap ada di hasil kompetisi yang Anda ikuti, sebagai catatan olahraga. Jika sebuah hasil perlu dihapus sepenuhnya, kirim email ke {email}.",
+      "account_a": "Buka Profilku untuk mengubah rincian Anda, mengelola hasil publik, atau pilih Hapus akun saya. Untuk bantuan, hubungi {email}.",
       "records_q": "Bagaimana rekor bekerja?",
       "records_a": "Rekor diperbarui dengan sendirinya. Begitu juri terakhir menilai loncatan perorangan, DivingHQ membandingkannya dengan rekor klub, regional, nasional, dan kontinental milik peloncat, terpisah untuk putri dan putra, lalu menggantikan setiap catatan yang dilampauinya. Semua daftar rekor ada di halaman {records_link}, tanpa perlu masuk. Sebuah daftar tercatat tidak resmi sampai badan pengelolanya mengklaimnya di DivingHQ, dan catatan yang sama menjadi resmi begitu klaim disetujui. Rekor pribadi ada di profil setiap peloncat."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Hapus profil",
     "withdraw": "Tarik",
     "remove_title": "Hapus profil {name}?",
-    "remove_body": "Profilnya akan dihapus. Jika ia pernah bertanding di suatu kompetisi, namanya tetap tercantum di hasil kompetisi tersebut.",
+    "remove_body": "Profil mereka dihapus dan nama mereka tersembunyi pada hasil pencarian.",
     "withdraw_title": "Tarik {name}?",
     "withdraw_body": "Permintaan dibatalkan dan tidak ada yang disimpan.",
     "removed": "Dihapus.",

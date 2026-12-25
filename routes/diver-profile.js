@@ -1,3 +1,4 @@
+const { publicRows } = require("../lib/result-privacy");
 const { serviceText } = require('../lib/service-copy.js');
 // Diver profile + analytics + dashboard preferences.
 //
@@ -13,7 +14,7 @@ const { serviceText } = require('../lib/service-copy.js');
 // expose is already public via the meet scoreboards and the archive
 // (and cross-org comparison was the explicit feature request that
 // drove that). dashboard_widgets is private though;
-// canViewDiverPrivate gates that single field. Divers under 13 are the
+// canViewDiverPrivate gates that single field. Protected divers are the
 // exception: only their parents, coaches, club and federation see these
 // (lib/juniors.js profileHiddenFrom), everyone else gets the 404.
 //
@@ -129,6 +130,17 @@ function canViewDiverPrivate(viewer, diverRow) {
   return roles.includes("org_admin") || roles.includes("meet_manager") || roles.includes("coach");
 }
 
+// A child's results must not be re-identified by looking up their profile
+// after they turn 18. Never return the internal cut-off as a response field.
+function publicHistoryStart(viewer, diver, from) {
+  if (viewer?.id === diver.id || viewer?.is_system_admin ||
+      (viewer?.org_id === diver.org_id && viewer?.org_roles?.includes("org_admin"))) return from;
+  const cutoff = diver.adult_from;
+  // Only authorised viewers can reach a current child's profile.
+  if (!cutoff || cutoff > new Date().toISOString().slice(0,10)) return from;
+  return from && from > cutoff ? from : cutoff;
+}
+
 module.exports = function createDiverProfileRouter({
   pool,
   readPool,
@@ -161,12 +173,12 @@ module.exports = function createDiverProfileRouter({
       let dateRange;
       try { dateRange = parseDateRange(req.query); }
       catch (err) { return res.status(err.status || 400).json({ error: err.message }); }
-      const { from: fromDate, to: toDate } = dateRange;
+      const { from: requestedFrom, to: toDate } = dateRange;
 
       const diverRes = await reads.query(
         `SELECT u.id, u.full_name, u.org_id, o.name AS org_name, o.country_code,
                 u.club_id, cl.name AS club_name, cl.short_code AS club_code,
-                u.dashboard_widgets
+                to_char(u.date_of_birth + interval '18 years','YYYY-MM-DD') AS adult_from, u.dashboard_widgets
          FROM users u
          JOIN organisations o ON u.org_id = o.id
          ${PUBLIC_CLUB_JOIN}
@@ -176,12 +188,13 @@ module.exports = function createDiverProfileRouter({
       );
       if (!diverRes.rows.length)
         return res.status(404).json({ error: serviceText('Diver not found') });
-      // Under 13 it's the diver's own people only (lib/juniors.js).
-      if (await profileHiddenFrom(reads, req.user, req.params.id))
+      // Restrict protected profiles to the diver and their authorised people.
+      if (await profileHiddenFrom(pool, req.user, req.params.id))
         return res.status(404).json({ error: serviceText('Diver not found'), code: "junior_private" });
       const diver = diverRes.rows[0];
 
-      // No view gate on purpose: competitive profiles are public, same
+      const fromDate = publicHistoryStart(req.user, diver, requestedFrom);
+      // Competitive profiles use the same public data as
       // data the scoreboards and archive already show the open web, so a
       // spectator following a scoreboard link isn't bounced to /login.
       // Only dashboard_widgets is owner-private (canViewDiverPrivate).
@@ -276,7 +289,7 @@ module.exports = function createDiverProfileRouter({
                 e.event_type::text AS event_type,
                 ranked.total::numeric(8,2) AS total_score,
                 ranked.rank::int AS final_rank,
-                partner.full_name AS partner_name,
+                partner.id AS partner_id, partner.full_name AS partner_name,
                 tm.name AS team_name
          FROM ranked
          JOIN events e ON e.id = ranked.event_id
@@ -301,6 +314,7 @@ module.exports = function createDiverProfileRouter({
         [req.params.id, fromDate, toDate],
       );
       const [stats, pb, trend] = await Promise.all([statsQuery, pbQuery, trendQuery]);
+      trend.rows = (await publicRows(pool,null,trend.rows)).map(({partner_id,...rest})=>rest);
 
       res.json({
         diver: {
@@ -346,20 +360,21 @@ module.exports = function createDiverProfileRouter({
       let dateRange;
       try { dateRange = parseDateRange(req.query); }
       catch (err) { return res.status(err.status || 400).json({ error: err.message }); }
-      const { from: fromDate, to: toDate } = dateRange;
+      const { from: requestedFrom, to: toDate } = dateRange;
 
       const diverRes = await reads.query(
-        "SELECT id, org_id FROM users WHERE id = $1 AND deleted_at IS NULL",
+        "SELECT id, org_id, to_char(date_of_birth + interval '18 years','YYYY-MM-DD') AS adult_from FROM users WHERE id = $1 AND deleted_at IS NULL",
         [req.params.id],
       );
       if (!diverRes.rows.length) {
         return res.status(404).json({ error: serviceText('Diver not found') });
       }
-      if (await profileHiddenFrom(reads, req.user, req.params.id)) {
+      if (await profileHiddenFrom(pool, req.user, req.params.id)) {
         return res.status(404).json({ error: serviceText('Diver not found'), code: "junior_private" });
       }
       const id = req.params.id;
       const orgId = diverRes.rows[0].org_id;
+      const fromDate = publicHistoryStart(req.user, diverRes.rows[0], requestedFrom);
 
       // PER_DIVE shared CTE; FULL_FIELD_RANKING (recent_form,
       // placings, streak, year_over_year) ranks against every
@@ -628,7 +643,7 @@ module.exports = function createDiverProfileRouter({
         },
         event_type_splits: eventTypeSplits,
         year_over_year: yearOverYear,
-        filter: { from_date: fromDate, to_date: toDate },
+        filter: { from_date: requestedFrom, to_date: toDate },
       });
     } catch (err) {
       console.error("[Diver Analytics Error]", err.message);

@@ -544,7 +544,7 @@
     "field_club": "Klubb",
     "delete": {
       "title": "Slett konto",
-      "body": "Fjerner innloggingen din, kontaktinformasjon, innstillinger og koblinger til andre personer. Navnet ditt blir stående på stevnene du faktisk hoppet i (idrettshistorikk). Hvis du registrerer deg på nytt senere, kan du kreve disse oppføringene tilbake fra den nye profilen.",
+      "body": "Fjern påloggingsinformasjonen og de personlige opplysningene dine. Navnet ditt vil bli skjult på resultater.",
       "action": "Slett kontoen min…",
       "dialog_title": "Er du sikker?",
       "dialog_password_label": "Bekreft med passordet ditt",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Fjernes:",
       "dialog_what_goes_items": "Innlogging og passord, kontakt-e-post, fødselsdato, kjønn og nasjonalitet, push-abonnementer, dashbordinnstillinger, rolletildelinger, klubb- og regionadministratorroller, trener-hopper-koblinger, offentlig profil-slug.",
       "dialog_what_stays": "Beholdes:",
-      "dialog_what_stays_items": "Navnet ditt på hoppene du konkurrerte i, dommerpanelene du satt i og stevnene du var med i. Logginnslag du utløste (slettes ved den vanlige 30-dagers rotasjonen).",
-      "confirmation_toast": "Konto slettet. Konkurransehistorikken din er anonymisert. Logg inn med en ny konto for å hente den tilbake senere.",
+      "dialog_what_stays_items": "Konkurranseresultater og revisjonsopptegnelser. Kvalifiserte voksne kan gjøre krav på oppføringer i 30 dager ved å bruke samme bekreftede e-postadresse, navn og organisasjon.",
+      "confirmation_toast": "Konto slettet. Navnet ditt er skjult på resultater.",
       "password_wrong": "Feil passord",
       "deleting": "Sletter…",
       "last_org_admin": "Du er den siste administratoren i organisasjonen din, så kontoen din kan ikke slettes ennå. Utnevn en annen administrator først, eller skriv til {email}, så hjelper vi deg."
@@ -727,7 +727,7 @@
       "tfa_q": "Hvordan slår jeg på tofaktorautentisering?",
       "tfa_a": "Åpne <strong>Min profil</strong> → <strong>Sikkerhet</strong> → <strong>Tofaktorautentisering</strong> og skann QR-koden med autentiseringsappen din (1Password, Authy, Google Authenticator). Lagre gjenopprettingskodene et trygt sted — de er den eneste veien inn igjen hvis du mister telefonen.",
       "account_q": "Hvordan endrer jeg e-post eller passord, eller sletter kontoen min?",
-      "account_a": "Alt sammen under <strong>Min profil</strong>: bytt e-post eller passord øverst, og <strong>Slett kontoen min</strong> ligger nederst. En ny e-postadresse må bekreftes før den tas i bruk. Sletting av kontoen er permanent og fjerner innloggingen og personopplysningene dine; navnet ditt blir stående på resultatene fra stevnene du deltok i, som idrettshistorikk. Må et resultat fjernes helt, skriv til {email}.",
+      "account_a": "Åpne Min profil for å endre opplysningene dine, administrere offentlige resultater eller velge Slett kontoen min. Kontakt {email} for å få hjelp.",
       "records_q": "Hvordan fungerer rekorder?",
       "records_a": "Rekordene holder seg oppdatert av seg selv. Så snart siste dommer har bedømt et individuelt stup, sammenligner DivingHQ det med stuperens klubb-, regions-, nasjonale og kontinentale rekorder, delt i kvinner og menn, og erstatter hver rekord stupet slår. Alle rekordlistene finnes på siden {records_link}, uten innlogging. En liste står som uoffisiell til det styrende organet har gjort krav på den på DivingHQ, og de samme resultatene blir offisielle så snart et krav er godkjent. Personlige rekorder står på profilen til hver stuper."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Slett profilen",
     "withdraw": "Trekk tilbake",
     "remove_title": "Slette profilen til {name}?",
-    "remove_body": "Profilen deres slettes. Hvis de har stupt i et stevne, blir navnet deres stående i de resultatene.",
+    "remove_body": "Profilen deres blir slettet, og navnet deres er skjult i søkeresultatene.",
     "withdraw_title": "Trekke tilbake {name}?",
     "withdraw_body": "Forespørselen avbrytes, og ingenting blir lagret.",
     "removed": "Fjernet.",

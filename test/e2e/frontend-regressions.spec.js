@@ -529,7 +529,7 @@ test("A6-15 a member's view of a meet isn't cached under the anonymous key", asy
     await page.goto(`/meet/${meet.id}`);
     await expect(page.getByText("B6 Cache Meet").first()).toBeVisible();
     const keys = () => page.evaluate(() => new Promise((resolve) => {
-      const req = indexedDB.open("dive-recorder-cache", 1);
+      const req = indexedDB.open("dive-recorder-cache");
       req.onsuccess = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains("api")) return resolve([]);
@@ -548,10 +548,11 @@ test("A6-15 a member's view of a meet isn't cached under the anonymous key", asy
 
 // The anonymous cache moved from 'anon:' to 'anon-v2:' and the old entries
 // were left behind on every device that never signs in. Opening the cache
-// drops them now, and only them.
+// now clears every pre-privacy API snapshot, including member results.
 test("entries under the old anonymous cache key are dropped when the cache opens", async ({ page }) => {
   await quiet(page);
-  await page.goto("/login");
+  // Model the old schema before the current SPA can open its cache.
+  await page.goto("/api/health");
   const kept = ["anon-v2:/api/kept-anonymous", "5d0c6a4e-1111-4222-8333-:/api/kept-member"];
   await page.evaluate((keep) => new Promise((resolve, reject) => {
     const req = indexedDB.open("dive-recorder-cache", 1);
@@ -569,9 +570,10 @@ test("entries under the old anonymous cache key are dropped when the cache opens
   }), kept);
 
   const keys = () => page.evaluate(() => new Promise((resolve) => {
-    const req = indexedDB.open("dive-recorder-cache", 1);
+    const req = indexedDB.open("dive-recorder-cache");
     req.onsuccess = () => {
       const all = req.result.transaction("api", "readonly").objectStore("api").getAllKeys();
+      req.result.close();
       all.onsuccess = () => resolve(all.result.map(String));
       all.onerror = () => resolve([]);
     };
@@ -583,9 +585,9 @@ test("entries under the old anonymous cache key are dropped when the cache opens
   await page.goto("/scoreboard");
   await expect.poll(async () => (await keys()).filter((k) => k.startsWith("anon:"))).toEqual([]);
   const after = await keys();
-  for (const key of kept) expect(after).toContain(key);
-  // And the page's own anonymous read went in under the new key.
-  await expect.poll(async () => (await keys()).some((k) => k === "anon-v2:/api/archive")).toBe(true);
+  for (const key of kept) expect(after).not.toContain(key);
+  // A withdrawal must also be respected on the next visit.
+  expect(after).not.toContain("anon-v2:/api/archive");
 });
 
 // ---------------------------------------------------------------------
