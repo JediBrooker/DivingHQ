@@ -50,15 +50,18 @@ for (const height of [3, 10])
     await expect(page.getByTestId('dd')).toHaveText(height === 3 ? '3.1' : '3.0')
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
     await page.keyboard.down('Space')
-    await page.clock.runFor(height === 3 ? 4000 : 2275)
+    await elapse(page, height === 3 ? 4000 : 2275)
     await page.keyboard.up('Space')
     await page.keyboard.down('p')
-    await page.clock.runFor(height === 3 ? 4630 : 5110)
+    await elapse(page, height === 3 ? 4630 : 5110)
     await expect(page.getByText('Release Pike in green.')).toBeVisible()
     await page.keyboard.up('p')
-    await page.clock.runFor(3800)
+    await elapse(page, 3800)
     await expect(page.getByTestId('result')).toContainText('Vertical entry!')
     await expect(page.getByTestId('result')).toBeVisible()
+    // The last step can mount the scorecard. Click on a new frame so Vue
+    // doesn't discard an event timestamped before the handler was mounted.
+    await page.clock.runFor(32)
     await page.getByRole('button', { name: 'Replay', exact: true }).click()
     await expect(page.getByRole('slider')).toBeVisible()
     await page.clock.runFor(750)
@@ -74,7 +77,7 @@ for (const height of [3, 10])
     await page.clock.runFor(32)
     await page.getByText('Same take-off').click()
     await expect(page.getByTestId('pike')).toBeEnabled()
-    await page.clock.runFor(1100)
+    await elapse(page, 1100)
     await page.keyboard.down('p')
     await page.clock.runFor(500)
     await page.keyboard.press('Escape')
@@ -95,7 +98,7 @@ test('Releasing Pike outside the pad opens the dive and extends the arms automat
     const rect = await page.getByTestId(pad).boundingBox()
     await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
     await page.mouse.down()
-    await page.clock.runFor(ms)
+    await elapse(page, ms)
     await page.mouse.move(rect.x, rect.y - 45)
     await page.mouse.up()
   }
@@ -103,7 +106,7 @@ test('Releasing Pike outside the pad opens the dive and extends the arms automat
   await page.clock.runFor(120)
   await expect(page.getByTestId('pike')).toBeEnabled()
   await hold('pike', 4510)
-  await page.clock.runFor(3800)
+  await elapse(page, 3800)
   await expect(page.getByTestId('result')).toContainText('Vertical entry!')
 })
 
@@ -189,7 +192,7 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     let elapsed = 0
     async function until(tick) {
       const ms = Math.round(((tick + 3 * Math.max(0, tick - launch)) * 1000) / 120)
-      if (ms > elapsed) await page.clock.runFor(ms - elapsed)
+      if (ms > elapsed) await elapse(page, ms - elapsed)
       elapsed = ms
     }
     await page.keyboard.down('Space')
@@ -207,12 +210,13 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     await until(open)
     await expect(page.getByText('Release ' + (key === 't' ? 'Tuck' : 'Pike') + ' in green.')).toBeVisible()
     await page.keyboard.up(key)
-    await page.clock.runFor(3900)
+    await elapse(page, 3900)
     const result = page.getByTestId('result')
     await expect(result).toBeVisible()
     await expect(result).not.toContainText('Failed dive')
     if (twist) await expect(result).toContainText('Twist')
     await expect(picker).toHaveValue(code)
+    await page.clock.runFor(32)
     await page.getByText('Same take-off').click()
     await expect(page.getByTestId(twist ? 'twist' : key === 't' ? 'tuck' : 'pike')).toBeEnabled()
   })
@@ -228,10 +232,10 @@ for (const [height, code, key, action, driveMs, nearWaterMs] of [
     await page.getByLabel('Dive code', { exact: true }).selectOption(code)
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
     await page.keyboard.down('Space')
-    await page.clock.runFor(driveMs)
+    await elapse(page, driveMs)
     await page.keyboard.up('Space')
     await page.keyboard.down(key)
-    await page.clock.runFor(nearWaterMs - driveMs)
+    await elapse(page, nearWaterMs - driveMs)
     const instruction = 'Release ' + action + ' in green.'
     await expect(page.getByText(instruction)).toBeVisible()
     await expect(page.getByTestId(action.toLowerCase())).toHaveClass(/held/)
@@ -240,7 +244,7 @@ for (const [height, code, key, action, driveMs, nearWaterMs] of [
     await page.keyboard.press('Escape')
     await page.keyboard.up(key)
     await page.keyboard.press('Escape')
-    await page.clock.runFor(3000)
+    await elapse(page, 3000)
     await expect(page.getByTestId('result')).toContainText(instruction)
     await page.getByRole('button', { name: 'Replay', exact: true }).click()
     await page.clock.runFor(100)
@@ -284,7 +288,7 @@ test('A stopped armstand earns one restart and a second interruption fails the d
   for (let attempt = 1; attempt <= 2; attempt++) {
     await page.keyboard.down('Space')
     await page.keyboard.down('ArrowLeft')
-    await page.clock.runFor(2000)
+    await elapse(page, 2000)
     await page.keyboard.up('ArrowLeft')
     await page.keyboard.up('Space')
     await expect(card).toBeVisible()
@@ -357,6 +361,9 @@ async function competitionClock(page, match) {
   await page.getByTestId('competition').click()
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
 }
+// Run every simulation tick but paint fewer intermediate frames during long
+// holds. A 250 ms step stays below the 350 ms suspension threshold even on
+// software-rendered WebKit. Short interactions still use the normal clock.
 async function elapse(page, ms) {
   while (ms > 300) {
     await page.clock.fastForward(250)
