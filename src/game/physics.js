@@ -3,7 +3,8 @@ import { technique, progress, turn } from './rotation.js'
 import { recordEntry, contactTrace } from './entry.js'
 import { curve, supportPlan, balance, plantAngles, armstandDrive, motionProfile } from './support.js'
 import { lookupDive } from './catalogue.js'
-import { livePanel } from '../composables/useScoreTrim.js'
+import { launchTrace, observeFlight, entryTrace } from './observations.js'
+import { scoreDive } from './judging.js'
 
 export const HZ = 120
 const gravity = 9.81
@@ -35,6 +36,7 @@ export function start(height, code = '107B') {
   return {
     height,
     code,
+    attempt: 1,
     dive,
     dd: dive.dd,
     plan,
@@ -251,6 +253,7 @@ function launch(s) {
     0.14 * (1 - s.quality)
   const flightTime = (s.vy + Math.sqrt(s.vy ** 2 + 2 * gravity * (s.y - reachLength))) / gravity
   s.entryTick = s.tick + Math.ceil(flightTime * HZ)
+  s.observations = launchTrace(s)
   if (s.pressed) s.pikeTick = s.tick
   if (s.twisting) s.twistTick = s.tick
 }
@@ -382,29 +385,14 @@ export function openingMeter(s) {
   )
 }
 
-// Practice estimate only. The panel arithmetic is DivingHQ's, the continuous
-// execution curve is a game heuristic, not an official deduction schedule.
-function estimate(s) {
+// Coaching uses the unwrapped orientation and the actual input history.
+// The referee and judges receive motion evidence separately.
+function impact(s) {
   // Compare the same trunk line used by the opening cue at the instant
   // the first body part hits the water, even if the hands never reached.
   const line = progress(s, flightPose(s))
   const error = (line - s.target) * toDegrees
   const twistError = (s.twist - s.twistTarget) * toDegrees
-  const failed = Math.abs(error) >= 90 || Math.abs(twistError) >= 90 || s.peakFold < 0.35
-  const cap = failed ? 0 : 10
-  const execution =
-    10 -
-    Math.abs(error) / 10 -
-    Math.abs(twistError) / 10 -
-    2 * (1 - s.quality) -
-    3 * s.fold -
-    2 * (1 - s.peakFold) -
-    1.5 * (1 - s.reach)
-  const awards = [0, -0.35, 0.15, 0.45, -0.2, 0.3, -0.5].map((delta, i) => ({
-    judge_number: i + 1,
-    value: Math.max(0, Math.min(cap, Math.round((execution + delta) * 2) / 2)),
-  }))
-  const { slots, total } = livePanel(awards, 7, 'individual', s.dd)
   let hint = 'clean'
   if (s.twisting) hint = 'twistEarlier'
   else if (s.pressed) hint = 'openHint'
@@ -415,10 +403,7 @@ function estimate(s) {
     error,
     twistError,
     twists: s.twist / (2 * Math.PI),
-    failed,
     hint,
-    slots,
-    points: Number(total.toFixed(2)),
     turns: line / (2 * Math.PI),
   }
 }
@@ -457,7 +442,7 @@ function enter(s, contact, time) {
   s.contactX = contact.x
   s.contactTick = s.tick
   s.phase = 'entry'
-  s.result = estimate(s)
+  s.result = impact(s)
   s.impactSpeed = s.sinkSpeed = gravity * time - s.vy
   s.drift = s.vx
   s.spin = s.momentum / flightPose(s).inertia
@@ -475,6 +460,8 @@ function enter(s, contact, time) {
   if (s.spinSign < 0 && s.rip > 0 && s.openTick !== null) s.save = Math.cos(s.twist) > 0 ? 'knee' : 'pike'
   // Entry speed and the exposed cross-section set the scale of the plume.
   s.splash = (s.impactSpeed / 11) * (0.19 + 0.61 * (1 - s.rip) + 0.48 * s.broadside)
+  const trace = entryTrace(s, submerge)
+  s.result = { ...s.result, trace, ...scoreDive(s.dive, trace, s.attempt) }
 }
 
 // A back or reverse entry carries on rotating backwards. The submerged
@@ -575,8 +562,9 @@ export function step(s, actions = []) {
   // Only input can open or square up. First contact depends on the
   // current joints, including a tuck, pike, or twist held into the water.
   const pose = shape(s, s.tick, flightPose(s))
-  if (s.x < 1.55) {
-    const { clearance } = contactTrace(s, pose)
+  const clearance = s.x < 1.55 ? contactTrace(s, pose).clearance : null
+  observeFlight(s, pose, clearance)
+  if (clearance) {
     for (const key of ['head', 'hand', 'foot']) clearance[key] = Math.min(clearance[key], s.clearance[key])
     s.clearance = clearance
   }

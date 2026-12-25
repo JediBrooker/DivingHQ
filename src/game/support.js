@@ -72,7 +72,8 @@ export function supportPlan(height, technique, code) {
 
 // Fraction of the press from toes down to a straight line. A loss of
 // balance back towards the deck during the lift can bring the feet down
-// again. Practice allows the diver to recover before the push.
+// again. Motion studies can continue the recovery. The practice referee
+// stops a return to the platform.
 export function pressFraction(s) {
   if (s.lossTick == null) return Math.min(1, s.tick / 112)
   const elapsed = s.tick - s.lossTick
