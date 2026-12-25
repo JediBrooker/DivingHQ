@@ -2435,6 +2435,7 @@
     "eliminated": "Eliminated",
     "noSave": "Progress cannot be saved on this device.",
     "newEvent": "New event",
+    "viewLost": "The pool view is unavailable. Try again to continue your dive.",
     "podium": "Podium"
   }
 }

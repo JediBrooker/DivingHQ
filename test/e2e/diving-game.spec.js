@@ -50,15 +50,18 @@ for (const height of [3, 10])
     await expect(page.getByTestId('dd')).toHaveText(height === 3 ? '3.1' : '3.0')
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
     await page.keyboard.down('Space')
-    await page.clock.runFor(height === 3 ? 4000 : 2275)
+    await elapse(page, height === 3 ? 4000 : 2275)
     await page.keyboard.up('Space')
     await page.keyboard.down('p')
-    await page.clock.runFor(height === 3 ? 4630 : 5110)
+    await elapse(page, height === 3 ? 4630 : 5110)
     await expect(page.getByText('Release Pike in green.')).toBeVisible()
     await page.keyboard.up('p')
-    await page.clock.runFor(3800)
+    await elapse(page, 3800)
     await expect(page.getByTestId('result')).toContainText('Vertical entry!')
     await expect(page.getByTestId('result')).toBeVisible()
+    // The last step can mount the scorecard. Click on a new frame so Vue
+    // doesn't discard an event timestamped before the handler was mounted.
+    await page.clock.runFor(32)
     await page.getByRole('button', { name: 'Replay', exact: true }).click()
     await expect(page.getByRole('slider')).toBeVisible()
     await page.clock.runFor(750)
@@ -74,7 +77,7 @@ for (const height of [3, 10])
     await page.clock.runFor(32)
     await page.getByText('Same take-off').click()
     await expect(page.getByTestId('pike')).toBeEnabled()
-    await page.clock.runFor(1100)
+    await elapse(page, 1100)
     await page.keyboard.down('p')
     await page.clock.runFor(500)
     await page.keyboard.press('Escape')
@@ -95,7 +98,7 @@ test('Releasing Pike outside the pad opens the dive and extends the arms automat
     const rect = await page.getByTestId(pad).boundingBox()
     await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
     await page.mouse.down()
-    await page.clock.runFor(ms)
+    await elapse(page, ms)
     await page.mouse.move(rect.x, rect.y - 45)
     await page.mouse.up()
   }
@@ -103,7 +106,7 @@ test('Releasing Pike outside the pad opens the dive and extends the arms automat
   await page.clock.runFor(120)
   await expect(page.getByTestId('pike')).toBeEnabled()
   await hold('pike', 4510)
-  await page.clock.runFor(3800)
+  await elapse(page, 3800)
   await expect(page.getByTestId('result')).toContainText('Vertical entry!')
 })
 
@@ -189,7 +192,7 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     let elapsed = 0
     async function until(tick) {
       const ms = Math.round(((tick + 3 * Math.max(0, tick - launch)) * 1000) / 120)
-      if (ms > elapsed) await page.clock.runFor(ms - elapsed)
+      if (ms > elapsed) await elapse(page, ms - elapsed)
       elapsed = ms
     }
     await page.keyboard.down('Space')
@@ -207,12 +210,13 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     await until(open)
     await expect(page.getByText('Release ' + (key === 't' ? 'Tuck' : 'Pike') + ' in green.')).toBeVisible()
     await page.keyboard.up(key)
-    await page.clock.runFor(3900)
+    await elapse(page, 3900)
     const result = page.getByTestId('result')
     await expect(result).toBeVisible()
     await expect(result).not.toContainText('Failed dive')
     if (twist) await expect(result).toContainText('Twist')
     await expect(picker).toHaveValue(code)
+    await page.clock.runFor(32)
     await page.getByText('Same take-off').click()
     await expect(page.getByTestId(twist ? 'twist' : key === 't' ? 'tuck' : 'pike')).toBeEnabled()
   })
@@ -228,10 +232,10 @@ for (const [height, code, key, action, driveMs, nearWaterMs] of [
     await page.getByLabel('Dive code', { exact: true }).selectOption(code)
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
     await page.keyboard.down('Space')
-    await page.clock.runFor(driveMs)
+    await elapse(page, driveMs)
     await page.keyboard.up('Space')
     await page.keyboard.down(key)
-    await page.clock.runFor(nearWaterMs - driveMs)
+    await elapse(page, nearWaterMs - driveMs)
     const instruction = 'Release ' + action + ' in green.'
     await expect(page.getByText(instruction)).toBeVisible()
     await expect(page.getByTestId(action.toLowerCase())).toHaveClass(/held/)
@@ -240,7 +244,7 @@ for (const [height, code, key, action, driveMs, nearWaterMs] of [
     await page.keyboard.press('Escape')
     await page.keyboard.up(key)
     await page.keyboard.press('Escape')
-    await page.clock.runFor(3000)
+    await elapse(page, 3000)
     await expect(page.getByTestId('result')).toContainText(instruction)
     await page.getByRole('button', { name: 'Replay', exact: true }).click()
     await page.clock.runFor(100)
@@ -284,7 +288,7 @@ test('A stopped armstand earns one restart and a second interruption fails the d
   for (let attempt = 1; attempt <= 2; attempt++) {
     await page.keyboard.down('Space')
     await page.keyboard.down('ArrowLeft')
-    await page.clock.runFor(2000)
+    await elapse(page, 2000)
     await page.keyboard.up('ArrowLeft')
     await page.keyboard.up('Space')
     await expect(card).toBeVisible()
@@ -328,7 +332,9 @@ test.describe('Checkpoint recovery', () => {
     if (await box.getByTestId('skip').isVisible()) await box.getByTestId('skip').click()
     await expect(box.getByTestId('my-turn')).toContainText('407C')
     const order = await box.getByTestId('standing').allTextContents()
-    await page.reload()
+    // Firefox can wait on external resources long after the new document
+    // is interactive. Verify the reloaded game and its saved draw directly.
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('standing')).toHaveText(order)
     await box.getByTestId('my-turn').click()
@@ -342,7 +348,7 @@ test.describe('Checkpoint recovery', () => {
     await expect(page.getByText('Same take-off')).toHaveCount(0)
     await page.getByTestId('to-standings').click()
     await expect(box.getByTestId('standing')).toHaveCount(24)
-    await page.reload()
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('skip')).toBeVisible()
   })
@@ -357,6 +363,9 @@ async function competitionClock(page, match) {
   await page.getByTestId('competition').click()
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
 }
+// Run every simulation tick but paint fewer intermediate frames during long
+// holds. A 250 ms step stays below the 350 ms suspension threshold even on
+// software-rendered WebKit. Short interactions still use the normal clock.
 async function elapse(page, ms) {
   while (ms > 300) {
     await page.clock.fastForward(250)
@@ -471,4 +480,259 @@ test('Watch a rival and finish an unsuccessful preliminary without retries', asy
   await expect(page.getByTestId('advance')).toHaveCount(0)
   await page.getByRole('button', { name: 'New event' }).click()
   await expect(page.getByTestId('start-event')).toBeVisible()
+})
+
+test('A failed canvas can be retried without leaving the game', async ({ page }) => {
+  await page.addInitScript(() => {
+    const create = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (...args) {
+      if (this.closest('.arena') && args[0] === '2d') {
+        HTMLCanvasElement.prototype.getContext = create
+        return null
+      }
+      return create.apply(this, args)
+    }
+  })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await preview(page)
+  const retry = page.getByRole('alert').getByRole('button', { name: 'Try again' })
+  await expect(retry).toBeVisible()
+  await expect(retry).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(retry).toBeHidden()
+  await page.getByTestId('demo').click()
+  await expect(page.getByRole('slider')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Losing the drawing surface mid-dive pauses the hold until the player resumes', async ({ page }) => {
+  await page.clock.install()
+  await preview(page)
+  await page.getByTestId('drive').waitFor()
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+  await page.keyboard.down('Space')
+  await page.clock.runFor(450)
+  await page.locator('.arena canvas').dispatchEvent('contextlost')
+  await page.keyboard.up('Space')
+  await page.clock.fastForward(97000)
+  await page.getByRole('alert').getByRole('button', { name: 'Try again' }).click({ timeout: 3000 })
+  await page.clock.runFor(32)
+  await page.getByText('Resume', { exact: true }).click()
+  await page.clock.runFor(64)
+  await expect(page.getByTestId('drive')).toBeEnabled()
+  await page.keyboard.down('Space')
+  await elapse(page, 3550)
+  await page.keyboard.up('Space')
+  await expect(page.getByTestId('pike')).toBeEnabled()
+})
+
+test('A short landscape phone keeps all four controls and the draw button on screen', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('locale', 'de'))
+  await page.setViewportSize({ width: 320, height: 568 })
+  await preview(page)
+  await page.locator('.picker select').selectOption('5353B')
+  await page.setViewportSize({ width: 568, height: 320 })
+  for (const action of ['drive', 'twist', 'pike', 'demo'])
+    await expect(page.getByTestId(action)).toBeInViewport({ ratio: 1 })
+  await page.getByTestId('competition').click()
+  await page.getByTestId('full').click()
+  await expect(page.getByTestId('start-event')).toBeInViewport({ ratio: 1 })
+  await page.getByTestId('start-event').click()
+  await expect(page.getByTestId('standing')).toHaveCount(24)
+  await expect(page.getByTestId('skip').or(page.getByTestId('my-turn'))).toBeInViewport({ ratio: 1 })
+})
+
+test('Changing reduced motion while practising disables the close-up on the next replay', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await preview(page)
+  await expect(page.getByTestId('demo')).toBeVisible()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByTestId('demo').click()
+  await expect(page.getByRole('button', { name: 'Close-up' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('An ignored press cannot steer a one-finger armstand off balance', async ({ page }) => {
+  await page.clock.install()
+  await preview(page)
+  await page.getByTestId('height-10').click()
+  await page.locator('.picker select').selectOption('6245D')
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+  const drive = page.getByTestId('drive')
+  const box = await drive.boundingBox()
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await drive.dispatchEvent('pointerdown', { button: 2, pointerId: 99, clientX: x + 25 })
+  await page.mouse.move(x + 1, y)
+  await elapse(page, 2025)
+  await page.mouse.up()
+  await expect(page.getByTestId('twist')).toBeEnabled()
+})
+
+test.describe('Unlisted game delivery', () => {
+  test.use({ serviceWorkers: 'block' })
+  const gameAsset = /\/assets\/DivingGameView-[^/]+\.(?:js|css)$/
+
+  test('A missing switch blocks the game before downloading any game assets', async ({ page }) => {
+    const assets = []
+    page.on('request', (r) => {
+      if (gameAsset.test(r.url())) assets.push(r.url())
+    })
+    await page.route('**/api/features', (r) => r.fulfill({ json: {} }))
+    await page.goto('/game')
+    await expect(page.locator('.hero-links')).toBeVisible()
+    expect(assets).toEqual([])
+  })
+
+  test('The scoreboard stays independent of game downloads even when play is enabled', async ({ page }) => {
+    const assets = []
+    page.on('request', (r) => {
+      if (gameAsset.test(r.url())) assets.push(r.url())
+    })
+    await page.route('**/api/features', (r) => r.fulfill({ json: { diving_game: true } }))
+    await page.goto('/scoreboard')
+    await expect(page.locator('.meets-mode')).toBeVisible()
+    expect(assets).toEqual([])
+    await page.goto('/game')
+    await expect(page.getByTestId('competition')).toBeVisible()
+    expect(assets.some((url) => url.endsWith('.js'))).toBe(true)
+  })
+
+  test('The game waits for a slow switch and recovers from a superseded script', async ({ page }) => {
+    const gate = Promise.withResolvers()
+    const scripts = []
+    page.on('request', (request) => {
+      if (gameAsset.test(request.url()) && request.url().endsWith('.js')) scripts.push(request.url())
+    })
+    await page.route('**/api/features', async (route) => {
+      await gate.promise
+      await route.fulfill({ json: { diving_game: true } })
+    })
+    // A real deploy changes both hashes. A second request for the exact
+    // same failed module can stay in WebKit's cache even after a reload.
+    await page.route(
+      '**/game',
+      async (route) => {
+        const response = await route.fetch()
+        const body = (await response.text()).replace(/\/assets\/index-[\w-]+\.js/, '$&?previous')
+        await route.fulfill({ response, body })
+      },
+      { times: 1 },
+    )
+    await page.route(/\/assets\/index-[\w-]+\.js\?previous$/, async (route) => {
+      const response = await route.fetch()
+      const body = (await response.text()).replace(/DivingGameView-[\w-]+\.js/g, 'DivingGameView-old.js')
+      await route.fulfill({ response, body })
+    })
+    const pending = page.waitForRequest('**/api/features')
+    await page.goto('/game', { waitUntil: 'commit' })
+    await pending
+    expect(scripts).toEqual([])
+    gate.resolve()
+    await expect(page.getByTestId('competition')).toBeVisible({ timeout: 10000 })
+    expect(scripts).toHaveLength(2)
+    expect(scripts[0]).toContain('DivingGameView-old.js')
+    expect(scripts[1]).not.toEqual(scripts[0])
+  })
+})
+
+test('A sustained slow display reduces canvas resolution without changing the replay clock', async ({
+  page,
+}) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'devicePixelRatio', { value: 2 }))
+  await page.clock.install()
+  await preview(page)
+  await page.getByTestId('demo').waitFor()
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+  const ratio = () => page.locator('.arena canvas').evaluate((c) => c.width / c.clientWidth)
+  await page.getByTestId('demo').click()
+  await page.clock.fastForward(100)
+  expect(await ratio()).toBeCloseTo(2, 1)
+  for (let i = 0; i < 30; i++) await page.clock.fastForward(40)
+  expect(await ratio()).toBeCloseTo(1, 1)
+  // 1.3 seconds at quarter speed and 120 simulation ticks per second.
+  expect(Number(await page.getByRole('slider').inputValue())).toBeCloseTo(39, 0)
+})
+
+test('Background time does not use up a competition turn or submit any results', async ({ page }) => {
+  const writes = []
+  page.on('request', (r) => {
+    if (['PUT', 'POST', 'PATCH', 'DELETE'].includes(r.method())) writes.push(r.url())
+  })
+  await page.clock.install()
+  await preview(page)
+  await page.getByTestId('competition').click()
+  await page.getByTestId('start-event').click()
+  if (await page.getByTestId('skip').isVisible()) await page.getByTestId('skip').click()
+  await expect(page.getByTestId('my-turn')).toBeVisible()
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+  await page.getByTestId('my-turn').click()
+  const background = (hidden) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+  await background(true)
+  await page.clock.fastForward(120000)
+  await background(false)
+  await page.clock.runFor(100)
+  await expect(page.getByTestId('drive')).toBeDisabled()
+  await page.clock.runFor(750)
+  await expect(page.getByTestId('drive')).toBeEnabled()
+  await page.keyboard.down('Space')
+  await page.clock.runFor(250)
+  await background(true)
+  await page.keyboard.up('Space')
+  await page.clock.fastForward(60000)
+  await background(false)
+  await expect(page.getByText('Resume', { exact: true })).toBeVisible()
+  await page.getByText('Resume', { exact: true }).click()
+  await page.keyboard.press('Space')
+  await elapse(page, 8000)
+  await expect(page.getByTestId('result')).toBeVisible()
+  await page.getByTestId('to-standings').click()
+  await expect(page.getByTestId('standing')).toHaveCount(12)
+  expect(writes).toEqual([])
+})
+
+test('Arabic labels preserve the direction of qualification and the landing area stays clear', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('locale', 'ar'))
+  await page.setViewportSize({ width: 568, height: 320 })
+  await preview(page)
+  await page.getByTestId('drive').waitFor()
+  const advice = await page.locator('.coach').boundingBox()
+  // In landscape the diver enters just beyond the middle of the canvas.
+  expect.soft(advice.x + advice.width).toBeLessThan(284)
+  await page.getByTestId('competition').click()
+  const progression = page.getByText('24 → 18 → 12')
+  await expect(progression).toHaveCSS('direction', 'ltr')
+})
+
+test('Keyboard hints at the edge of a narrow screen remain readable', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await preview(page)
+  await page.getByTestId('reset').focus()
+  await expect(page.getByRole('tooltip', { name: /Reset/ })).toBeInViewport({ ratio: 1 })
+  // WebKit includes buttons in the focus sequence with Option-Tab.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(page.getByTestId('drive')).toBeFocused()
+})
+
+test('Long stage names leave the close button inside the competition dialog', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('locale', 'ru'))
+  await page.setViewportSize({ width: 320, height: 568 })
+  await preview(page)
+  await page.getByTestId('competition').click()
+  await page.getByTestId('full').click()
+  await page.getByTestId('start-event').click()
+  await expect(page.getByTestId('standing')).toHaveCount(24)
+  const cup = page.getByTestId('cup')
+  expect(await cup.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await expect(cup.locator('header button')).toBeInViewport({ ratio: 1 })
 })

@@ -2435,6 +2435,7 @@
     "eliminated": "Kiestél",
     "noSave": "Ezen az eszközön nem menthető az állás.",
     "newEvent": "Új verseny",
+    "viewLost": "A medence nem jeleníthető meg. A műugrás folytatásához próbáld újra.",
     "podium": "Dobogó"
   }
 }

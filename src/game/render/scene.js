@@ -105,16 +105,22 @@ function followHeight(y) {
 
 export function createScene(canvas, seed) {
   const ctx = canvas.getContext('2d')
+  if (!ctx || ctx.isContextLost?.()) return null
   const plate = document.createElement('canvas')
+  const bg = plate.getContext('2d')
+  if (!bg || bg.isContextLost?.()) return null
   let width, height, ratio
+  let pixelLimit = 2
+  let slowFrames = 0
   function resize() {
+    const density = Math.min(window.devicePixelRatio || 1, pixelLimit)
+    if (width === canvas.clientWidth && height === canvas.clientHeight && ratio === density) return
     width = canvas.clientWidth
     height = canvas.clientHeight
-    ratio = Math.min(window.devicePixelRatio || 1, 2)
+    ratio = density
     canvas.width = plate.width = Math.round(width * ratio)
     canvas.height = plate.height = Math.round(height * ratio)
     if (!width || !height) return
-    const bg = plate.getContext('2d')
     bg.scale(ratio, ratio)
     paintArena(bg, width, height, seed)
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -122,6 +128,17 @@ export function createScene(canvas, seed) {
   resize()
   return {
     resize,
+    // At sustained rates below 40 fps spend fewer pixels on the pool.
+    // Stay at this resolution to avoid cycling between quality levels.
+    // Resizing never changes the world scale, input clock, or physics.
+    trackFrame(seconds) {
+      if (ratio <= 1) return
+      slowFrames = seconds > 1 / 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1)
+      if (slowFrames >= 20) {
+        pixelLimit = 1
+        resize()
+      }
+    },
     draw(s, clock, closeUp, orbit = false) {
       if (!width || !height) return
       const water = height * waterline

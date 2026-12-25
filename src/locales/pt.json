@@ -2435,6 +2435,7 @@
     "eliminated": "Eliminação",
     "noSave": "Não é possível guardar o progresso neste dispositivo.",
     "newEvent": "Nova prova",
+    "viewLost": "Não foi possível mostrar a piscina. Tente novamente para continuar o salto.",
     "podium": "Pódio"
   }
 }
