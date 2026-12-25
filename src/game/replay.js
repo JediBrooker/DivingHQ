@@ -2,13 +2,15 @@ import { review } from './referee.js'
 import { gripAfterTwist, twistMeter } from './rotation.js'
 import { start, step, input, HZ, openingMeter, smooth } from './physics.js'
 
+export const replayVersion = 12
+
 export function createRun(height, code = '107B') {
   const state = start(height, code)
   return {
     state,
     frames: [{ ...state }],
     remainder: 0,
-    log: { version: 12, attempt: 1, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
+    log: { version: replayVersion, attempt: 1, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
   }
 }
 

@@ -897,6 +897,19 @@ app.use(require("./routes/features")({
   logger,
 }));
 
+// Replay verification costs more than a read. Keep its per-IP allowance
+// separate from every other public endpoint and honour the game switch.
+app.use(limitRoutes(createSearchLimiter(), require("./routes/game-scores")({
+  pool,
+  gate: features.requireFeature("diving_game"),
+  postLimit: rateLimit({
+    windowMs: 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false,
+    skip: skipWhenDisabled,
+    message: () => ({ error: serviceText('Too many requests, please try again shortly.') }),
+  }),
+})));
+
+
 const payments = require("./lib/stripe")({
   featureEnabled: () => features.enabled("payments"),
 });
