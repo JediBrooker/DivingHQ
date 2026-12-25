@@ -14,6 +14,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
 import { showSuccess, showError } from '@/composables/useNotify'
+import { confirmAction } from '@/composables/useConfirm'
 import LoadError from '@/components/LoadError.vue'
 
 const { t, te } = useI18n()
@@ -131,7 +132,37 @@ function whenLine(flag) {
   return flag.updated_by_name ? `${when} by ${flag.updated_by_name}` : when
 }
 
-onMounted(() => { load(); loadSettings() })
+// Reports contain just the public tag, event, score and public row ID.
+const reports = ref([])
+const reportsFailed = ref(false)
+const reviewing = ref(false)
+async function loadReports() {
+  reportsFailed.value = false
+  try {
+    reports.value = (await auth.apiFetch('/api/admin/game-reports')).reports
+  } catch {
+    reportsFailed.value = true
+  }
+}
+async function review(id, action) {
+  if (reviewing.value) return
+  if (action === 'remove' && !await confirmAction({
+    title: t('game.removeConfirm'), confirmLabel: t('common.delete'), confirmKind: 'danger',
+  })) return
+  reviewing.value = true
+  try {
+    await auth.apiFetch('/api/admin/game-reports/' + id, {
+      method: 'POST', body: JSON.stringify({ action }),
+    })
+    await loadReports()
+  } catch {
+    showError(t('common.load_failed'))
+  } finally {
+    reviewing.value = false
+  }
+}
+
+onMounted(() => { load(); loadSettings(); loadReports() })
 </script>
 
 <template>
@@ -174,6 +205,22 @@ onMounted(() => { load(); loadSettings() })
           {{ $msg('Turning payments on also needs') }} <code>STRIPE_SECRET_KEY</code> {{ $msg('and') }}
           <code>STRIPE_WEBHOOK_SECRET</code> {{ $msg('in the environment. Without them the checkout routes stay dark whatever this switch says.') }}
         </p>
+
+        <div class="ff-head ff-section">
+          <h2 class="ff-h2">{{ $t('game.reports') }} ({{ reports.length }})</h2>
+        </div>
+        <LoadError v-if="reportsFailed" @retry="loadReports" />
+        <div v-for="row in reports" :key="row.id" class="card ff-row">
+          <div class="ff-info">
+            <bdi class="ff-name">{{ row.nickname || row.initials }}</bdi>
+            <p class="ff-meta">
+              {{ $t(row.event[0] === 'w' ? 'records.women' : 'records.men') }} ·
+              {{ row.event.slice(1) }} m · {{ (row.total / 100).toFixed(2) }}
+            </p>
+          </div>
+          <button class="btn btn-ghost btn-sm" :disabled="reviewing" @click="review(row.id, 'keep')">{{ $t('game.keep') }}</button>
+          <button class="btn btn-danger btn-sm" :disabled="reviewing" @click="review(row.id, 'remove')">{{ $t('common.delete') }}</button>
+        </div>
 
         <div v-if="settings.length || settingsFailed" class="ff-head ff-section">
           <h2 class="ff-h2">{{ $t('admin_settings.title') }}</h2>

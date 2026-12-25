@@ -972,87 +972,87 @@ test('Choose the actual five or six rounds before a draw and lock the order', as
   expect(order).toEqual(['205B', '107B', '305B', '405B', '5152B', '5154B'])
 })
 
-test('A guest can inspect the four high score boards without entering a competition', async ({ page }) => {
-  await page.route('**/api/game/high-scores/*', (route) =>
-    route.fulfill({
-      json: {
-        scores: route.request().url().endsWith('m10')
-          ? [
-              { initials: 'ACE', total: 44010 },
-              { initials: 'SEA', total: 44010 },
-              { initials: 'DIP', total: 41200 },
-            ]
-          : [],
-      },
-    }),
-  )
-  await preview(page)
-  await page.getByTestId('competition').click()
-  await page.getByTestId('high-scores').click()
-  await expect(page.getByTestId('score-row')).toHaveCount(0)
-  await page.getByTestId('board-m10').click()
-  await expect(page.getByTestId('score-row')).toHaveCount(3)
-  await expect(page.getByTestId('score-row').first()).toContainText('440.10')
-  await expect(page.getByTestId('score-rank')).toHaveText(['1', '1', '3'])
-  await expect(page.getByTestId('initials')).toHaveCount(0)
-  await page.getByTestId('board-w3').click()
-  await expect(page.getByTestId('score-row')).toHaveCount(0)
-  await page.getByTestId('back-to-event').click()
-  await expect(page.getByTestId('start-event')).toBeDisabled()
-})
-
-test('A completed final is private until the player posts initials, and a network failure can be retried', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== 'chromium', 'Single-clock acceptance case')
-  test.setTimeout(45000)
-  const { demonstration } = await import('../../src/game/replay.js')
-  const { verifyFinal } = await import('../../src/game/highScores.js')
-  const posts = []
-  await page.route('**/api/game/high-scores/*', (route) => {
-    if (route.request().method() === 'GET') return route.fulfill({ json: { scores: [] } })
-    posts.push(route.request().postDataJSON())
-    if (posts.length === 1) return route.abort()
-    return route.fulfill({ json: { posted: true, scores: [{ initials: 'SKY', total: 41520 }] } })
-  })
-  await page.clock.install()
-  await preview(page)
-  await page.getByTestId('competition').click()
-  await page.getByTestId('use-list').click()
-  await page.getByTestId('start-event').click()
-  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
-  for (const code of ['405B', '205B', '305B', '107B', '5152B']) {
-    await skipToPlayer(page)
-    await expect(page.getByTestId('post-final')).toHaveCount(0)
-    await compete(page, demonstration(3, code).log.inputs)
-    await page.getByTestId('to-standings').click()
-  }
-  await skipToPlayer(page)
-  await expect(page.getByTestId('outcome')).toBeVisible()
-  await page.getByTestId('post-final').click()
-  const input = page.getByTestId('initials')
-  await input.fill('a?')
-  await expect(page.getByTestId('post-score')).toBeDisabled()
-  await input.fill('sky')
-  expect(posts.length).toBe(0)
-  await page.getByTestId('post-score').click()
-  await expect(page.getByRole('alert')).toBeVisible()
-  await page.getByTestId('post-score').click()
-  await expect(page.getByTestId('score-row')).toContainText('SKY')
-  await expect(page.getByTestId('score-row')).toContainText('415.20')
-  expect(posts.length).toBe(2)
-  expect(posts[1].initials).toBe('SKY')
-  expect(posts[1].dives.map((d) => d.code)).toEqual(['405B', '205B', '305B', '107B', '5152B'])
-  expect(posts[1].field).toBeUndefined()
-  expect(verifyFinal('w3', posts[1])).toBe(41520)
-  await page.getByTestId('back-to-event').click()
-  await expect(page.getByTestId('post-final')).toHaveCount(0)
-})
-
 test.describe('High score entry', () => {
   // Keep all requests in the page so WebKit routes the POST to the test fixture.
   test.use({ serviceWorkers: 'block' })
-  test('A full name is optional, public only after submission, and wraps on a narrow screen', async ({
+  test('A guest can inspect the four high score boards without entering a competition', async ({ page }) => {
+    await page.route('**/api/game/high-scores/*', (route) =>
+      route.fulfill({
+        json: {
+          scores: route.request().url().endsWith('m10')
+            ? [
+                { id: 'ace', initials: 'ACE', total: 44010 },
+                { id: 'sea', initials: 'SEA', total: 44010 },
+                { id: 'dip', initials: 'DIP', total: 41200 },
+              ]
+            : [],
+        },
+      }),
+    )
+    await preview(page)
+    await page.getByTestId('competition').click()
+    await page.getByTestId('high-scores').click()
+    await expect(page.getByTestId('score-row')).toHaveCount(0)
+    await page.getByTestId('board-m10').click()
+    await expect(page.getByTestId('score-row')).toHaveCount(3)
+    await expect(page.getByTestId('score-row').first()).toContainText('440.10')
+    await expect(page.getByTestId('score-rank')).toHaveText(['1', '1', '3'])
+    await expect(page.getByTestId('initials')).toHaveCount(0)
+    await page.getByTestId('board-w3').click()
+    await expect(page.getByTestId('score-row')).toHaveCount(0)
+    await page.getByTestId('back-to-event').click()
+    await expect(page.getByTestId('start-event')).toBeDisabled()
+  })
+
+  test('A completed final is private until the player posts initials, and a network failure can be retried', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'chromium', 'Single-clock acceptance case')
+    test.setTimeout(45000)
+    const { demonstration } = await import('../../src/game/replay.js')
+    const { verifyFinal } = await import('../../src/game/highScores.js')
+    const posts = []
+    await page.route('**/api/game/high-scores/*', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { scores: [] } })
+      posts.push(route.request().postDataJSON())
+      if (posts.length === 1) return route.abort()
+      return route.fulfill({ json: { posted: true, scores: [{ initials: 'SKY', total: 41520 }] } })
+    })
+    await page.clock.install()
+    await preview(page)
+    await page.getByTestId('competition').click()
+    await page.getByTestId('use-list').click()
+    await page.getByTestId('start-event').click()
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+    for (const code of ['405B', '205B', '305B', '107B', '5152B']) {
+      await skipToPlayer(page)
+      await expect(page.getByTestId('post-final')).toHaveCount(0)
+      await compete(page, demonstration(3, code).log.inputs)
+      await page.getByTestId('to-standings').click()
+    }
+    await skipToPlayer(page)
+    await expect(page.getByTestId('outcome')).toBeVisible()
+    await page.getByTestId('post-final').click()
+    const input = page.getByTestId('initials')
+    await input.fill('a?')
+    await expect(page.getByTestId('post-score')).toBeDisabled()
+    await input.fill('sky')
+    expect(posts.length).toBe(0)
+    await page.getByTestId('post-score').click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await page.getByTestId('post-score').click()
+    await expect(page.getByTestId('score-row')).toContainText('SKY')
+    await expect(page.getByTestId('score-row')).toContainText('415.20')
+    expect(posts.length).toBe(2)
+    expect(posts[1].initials).toBe('SKY')
+    expect(posts[1].dives.map((d) => d.code)).toEqual(['405B', '205B', '305B', '107B', '5152B'])
+    expect(posts[1].field).toBeUndefined()
+    expect(verifyFinal('w3', posts[1])).toBe(41520)
+    await page.getByTestId('back-to-event').click()
+    await expect(page.getByTestId('post-final')).toHaveCount(0)
+  })
+
+  test('A nickname can be posted, reported, and deleted without a member profile', async ({
     page,
   }) => {
     const { createCompetition, currentTurn, record, finishPlayer } =
@@ -1064,22 +1064,29 @@ test.describe('High score entry', () => {
       else finishPlayer(m, t.key, demonstration(3, t.code))
     }
     const posts = []
-    const fullName = 'Zoë O’Neill-Smith'
-    await page.route('**/api/game/high-scores/*', (route) => {
-      if (route.request().method() === 'GET') return route.fulfill({ json: { scores: [] } })
-      posts.push(route.request().postDataJSON())
-      return route.fulfill({
-        json: {
-          posted: true,
-          scores: [
-            { fullName, total: 41520 },
-            { initials: 'ABC', total: 41300 },
-          ],
-        },
-      })
+    const nickname = 'PikeMaster_2026'
+    const row = { id: 'one', nickname, total: 41520 }
+    const requests = []
+    await page.route('**/api/game/high-scores/**', (route) => {
+      const request = route.request()
+      const { pathname, search } = new URL(request.url())
+      const method = request.method()
+      requests.push(method + ' ' + pathname + search)
+      if (method === 'GET') return route.fulfill({ json: { scores: posts.length ? [row] : [] } })
+      const data = request.postDataJSON()
+      if (pathname.endsWith('/report')) {
+        expect(data).toEqual({})
+        return route.fulfill({ status: 204 })
+      }
+      if (pathname.endsWith('/mine') || method === 'DELETE') {
+        expect(data).toEqual({ removalKey: posts[0].removalKey })
+        if (method === 'DELETE') return route.fulfill({ status: 204 })
+        return route.fulfill({ json: { scores: [row] } })
+      }
+      posts.push(data)
+      return route.fulfill({ json: { posted: true, scores: [row] } })
     })
     await page.setViewportSize({ width: 320, height: 660 })
-    // This final is complete. Load it on the first navigation with the real browser clock.
     await page.addInitScript((match) => {
       localStorage.setItem('divinghq.game.competition', JSON.stringify(match))
     }, m)
@@ -1087,19 +1094,42 @@ test.describe('High score entry', () => {
     await page.getByTestId('competition').click()
     await page.getByTestId('post-final').click()
     await expect(page.getByTestId('initials')).toBeVisible()
-    await page.getByTestId('name-mode').click()
-    const input = page.getByTestId('full-name')
+    await expect(page.getByText(/Full name/)).toHaveCount(0)
+    await page.getByTestId('nickname-mode').click()
+    const input = page.getByTestId('nickname')
     await expect(input).toHaveValue('')
-    await expect(page.getByText(/will be public/)).toBeVisible()
-    await input.fill('not@a.name')
-    await expect(page.getByTestId('post-score')).toBeDisabled()
-    await input.fill('  Zoë    O’Neill-Smith ')
+    await expect(input).toHaveAttribute('maxlength', '16')
+    await expect(page.getByText(/Never use your real name/)).toBeVisible()
+    for (const value of ['Real Name', 'not@a.name', 'sh1t']) {
+      await input.fill(value)
+      await expect(page.getByTestId('post-score')).toBeDisabled()
+    }
+    await input.fill(nickname)
     expect(posts).toHaveLength(0)
     await page.getByTestId('post-score').click()
-    await expect(page.getByTestId('score-row').first()).toContainText(fullName)
-    await expect(page.getByTestId('score-row').last()).toContainText('ABC')
-    expect(posts[0].fullName).toBe(fullName)
+    const result = page.getByTestId('score-row')
+    await expect(result).toContainText(nickname)
+    expect(posts[0].nickname).toBe(nickname)
+    expect(posts[0].removalKey).toMatch(/^[a-f0-9]{64}$/)
     expect(posts[0]).not.toHaveProperty('initials')
+    expect(posts[0]).not.toHaveProperty('fullName')
     expect(await page.locator('.arcade').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    for (const period of ['monthly', 'weekly']) {
+      await page.getByTestId('period-' + period).click()
+      await expect(result).toContainText(nickname)
+      expect(requests).toContain('GET /api/game/high-scores/w3?period=' + period)
+    }
+    await page.getByTestId('report-score').click()
+    await page.getByTestId('confirm-score-action').click()
+    await expect(page.getByText('Report received.')).toBeVisible()
+    expect(requests).toContain('POST /api/game/high-scores/w3/one/report')
+    await page.getByTestId('my-scores').click()
+    await page.getByTestId('remove-score').click()
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    expect(requests.some(r => r.startsWith('DELETE'))).toBe(false)
+    await page.getByTestId('remove-score').click()
+    await page.getByTestId('confirm-score-action').click()
+    await expect(result).toHaveCount(0)
+    expect(requests).toContain('DELETE /api/game/high-scores/w3/one')
   })
 })

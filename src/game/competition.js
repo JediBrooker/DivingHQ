@@ -234,6 +234,11 @@ export function restoreCompetition(storage) {
     )
       return null
     if (m.restart != null) playerDive(m)
+    // Earlier versions saved the posted name. Only the success state is needed.
+    if (m.posted && ('fullName' in m.posted || 'initials' in m.posted)) {
+      m.posted = { improved: !!m.posted.improved }
+      saveCompetition(m, storage)
+    }
     return m
   } catch {
     return null
