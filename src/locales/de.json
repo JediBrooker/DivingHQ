@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Sprungtraining",
     "drive": "Absprung",
+    "handoverHint": "Ziehe den Finger zur nächsten Schaltfläche oder halte die nächste Taste gedrückt, bevor du die aktuelle loslässt.",
     "driveHint": "Absprung halten und im grünen Bereich loslassen.",
     "pikeHint": "Beim Abheben {shape} halten.",
     "openHint": "{shape} im grünen Bereich loslassen.",

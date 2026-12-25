@@ -147,7 +147,13 @@ const progress = computed(() => {
 const index = computed(() =>
   stage.value === 'entry' ? steps.value.length : steps.value.indexOf(stage.value),
 )
-const pad = controls(press, release, interrupt)
+const prepared = ref('')
+const nextPad = computed(() => {
+  if (mode.value !== 'live' || paused.value || waiting.value) return
+  if (stage.value === 'drive' || (stage.value === 'twist' && frame.value.twisting))
+    return steps.value[index.value + 1]
+})
+const pad = controls(press, release, interrupt, (action) => (prepared.value = action))
 let lastTime = 0,
   anim,
   observer,
@@ -300,14 +306,39 @@ function steer(direction) {
   const value = direction === 'left' ? 1 : direction === 'right' ? -1 : 0
   if (s.steer !== value) sendInput(direction)
 }
-function balanceTouch(e, action) {
-  if (action !== 'drive' || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+function down(id, action) {
+  advanceLive(performance.now())
+  return pad.down(id, action, action === nextPad.value ? stage.value : null)
+}
+function up(id) {
+  advanceLive(performance.now())
+  pad.up(id)
+}
+function movePointer(e) {
+  const id = e.pointerId
+  const action = pad.action(id)
+  if (!action || !e.currentTarget.hasPointerCapture(id)) return
+  // Crossing the gap does nothing. Entering the next pad with the same
+  // finger releases the old control and starts the new one on one tick.
+  // Drive can still be physically down just after the feet leave the board.
+  const next = steps.value[steps.value.indexOf(action) + 1]
+  if (next && !prepared.value && (next === nextPad.value || next === stage.value)) {
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pad')
+    if (target?.dataset.action === next) {
+      up(id)
+      pad.down(id, next)
+      return
+    }
+  }
+  if (action !== 'drive' || !frame.value.armstand) return
   const dx = e.clientX - originX
+  advanceLive(performance.now())
   steer(Math.abs(dx) < 16 ? 'centre' : dx > 0 ? 'right' : 'left')
 }
 function pointer(event, action) {
-  if (event.button !== 0 || !pad.down(event.pointerId, action)) return
-  event.currentTarget.setPointerCapture(event.pointerId)
+  if (event.button !== 0 || !down(event.pointerId, action)) return
+  // Capture on the row so disabling a completed pad cannot cancel a drag.
+  event.currentTarget.parentElement.setPointerCapture(event.pointerId)
   if (action === 'drive') originX = event.clientX
 }
 function interrupt() {
@@ -348,11 +379,12 @@ function keyboard(e) {
   }
   if (frame.value.armstand && ['ArrowLeft', 'ArrowRight'].includes(e.code) && mode.value === 'live') {
     e.preventDefault()
+    advanceLive(performance.now())
     steer(e.code === 'ArrowLeft' ? 'left' : 'right')
     return
   }
   if (!['Space', 'KeyP', 'KeyT', 'KeyR', 'KeyD', 'Escape', 'ShiftLeft', 'ShiftRight'].includes(e.code)) return
-  if (e.key === 'Shift' && stage.value !== 'twist') return
+  if (e.key === 'Shift' && stage.value !== 'twist' && nextPad.value !== 'twist') return
   e.preventDefault()
   if (e.repeat) return
   if (turn.value && mode.value !== 'replay' && (e.code === 'KeyR' || mode.value === 'review')) return
@@ -378,11 +410,11 @@ function keyboard(e) {
     return
   }
   const shortcuts = { KeyD: 'drive', KeyP: 'pike', KeyT: 'tuck', ShiftLeft: 'twist', ShiftRight: 'twist' }
-  pad.down(e.code, shortcuts[e.code] ?? stage.value)
+  down(e.code, shortcuts[e.code] ?? stage.value)
 }
 function keyup(e) {
+  up(e.code)
   if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') steer('centre')
-  pad.up(e.code)
 }
 function hidden() {
   if (document.hidden || unavailable.value) {
@@ -415,8 +447,19 @@ watch(prefersReducedMotion, (reduce) => {
     paint()
   }
 })
+// Input can arrive between paints. Advance the same fixed-step clock before
+// changing a hold and ignore any older animation timestamp that follows it.
+function advanceLive(now) {
+  if (mode.value !== 'live' || paused.value || waiting.value || hiddenAt != null || now <= lastTime) return
+  const dt = (now - lastTime) / 1000
+  lastTime = now
+  if (dt > 0.35) return interrupt()
+  advancePractice(run, dt, turn.value ? 1 : speed.value)
+  const s = run.state
+  frame.value = { ...s }
+  if (s.phase === 'done' || s.stopped) finish()
+}
 function loop(now) {
-  const dt = Math.max(0, (now - lastTime) / 1000)
   if (turn.value && mode.value === 'ready' && hiddenAt == null) {
     const elapsed = now - signalAt
     signal.value = elapsed >= 0
@@ -424,15 +467,12 @@ function loop(now) {
     if (checkDelay(run, elapsed)) finish()
   }
   if (active.value && !paused.value && !waiting.value && hiddenAt == null) {
-    lastTime = now
+    const dt = Math.max(0, (now - lastTime) / 1000)
     if (dt <= 0.35) renderer.trackFrame(dt)
-    if (dt > 0.35) interrupt()
-    else if (mode.value === 'live') {
-      const s = run.state
-      advancePractice(run, dt, turn.value ? 1 : speed.value)
-      frame.value = { ...s }
-      if (s.phase === 'done' || s.stopped) finish()
-    } else {
+    if (mode.value === 'live') advanceLive(now)
+    else if (dt > 0.35) interrupt()
+    else {
+      lastTime = now
       replayTick.value = Math.min(footage.value.state.tick, replayTick.value + dt * HZ * speed.value)
       frame.value = replayAt(footage.value, replayTick.value)
       if (replayTick.value >= footage.value.state.tick) paused.value = true
@@ -743,13 +783,23 @@ onBeforeUnmount(() => {
     </section>
 
     <footer class="deck">
-      <div class="controls" v-if="mode === 'ready' || mode === 'live'">
+      <div
+        class="controls"
+        v-if="mode === 'ready' || mode === 'live'"
+        @pointermove="movePointer"
+        @pointerup="up($event.pointerId)"
+        @pointercancel="pad.cancel($event.pointerId)"
+        @lostpointercapture="pad.cancel($event.pointerId)"
+      >
         <button
           v-for="(action, i) in steps"
           :key="action"
           class="pad action"
           :data-testid="action"
+          :data-action="action"
           :class="{
+            next: nextPad === action,
+            prepared: prepared === action,
             primary: stage === action,
             held:
               !waiting &&
@@ -758,15 +808,12 @@ onBeforeUnmount(() => {
                 (action === 'twist' && frame.twisting) ||
                 (action === shape && frame.pressed)),
           }"
-          :disabled="paused || action !== stage || (!!turn && mode === 'ready' && !signal)"
+          :disabled="
+            paused || (action !== stage && action !== nextPad) || (!!turn && mode === 'ready' && !signal)
+          "
           @pointerdown.prevent="pointer($event, action)"
-          @pointermove="balanceTouch($event, action)"
-          @pointerup.prevent="pad.up($event.pointerId)"
-          @pointercancel="pad.cancel($event.pointerId)"
-          @lostpointercapture="pad.cancel($event.pointerId)"
           @contextmenu.prevent
-          @keydown.enter.prevent="!$event.repeat && pad.down('Enter', action)"
-          @keyup.enter.prevent="pad.up('Enter')"
+          @keydown.enter.prevent="!$event.repeat && down($event.code, action)"
         >
           <Check v-if="i < index" :size="22" /><component v-else :is="icons[action]" :size="23" />
           <span>{{ labels[action] }}</span
@@ -857,6 +904,7 @@ onBeforeUnmount(() => {
       <div v-if="popup === 'help'" class="help">
         <h2>{{ $t('game.help') }}</h2>
         <p>{{ code }} · {{ diveDescription(dive) }}</p>
+        <p>{{ $t('game.handoverHint') }}</p>
         <div v-if="frame.armstand"><ChevronRight :size="18" />{{ $t('game.balance') }}<kbd>← →</kbd></div>
         <div><ChevronRight :size="18" />{{ $t('game.driveHint') }}<kbd>Space</kbd></div>
         <template v-for="action in steps.slice(1)" :key="action">

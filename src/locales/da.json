@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Udspringstræning",
     "drive": "Afsæt",
+    "handoverHint": "Glid hen på den næste knap, eller hold den næste tast nede, før du slipper den nuværende.",
     "driveHint": "Hold Afsæt nede og slip i det grønne felt.",
     "pikeHint": "Hold {shape} nede ved afsæt.",
     "openHint": "Slip {shape} i det grønne felt.",

@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Trening skokova u vodu",
     "drive": "Odraz",
+    "handoverHint": "Povuci prst do sljedećeg gumba ili drži sljedeću tipku prije nego što otpustiš trenutnu.",
     "driveHint": "Drži Odraz i otpusti u zelenom polju.",
     "pikeHint": "Pri odrazu drži {shape}.",
     "openHint": "Otpusti {shape} u zelenom polju.",

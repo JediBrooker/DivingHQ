@@ -57,6 +57,10 @@ Use the [3 m column of Appendix 9](../../2026-02-18_World-Aquatics_CR-Final.pdf#
 | Twist | Hold **Twist** / Shift to start twisting. Release to square up. | Tilt and arm position redirect rotation. Timing determines how much twist remains as the hands reach the water. |
 | Enter | Release the shape control. The hands leave the legs and the arms extend automatically past the ears. | The arms take time to align. The body keeps rotating, and the water responds to the actual contact sequence. |
 
+**Changing controls.** Only the next action in the sequence can be prepared. The player can hold the next key or button, then release the current one to transfer control on the same simulation tick. Releasing the next key first cancels it. Crossing into the next button with one finger also transfers control. Pausing or losing focus clears physical presses. Holding Twist or the final shape still carries it into the water.
+
+During a twist release, allow the arms to clear the chest before gripping the legs. The simulation uses eight of the twelve ticks it takes to square up. Holding Pike early avoids a gap but leaves the diver free to overtwist if the player releases Twist late.
+
 Keep a stable side view during play with the edge, diver, and water readable. Use a second angle in replay for twisting and lateral drift. Make control areas large, reversible for handedness, and labelled with text. Offer a single-pointer alternative for simultaneous actions. Leave the active diver unobscured. Remove camera shake, rapid cuts, and automatic replays with reduced motion. Show help before the signal and feedback between competition dives.
 
 ## YouTube motion study
@@ -135,6 +139,8 @@ For the six 207C, 307C, and 407C comparisons, check the direction of the legs wh
 **Back and reverse entries.** In the slow-motion replays of [Chen Yiwen’s 205B](https://www.youtube.com/watch?v=NxrM68c-ktE&t=1379s) and [Lian Junjie’s 207C](https://www.youtube.com/watch?v=yMSxteFYh9U&t=1496s), follow the wrists relative to the shoulder as the knees and hips extend. The elbows stay bent through the chest pass. The hands flatten late. The game models a slight arch at hand contact on untwisted entries, about 12–17° of extension between the trunk and legs in the reference runs. This is a side-view approximation. An odd half twist reverses the facing direction, so the hands reach the entry line earlier while the hips finish opening. Article 10.6.1 still describes a straight, vertical entry as the ideal. The arch earns no bonus.
 
 On 5152B, 5154B, and 5156B, check the initial pike about 0.32 s after toe-off. This fold is part of the take-off sequence. The player still controls when to stop twisting, take the final pike, and open for entry.
+
+On a clean forward or inward entry, the diver folds at the hips underwater. Once both feet clear the surface, the path curves with the roll and the hips extend into a glide. The [pike save experiments](https://meetings-archive.aps.org/dfd/2021/a16/1/) informed the choice of movement. The turn rate, drag coefficients, and extension timing are game settings. They still need comparison with underwater footage.
 
 On a clean backwards-rotating entry, the game continues the turn in the same direction through the water. The submerged shoulders start the pull. For an untwisted entry, the chin lifts slightly and the legs stay long until the feet submerge. The knees then bend and extend into the glide. An odd number of half twists reverses the facing, so the diver folds at the hips instead. The game uses the actual orientation at contact. A missed dive keeps its impact angle.
 

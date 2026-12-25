@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Pagsasanay sa diving",
     "drive": "Talon",
+    "handoverHint": "I-slide ang daliri sa susunod na button o pindutin nang matagal ang susunod na key bago bitawan ang kasalukuyan.",
     "driveHint": "Pindutin nang matagal ang Talon at bitawan sa berde.",
     "pikeHint": "Pindutin nang matagal ang {shape} sa pagtalon.",
     "openHint": "Bitawan ang {shape} sa berde.",

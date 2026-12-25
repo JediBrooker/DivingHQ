@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Stuptrening",
     "drive": "Fraspark",
+    "handoverHint": "Skyv fingeren til neste knapp, eller hold neste tast inne før du slipper den du holder inne nå.",
     "driveHint": "Hold Fraspark inne og slipp i det grønne feltet.",
     "pikeHint": "Hold {shape} inne i satsen.",
     "openHint": "Slipp {shape} i det grønne feltet.",

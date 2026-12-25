@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Latihan loncat indah",
     "drive": "Tolakan",
+    "handoverHint": "Geser jari ke tombol berikutnya atau tahan tombol berikutnya sebelum melepaskan tombol saat ini.",
     "driveHint": "Tahan Tolakan dan lepaskan di zona hijau.",
     "pikeHint": "Tahan {shape} saat lepas landas.",
     "openHint": "Lepaskan {shape} di zona hijau.",

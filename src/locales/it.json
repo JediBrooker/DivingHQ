@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Allenamento tuffi",
     "drive": "Spinta",
+    "handoverHint": "Scorri con il dito fino al pulsante successivo oppure tieni premuto il tasto successivo prima di rilasciare quello attuale.",
     "driveHint": "Tieni premuto Spinta e rilascia sul verde.",
     "pikeHint": "Tieni premuto {shape} allo stacco.",
     "openHint": "Rilascia {shape} sul verde.",

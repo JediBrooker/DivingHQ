@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Práctica de saltos",
     "drive": "Impulso",
+    "handoverHint": "Desliza el dedo hasta el siguiente botón o mantén pulsada la siguiente tecla antes de soltar la actual.",
     "driveHint": "Mantén Impulso y suelta en la zona verde.",
     "pikeHint": "Mantén {shape} al despegar.",
     "openHint": "Suelta {shape} en la zona verde.",

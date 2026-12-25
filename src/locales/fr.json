@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Entraînement au plongeon",
     "drive": "Impulsion",
+    "handoverHint": "Glissez le doigt jusqu’au bouton suivant ou maintenez la touche suivante enfoncée avant de relâcher la touche actuelle.",
     "driveHint": "Maintenez Impulsion et relâchez dans le vert.",
     "pikeHint": "Maintenez {shape} à l’envol.",
     "openHint": "Relâchez {shape} dans le vert.",

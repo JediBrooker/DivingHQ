@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Treino de saltos",
     "drive": "Impulsão",
+    "handoverHint": "Deslize o dedo até o próximo botão ou segure a próxima tecla antes de soltar a atual.",
     "driveHint": "Segure Impulsão e solte na zona verde.",
     "pikeHint": "Segure {shape} na saída.",
     "openHint": "Solte {shape} na zona verde.",
