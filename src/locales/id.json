@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Mainkan gim loncat indah",
     "title": "Latihan loncat indah",
     "drive": "Tolakan",
     "handoverHint": "Geser jari ke tombol berikutnya atau tahan tombol berikutnya sebelum melepaskan tombol saat ini.",

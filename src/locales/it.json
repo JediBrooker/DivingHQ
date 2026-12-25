@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Gioca al gioco dei tuffi",
     "title": "Allenamento tuffi",
     "drive": "Spinta",
     "handoverHint": "Scorri con il dito fino al pulsante successivo oppure tieni premuto il tasto successivo prima di rilasciare quello attuale.",

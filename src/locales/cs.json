@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Hrát hru se skoky do vody",
     "title": "Trénink skoků do vody",
     "drive": "Odraz",
     "handoverHint": "Přesuňte prst na další tlačítko nebo podržte další klávesu, než pustíte tu stávající.",

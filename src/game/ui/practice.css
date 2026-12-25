@@ -1,9 +1,7 @@
 .diving-game {
-  --pool-ink:#081c35;
   --pool-panel:#102b47;
   --pool-light:#daedff;
   --pool-cue:#7cfaaf;
-  --pool-action:#35e0cd;
   --pool-glass:#092340db;
   background:var(--pool-ink); color:white; display:flex; flex-direction:column;
   height:100vh; height:100dvh; min-height:280px; isolation:isolate;

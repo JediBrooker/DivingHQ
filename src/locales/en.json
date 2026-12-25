@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Play the diving game",
     "title": "Diving practice",
     "drive": "Drive",
     "handoverHint": "Slide to the next button, or hold the next key before releasing the current one.",

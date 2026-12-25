@@ -7,6 +7,7 @@ import ThemeToggle from '@/components/ThemeToggle.vue'
 import LogoMark from '@/components/LogoMark.vue'
 import FlagAU from '@/components/FlagAU.vue'
 import DemoMeet from '@/components/DemoMeet.vue'
+import DivingGameLink from '@/components/DivingGameLink.vue'
 import FeatureGallery from '@/components/FeatureGallery.vue'
 import StoreBadges from '@/components/StoreBadges.vue'
 import { CircleHelp, CirclePlay } from '@lucide/vue'
@@ -73,6 +74,7 @@ onMounted(() => {
            link underneath, and the footer. -->
       <div class="hero-cta">
         <RouterLink to="/register" class="btn btn-primary btn-lg" data-testid="hero-start-club">{{ $t('home.hero.btn_start_club') }}</RouterLink>
+        <DivingGameLink class="btn-lg" />
         <a class="btn btn-ghost btn-lg demo-link" href="#demo-meet">
           <CirclePlay :size="18" aria-hidden="true" /> {{ $t('home.demo.try') }}
         </a>
@@ -246,6 +248,11 @@ onMounted(() => {
 }
 .hero-cta { display: flex; gap: 0.7rem; flex-wrap: wrap; justify-content: center; }
 .btn-lg { padding: 0.7rem 1.4rem; font-size: 14px; }
+@media (max-width: 480px) {
+  .hero-cta:has(.game-link) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-cta:has(.game-link) .btn { padding-inline: 0.5rem; overflow-wrap: anywhere; }
+  .hero-cta:has(.game-link) .btn-primary, .hero-cta .game-link { grid-column: 1 / -1; }
+}
 .hero-links {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.5rem;
   margin-top: 1.25rem;

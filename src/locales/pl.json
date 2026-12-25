@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Zagraj w skoki do wody",
     "title": "Trening skoków do wody",
     "drive": "Odbicie",
     "handoverHint": "Przesuń palec na następny przycisk lub przytrzymaj kolejny klawisz, zanim puścisz bieżący.",

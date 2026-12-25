@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Laruin ang diving game",
     "title": "Pagsasanay sa diving",
     "drive": "Talon",
     "handoverHint": "I-slide ang daliri sa susunod na button o pindutin nang matagal ang susunod na key bago bitawan ang kasalukuyan.",

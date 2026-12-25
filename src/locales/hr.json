@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Zaigraj igru skokova u vodu",
     "title": "Trening skokova u vodu",
     "drive": "Odraz",
     "handoverHint": "Povuci prst do sljedećeg gumba ili drži sljedeću tipku prije nego što otpustiš trenutnu.",

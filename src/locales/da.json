@@ -2381,6 +2381,7 @@
     }
   },
   "game": {
+    "playGame": "Spil udspringsspillet",
     "title": "Udspringstræning",
     "drive": "Afsæt",
     "handoverHint": "Glid hen på den næste knap, eller hold den næste tast nede, før du slipper den nuværende.",
