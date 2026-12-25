@@ -2435,6 +2435,7 @@
     "eliminated": "Elendin",
     "noSave": "İlerleme bu cihazda kaydedilemiyor.",
     "newEvent": "Yeni yarışma",
+    "viewLost": "Havuz görüntülenemiyor. Atlayışınıza devam etmek için tekrar deneyin.",
     "podium": "Kürsü"
   }
 }

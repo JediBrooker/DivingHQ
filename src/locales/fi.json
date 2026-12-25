@@ -2435,6 +2435,7 @@
     "eliminated": "Pudonnut",
     "noSave": "Edistymistä ei voi tallentaa tällä laitteella.",
     "newEvent": "Uusi kilpailu",
+    "viewLost": "Allasnäkymä ei ole käytettävissä. Jatka hyppyä yrittämällä uudelleen.",
     "podium": "Palkintosijat"
   }
 }

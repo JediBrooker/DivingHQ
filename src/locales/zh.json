@@ -2435,6 +2435,7 @@
     "eliminated": "已淘汰",
     "noSave": "此设备无法保存进度。",
     "newEvent": "新比赛",
+    "viewLost": "无法显示泳池。请重试以继续跳水。",
     "podium": "领奖台"
   }
 }

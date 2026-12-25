@@ -1,5 +1,5 @@
 <script setup>
-import { ref, shallowRef, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import {
   Trophy,
   ListOrdered,
@@ -27,6 +27,7 @@ import { useI18n } from 'vue-i18n'
 import { uiText } from '@/lib/copy.js'
 import LogoMark from '@/components/LogoMark.vue'
 import { diveDescription } from '@/composables/useDiveLabel.js'
+import { useReducedMotion } from '@/composables/useReducedMotion.js'
 import { twistMeter } from '@/game/rotation.js'
 import { catalogue, lookupDive } from '@/game/catalogue.js'
 import {
@@ -75,6 +76,8 @@ function gameText(key, shape = shapeName.value) {
   return t('game.' + key, { shape })
 }
 const canvas = ref(null)
+const unavailable = ref(false)
+const retryView = ref(null)
 const dialog = ref(null)
 const builder = ref(null)
 const popup = ref('')
@@ -89,7 +92,8 @@ const options = computed(() => catalogue.filter((row) => row.height === height.v
 const orbit = ref(false)
 const waiting = ref(false)
 const replayTick = ref(0)
-const closeUp = ref(true)
+const { prefersReducedMotion } = useReducedMotion()
+const closeUp = ref(!prefersReducedMotion.value)
 const demo = ref(false)
 let run = createRun(height.value)
 const footage = shallowRef(null)
@@ -147,10 +151,9 @@ const pad = controls(press, release, interrupt)
 let lastTime = 0,
   anim,
   observer,
-  renderer,
-  reduced
+  renderer
 function paint() {
-  const time = reduced?.matches
+  const time = prefersReducedMotion.value
     ? 0
     : mode.value === 'ready'
       ? performance.now() / 1000
@@ -303,10 +306,9 @@ function balanceTouch(e, action) {
   steer(Math.abs(dx) < 16 ? 'centre' : dx > 0 ? 'right' : 'left')
 }
 function pointer(event, action) {
-  if (action === 'drive') originX = event.clientX
-  if (event.button !== 0) return
+  if (event.button !== 0 || !pad.down(event.pointerId, action)) return
   event.currentTarget.setPointerCapture(event.pointerId)
-  pad.down(event.pointerId, action)
+  if (action === 'drive') originX = event.clientX
 }
 function interrupt() {
   if (!active.value || paused.value) return
@@ -336,7 +338,7 @@ function pointerFocus(e) {
   if (e.detail > 0) e.target.closest('button')?.blur()
 }
 function keyboard(e) {
-  if (popup.value || e.altKey || e.ctrlKey || e.metaKey) return
+  if (unavailable.value || popup.value || e.altKey || e.ctrlKey || e.metaKey) return
   if (e.target.closest('select,input,textarea')) return
   if (e.code === 'Space' && e.target.closest('button:not(.pad)')) return
   if (mode.value === 'replay' && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
@@ -383,24 +385,47 @@ function keyup(e) {
   pad.up(e.code)
 }
 function hidden() {
-  if (document.hidden) {
-    hiddenAt = performance.now()
+  if (document.hidden || unavailable.value) {
+    hiddenAt ??= performance.now()
     interrupt()
-  } else if (hiddenAt != null && turn.value && mode.value === 'ready') {
-    signalAt += performance.now() - hiddenAt
+  } else if (hiddenAt != null) {
+    if (turn.value && mode.value === 'ready') signalAt += performance.now() - hiddenAt
     hiddenAt = null
   }
 }
+function loseView() {
+  renderer = null
+  unavailable.value = true
+  hidden()
+  if (dialog.value.open) dialog.value.close()
+  nextTick(() => retryView.value?.focus())
+}
+function restoreView() {
+  renderer = createScene(canvas.value, run.log.seed)
+  if (!renderer) return loseView()
+  unavailable.value = false
+  hidden()
+  paint()
+  if (popup.value) nextTick(() => dialog.value?.showModal())
+}
+watch(prefersReducedMotion, (reduce) => {
+  if (reduce) {
+    closeUp.value = false
+    orbit.value = false
+    paint()
+  }
+})
 function loop(now) {
   const dt = Math.max(0, (now - lastTime) / 1000)
-  if (turn.value && mode.value === 'ready' && !document.hidden) {
+  if (turn.value && mode.value === 'ready' && hiddenAt == null) {
     const elapsed = now - signalAt
     signal.value = elapsed >= 0
     if (elapsed >= warningAfter) seconds.value = Math.ceil((warningAfter + 60000 - elapsed) / 1000)
     if (checkDelay(run, elapsed)) finish()
   }
-  if (active.value && !paused.value && !waiting.value) {
+  if (active.value && !paused.value && !waiting.value && hiddenAt == null) {
     lastTime = now
+    if (dt <= 0.35) renderer.trackFrame(dt)
     if (dt > 0.35) interrupt()
     else if (mode.value === 'live') {
       const s = run.state
@@ -413,7 +438,7 @@ function loop(now) {
       if (replayTick.value >= footage.value.state.tick) paused.value = true
     }
     paint()
-  } else if (mode.value === 'ready' && !reduced.matches && now - lastTime > 40) {
+  } else if (mode.value === 'ready' && !popup.value && !prefersReducedMotion.value && now - lastTime > 40) {
     lastTime = now
     paint()
   }
@@ -499,11 +524,9 @@ function choose(e) {
   e.target.blur()
 }
 onMounted(() => {
-  reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  closeUp.value = !reduced.matches
-  renderer = createScene(canvas.value, run.log.seed)
+  restoreView()
   observer = new ResizeObserver(() => {
-    renderer.resize()
+    renderer?.resize()
     paint()
   })
   observer.observe(canvas.value)
@@ -524,7 +547,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="diving-game" @click.capture="pointerFocus">
+  <main class="diving-game" :inert="unavailable" @click.capture="pointerFocus">
     <header class="game-nav">
       <RouterLink to="/" class="game-logo" aria-label="DivingHQ">
         <LogoMark :size="32" /><span>DIVING<em>HQ</em></span>
@@ -575,7 +598,7 @@ onBeforeUnmount(() => {
           class="cup-entry"
           :disabled="active"
           :aria-label="$msg('Competition')"
-          v-tip:bottom="$msg('Competition')"
+          v-tip:bottom.fixed="$msg('Competition')"
           @click="show('cup')"
         >
           <Trophy /><span>{{ $t('game.compete') }}</span>
@@ -583,14 +606,14 @@ onBeforeUnmount(() => {
         <button :aria-label="$msg('Dive lists')" @click="show('lists')">
           <ListOrdered /><span>{{ $msg('Dive lists') }}</span>
         </button>
-        <button :aria-label="$t('game.help')" v-tip:bottom="$t('game.help')" @click="show('help')">
+        <button :aria-label="$t('game.help')" v-tip:bottom.fixed="$t('game.help')" @click="show('help')">
           <CircleHelp />
         </button>
       </div>
     </header>
 
     <section class="arena" :aria-label="turn ? $msg('Competition') : $t('game.title')">
-      <canvas ref="canvas" :aria-label="diveDescription(dive)" />
+      <canvas ref="canvas" :aria-label="diveDescription(dive)" @contextlost="loseView" />
       <div class="overlay">
         <div class="identity">
           <div>
@@ -635,7 +658,7 @@ onBeforeUnmount(() => {
             v-if="!turn"
             data-testid="reset"
             :aria-label="$msg('Reset')"
-            v-tip:bottom="$msg('Reset') + ' (R)'"
+            v-tip:bottom.fixed="$msg('Reset') + ' (R)'"
             @click="restart()"
           >
             <RotateCcw />
@@ -846,6 +869,14 @@ onBeforeUnmount(() => {
       </div>
     </dialog>
   </main>
+  <section v-if="unavailable" class="view-recovery" role="alert">
+    <div class="card">
+      <h2>{{ $t('game.title') }}</h2>
+      <p>{{ $t('game.viewLost') }}</p>
+      <button ref="retryView" class="btn btn-primary" @click="restoreView">{{ $t('common.retry') }}</button>
+      <RouterLink to="/" class="btn btn-ghost">DivingHQ</RouterLink>
+    </div>
+  </section>
 </template>
 
 <style scoped src="../game/ui/practice.css"></style>

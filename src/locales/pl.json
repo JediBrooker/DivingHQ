@@ -2435,6 +2435,7 @@
     "eliminated": "Koniec udziału",
     "noSave": "Nie można zapisać postępu na tym urządzeniu.",
     "newEvent": "Nowe zawody",
+    "viewLost": "Nie można wyświetlić basenu. Spróbuj ponownie, aby kontynuować skok.",
     "podium": "Podium"
   }
 }

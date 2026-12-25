@@ -2435,6 +2435,7 @@
     "eliminated": "Élimination",
     "noSave": "La progression ne peut pas être enregistrée sur cet appareil.",
     "newEvent": "Nouvelle épreuve",
+    "viewLost": "Le bassin ne peut pas s’afficher. Réessayez pour poursuivre votre plongeon.",
     "podium": "Écart au podium"
   }
 }

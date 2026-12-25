@@ -184,7 +184,7 @@ async function skip() {
         >
           <component :is="id === 'full' ? Flag : Medal" :size="22" />
           <b>{{ $t(id === 'full' ? 'game.fullEvent' : 'game.quickFinal') }}</b>
-          <span v-if="id === 'full'">24 → 18 → 12</span>
+          <span v-if="id === 'full'" dir="ltr">24 → 18 → 12</span>
           <span v-else>12 {{ $msg('divers') }}</span>
         </button>
       </div>
@@ -347,7 +347,8 @@ async function skip() {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 22px;
+  padding: 22px 22px 0;
+  scroll-padding-bottom: 64px;
   color: var(--fg);
   font-size: 14px;
   max-height: 92dvh;
@@ -373,6 +374,7 @@ h2,
 h2 {
   margin: 0;
   font-size: 23px;
+  overflow-wrap: anywhere;
   justify-content: flex-start;
   letter-spacing: -0.03em;
 }
@@ -397,6 +399,7 @@ button:disabled {
   opacity: 0.55;
 }
 .close {
+  flex: none;
   padding: 7px;
 }
 .events,
@@ -554,6 +557,8 @@ p,
 .labels {
   position: sticky;
   top: 0;
+  overflow-wrap: anywhere;
+  column-gap: 2px;
   font-weight: 600;
   font-size: 12px;
   background: var(--surface-2);
@@ -581,7 +586,12 @@ p,
   display: block;
 }
 footer {
-  padding-top: 4px;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: 8px 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
 }
 footer button {
   min-height: 44px;
@@ -590,8 +600,12 @@ footer .btn-primary {
   flex: 1;
 }
 @media (max-width: 560px) {
+  h2 {
+    font-size: 18px;
+    gap: 6px;
+  }
   .cup {
-    padding: 14px;
+    padding: 14px 14px 0;
     gap: 10px;
   }
   .events {

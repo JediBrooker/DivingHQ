@@ -3,8 +3,9 @@
 export function controls(onDown, onUp, interrupt) {
   const held = new Map()
   function down(id, action) {
-    if (held.has(id) || [...held.values()].includes(action)) return
-    if (onDown(action)) held.set(id, action)
+    if (held.has(id) || [...held.values()].includes(action) || !onDown(action)) return false
+    held.set(id, action)
+    return true
   }
   function up(id) {
     const action = held.get(id)
