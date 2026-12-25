@@ -2423,6 +2423,18 @@
     "unsteady": "Hindi matatag ang pagtayo sa kamay",
     "contact": "Pagsagi sa tabla",
     "footOffset": "Agwat ng pasok ng paa at kamay",
-    "line": "Linya ng katawan"
+    "line": "Linya ng katawan",
+    "compete": "Lumaban",
+    "quickFinal": "Final lamang",
+    "fullEvent": "Buong paligsahan",
+    "contestRules": "Tunay na bilis, walang gabay sa tiyempo o muling pagsubok. I-edit ang mga listahan bago ang bunutan.",
+    "skipAhead": "Lumaktaw",
+    "go": "Simula",
+    "delay": "Babala sa pagkaantala",
+    "qualified": "Kuwalipikado",
+    "eliminated": "Natanggal",
+    "noSave": "Hindi mai-save ang progreso sa device na ito.",
+    "newEvent": "Bagong paligsahan",
+    "podium": "Podium"
   }
 }

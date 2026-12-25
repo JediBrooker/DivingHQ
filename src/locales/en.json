@@ -2423,6 +2423,18 @@
     "unsteady": "Unsteady armstand",
     "contact": "Board contact",
     "footOffset": "Feet from hand entry",
-    "line": "Body line"
+    "line": "Body line",
+    "compete": "Compete",
+    "quickFinal": "Final only",
+    "fullEvent": "Full event",
+    "contestRules": "Real time, with no timing guides or retries. Edit your lists before the draw.",
+    "skipAhead": "Skip ahead",
+    "go": "Go",
+    "delay": "Delay warning",
+    "qualified": "Qualified",
+    "eliminated": "Eliminated",
+    "noSave": "Progress cannot be saved on this device.",
+    "newEvent": "New event",
+    "podium": "Podium"
   }
 }

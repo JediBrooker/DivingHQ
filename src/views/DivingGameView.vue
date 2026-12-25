@@ -1,6 +1,7 @@
 <script setup>
 import { ref, shallowRef, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import {
+  Trophy,
   ListOrdered,
   ChevronDown,
   Rotate3D,
@@ -40,6 +41,21 @@ import {
 import { openingMeter, HZ, clamp } from '@/game/physics.js'
 import { createScene } from '@/game/render/scene.js'
 import { controls } from '@/game/input.js'
+import Competition from '@/game/ui/Competition.vue'
+import {
+  checkDelay,
+  currentTurn,
+  finishPlayer,
+  gap,
+  playerDive,
+  record,
+  restoreCompetition,
+  saveCompetition,
+  table,
+  warningAfter,
+} from '@/game/competition.js'
+import { events } from '@/game/lists.js'
+import { rivalDive } from '@/game/opponents.js'
 import Scorecard from '@/game/ui/Scorecard.vue'
 import ListBuilder from '@/game/ui/ListBuilder.vue'
 
@@ -146,6 +162,88 @@ function paint() {
     mode.value === 'replay' && orbit.value,
   )
 }
+// Competition checkpoints contain completed turns, never practice bests.
+// Keep the practice run aside while an athlete has the arena.
+const meet = ref(restoreCompetition())
+const turn = ref(null)
+const noSave = ref(false)
+const signal = ref(false)
+const seconds = ref(null)
+const player = computed(() => table(meet.value).find((r) => r.id === 0))
+const margin = computed(() => gap(meet.value))
+const stageTitle = computed(
+  () =>
+    ({ preliminary: uiText('Preliminary'), semi: uiText('Semi-Final'), final: uiText('Final') })[
+      meet.value.stage
+    ],
+)
+let practice, signalAt, hiddenAt
+function checkpoint() {
+  noSave.value = !saveCompetition(meet.value)
+}
+function takeTurn() {
+  hide()
+  pad.clear()
+  practice = {
+    run,
+    frame: frame.value,
+    mode: mode.value,
+    demo: demo.value,
+    speed: speed.value,
+    returnToScore,
+  }
+  const m = meet.value
+  const t = currentTurn(m)
+  turn.value = t
+  run = t.id ? rivalDive(m, t) : playerDive(m)
+  height.value = events[m.event].height
+  code.value = t.code
+  speed.value = 1
+  demo.value = false
+  paused.value = false
+  waiting.value = false
+  returnToScore = true
+  footage.value = null
+  mode.value = 'ready'
+  frame.value = run.frames[0]
+  if (t.id) {
+    record(m, t.key, run.state.result.points100)
+    checkpoint()
+    replay()
+  } else {
+    signalAt = performance.now() + 750
+    signal.value = false
+    seconds.value = null
+  }
+  paint()
+}
+function toStandings() {
+  pad.clear()
+  turn.value = null
+  run = practice.run
+  frame.value = practice.frame
+  height.value = run.state.height
+  code.value = run.state.code
+  mode.value = practice.mode
+  demo.value = practice.demo
+  speed.value = practice.speed
+  returnToScore = practice.returnToScore
+  paused.value = false
+  footage.value = null
+  paint()
+  show('cup')
+}
+function finish() {
+  const s = run.state
+  frame.value = { ...s }
+  mode.value = 'review'
+  if (turn.value) {
+    finishPlayer(meet.value, turn.value.key, run)
+    checkpoint()
+  } else if (s.result.points != null)
+    best.value[bestKey.value] = Math.max(best.value[bestKey.value] || 0, s.result.points)
+  pad.clear()
+}
 function restart(h = height.value, chosen = code.value) {
   pad.clear()
   height.value = h
@@ -168,6 +266,7 @@ function sendInput(action) {
 }
 function press(action) {
   if (popup.value || paused.value || mode.value === 'replay') return false
+  if (turn.value && mode.value === 'ready' && !signal.value) return false
   if (waiting.value) {
     if (action !== stage.value) return false
     waiting.value = false
@@ -254,7 +353,9 @@ function keyboard(e) {
   if (e.key === 'Shift' && stage.value !== 'twist') return
   e.preventDefault()
   if (e.repeat) return
+  if (turn.value && mode.value !== 'replay' && (e.code === 'KeyR' || mode.value === 'review')) return
   if (e.code === 'KeyR') {
+    if (turn.value) return
     restart()
     return
   }
@@ -282,23 +383,30 @@ function keyup(e) {
   pad.up(e.code)
 }
 function hidden() {
-  if (document.hidden) interrupt()
+  if (document.hidden) {
+    hiddenAt = performance.now()
+    interrupt()
+  } else if (hiddenAt != null && turn.value && mode.value === 'ready') {
+    signalAt += performance.now() - hiddenAt
+    hiddenAt = null
+  }
 }
 function loop(now) {
   const dt = Math.max(0, (now - lastTime) / 1000)
+  if (turn.value && mode.value === 'ready' && !document.hidden) {
+    const elapsed = now - signalAt
+    signal.value = elapsed >= 0
+    if (elapsed >= warningAfter) seconds.value = Math.ceil((warningAfter + 60000 - elapsed) / 1000)
+    if (checkDelay(run, elapsed)) finish()
+  }
   if (active.value && !paused.value && !waiting.value) {
     lastTime = now
     if (dt > 0.35) interrupt()
     else if (mode.value === 'live') {
       const s = run.state
-      advancePractice(run, dt, speed.value)
+      advancePractice(run, dt, turn.value ? 1 : speed.value)
       frame.value = { ...s }
-      if (s.phase === 'done' || s.stopped) {
-        mode.value = 'review'
-        if (s.result.points != null)
-          best.value[bestKey.value] = Math.max(best.value[bestKey.value] || 0, s.result.points)
-        pad.clear()
-      }
+      if (s.phase === 'done' || s.stopped) finish()
     } else {
       replayTick.value = Math.min(footage.value.state.tick, replayTick.value + dt * HZ * speed.value)
       frame.value = replayAt(footage.value, replayTick.value)
@@ -421,7 +529,13 @@ onBeforeUnmount(() => {
       <RouterLink to="/" class="game-logo" aria-label="DivingHQ">
         <LogoMark :size="32" /><span>DIVING<em>HQ</em></span>
       </RouterLink>
-      <div class="switch heights">
+      <div v-if="turn" class="event-nav">
+        <b>{{ turn.id ? meet.field[turn.id].name : $msg('You') }} · {{ height }} m</b>
+        <span
+          >{{ stageTitle }} · {{ $msg('Round {0}/{1}', turn.round, events[meet.event].preset.length) }}</span
+        >
+      </div>
+      <div v-else class="switch heights">
         <button
           v-for="h in [3, 10]"
           :key="h"
@@ -445,7 +559,27 @@ onBeforeUnmount(() => {
           <b>{{ h }} m</b>
         </button>
       </div>
-      <div class="utilities">
+      <div class="event-nav margin" v-if="turn">
+        <b
+          >{{ $msg('You') }} {{ meet.scores.length ? '#' + player.rank : '—' }} ·
+          {{ (player.total / 100).toFixed(2) }}</b
+        >
+        <span
+          >{{ meet.stage === 'final' ? $t('game.podium') : $msg('cut') }}
+          <bdi dir="ltr">{{ margin > 0 ? '+' : '' }}{{ (margin / 100).toFixed(2) }}</bdi></span
+        >
+      </div>
+      <div v-else class="utilities">
+        <button
+          data-testid="competition"
+          class="cup-entry"
+          :disabled="active"
+          :aria-label="$msg('Competition')"
+          v-tip:bottom="$msg('Competition')"
+          @click="show('cup')"
+        >
+          <Trophy /><span>{{ $t('game.compete') }}</span>
+        </button>
         <button :aria-label="$msg('Dive lists')" @click="show('lists')">
           <ListOrdered /><span>{{ $msg('Dive lists') }}</span>
         </button>
@@ -455,12 +589,12 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <section class="arena" :aria-label="$t('game.title')">
+    <section class="arena" :aria-label="turn ? $msg('Competition') : $t('game.title')">
       <canvas ref="canvas" :aria-label="diveDescription(dive)" />
       <div class="overlay">
         <div class="identity">
           <div>
-            <label v-if="mode === 'ready' || mode === 'review'" class="picker">
+            <label v-if="!turn && (mode === 'ready' || mode === 'review')" class="picker">
               <strong>{{ code }}</strong
               ><ChevronDown :size="20" />
               <select :aria-label="$msg('Dive code')" :value="code" @change="choose">
@@ -477,7 +611,12 @@ onBeforeUnmount(() => {
           <h1>{{ diveDescription(dive) }}</h1>
         </div>
         <div class="tools">
-          <div class="switch speeds" role="group" :aria-label="$t('game.speed')">
+          <div
+            v-if="!turn || mode === 'replay'"
+            class="switch speeds"
+            role="group"
+            :aria-label="$t('game.speed')"
+          >
             <Timer :size="18" />
             <button v-for="n in [0.25, 0.5, 1]" :key="n" :aria-pressed="speed === n" @click="speed = n">
               {{ n }}×
@@ -493,6 +632,7 @@ onBeforeUnmount(() => {
           </button>
           <button
             class="square"
+            v-if="!turn"
             data-testid="reset"
             :aria-label="$msg('Reset')"
             v-tip:bottom="$msg('Reset') + ' (R)'"
@@ -511,10 +651,20 @@ onBeforeUnmount(() => {
         :dive="dive"
         :best="best[bestKey] || 0"
         :tip="result.hint ? gameText(result.hint) : ''"
-        :demo="demo"
+        :demo="demo || !!turn"
+        :competition="!!turn"
         @inspect="inspect"
       />
-      <div v-if="mode === 'ready' || mode === 'live'" class="coach" :class="{ quiet: paused }">
+      <div v-if="turn && mode === 'ready'" class="signal" data-testid="signal" role="status">
+        <span v-if="!signal">{{ $msg('Referee') }} …</span>
+        <span v-else-if="seconds != null">{{ $t('game.delay') }} · {{ seconds }} s</span>
+        <span v-else>{{ $t('game.go') }} · {{ $t('game.drive') }}</span>
+      </div>
+      <div
+        v-else-if="!turn && (mode === 'ready' || mode === 'live')"
+        class="coach"
+        :class="{ quiet: paused }"
+      >
         <div v-if="frame.attempt === 2 && stage === 'drive'" class="instruction">
           {{ $t('game.restart') }} · −2.0
         </div>
@@ -585,7 +735,7 @@ onBeforeUnmount(() => {
                 (action === 'twist' && frame.twisting) ||
                 (action === shape && frame.pressed)),
           }"
-          :disabled="paused || action !== stage"
+          :disabled="paused || action !== stage || (!!turn && mode === 'ready' && !signal)"
           @pointerdown.prevent="pointer($event, action)"
           @pointermove="balanceTouch($event, action)"
           @pointerup.prevent="pad.up($event.pointerId)"
@@ -600,6 +750,7 @@ onBeforeUnmount(() => {
           ><kbd>{{ keys[action] }}</kbd>
         </button>
         <button
+          v-if="!turn"
           class="action watch"
           :disabled="mode !== 'ready' || frame.attempt === 2"
           @click="watchDive"
@@ -610,10 +761,13 @@ onBeforeUnmount(() => {
       </div>
       <div v-else-if="mode === 'review'" class="controls review">
         <button class="action" @click="replay"><Video />{{ $t('game.replay') }}</button>
-        <button v-if="!demo && !frame.stopped" class="action" @click="sameLaunch">
+        <button v-if="!turn && !demo && !frame.stopped" class="action" @click="sameLaunch">
           <Repeat2 />{{ $t('game.again') }}
         </button>
-        <button class="action primary" @click="restart()">
+        <button v-if="turn" class="action primary" data-testid="to-standings" @click="toStandings">
+          <ListOrdered />{{ $msg('Standings') }}
+        </button>
+        <button v-else class="action primary" @click="restart()">
           <RotateCcw />{{
             result.restart ? $t('game.restart') : demo ? $t('game.play', { code }) : $t('common.retry')
           }}
@@ -653,9 +807,21 @@ onBeforeUnmount(() => {
     </footer>
     <dialog
       ref="dialog"
-      :aria-label="popup === 'lists' ? $msg('Dive lists') : $t('game.help')"
+      :aria-label="
+        popup === 'cup' ? $msg('Competition') : popup === 'lists' ? $msg('Dive lists') : $t('game.help')
+      "
       @cancel.prevent="hide"
     >
+      <Competition
+        v-if="popup === 'cup'"
+        v-model="meet"
+        :initial="builder.event[0] + height"
+        :saved="builder.saved"
+        :no-save="noSave"
+        @save="checkpoint"
+        @turn="takeTurn"
+        @close="hide"
+      />
       <ListBuilder
         v-show="popup === 'lists'"
         ref="builder"

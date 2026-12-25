@@ -2423,6 +2423,18 @@
     "unsteady": "Verticale instabile",
     "contact": "Contatto con il trampolino",
     "footOffset": "Distanza tra ingresso di piedi e mani",
-    "line": "Allineamento del corpo"
+    "line": "Allineamento del corpo",
+    "compete": "Gareggia",
+    "quickFinal": "Solo finale",
+    "fullEvent": "Gara completa",
+    "contestRules": "In tempo reale, senza aiuti per il tempismo o altri tentativi. Modifica le liste prima del sorteggio.",
+    "skipAhead": "Salta avanti",
+    "go": "Via",
+    "delay": "Avviso di ritardo",
+    "qualified": "Qualificazione",
+    "eliminated": "Eliminazione",
+    "noSave": "Impossibile salvare i progressi su questo dispositivo.",
+    "newEvent": "Nuova gara",
+    "podium": "Podio"
   }
 }

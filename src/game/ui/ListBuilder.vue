@@ -6,7 +6,7 @@ import { catalogue, lookupDive } from '../catalogue.js'
 import { diveDescription } from '../../composables/useDiveLabel.js'
 import { uiText } from '../../lib/copy.js'
 
-const props = defineProps({ height: Number, current: String })
+const props = defineProps({ height: Number, current: String, fixedEvent: String, locked: Boolean })
 const emit = defineEmits(['save', 'cancel', 'play'])
 const event = ref('w3')
 const saved = Object.fromEntries(Object.entries(events).map(([k, v]) => [k, [...v.preset]]))
@@ -17,7 +17,12 @@ function play(code) {
   resumeDraft = true
   emit('play', height.value, code)
 }
-function edit() {
+function edit(initial) {
+  if (props.fixedEvent) {
+    event.value = props.fixedEvent
+    drafts.value = { [props.fixedEvent]: [...initial] }
+    return
+  }
   event.value = event.value[0] + props.height
   if (resumeDraft) {
     resumeDraft = false
@@ -25,7 +30,7 @@ function edit() {
   }
   drafts.value = Object.fromEntries(Object.entries(saved).map(([id, codes]) => [id, [...codes]]))
 }
-defineExpose({ edit })
+defineExpose({ edit, saved, event })
 const codes = computed(() => drafts.value[event.value] || [])
 const info = computed(() => validateList(event.value, codes.value))
 const height = computed(() => events[event.value].height)
@@ -44,7 +49,7 @@ function move(i, delta) {
   codes.value.splice(i + delta, 0, code)
 }
 function save() {
-  if (!info.value.valid) return
+  if (props.locked || !info.value.valid) return
   for (const [id, list] of Object.entries(drafts.value)) {
     if (validateList(id, list).valid) saved[id] = [...list]
   }
@@ -60,7 +65,7 @@ function save() {
         <X :size="18" />
       </button>
     </div>
-    <div class="events">
+    <div v-if="!fixedEvent" class="events">
       <button
         v-for="(option, id) in events"
         :key="id"
@@ -72,9 +77,15 @@ function save() {
         {{ $t(id[0] === 'w' ? 'records.women' : 'records.men') }} · {{ option.height }} m
       </button>
     </div>
-    <p class="sub">{{ $t('game.choose') }}</p>
-    <div v-for="(code, i) in codes" :key="i" class="row" :class="{ bad: info.duplicates.includes(i) }">
+    <p v-if="!fixedEvent" class="sub">{{ $t('game.choose') }}</p>
+    <div
+      v-for="(code, i) in codes"
+      :key="i"
+      class="row"
+      :class="{ fixed: fixedEvent, bad: info.duplicates.includes(i) }"
+    >
       <button
+        v-if="!fixedEvent"
         class="start"
         :class="{ selected: props.height === height && current === code }"
         :aria-label="$t('game.play', { code })"
@@ -122,7 +133,7 @@ function save() {
       <button class="btn btn-ghost" @click="drafts[event] = [...events[event].preset]">
         {{ $msg('Reset') }}
       </button>
-      <button class="btn btn-primary" :disabled="!info.valid" @click="save">
+      <button class="btn btn-primary" :disabled="locked || !info.valid" @click="save">
         {{ $msg('Save dive list') }}
       </button>
     </div>
@@ -171,6 +182,9 @@ small {
   gap: 4px;
   padding: 6px 0;
   border-top: 1px solid var(--border);
+}
+.row.fixed {
+  grid-template-columns: minmax(0, 1fr) auto auto;
 }
 .start {
   display: grid;

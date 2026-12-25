@@ -2423,6 +2423,18 @@
     "unsteady": "Unsicherer Handstand",
     "contact": "Brett berührt",
     "footOffset": "Abstand zum Eintauchpunkt der Hände",
-    "line": "Körperlinie"
+    "line": "Körperlinie",
+    "compete": "Antreten",
+    "quickFinal": "Nur Finale",
+    "fullEvent": "Ganzer Wettkampf",
+    "contestRules": "In Echtzeit, ohne Zeithilfen oder neue Versuche. Ändere deine Listen vor der Auslosung.",
+    "skipAhead": "Vorspringen",
+    "go": "Los",
+    "delay": "Zeitwarnung",
+    "qualified": "Qualifiziert",
+    "eliminated": "Ausgeschieden",
+    "noSave": "Der Fortschritt kann auf diesem Gerät nicht gespeichert werden.",
+    "newEvent": "Neuer Wettkampf",
+    "podium": "Podium"
   }
 }
