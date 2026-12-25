@@ -1289,6 +1289,6 @@ export {}
 /**
  * GET and POST /api/game/high-scores/:event. Totals are integer hundredths.
  * @typedef {Object} GameHighScores
- * @property {Array<{initials?: string, fullName?: string, total: number}>} scores
- * @property {boolean} [posted] Whether the submission set a new best for this tag.
+ * @property {Array<{id: string, initials?: string, nickname?: string, total: number}>} scores
+ * @property {boolean} [posted] Whether the submission set a new personal best for this tag in any period.
  */

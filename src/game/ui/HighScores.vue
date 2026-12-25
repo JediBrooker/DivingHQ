@@ -1,7 +1,8 @@
 <script setup>
-// The player chooses when to post. Browsing the board sends only the event.
+// All three public boards are anonymous. Only posting or managing a score
+// sends this browser's event-specific removal key, never a member session.
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { ArrowLeft, Trophy, X } from '@lucide/vue'
+import { ArrowLeft, Flag, Trash2, Trophy, X } from '@lucide/vue'
 import { sharedRanks } from '@/lib/standings.js'
 import { events } from '../lists.js'
 import { scoreName } from '../scoreName.js'
@@ -9,21 +10,49 @@ import { scoreName } from '../scoreName.js'
 const props = defineProps({ initial: String, finalEvent: String, entry: Object, posted: Object })
 const emit = defineEmits(['back', 'close', 'posted'])
 const event = ref(props.initial)
+const period = ref('all')
+const mine = ref(false)
 const initials = ref('')
 const named = ref(false)
-const fullName = ref('')
-const name = computed(() => scoreName(fullName.value))
+const nickname = ref('')
+const tag = computed(() => scoreName(named.value ? nickname.value : initials.value, !named.value))
 const scores = ref([])
 const ranked = computed(() => sharedRanks(scores.value))
 const ownFinal = computed(() => props.finalEvent === event.value && props.entry)
-const publicTag = computed(() => ownFinal.value && props.posted)
+const justPosted = ref(false)
 const loading = ref(false)
 const sending = ref(false)
-const error = ref(false)
-const valid = computed(() => (named.value ? !!name.value : /^[A-Z]{3}$/.test(initials.value)))
-const label = (row) => row.fullName ?? row.initials
-const rowKey = (row) => (row.fullName ? 'name:' + row.fullName : row.initials)
+const error = ref('')
+const notice = ref('')
+const confirmId = ref('')
+const key = ref('')
+const label = (row) => row.nickname ?? row.initials
 const points = (n) => (n / 100).toFixed(2)
+const path = computed(() => '/api/game/high-scores/' + event.value)
+const storageKey = computed(() => 'divinghq.game.removal.' + event.value)
+function readKey() {
+  try {
+    const saved = localStorage.getItem(storageKey.value)
+    return /^[0-9a-f]{64}$/.test(saved) ? saved : ''
+  } catch {
+    return ''
+  }
+}
+function ensureKey() {
+  key.value = readKey()
+  if (key.value) return true
+  try {
+    const bytes = crypto.getRandomValues(new Uint8Array(32))
+    const value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    localStorage.setItem(storageKey.value, value)
+    key.value = value
+    return true
+  } catch {
+    // Do not let a player publish a score they cannot later remove.
+    error.value = 'game.noSave'
+    return false
+  }
+}
 function typeTag(e) {
   initials.value = e.target.value
     .toUpperCase()
@@ -31,43 +60,88 @@ function typeTag(e) {
     .slice(0, 3)
   e.target.value = initials.value
 }
+
 let request
 onUnmounted(() => request?.abort())
 async function load(post = false) {
-  if (sending.value || (post && (!ownFinal.value || publicTag.value || !valid.value))) return
+  if (sending.value || (post && (!ownFinal.value || props.posted || !tag.value || !ensureKey()))) return
   request?.abort()
   request = new AbortController()
   const { signal } = request
-  error.value = false
+  error.value = notice.value = confirmId.value = ''
   loading.value = !post
   sending.value = post
   if (!post) scores.value = []
-  const tag = named.value ? { fullName: name.value } : { initials: initials.value }
+  const body = post
+    ? { ...ownFinal.value, [named.value ? 'nickname' : 'initials']: tag.value, removalKey: key.value }
+    : mine.value
+      ? { removalKey: key.value }
+      : null
+  const suffix = mine.value ? '/mine' : period.value === 'all' ? '' : '?period=' + period.value
   try {
-    const res = await fetch('/api/game/high-scores/' + event.value, {
+    const res = await fetch(path.value + suffix, {
       signal,
       credentials: 'omit',
-      ...(post
-        ? {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...ownFinal.value, ...tag }),
-          }
+      ...(body
+        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
         : {}),
     })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    if (!res.ok) throw new Error('score request')
     /** @type {import('@/types').GameHighScores} */
     const data = await res.json()
     if (signal.aborted) return
     scores.value = data.scores
-    if (post) emit('posted', { ...tag, improved: data.posted })
+    if (post) {
+      justPosted.value = true
+      emit('posted', { improved: data.posted })
+    }
   } catch {
-    if (!signal.aborted) error.value = true
+    if (!signal.aborted) error.value = 'common.load_failed'
   } finally {
     if (!signal.aborted) loading.value = sending.value = false
   }
 }
-watch(event, () => load(), { immediate: true })
+function showPeriod(p) {
+  period.value = p
+  mine.value = false
+}
+function toggleConfirm(id) {
+  confirmId.value = confirmId.value === id ? '' : id
+  notice.value = ''
+}
+async function act(id) {
+  if (sending.value || confirmId.value !== id) return
+  sending.value = true
+  error.value = notice.value = ''
+  try {
+    const res = await fetch(path.value + '/' + id + (mine.value ? '' : '/report'), {
+      method: mine.value ? 'DELETE' : 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(mine.value ? { removalKey: key.value } : {}),
+    })
+    if (!res.ok) throw new Error('score action')
+    if (mine.value) {
+      scores.value = scores.value.filter((row) => row.id !== id)
+      justPosted.value = false
+    }
+    notice.value = mine.value ? 'removed' : 'reported'
+    confirmId.value = ''
+  } catch {
+    error.value = 'common.load_failed'
+  } finally {
+    sending.value = false
+  }
+}
+watch(
+  event,
+  () => {
+    key.value = readKey()
+    mine.value = false
+  },
+  { immediate: true },
+)
+watch([event, period, mine], () => load(), { immediate: true })
 </script>
 
 <template>
@@ -105,14 +179,26 @@ watch(event, () => load(), { immediate: true })
         {{ $t(id[0] === 'w' ? 'records.women' : 'records.men') }} · {{ option.height }} m
       </button>
     </div>
-    <div v-if="ownFinal" class="personal">
+    <div class="periods">
+      <button
+        v-for="p in ['all', 'monthly', 'weekly']"
+        :key="p"
+        :data-testid="'period-' + p"
+        class="btn"
+        :aria-pressed="!mine && period === p"
+        :disabled="sending"
+        @click="showPeriod(p)"
+      >
+        {{ $t(`game.${p}`) }}
+      </button>
+    </div>
+    <p v-if="!mine && period !== 'all'" class="period-info">{{ $t('game.utc') }}</p>
+    <div v-if="ownFinal && !mine && (!posted || justPosted)" class="personal">
       <div class="result">
         <b>{{ $msg('Final') }}</b>
         <strong dir="ltr">{{ points(ownFinal.total) }}</strong>
       </div>
-      <p v-if="publicTag" role="status">
-        <bdi>{{ label(publicTag) }}</bdi> · {{ $t(publicTag.improved ? 'game.posted' : 'game.bestKept') }}
-      </p>
+      <p v-if="posted" role="status">{{ $t(posted.improved ? 'game.posted' : 'game.bestKept') }}</p>
       <form v-else @submit.prevent="load(true)">
         <div class="identity-choice">
           <button
@@ -126,28 +212,28 @@ watch(event, () => load(), { immediate: true })
           </button>
           <button
             type="button"
-            data-testid="name-mode"
+            data-testid="nickname-mode"
             class="btn btn-ghost"
             :aria-pressed="named"
             :disabled="sending"
             @click="named = true"
           >
-            {{ $msg('Full name') }}
+            {{ $t('game.nickname') }}
           </button>
         </div>
         <p id="tag-policy">{{ $t('game.publicTag') }}</p>
         <div class="tag" :class="{ named }">
           <input
             v-if="named"
-            v-model="fullName"
-            data-testid="full-name"
+            v-model="nickname"
+            data-testid="nickname"
             class="input"
-            :aria-label="$msg('Full name')"
-            :placeholder="$msg('Full name')"
-            aria-describedby="tag-policy"
-            maxlength="64"
+            :aria-label="$t('game.nickname')"
+            :placeholder="$t('game.nickname')"
+            aria-describedby="tag-policy tag-rule"
+            maxlength="16"
             dir="auto"
-            autocapitalize="words"
+            autocapitalize="off"
             autocomplete="off"
             spellcheck="false"
             :disabled="sending"
@@ -168,38 +254,66 @@ watch(event, () => load(), { immediate: true })
             :disabled="sending"
             @input="typeTag"
           />
-          <button
-            data-testid="post-score"
-            type="submit"
-            class="btn btn-primary"
-            :disabled="!valid || sending"
-          >
+          <button data-testid="post-score" type="submit" class="btn btn-primary" :disabled="!tag || sending">
             {{ $t(sending ? 'common.saving' : 'game.postScore') }}
           </button>
         </div>
+        <p v-if="named" id="tag-rule" class="tag-rule">{{ $t('game.tagRule') }}</p>
+        <p v-if="!tag && (named ? nickname : initials.length === 3)" role="status">{{ $t('game.badTag') }}</p>
       </form>
     </div>
     <div v-if="error" role="alert">
-      {{ $t('common.load_failed') }}
-      <button class="btn btn-ghost" @click="load()">{{ $t('common.retry') }}</button>
+      {{ $t(error) }}
+      <button v-if="!confirmId" class="btn btn-ghost" @click="load()">{{ $t('common.retry') }}</button>
     </div>
+    <button
+      v-if="key"
+      class="btn btn-ghost my-scores"
+      :aria-pressed="mine"
+      :disabled="sending"
+      data-testid="my-scores"
+      @click="mine = !mine"
+    >
+      {{ $t('game.mine') }}
+    </button>
+    <p v-if="notice" role="status">{{ $t(`game.${notice}`) }}</p>
     <div class="scores">
       <div class="line labels">
-        <span>#</span><span>{{ $msg('Diver') }}</span
+        <span>{{ mine ? '' : '#' }}</span><span>{{ $msg('Diver') }}</span
         ><span>{{ $msg('Score') }}</span>
       </div>
       <p v-if="loading" role="status">{{ $t('common.loading') }}</p>
       <p v-else-if="!scores.length && !error">{{ $t('game.noScores') }}</p>
-      <div
-        v-for="(row, i) in scores"
-        :key="rowKey(row)"
-        data-testid="score-row"
-        class="line score"
-        :class="{ first: ranked[i] === 1, mine: publicTag && rowKey(publicTag) === rowKey(row) }"
-      >
-        <span data-testid="score-rank">{{ ranked[i] }}</span>
-        <b dir="auto" :class="{ name: row.fullName }">{{ label(row) }}</b
-        ><strong dir="ltr">{{ points(row.total) }}</strong>
+      <div v-for="(row, i) in scores" :key="row.id" data-testid="score-row">
+        <div class="line score" :class="{ first: !mine && ranked[i] === 1 }">
+          <span data-testid="score-rank">{{ mine ? '' : ranked[i] }}</span>
+          <b dir="auto" :class="{ name: row.nickname }">{{ label(row) }}</b>
+          <strong dir="ltr">{{ points(row.total) }}</strong>
+          <button
+            class="row-action"
+            :disabled="sending"
+            :aria-expanded="confirmId === row.id"
+            :data-testid="mine ? 'remove-score' : 'report-score'"
+            :aria-label="(mine ? $t('common.delete') : $t('game.report')) + ' ' + label(row)"
+            @click="toggleConfirm(row.id)"
+          >
+            <Trash2 v-if="mine" :size="17" /><Flag v-else :size="16" />
+          </button>
+        </div>
+        <div v-if="confirmId === row.id" class="confirm">
+          <span>{{ $t(mine ? 'game.removeConfirm' : 'game.reportConfirm') }}</span>
+          <button class="btn btn-ghost" :disabled="sending" @click="confirmId = ''">
+            {{ $t('common.cancel') }}
+          </button>
+          <button
+            class="btn btn-primary"
+            data-testid="confirm-score-action"
+            :disabled="sending"
+            @click="act(row.id)"
+          >
+            {{ mine ? $t('common.delete') : $t('game.report') }}
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -335,9 +449,9 @@ p {
 .line {
   display: grid;
   align-items: center;
-  grid-template-columns: 12% minmax(0, 1fr) minmax(92px, 21%);
+  grid-template-columns: 8% minmax(0, 1fr) minmax(73px, 20%) 40px;
   column-gap: 6px;
-  padding: 10px 14px;
+  padding: 4px 10px;
 }
 .labels {
   font-weight: 700;
@@ -349,10 +463,10 @@ p {
 .score {
   border-top: 1px solid color-mix(in srgb, var(--pool-light) 15%, transparent);
   font:
-    700 20px ui-monospace,
+    700 18px ui-monospace,
     monospace;
 }
-.line :last-child {
+.line :nth-child(3) {
   justify-self: end;
 }
 .score b {
@@ -362,9 +476,74 @@ p {
 .first {
   color: #ffdc84;
 }
-.mine {
+
+.periods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 12px;
   background: var(--pool-panel);
-  box-shadow: inset 3px 0 var(--pool-action);
+}
+.periods .btn,
+.my-scores,
+.confirm .btn {
+  min-height: 40px;
+  padding: 6px;
+  white-space: normal;
+}
+.periods .btn {
+  background: transparent;
+  color: var(--pool-light);
+}
+.periods .btn[aria-pressed='true'],
+.my-scores[aria-pressed='true'] {
+  background: var(--pool-light);
+  color: var(--pool-ink);
+}
+.period-info {
+  text-align: center;
+  font-size: 12px;
+}
+.tag-rule {
+  padding-top: 6px;
+  color: var(--pool-light);
+  font-size: 13px;
+}
+.row-action {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  background: none;
+  color: var(--pool-light);
+  border: 0;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.row-action:hover,
+.row-action[aria-expanded='true'] {
+  background: var(--pool-panel);
+  color: var(--pool-action);
+}
+.confirm {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px;
+  background: var(--pool-panel);
+  border-radius: 12px;
+}
+.confirm span {
+  flex: 1 1 160px;
+  font-size: 14px;
+}
+.confirm .btn {
+  padding-inline: 10px;
+}
+.arcade button:focus-visible {
+  outline: 2px solid var(--pool-cue);
+  outline-offset: 2px;
 }
 .scores p {
   padding: 26px 8px;
@@ -386,7 +565,7 @@ p {
     display: none;
   }
   .line {
-    padding: 10px 4px;
+    padding: 4px 0;
   }
   .tag.named {
     display: grid;

@@ -36,9 +36,11 @@ Select **Compete** (the trophy), choose an event, and pick **Final only** or **F
 
 ### High scores
 
-Open **Compete → High scores** to see the top ten for each event. After a final, select **Post score** in the standings. Enter three initials or switch to **Full name**. You choose the public name yourself. The game leaves it blank and never copies a profile name. Anyone can use the same name. Only an improvement replaces its best total for that event. Ties share a place.
+Open **Compete → High scores** to see each event’s top ten for all time, this month, or this week. A week starts at 00:00 UTC on Monday and a month starts at 00:00 UTC on the first day. After a final, choose **Post score**, use three initials or a nickname of up to 16 characters, and avoid real names. The server filters both fields, checks the submitted list, replays the inputs, verifies the total in hundredths, and discards the replay. A submission counts in all three periods. Ties share a place.
 
-The game saves the player’s final inputs between turns. A post sends the chosen initials or name, event, dive list, replay version, timed inputs, and total. The server replays the dives and checks the total. It stores the event, public label, and best total only. Until a new draw starts, a failed upload can be retried from the same final. Older checkpoints without the full input history can still finish locally.
+Each browser has a random removal key per event, independent of member accounts. Only its hash is stored on the server. Each browser and label keeps an all-time best and one best for each of the latest week and month played. Only the highest total per case-insensitive label appears in each period. Under **My scores on this browser**, delete a tag’s scores across all three boards, even outside the top ten. Other browsers sharing the label retain their own entries. Anyone sharing the browser can manage these scores. Contact support if the key is lost.
+
+Use the flag beside an entry to send it to system administrators. Under **Feature Flags → Reported game scores**, review each entry and keep or remove it. Repeated reports on one pending entry share a queue item. Reports include no free text or reporter details.
 
 The standalone preview uses a separate SQLite file under `node_modules/.cache`. The hosted board uses PostgreSQL migrations 111 and 112. The game switch controls access to both read and write routes on the website.
 

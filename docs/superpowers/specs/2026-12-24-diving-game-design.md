@@ -186,9 +186,11 @@ Checkpoints contain the seed, submitted lists, stage order, scores in hundredths
 
 ## Arcade high scores
 
-Both final formats use the same four boards. A user chooses an ordered list or loads a saved list before the draw. Each event shows the top ten scores under three initials or a full name. Initials are the default. The optional full name field accepts up to 64 characters, including accents, spaces, apostrophes, and hyphens. The game never reads the player’s profile. Ties share a rank. These public labels are shared across devices. Players can use the board without a DivingHQ account.
+Open **Compete → High scores** to see each event’s top ten for all time, this month, or this week. A week starts at 00:00 UTC on Monday and a month starts at 00:00 UTC on the first day. After a final, choose **Post score**, use three initials or a nickname of up to 16 characters, and avoid real names. The server filters both fields, checks the submitted list, replays the inputs, verifies the total in hundredths, and discards the replay. A submission counts in all three periods. Ties share a place.
 
-On an explicit submission, the server validates the event and list, replays the player’s inputs with the same physics and referee checks, and compares the total in integer hundredths. A pending restart cannot count as a completed dive. Only the highest verified total per event and public label persists. Initials and full names are separate choices. Full names match regardless of case or extra spaces. This check catches edited totals. It cannot distinguish a person’s inputs from a script that generates valid inputs.
+Each browser has a random removal key per event, independent of member accounts. Only its hash is stored on the server. Each browser and label keeps an all-time best and one best for each of the latest week and month played. Only the highest total per case-insensitive label appears in each period. Under **My scores on this browser**, delete a tag’s scores across all three boards, even outside the top ten. Other browsers sharing the label retain their own entries. Anyone sharing the browser can manage these scores. Contact support if the key is lost.
+
+Use the flag beside an entry to send it to system administrators. Under **Feature Flags → Reported game scores**, review each entry and keep or remove it. Repeated reports on one pending entry share a queue item. Reports include no free text or reporter details.
 
 ## Checkable results
 

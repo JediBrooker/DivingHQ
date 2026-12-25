@@ -1,4 +1,5 @@
 // Local guest preview, isolated from meet APIs. No DB or server credentials.
+import { randomUUID } from 'node:crypto'
 import { createServer } from 'vite'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
@@ -9,25 +10,28 @@ import gameScores from '../routes/game-scores.js'
 // live board. The preview keeps its own scores across server restarts.
 mkdirSync('node_modules/.cache', { recursive: true })
 const db = new DatabaseSync('node_modules/.cache/diving-game.sqlite')
-db.exec(`CREATE TABLE IF NOT EXISTS game_high_scores (
-  event TEXT, initials TEXT, total INTEGER, PRIMARY KEY (event, initials)
+// Same portable score queries as PostgreSQL. This private preview owns
+// no accounts and does not publish its scores to the website.
+db.exec(`CREATE TABLE IF NOT EXISTS game_board_scores (
+  id TEXT PRIMARY KEY, event TEXT, owner_hash TEXT, label_key TEXT, initials TEXT, nickname TEXT,
+  total INTEGER, week_start TEXT, week_total INTEGER, month_start TEXT, month_total INTEGER,
+  reported_at TEXT, UNIQUE(event, owner_hash, label_key)
 )`)
-if (
-  !db
-    .prepare('PRAGMA table_info(game_high_scores)')
-    .all()
-    .some((c) => c.name === 'full_name')
-) {
-  db.exec('ALTER TABLE game_high_scores ADD COLUMN full_name TEXT')
+if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='game_high_scores'").get()) {
+  db.function('make_id', () => randomUUID())
+  // Import old local scores without keeping any real names.
+  db.exec(`BEGIN;
+    INSERT INTO game_board_scores(id, event, owner_hash, label_key, initials, nickname, total)
+    SELECT make_id(), event, 'legacy', coalesce(lower(initials), hex(randomblob(16))), initials,
+      CASE WHEN initials IS NULL THEN 'Diver' || hex(randomblob(4)) END, total FROM game_high_scores;
+    DROP TABLE game_high_scores;
+    COMMIT;`)
 }
-// SQLite's built-in lower() only handles ASCII.
-db.function('lower', { deterministic: true }, (name) => name?.toLowerCase() ?? null)
-db.exec('CREATE UNIQUE INDEX IF NOT EXISTS game_high_scores_name ON game_high_scores(event,lower(full_name))')
 const pool = {
   query(sql, values) {
     const args = Object.fromEntries(values.map((v, i) => ['$' + (i + 1), v]))
     const statement = db.prepare(sql)
-    return sql.startsWith('SELECT')
+    return sql.trimStart().startsWith('SELECT')
       ? { rows: statement.all(args) }
       : { rowCount: statement.run(args).changes }
   },
