@@ -2384,8 +2384,8 @@
     "title": "Pagsasanay sa diving",
     "drive": "Talon",
     "driveHint": "Pindutin nang matagal ang Talon at bitawan sa berde.",
-    "pikeHint": "Pindutin nang matagal ang Pike sa pagtalon.",
-    "openHint": "Bitawan ang Pike sa berde.",
+    "pikeHint": "Pindutin nang matagal ang {shape} sa pagtalon.",
+    "openHint": "Bitawan ang {shape} sa berde.",
     "later": "Bumuka nang mas huli.",
     "earlier": "Bumuka nang mas maaga.",
     "clean": "Tuwid ang pasok!",
@@ -2398,10 +2398,16 @@
     "groups": "Magdagdag ng nawawalang grupo",
     "up": "Itaas",
     "down": "Ibaba",
-    "only": "107B lang ang malalaro sa pagsasanay.",
     "entry": "Pagpasok",
     "speed": "Bilis",
     "zoom": "Malapitang tingin",
-    "demo": "Panoorin ang 107B"
+    "demo": "Panoorin ang {code}",
+    "tuck": "Tiklupin",
+    "twist": "Pilipit",
+    "holdHint": "Pindutin nang matagal ang {shape} ngayon.",
+    "play": "Sanayin ang {code}",
+    "choose": "Pindutin ang ▶ sa tabi ng dive para magsanay.",
+    "angle": "Baguhin ang anggulo ng kamera",
+    "balance": "Magbalanse gamit ang ← → o mag-slide sa pindutan ng pagtalon."
   }
 }

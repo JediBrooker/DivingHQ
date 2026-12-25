@@ -2384,8 +2384,8 @@
     "title": "Uimahyppyharjoittelu",
     "drive": "Ponnista",
     "driveHint": "Pidä Ponnista painettuna ja vapauta vihreällä.",
-    "pikeHint": "Pidä Taitto painettuna irrotessa.",
-    "openHint": "Vapauta Taitto vihreällä.",
+    "pikeHint": "Pidä {shape} painettuna irrotessa.",
+    "openHint": "Vapauta {shape} vihreällä.",
     "later": "Avaa myöhemmin.",
     "earlier": "Avaa aiemmin.",
     "clean": "Pystysuora veteenmeno!",
@@ -2398,10 +2398,16 @@
     "groups": "Lisää puuttuva ryhmä",
     "up": "Siirrä ylös",
     "down": "Siirrä alas",
-    "only": "Vain hyppyä 107B voi harjoitella.",
     "entry": "Veteenmeno",
     "speed": "Nopeus",
     "zoom": "Lähikuva",
-    "demo": "Katso 107B"
+    "demo": "Katso {code}",
+    "tuck": "Kerä",
+    "twist": "Kierre",
+    "holdHint": "Pidä {shape} nyt painettuna.",
+    "play": "Harjoittele {code}",
+    "choose": "Harjoittele painamalla hypyn vieressä ▶.",
+    "angle": "Vaihda kuvakulmaa",
+    "balance": "Tasapainota nuolilla tai vetämällä ponnistuspainiketta."
   }
 }

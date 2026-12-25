@@ -2384,8 +2384,8 @@
     "title": "Trening skokova u vodu",
     "drive": "Odraz",
     "driveHint": "Drži Odraz i otpusti u zelenom polju.",
-    "pikeHint": "Pri odrazu drži Sklonjeno.",
-    "openHint": "Otpusti Sklonjeno u zelenom polju.",
+    "pikeHint": "Pri odrazu drži {shape}.",
+    "openHint": "Otpusti {shape} u zelenom polju.",
     "later": "Otvori se kasnije.",
     "earlier": "Otvori se ranije.",
     "clean": "Okomit ulazak!",
@@ -2398,10 +2398,16 @@
     "groups": "Dodaj skupinu koja nedostaje",
     "up": "Pomakni gore",
     "down": "Pomakni dolje",
-    "only": "Na treningu možeš izvesti samo 107B.",
     "entry": "Ulazak",
     "speed": "Brzina",
     "zoom": "Krupni plan",
-    "demo": "Pogledaj 107B"
+    "demo": "Pogledaj {code}",
+    "tuck": "Zgrčeno",
+    "twist": "Vijak",
+    "holdHint": "Sada drži {shape}.",
+    "play": "Vježbaj {code}",
+    "choose": "Pritisni ▶ uz skok za vježbu.",
+    "angle": "Promijeni kut kamere",
+    "balance": "Održavaj ravnotežu strelicama ili klizanjem po gumbu odraza."
   }
 }

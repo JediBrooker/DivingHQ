@@ -2384,8 +2384,8 @@
     "title": "Sprungtraining",
     "drive": "Absprung",
     "driveHint": "Absprung halten und im grünen Bereich loslassen.",
-    "pikeHint": "Beim Abheben Hechte halten.",
-    "openHint": "Hechte im grünen Bereich loslassen.",
+    "pikeHint": "Beim Abheben {shape} halten.",
+    "openHint": "{shape} im grünen Bereich loslassen.",
     "later": "Später öffnen.",
     "earlier": "Früher öffnen.",
     "clean": "Senkrecht eingetaucht!",
@@ -2398,10 +2398,16 @@
     "groups": "Fehlende Gruppe hinzufügen",
     "up": "Nach oben",
     "down": "Nach unten",
-    "only": "Im Training ist nur 107B spielbar.",
     "entry": "Eintauchen",
     "speed": "Tempo",
     "zoom": "Nahaufnahme",
-    "demo": "107B ansehen"
+    "demo": "{code} ansehen",
+    "tuck": "Hocke",
+    "twist": "Schraube",
+    "holdHint": "Jetzt {shape} halten.",
+    "play": "{code} üben",
+    "choose": "Zum Üben neben dem Sprung auf ▶ drücken.",
+    "angle": "Kamerawinkel wechseln",
+    "balance": "Mit ← → oder durch Wischen auf der Absprungtaste ausgleichen."
   }
 }

@@ -90,3 +90,462 @@ test('A clean entry produces a smaller surface disturbance than a broadside impa
     assert.ok(miss.splash > 3 * clean.splash && clean.splash > 0)
   }
 })
+
+// Input recordings, in 120 Hz ticks. Release Drive and hold the next pad,
+// optionally release Twist and grip the legs, then release the shape pad.
+// Keep these independent of the live meters so a drift in timing is visible.
+const recordings = {
+  3: {
+    '107B': [480, 635],
+    '109C': [480, 641],
+    '205B': [242, 382],
+    '207C': [242, 390],
+    '305B': [480, 632],
+    '307C': [480, 634],
+    '405B': [236, 383],
+    '407B': [236, 387],
+    '407C': [236, 385],
+    '5152B': [480, 610, 618, 645],
+    '5154B': [480, 622, 630, 657],
+    '5156B': [480, 631, 639, 661],
+    '5353B': [480, 564, 572, 638],
+  },
+  10: {
+    '107B': [273, 439],
+    '109C': [273, 438],
+    '207B': [215, 382],
+    '207C': [215, 368],
+    '305C': [215, 353],
+    '307C': [215, 371],
+    '407C': [221, 359],
+    '5253B': [215, 310, 318, 383],
+    '5255B': [215, 336, 344, 382],
+    '6243D': [243, 338, 346, 371],
+    '6245D': [243, 359, 367, 402],
+  },
+}
+
+let createRun, command, advance, retryFlight, orientation, catalogue, step
+before(async () => {
+  ;({ createRun, command, advance, retryFlight } = await import('../src/game/replay.js'))
+  ;({ orientation } = await import('../src/game/rotation.js'))
+  ;({ catalogue } = await import('../src/game/catalogue.js'))
+  ;({ step } = await import('../src/game/physics.js'))
+})
+
+function play(height, code, ticks = recordings[height][code]) {
+  const run = createRun(height, code)
+  function at(tick, action) {
+    advance(run, (tick - run.state.tick) / HZ)
+    command(run, action)
+  }
+  at(ticks[0], 'driveUp')
+  if (ticks.length === 4) {
+    at(ticks[0], 'twist')
+    at(ticks[1], 'square')
+  }
+  at(ticks.at(-2), code.endsWith('C') ? 'tuck' : 'pike')
+  at(ticks.at(-1), 'open')
+  advance(run, 4)
+  return run
+}
+
+test('Every selectable height and code has a playable recording', () => {
+  assert.equal(catalogue.length, Object.values(recordings).flatMap(Object.keys).length)
+  for (const { height, code } of catalogue) assert.ok(recordings[height][code], height + ' m ' + code)
+  assert.throws(() => createRun(3, '6245D'), RangeError)
+  assert.throws(() => createRun(10, '5152B'), RangeError)
+})
+
+function distance(a, b) {
+  return Math.hypot(...a.map((v, i) => v - b[i]))
+}
+
+for (const [h, traces] of Object.entries(recordings))
+  for (const code of Object.keys(traces))
+    test(h + ' m ' + code + ' holds the declared shape and enters hands first', () => {
+      const height = Number(h)
+      const { frames, state: s, log } = play(height, code)
+      const demo = demonstration(height, code)
+      assert.deepEqual(log, demo.log)
+      assert.deepEqual(demo.state.result, s.result)
+      assert.equal(s.phase, 'done')
+      assert.equal(s.code, code)
+      assert.equal(s.peakFold, 1)
+      assert.ok(Math.abs(s.result.error) < 5 && Math.abs(s.result.twistError) < 8)
+      assert.ok(s.result.points > 0 && s.result.points <= s.dd * 30)
+      const release = frames[s.launchTick]
+      assert.equal(release.twist, 0)
+      assert.equal(release.tilt, 0)
+      assert.equal(release.momentum, s.momentum)
+      assert.equal(s.running, s.dive.direction === 1 || (s.dive.direction === 3 && height === 3))
+      assert.equal(s.facing, [1, 3].includes(s.dive.direction) ? 1 : -1)
+      assert.equal(Math.sign(s.momentum), [1, 4].includes(s.dive.direction) ? 1 : -1)
+      const flight = frames.slice(s.launchTick, s.contactTick)
+      if (s.twistTarget) {
+        const turning = flight.find((f) => f.tilt > 0.259)
+        assert.ok(turning && turning.fold < 0.25)
+        for (const side of flightPose(turning).sides) {
+          assert.ok(side.wrist[2] * side.shoulder[2] < 0, 'forearms across the chest')
+          assert.ok(Math.abs(side.elbow[0]) < 0.13, 'elbows held close')
+        }
+        assert.equal(flight.at(-1).tilt, 0)
+      }
+      const held = flight.find((f) => f.grip === 1 && f.fold === 1)
+      assert.ok(held)
+      const pose = flightPose(held)
+      if (code.endsWith('C')) {
+        assert.equal(held.tuck, 1)
+        for (const { hip, elbow, knee, wrist, palm, fingers, ankle } of pose.sides) {
+          assert.ok(distance(elbow, hip) < distance(elbow, knee))
+          assert.ok(distance(ankle, hip) < 0.22 && distance(ankle, hip) > 0.16, 'heels close to the seat')
+          const forearm = wrist.map((v, i) => v - elbow[i])
+          const handAxis = palm.map((v, i) => v - wrist[i])
+          const dot = handAxis.reduce((sum, v, i) => sum + v * forearm[i], 0)
+          assert.ok(
+            dot / Math.hypot(...forearm) / Math.hypot(...handAxis) > Math.cos(Math.PI / 9),
+            'neutral wrist',
+          )
+          assert.ok(Math.abs(palm[2]) < Math.abs(wrist[2]), 'curl inwards')
+          const shin = ankle.map((v, i) => v - knee[i])
+          for (const hand of [wrist, palm, fingers]) {
+            const t = shin.reduce((sum, v, i) => sum + (hand[i] - knee[i]) * v, 0) / Math.hypot(...shin) ** 2
+            assert.ok(Math.abs(t - 0.5) < 0.05, 'grip around the middle of the shin')
+            const radius = distance(
+              hand,
+              knee.map((v, i) => v + t * shin[i]),
+            )
+            assert.ok(radius > 0.05 && radius < 0.074, 'wrap the surface of the shin')
+          }
+        }
+        const unfolding = frames.find((f) => f.tick > s.openTick && !f.tuck)
+        assert.ok(unfolding.fold > 0.45)
+      } else assert.equal(Math.abs(pose.kneeBend), 0)
+      for (let i = 1; i < flight.length; i++) {
+        const a = flight[i - 1],
+          b = flight[i]
+        assert.ok(Math.abs(b.angle - a.angle) < 0.35)
+        assert.ok(b.twist >= a.twist && b.twist - a.twist < 0.32)
+        assert.ok(Math.abs(b.fold - a.fold) < 0.11)
+      }
+      assert.ok(s.clearance.head > 0 && s.clearance.hand >= 0 && s.clearance.foot >= 0)
+      assert.ok(['fingers', 'palm'].includes(s.firstContact))
+      assert.equal(frames[s.contactTick].reach, 1)
+      assert.deepEqual(flight.at(-1).wetAt, {})
+      assert.ok(s.contactTick < s.wetAt.head && s.wetAt.head < s.wetAt.hip && s.wetAt.hip < s.wetAt.toes)
+      assert.ok(s.submergedTick >= s.wetAt.toes)
+      assert.equal(frames[s.submergedTick].immersion, 1)
+    })
+
+test('A whole missing twist has the same orientation but fails the declared dive', () => {
+  const { state, frames } = play(3, '5154B')
+  const s = { ...frames[state.contactTick - 1] }
+  const axis = [1, 0, 0]
+  const normal = orientation(s)(axis)
+  s.twist -= 2 * Math.PI
+  assert.ok(distance(normal, orientation(s)(axis)) < 1e-10)
+  step(s)
+  assert.equal(s.contactTick, state.contactTick)
+  assert.ok(Math.abs(s.result.error) < 2)
+  assert.ok(s.result.twistError < -350)
+  assert.equal(s.result.points, 0)
+  assert.equal(s.result.failed, true)
+})
+
+test('A poor opening stays short or long and a missed dive stays failed', () => {
+  const early = play(3, '109C', [480, 634])
+  const late = play(3, '109C', [480, 648])
+  const miss = play(3, '109C', [480, 610])
+  assert.ok(early.state.result.error < -45 && early.state.result.points > 0)
+  assert.ok(late.state.result.error > 30 && late.state.result.points > 0)
+  assert.ok(miss.state.result.failed && miss.state.result.points === 0)
+  const twist = play(10, '6245D', [243, 317, 325, 401])
+  assert.ok(twist.state.result.twistError < -90 && twist.state.result.failed)
+  const retry = retryFlight(twist)
+  assert.equal(retry.state.code, '6245D')
+  assert.equal(retry.state.twistTick, null)
+  assert.equal(retry.state.momentum, twist.state.momentum)
+  command(retry, 'twist')
+  advance(retry, 99 / HZ)
+  command(retry, 'square')
+  advance(retry, 8 / HZ)
+  command(retry, 'pike')
+  advance(retry, 35 / HZ)
+  command(retry, 'open')
+  advance(retry, 4)
+  assert.deepEqual(retry.state.result, play(10, '6245D').state.result)
+})
+
+for (const code of ['6243D', '6245D'])
+  test(code + ' hands stay planted as feet rise, balance, and push off', () => {
+    const { frames, state } = play(10, code)
+    for (let i = 0; i <= state.launchTick; i++) {
+      const s = i === state.launchTick ? frames[i] : approachPose(frames[i]).supported
+      const pose = flightPose(s)
+      for (const side of pose.sides) {
+        const [x, y] = orientation(s)(side.fingers.map((v, k) => v - (pose.centre[k] || 0)))
+        const [px, py] = orientation(s)(side.palm.map((v, k) => v - (pose.centre[k] || 0)))
+        assert.ok(Math.abs(s.x + x + 0.11) < 1e-6)
+        assert.ok(Math.abs(s.x + px + 0.03) < 1e-6)
+        assert.ok(Math.abs(s.y - py - 10 - 0.016) < 1e-6)
+        assert.ok(Math.abs(s.y - y - 10 - 0.016) < 1e-6)
+      }
+      if (i === 0) assert.ok(pose.lean > 1.3)
+      if (i === 150) assert.equal(pose.lean, 0)
+    }
+    assert.ok(state.steadyTicks >= HZ / 2)
+    assert.equal(state.movedHandTick, null)
+    assert.equal(state.feetDownTick, null)
+  })
+
+test('6245D bends the knees and kicks out over the pool before hand release', () => {
+  const { state, frames } = play(10, '6245D')
+  const bend = (ticks) => flightPose(approachPose(frames[state.launchTick - ticks]).supported).kneeBend
+  assert.ok(bend(19) < -1.8 && bend(5) > -0.5)
+  const release = frames[state.launchTick]
+  const pose = flightPose(release)
+  assert.equal(Math.abs(pose.kneeBend), 0)
+  assert.ok(release.angle + pose.lean < -Math.PI - 1, 'shoulders already tipped at release')
+  const [x, y] = orientation(release)(pose.toes.map((v, i) => v - pose.centre[i]))
+  assert.ok(release.x + x > 1.3 && release.y - y > 11, 'legs extend clear of the edge')
+})
+
+test('Forward and reverse sets differ at release and retain the observed flight times', () => {
+  // Side views from the 2021 Chinese National Games. Allow one broadcast frame.
+  for (const [height, code, time] of [
+    [3, '109C', 1.56],
+    [10, '109C', 1.7],
+    [3, '5353B', 1.59],
+    [10, '6245D', 1.42],
+  ]) {
+    const { state, frames } = play(height, code)
+    assert.ok(Math.abs((state.contactTick - state.launchTick) / HZ - time) < 0.04)
+    const release = frames[state.launchTick]
+    const pose = flightPose(release)
+    const trunk = release.angle + pose.lean
+    if (code === '109C') assert.ok(height === 3 ? trunk > 1.1 : trunk > 0.4 && trunk < 0.65)
+    if (code === '5353B') {
+      assert.ok(trunk < -0.6 && pose.kneeBend < -0.9)
+      assert.equal(Math.abs(flightPose(frames[state.launchTick + 20]).kneeBend), 0)
+    }
+  }
+})
+
+test('Steering distinguishes moving a hand from bringing the feet back to the platform', () => {
+  for (const direction of ['right', 'left']) {
+    const run = createRun(10, '6243D')
+    command(run, direction)
+    advance(run, 0.8)
+    command(run, 'centre')
+    advance(run, 1.1)
+    const { state, frames } = run
+    if (direction === 'right') {
+      assert.ok(state.movedHandTick > 0)
+      assert.equal(state.feetDownTick, null)
+    } else {
+      assert.equal(state.movedHandTick, null)
+      assert.ok(state.feetDownTick > state.lossTick)
+      const f = approachPose(frames[state.feetDownTick]).supported
+      const p = flightPose(f)
+      const [dx, dy] = orientation(f)(p.toes.map((v, i) => v - p.centre[i]))
+      assert.ok(Math.abs(f.y - dy - 10.01) < 1e-5 && f.x + dx < 0)
+    }
+  }
+})
+
+for (const [code, boardTime, platformTime] of [
+  ['207C', 1.47, 1.77],
+  ['307C', 1.59, 1.72],
+  ['407C', 1.41, 1.64],
+]) {
+  for (const h of [3, 10]) {
+    test(
+      h + ' m ' + code + ' carries the planted pose into flight and follows the broadcast timing',
+      async () => {
+        const { pivot, releasePose } = await import('../src/game/physics.js')
+        const { link, hip } = await import('../src/game/pose.js')
+        const { frames, state: s } = play(h, code)
+        const { launchTick: zero } = s
+        const span = 2.56
+        for (const f of frames.slice(zero - s.plan.contact, zero)) {
+          const { x, y, legs } = approachPose(f, 3.35, span)
+          assert.deepEqual(legs[0], legs[1])
+          const [thigh, bend, foot] = legs[0]
+          const toes = link(link(link(hip, thigh, 0.445), thigh + bend, 0.427), foot, 0.142)
+          assert.ok(Math.abs(x + f.facing * toes[0] - pivot(f)) < 1e-6, 'fixed support')
+          const u = 1 + pivot(f) / span
+          const depth = y + toes[1] + f.board * u * u * (1.41 - 0.41 * u)
+          assert.ok(depth < 0 && depth > -0.05, 'toe on the sloping surface')
+          if (h === 10) assert.equal(f.board, 0)
+        }
+
+        const release = frames[zero]
+        const plant = approachPose(release, 3.35, span)
+        const pose = flightPose(release)
+        assert.ok(Math.abs(plant.lean - release.angle - pose.lean) < 1e-6)
+        assert.ok(Math.abs(plant.legs[0][0] + release.angle - pose.legAngle) < 1e-6)
+        assert.ok(Math.abs(plant.legs[0][1] - pose.kneeBend) < 1e-6)
+        assert.ok(Math.abs(plant.legs[0][2] + release.angle - pose.footAngle) < 1e-6)
+        const arm = pose.handAngle - release.angle
+        assert.ok(Math.cos(plant.arms[0] + plant.bend - arm) > 0.99999)
+        const before = frames[zero - 1]
+        const last = approachPose(before, 3.35, span)
+        const supported = { ...before, ...releasePose(before, -1) }
+        const [dx, dy] = orientation(supported)(flightPose(supported).centre)
+        assert.ok(last.x + dx < release.x && h - last.y - dy < release.y, 'mass centre rising and moving out')
+        assert.ok(Math.abs((s.contactTick - zero) / HZ - (h === 3 ? boardTime : platformTime)) < 0.04)
+
+        const early = frames[zero + 14]
+        const legs = flightPose(early)
+        if (code === '407C') {
+          assert.ok(Math.abs(pose.kneeBend) < 0.08)
+          if (h === 3) {
+            assert.ok(frames[s.idealDrive].board < -0.6)
+            assert.ok(plant.lean > 1.25 && Math.abs(arm) < 0.32, 'hands low on the rebound')
+            assert.ok(approachPose(frames[zero - 12]).lean > 0.4)
+          } else {
+            assert.ok(plant.lean > 0.45 && plant.lean < 0.75 && arm > 1.55 && arm < 2.1)
+            assert.ok(early.ankleFlex === 0 && early.fold > 0.6)
+          }
+          assert.ok(s.openTick - zero < 1.1 * HZ)
+          assert.ok(frames[s.contactTick].fold > 0.1, 'legs trail the hands')
+        } else {
+          assert.ok(plant.lean < -0.15 && Math.cos(arm) < -0.85)
+          if (h === 10) assert.ok(pose.kneeBend < -0.65)
+          if (code === '307C' && h === 10) assert.ok(approachPose(frames[zero - 32]).arms[0] < -1.7)
+          if (code === '307C' && h === 3) assert.ok(s.plan.hurdle > 100 && s.plan.contact < 60)
+          assert.ok(legs.legAngle - early.angle > 1.3 && early.grip === 0, 'knees lead the hands')
+          const [, hand] = orientation(early)(legs.wrist.map((v, i) => v - legs.shoulder[i]))
+          assert.ok(hand < -0.3, 'hands still above shoulders')
+          const kick = frames.find((f) => f.tick > s.openTick && f.tuck === 0)
+          const straight = flightPose(kick)
+          const [out] = orientation(kick)(straight.ankle)
+          assert.ok(out * s.facing > 0.7, 'straight legs project in front of the hips')
+          assert.ok(kick.reach === 0 && kick.grip === 0 && kick.fold < 0.6)
+          const lift = frames.find((f) => f.tick > s.openTick && f.reach > 0.45)
+          const arms = flightPose(lift)
+          assert.ok(distance(arms.shoulder, arms.wrist) < 0.3, 'arms lift out of the side-view plane')
+          const entry = flightPose(frames[s.contactTick])
+          assert.ok(distance(entry.shoulder, entry.wrist) > 0.53, 'arms extended at the water')
+        }
+      },
+    )
+  }
+}
+
+// First hand contact relative to the last visible frame of support in the
+// 2021 Chinese National Games side views. See the game design notes.
+const flightTimes = {
+  3: { '205B': 1.43, '305B': 1.54, '405B': 1.34, '407B': 1.38, '5152B': 1.5, '5154B': 1.6, '5156B': 1.63 },
+  10: { '207B': 1.75, '305C': 1.64, '5253B': 1.73, '5255B': 1.71, '6243D': 1.3 },
+}
+
+for (const [height, times] of Object.entries(flightTimes))
+  for (const [code, seconds] of Object.entries(times))
+    test(height + ' m ' + code + ' matches the supported release and flight within a broadcast frame', () => {
+      const { frames, state: s } = play(Number(height), code)
+      const release = frames[s.launchTick]
+      assert.ok(Math.abs((s.contactTick - s.launchTick) / HZ - seconds) < 0.04)
+      const p = flightPose(release)
+      const plant = approachPose(release, 3.35)
+      if (s.armstand) {
+        assert.ok(Math.abs(plant.supported.x - release.x) < 1e-6)
+        assert.ok(Math.abs(plant.supported.y - release.y) < 1e-6)
+        const lower = orientation(release)(p.toes)
+        assert.ok(lower[0] > 0.96 && Math.abs(lower[1]) < 0.2)
+        const bend = (ticks) => approachPose(frames[s.launchTick - ticks]).supported.kneeFlex
+        assert.ok(bend(21) < 1 && bend(16) > 1.15 && bend(5) < 0.25)
+      } else {
+        assert.ok(Math.abs(plant.lean - release.angle - p.lean) < 1e-6)
+        assert.ok(Math.abs(plant.legs[0][0] + release.angle - p.legAngle) < 1e-6)
+        assert.ok(Math.abs(plant.legs[0][1] - p.kneeBend) < 1e-6)
+        assert.ok(Math.cos(plant.arms[0] + plant.bend + release.angle - p.handAngle) > 0.99999)
+      }
+      for (const f of frames.slice(s.launchTick, s.contactTick + 1)) {
+        const t = (f.tick - s.launchTick) / HZ
+        assert.equal(f.momentum, release.momentum)
+        assert.ok(Math.abs(f.y - release.y - release.vy * t + 4.905 * t ** 2) < 1e-8)
+      }
+    })
+
+test('Forward twisters show the first pike, lengthen, then take a player-controlled second pike', () => {
+  let last = Infinity
+  for (const code of ['5152B', '5154B', '5156B']) {
+    const { state: s, frames } = play(3, code)
+    const first = frames[s.launchTick + 38]
+    assert.ok(first.fold > 0.95 && first.grip > 0.6)
+    assert.equal(first.twist, 0)
+    assert.equal(first.pikeTick, null)
+    const stretch = frames.find((f) => f.tick > first.tick && f.fold < 0.3)
+    assert.ok(stretch.tick < last && stretch.tick < s.squareTick)
+    last = stretch.tick
+    assert.ok(frames[s.squareTick].fold < 0.01)
+    assert.ok(frames[s.openTick].grip === 1 && frames[s.openTick].fold === 1)
+  }
+})
+
+test('Every backwards rotation carries the dive through the surface and glides in the same direction', () => {
+  for (const { height, code, halfTwists, direction } of catalogue) {
+    if (direction !== 2 && direction !== 3) continue
+    const { state: s, frames } = play(height, code)
+    const hit = frames[s.contactTick]
+    const full = frames[s.submergedTick]
+    const turn = frames[s.submergedTick + 21]
+    assert.equal(hit.save, halfTwists % 2 ? 'pike' : 'knee', code)
+    assert.ok(Math.abs((hit.y - frames[hit.tick + 1].y) * HZ - hit.impactSpeed) < 0.5)
+    assert.ok(full.angle < hit.angle && turn.angle < full.angle && s.angle < turn.angle, code)
+    assert.ok((s.x - full.x) * s.facing > 0.5 && s.y < -1.4, code)
+    assert.equal(full.kneeFlex, 0)
+    assert.equal(frames[s.wetAt.shoulder].scoop, 0)
+    const pose = flightPose(full)
+    const [toe] = orientation(full)(pose.toes.map((v, i) => v - pose.centre[i]))
+    assert.ok(Math.abs(full.x + toe - s.contactX) < 0.32, code)
+    if (hit.save === 'knee') {
+      assert.ok(turn.arch > 0.1 && turn.chinUp > 0.15)
+      assert.ok(turn.kneeFlex > 1.4 && s.kneeFlex < 0.15)
+      assert.ok(frames.slice(hit.tick, full.tick).every((f) => !f.kneeFlex))
+    } else {
+      assert.ok(turn.fold > 0.5 && s.fold < 0.1)
+      assert.equal(turn.kneeFlex, 0)
+    }
+    assert.deepEqual(hit.result, s.result)
+    assert.ok(frames.slice(full.tick).every((f) => f.immersion === 1))
+  }
+})
+
+test('Weak or off-balance armstand launches clear the edge without cancelling a held twist', () => {
+  for (const code of ['6243D', '6245D']) {
+    for (const steer of ['left', 'right', 'centre']) {
+      const run = createRun(10, code)
+      advance(run, 160 / HZ)
+      command(run, steer)
+      advance(run, (run.state.idealDrive - 35 - run.state.tick) / HZ)
+      command(run, 'driveUp')
+      command(run, 'twist')
+      advance(run, 4)
+      const s = run.state
+      assert.ok(s.clearance.hand >= 0)
+      assert.equal(s.squareTick, null)
+      assert.equal(s.openTick, null)
+      assert.ok(run.frames[s.contactTick].twisting)
+      assert.ok(!s.save)
+    }
+  }
+})
+
+test('The forward twisting set cannot release a held twist or earn the second pike', () => {
+  for (const code of ['5152B', '5154B', '5156B']) {
+    const run = createRun(3, code)
+    advance(run, (run.state.idealDrive - 42) / HZ)
+    command(run, 'driveUp')
+    command(run, 'twist')
+    advance(run, 4)
+    const hit = run.frames[run.state.contactTick]
+    assert.ok(hit.twisting && hit.twist > run.frames[hit.tick - 1].twist)
+    assert.equal(hit.squareTick, null)
+    assert.equal(hit.pikeTick, null)
+    assert.equal(hit.peakFold, 0)
+    assert.equal(hit.openTick, null)
+    assert.equal(hit.result.points, 0)
+  }
+})

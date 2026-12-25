@@ -2384,8 +2384,8 @@
     "title": "Treino de saltos",
     "drive": "Impulsão",
     "driveHint": "Segure Impulsão e solte na zona verde.",
-    "pikeHint": "Segure Carpado na saída.",
-    "openHint": "Solte Carpado na zona verde.",
+    "pikeHint": "Segure {shape} na saída.",
+    "openHint": "Solte {shape} na zona verde.",
     "later": "Abra mais tarde.",
     "earlier": "Abra mais cedo.",
     "clean": "Entrada vertical!",
@@ -2398,10 +2398,16 @@
     "groups": "Adicione um grupo em falta",
     "up": "Subir",
     "down": "Descer",
-    "only": "No treino só pode executar o 107B.",
     "entry": "Entrada",
     "speed": "Velocidade",
     "zoom": "Plano aproximado",
-    "demo": "Ver 107B"
+    "demo": "Ver {code}",
+    "tuck": "Grupado",
+    "twist": "Parafuso",
+    "holdHint": "Agora segure {shape}.",
+    "play": "Treinar {code}",
+    "choose": "Prima ▶ ao lado de um salto para o treinar.",
+    "angle": "Mudar ângulo da câmara",
+    "balance": "Equilibre-se com ← → ou deslize no botão de impulso."
   }
 }

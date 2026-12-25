@@ -2384,8 +2384,8 @@
     "title": "Trénink skoků do vody",
     "drive": "Odraz",
     "driveHint": "Držte Odraz a pusťte v zelené zóně.",
-    "pikeHint": "Při odrazu držte Schylmo.",
-    "openHint": "Pusťte Schylmo v zelené zóně.",
+    "pikeHint": "Při odrazu držte {shape}.",
+    "openHint": "Pusťte {shape} v zelené zóně.",
     "later": "Otevřete se později.",
     "earlier": "Otevřete se dříve.",
     "clean": "Svislý vstup!",
@@ -2398,10 +2398,16 @@
     "groups": "Doplňte chybějící skupinu",
     "up": "Posunout nahoru",
     "down": "Posunout dolů",
-    "only": "V tréninku lze provést jen skok 107B.",
     "entry": "Vstup",
     "speed": "Rychlost",
     "zoom": "Detailní záběr",
-    "demo": "Ukázka 107B"
+    "demo": "Ukázka {code}",
+    "tuck": "Skrčka",
+    "twist": "Vrut",
+    "holdHint": "Nyní držte {shape}.",
+    "play": "Trénovat {code}",
+    "choose": "Pro trénink stiskněte ▶ vedle skoku.",
+    "angle": "Změnit úhel kamery",
+    "balance": "Vyvažujte šipkami nebo tahem po tlačítku odrazu."
   }
 }

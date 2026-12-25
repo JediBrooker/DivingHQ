@@ -2384,8 +2384,8 @@
     "title": "Latihan terjun",
     "drive": "Tolakan",
     "driveHint": "Tekan lama Tolakan dan lepaskan di zon hijau.",
-    "pikeHint": "Tekan lama Pike semasa melonjak.",
-    "openHint": "Lepaskan Pike di zon hijau.",
+    "pikeHint": "Tekan lama {shape} semasa melonjak.",
+    "openHint": "Lepaskan {shape} di zon hijau.",
     "later": "Buka lebih lewat.",
     "earlier": "Buka lebih awal.",
     "clean": "Kemasukan menegak!",
@@ -2398,10 +2398,16 @@
     "groups": "Tambah kumpulan yang tiada",
     "up": "Alih ke atas",
     "down": "Alih ke bawah",
-    "only": "Hanya 107B boleh dimainkan semasa latihan.",
     "entry": "Masuk air",
     "speed": "Kelajuan",
     "zoom": "Paparan dekat",
-    "demo": "Tonton 107B"
+    "demo": "Tonton {code}",
+    "tuck": "Dakapan",
+    "twist": "Pusing",
+    "holdHint": "Tahan {shape} sekarang.",
+    "play": "Latih {code}",
+    "choose": "Tekan ▶ di sebelah terjunan untuk berlatih.",
+    "angle": "Tukar sudut kamera",
+    "balance": "Imbang dengan ← → atau luncur pada butang lonjakan."
   }
 }

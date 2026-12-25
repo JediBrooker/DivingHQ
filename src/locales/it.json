@@ -2384,8 +2384,8 @@
     "title": "Allenamento tuffi",
     "drive": "Spinta",
     "driveHint": "Tieni premuto Spinta e rilascia sul verde.",
-    "pikeHint": "Tieni premuto Carpiato allo stacco.",
-    "openHint": "Rilascia Carpiato sul verde.",
+    "pikeHint": "Tieni premuto {shape} allo stacco.",
+    "openHint": "Rilascia {shape} sul verde.",
     "later": "Apri più tardi.",
     "earlier": "Apri prima.",
     "clean": "Entrata verticale!",
@@ -2398,10 +2398,16 @@
     "groups": "Aggiungi un gruppo mancante",
     "up": "Sposta su",
     "down": "Sposta giù",
-    "only": "In allenamento puoi eseguire solo il 107B.",
     "entry": "Entrata",
     "speed": "Velocità",
     "zoom": "Primo piano",
-    "demo": "Guarda il 107B"
+    "demo": "Guarda il {code}",
+    "tuck": "Raggruppato",
+    "twist": "Avvitamento",
+    "holdHint": "Ora tieni premuto {shape}.",
+    "play": "Prova {code}",
+    "choose": "Premi ▶ accanto al tuffo per allenarti.",
+    "angle": "Cambia angolazione",
+    "balance": "Bilanciati con ← → o scorri sul pulsante di stacco."
   }
 }

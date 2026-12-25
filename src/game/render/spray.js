@@ -1,7 +1,9 @@
+import { HZ } from '../physics.js'
+
 // A fixed spray seen head-on from the side of the pool. Its footprint is centred on a
-// typical 107B entry and stays there even if the player misses the dive.
+// typical entry for the chosen approach and stays there even if the player misses the dive.
 export function spray(c, s, { edge, water, scale, width }, time, closeUp) {
-  const landing = edge + (s.height === 3 ? 2.75 : 2.74) * scale
+  const landing = edge + (s.dive.direction === 2 && !s.armstand ? 2.95 : 2.71) * scale
   const unit = closeUp ? 0.82 * scale : Math.min(width * 0.147, Math.max(64, scale))
   c.save()
   if (closeUp) c.globalAlpha *= 0.58
@@ -105,8 +107,9 @@ export function entryWater(c, s, { edge, water, scale }, time) {
   // A short crown at hand contact, then a second pulse as the cavity
   // collapses. Droplets fall back under gravity. All variation is seeded
   // by particle index so a backwards scrub gives the same water.
+  const closure = s.submergedTick === null ? Infinity : (s.submergedTick - s.contactTick) / HZ
   for (let i = 0; i < 105; i++) {
-    const delay = i % 3 === 0 ? 2.15 / impactSpeed : 0
+    const delay = i % 3 === 0 ? closure : 0
     const t = time - delay - 0.12 * noise(i + 1)
     if (t < 0) continue
     const speed = (0.7 + 2.65 * splash) * (0.45 + 0.65 * noise(i + 2))
@@ -126,7 +129,7 @@ export function entryWater(c, s, { edge, water, scale }, time) {
     )
     c.fill()
   }
-  for (const delay of [0, 0.07, 2.15 / impactSpeed]) {
+  for (const delay of [0, 0.07, closure]) {
     const t = time - delay
     if (t < 0) continue
     const r = radius + 1.32 * t

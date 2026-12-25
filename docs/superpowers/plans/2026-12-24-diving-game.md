@@ -4,17 +4,24 @@
 
 **Architecture** — A local simulation owns movement, referee decisions, simulated judges, and event progression. A lazy-loaded Vue view handles controls, replay, and presentation. The web and native builds share the same game and the existing scoring helpers.
 
-**Tech stack** — Node 22, Vue 3, Vite 6, JavaScript modules, Vue I18n, node:test, Playwright, and later Capacitor 8. The 107B prototype uses a side-on, articulated Canvas 2D diver. Assess WebGL when the first twisting dive needs three-dimensional movement.
+**Tech stack** — Node 22, Vue 3, Vite 6, JavaScript modules, Vue I18n, node:test, Playwright, and later Capacitor 8. The canvas renderer projects the articulated diver from a 3D orientation for twisting dives.
 
 **Spec** — [Four Paris 2024 dive lists, controls, YouTube motion study, and rule-by-rule tests](../specs/2026-12-24-diving-game-design.md)
 
-## Try the first two phases
+## Try the practice game
 
 With Node 22 and dependencies installed, run `npm run game` and open [the local game](http://127.0.0.1:5187/game). The preview serves an isolated guest session and needs no meet database. On the website, the `diving_game` flag enables direct access at `/game`. The prototype stays out of navigation, the guide, and the sitemap, and requests no indexing. Native builds keep it off.
 
-Select 3 m or 10 m. Use **Watch 107B** to inspect a demonstration, drag the timeline, or jump to **Drive** or **Entry** and step frame by frame. In replay, **Drive** pauses just before the arms throw forwards while the toes are still planted. Close the replay to play. Hold **Drive** (Space) through the approach and release in green. Immediately hold **Pike** (P) and release in the second green window. The hands extend automatically. **Same take-off** preserves the original launch so you can compare openings. The speed selector slows flight and replay. The live approach runs at normal speed.
+Select 3 m or 10 m, then select a dive code. You can also open **Dive lists** and press ▶ beside a dive to practise it. All four lists are editable for the session. The game covers 19 codes across 24 height and dive combinations, including the available substitutions.
 
-All four lists are editable for the session. Only 107B is controllable. The seven marks are practice estimates. The judging model, full events, public release, and native builds remain later phases.
+1. Use **Watch** to see a demonstration. Drag the timeline, jump to **Drive** or **Entry**, or step frame by frame. On twisting dives, change the camera angle to inspect the arm action. Close replay to play.
+2. Hold **Drive** through the approach and release in green. For an armstand, steer with the arrow keys or slide on Drive. Keep the balance marker centred as the legs rise.
+3. For a twisting dive, hold **Twist** at take-off and release in green. The turn slows as the arms square up. Keep holding to continue twisting until water contact.
+4. Hold **Pike** or **Tuck** as soon as the pad lights up. Release in green to open and extend the arms. Keep holding and the diver stays folded into the water, even on a poor take-off.
+
+Use **Space** for each highlighted pad in turn, or **Shift** for Twist, **P** for Pike, and **T** for Tuck. **Same take-off** preserves the original launch so you can try a different twist or opening. Speed selection slows flight and replay. The live approach runs at normal speed.
+
+The seven marks are practice estimates. Expert review of the new motions, referee decisions, full events, and native builds remain outstanding.
 
 ## The moment to build towards
 
@@ -80,9 +87,9 @@ Use the repository’s Node 22 environment. For each task, write the named faili
 
 ### Phase 3 · Build the hardest movements first
 
-- [ ] **Twist and armstand trial.** Implement a joint hierarchy in `src/game/pose.js`, contact states in `src/game/takeoff.js`, and 3D orientation in `src/game/rotation.js`. First prove 5353B and 6245D. Track total somersault and twist progress separately from final orientation. Test one full twist missing despite matching final orientation, steady armstand, hand relocation, and feet returning to the platform in `test/diving-game-motion.test.js`.
-- [ ] **Complete the catalogue.** Add 109C, then the remaining preset and substitution rows. Parameterise the starting direction, hurdle, standing press, free-position transitions, and opening. Track hand, foot, and head clearance. Have `src/game/entry.js` record first contact, alignment, limb sequence, and immersion. Derive splash and bubbles from the same trace. Add a replay camera that reveals twisting without changing gameplay.
-- [ ] **Check the held tuck.** In `test/diving-game-motion.test.js`, sample the fully tucked reference pose for every C dive, including 109C, 207C, 305C, 307C, and 407C. On each side, check that the elbow is closer to the hip than to the knee in 3D and the hand stays on the shin. Compare the side view with the [illustrated sequence](../specs/diving-game-opening.svg). Allow the elbows to move freely during the pull-in and release. Keep this check in animation tests only.
+- [x] **Twist and armstand trial.** Implement a joint hierarchy in `src/game/pose.js`, contact states in `src/game/takeoff.js`, and 3D orientation in `src/game/rotation.js`. First prove 5353B and 6245D. Track total somersault and twist progress separately from final orientation. Test one full twist missing despite matching final orientation, steady armstand, hand relocation, and feet returning to the platform in `test/diving-game-motion.test.js`.
+- [x] **Complete the catalogue.** Add 109C, then the remaining preset and substitution rows. Parameterise the starting direction, hurdle, standing press, free-position transitions, and opening. Track hand, foot, and head clearance. Have `src/game/entry.js` record first contact, alignment, limb sequence, and immersion. Derive splash and bubbles from the same trace. Add a replay camera that reveals twisting without changing gameplay.
+- [x] **Check the held tuck.** In `test/diving-game-motion.test.js`, sample the fully tucked reference pose for every C dive, including 109C, 207C, 305C, 307C, and 407C. On each side, check that the elbow is closer to the hip than to the knee in 3D and the hand stays on the shin. Compare the side view with the [illustrated sequence](../specs/diving-game-opening.svg). Allow the elbows to move freely during the pull-in and release. Keep this check in animation tests only.
 - [ ] **Pass** `node --test test/diving-game-motion.test.js`. Save successful input traces for every selectable height and code, plus deliberately poor and failed attempts. Verify no animation jumps between poses and no automatic alignment to vertical. Ask divers to identify group, position, and rotation count in unlabelled normal-speed and slow-motion clips. Resolve misidentified movements before tuning judging.
 
 ### Phase 4 · Explainable judging

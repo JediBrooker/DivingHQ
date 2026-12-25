@@ -105,3 +105,80 @@ test('Quarter speed continues through the waterline until the feet pass through'
     assert.equal(run.state.immersion, 1)
   }
 })
+
+test('Holding a shape or twist through impact never inserts a release, even after a weak drive', async () => {
+  const { createRun, advance, command, retryFlight } = await import('../src/game/replay.js')
+  const { HZ } = await import('../src/game/physics.js')
+  for (const [height, code, action] of [
+    [3, '107B', 'pike'],
+    [3, '109C', 'tuck'],
+    [10, '109C', 'tuck'],
+    [3, '207C', 'tuck'],
+    [10, '207C', 'tuck'],
+    [3, '307C', 'tuck'],
+    [10, '307C', 'tuck'],
+    [3, '407C', 'tuck'],
+    [10, '407C', 'tuck'],
+    [3, '5353B', 'twist'],
+    [10, '6245D', 'twist'],
+    [3, '5353B', 'pike'],
+  ]) {
+    for (const early of [0, 45]) {
+      const run = createRun(height, code)
+      const { state, frames } = run
+      advance(run, (state.idealDrive - early) / HZ)
+      command(run, 'driveUp')
+      if (state.twistTarget && action === 'pike') {
+        command(run, 'twist')
+        advance(run, (564 - state.tick) / HZ)
+        command(run, 'square')
+      }
+      command(run, action)
+      advance(run, 4)
+      const hit = frames[state.contactTick]
+      assert.equal(state.phase, 'done')
+      assert.equal(hit.openTick, null)
+      assert.equal(hit.reach, 0)
+      assert.notEqual(hit.result.hint, 'clean')
+      if (action === 'twist') {
+        assert.equal(hit.squareTick, null)
+        assert.ok(hit.twisting && hit.twist > frames[hit.tick - 1].twist)
+        assert.equal(hit.tilt, 0.26)
+      } else {
+        assert.ok(hit.pressed)
+        assert.equal(hit.fold, 1)
+        assert.equal(hit.grip, 1)
+        assert.equal(hit.tuck, action === 'tuck' ? 1 : 0)
+        assert.equal(frames[hit.tick + 5].fold, 1)
+      }
+      command(run, action === 'twist' ? 'square' : 'open')
+      assert.equal(run.log.inputs.at(-1).action, action)
+      const retry = retryFlight(run)
+      assert.ok(!retry.state.pressed && !retry.state.twisting)
+    }
+  }
+})
+
+test('Releasing at or past the predicted entry still takes time to open', async () => {
+  const { createRun, advance, command } = await import('../src/game/replay.js')
+  const { HZ } = await import('../src/game/physics.js')
+  for (const offset of [-1, 0, 1]) {
+    const run = createRun(3, '109C')
+    const s = run.state
+    advance(run, (s.idealDrive - 45) / HZ)
+    command(run, 'driveUp')
+    command(run, 'tuck')
+    advance(run, (s.launchTick - s.tick) / HZ)
+    const release = s.entryTick + offset
+    advance(run, (release - s.tick) / HZ)
+    command(run, 'open')
+    advance(run, 1 / HZ)
+    assert.equal(s.openTick, release)
+    assert.ok(s.tuck > 0.95 && s.grip < 1 && s.grip > 0.95)
+    assert.equal(s.reach, 0)
+    advance(run, 2)
+    assert.equal(s.phase, 'done')
+    assert.ok(Number.isFinite(s.result.error))
+    assert.ok(s.contactTick > release)
+  }
+})

@@ -2384,8 +2384,8 @@
     "title": "Stuptrening",
     "drive": "Fraspark",
     "driveHint": "Hold Fraspark inne og slipp i det grønne feltet.",
-    "pikeHint": "Hold Knekk inne i satsen.",
-    "openHint": "Slipp Knekk i det grønne feltet.",
+    "pikeHint": "Hold {shape} inne i satsen.",
+    "openHint": "Slipp {shape} i det grønne feltet.",
     "later": "Åpne senere.",
     "earlier": "Åpne tidligere.",
     "clean": "Loddrett nedslag!",
@@ -2398,10 +2398,16 @@
     "groups": "Legg til en manglende gruppe",
     "up": "Flytt opp",
     "down": "Flytt ned",
-    "only": "Du kan bare trene på 107B.",
     "entry": "Nedslag",
     "speed": "Hastighet",
     "zoom": "Nærbilde",
-    "demo": "Se 107B"
+    "demo": "Se {code}",
+    "tuck": "Gruppert",
+    "twist": "Skru",
+    "holdHint": "Hold {shape} inne nå.",
+    "play": "Øv på {code}",
+    "choose": "Trykk på ▶ ved siden av et stup for å øve.",
+    "angle": "Bytt kameravinkel",
+    "balance": "Balanser med ← → eller dra på satsknappen."
   }
 }

@@ -149,3 +149,62 @@ export function body(c, lean, thigh, neck = 0) {
   }
   c.restore()
 }
+
+// The wider shoulder line comes into view as the diver twists. The chest
+// and the open racerback are separate silhouettes, as are face and bun.
+const facingLayers = [
+  [
+    '#ffbc94',
+    'M-54 -678 L-54 -605 Q-63 -580 -155 -556 L-167 -502 Q-128 -430 -115 -351 L-115 -215 L114 -215 L117 -350 Q127 -439 167 -502 L154 -556 Q63 -580 54 -605 L54 -678Z',
+  ],
+  ['#dc705e', 'M-54 -639 L-54 -605 L-130 -560 Q-4 -574 42 -603 L54 -639Z'],
+  [
+    '#ed203f',
+    'M-120 -560 L-96 -569 Q0 -430 96 -569 L120 -560 Q94 -505 146 -432 Q97 -283 119 -203 L151 -58 Q76 -25 47 45 L-47 45 Q-76 -25 -151 -58 L-119 -203 Q-97 -283 -146 -432 Q-94 -505 -120 -560Z',
+  ],
+  ['#a40e38', 'M-146 -432 Q-103 -307 -150 -58 L-114 -45 Q-55 -282 -146 -432Z'],
+  ['#ff605b', 'M89 -361 Q89 -191 121 -106 L94 -96 Q68 -219 89 -361Z'],
+  ['#ffc39a', 'M-114 -698 C-124 -871 124 -871 114 -698 Q102 -607 0 -595 Q-102 -607 -114 -698Z'],
+  [
+    '#201e50',
+    'M-120 -678 Q-129 -734 -147 -718 L-124 -761 L-145 -756 Q-116 -863 -15 -849 Q128 -873 133 -719 L115 -739 L103 -676 L89 -731 L48 -757 L64 -725 L-13 -748 L-68 -734 L-44 -772 L-91 -726 L-99 -665Z',
+  ],
+  ['#7169ce', 'M-113 -774 Q-65 -841 28 -819 L2 -803 L18 -801 Q-49 -802 -113 -774Z'],
+  [
+    '#201e50',
+    'M-86 -704 L-28 -703 Q-48 -638 -76 -695Z M86 -704 L28 -703 Q48 -638 76 -695Z M-19 -632 Q0 -638 19 -632 Q3 -627 -19 -632',
+  ],
+  ['#fff7df', 'M-60 -699 h9 v9 h-9Z M53 -699 h9 v9 h-9Z'],
+]
+const backLayers = [
+  [
+    '#ffb98d',
+    'M-117 -533 L-26 -434 L-119 -336 Q-92 -184 0 -174 Q92 -184 119 -336 L26 -434 L117 -533 Q0 -563 -117 -533Z',
+  ],
+  [
+    '#e94452',
+    'M-116 -565 L0 -451 L116 -565 L121 -538 L18 -433 L125 -340 L116 -315 L0 -415 L-116 -315 L-125 -340 L-18 -433 L-121 -538Z',
+  ],
+  ['#201e50', 'M-125 -685 Q-116 -595 0 -598 Q130 -613 126 -729 Q35 -877 -125 -685Z'],
+  ['#4c47a0', 'M-93 -717 Q-34 -648 37 -700 Q-21 -619 -93 -717Z'],
+]
+const bun = [
+  ['#201e50', 'M-62 -810 C-126 -950 128 -950 62 -810Z'],
+  ['#f33e52', 'M-74 -842 Q0 -879 74 -842 L62 -825 L-66 -825Z'],
+]
+const paths = (layers) => layers.map(([fill, d]) => [fill, new Path2D(d)])
+const front = paths([...bun, ...facingLayers])
+const back = paths([...bun, ...facingLayers.slice(0, 8), ...backLayers])
+export function across(c, chest) {
+  c.save()
+  c.scale(0.001, 0.001)
+  c.lineWidth = 7
+  c.lineJoin = 'round'
+  c.strokeStyle = ink
+  for (const [colour, path] of chest ? front : back) {
+    if (['#201e50', '#ffc39a', '#ed203f', '#ffbc94'].includes(colour)) c.stroke(path)
+    c.fillStyle = colour
+    c.fill(path)
+  }
+  c.restore()
+}
