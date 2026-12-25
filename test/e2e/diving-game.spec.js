@@ -332,7 +332,9 @@ test.describe('Checkpoint recovery', () => {
     if (await box.getByTestId('skip').isVisible()) await box.getByTestId('skip').click()
     await expect(box.getByTestId('my-turn')).toContainText('407C')
     const order = await box.getByTestId('standing').allTextContents()
-    await page.reload()
+    // Firefox can wait on external resources long after the new document
+    // is interactive. Verify the reloaded game and its saved draw directly.
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('standing')).toHaveText(order)
     await box.getByTestId('my-turn').click()
@@ -346,7 +348,7 @@ test.describe('Checkpoint recovery', () => {
     await expect(page.getByText('Same take-off')).toHaveCount(0)
     await page.getByTestId('to-standings').click()
     await expect(box.getByTestId('standing')).toHaveCount(24)
-    await page.reload()
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('skip')).toBeVisible()
   })
