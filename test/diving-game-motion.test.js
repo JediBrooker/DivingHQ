@@ -93,18 +93,20 @@ test('A clean entry produces a smaller surface disturbance than a broadside impa
 
 // Input recordings, in 120 Hz ticks. Release Drive and hold the next pad,
 // optionally release Twist and grip the legs, then release the shape pad.
+// The earlier arm extension on back and reverse entries shifts the
+// recorded opening by one or two ticks at unchanged take-off momentum.
 // Keep these independent of the live meters so a drift in timing is visible.
 const recordings = {
   3: {
     '107B': [480, 635],
     '109C': [480, 641],
-    '205B': [242, 382],
-    '207C': [242, 390],
-    '305B': [480, 632],
-    '307C': [480, 634],
-    '405B': [236, 383],
-    '407B': [236, 387],
-    '407C': [236, 385],
+    '205B': [239, 383],
+    '207C': [239, 391],
+    '305B': [480, 633],
+    '307C': [480, 635],
+    '405B': [227, 383],
+    '407B': [227, 387],
+    '407C': [227, 385],
     '5152B': [480, 610, 618, 645],
     '5154B': [480, 622, 630, 657],
     '5156B': [480, 631, 639, 661],
@@ -113,13 +115,13 @@ const recordings = {
   10: {
     '107B': [273, 439],
     '109C': [273, 438],
-    '207B': [215, 382],
-    '207C': [215, 368],
-    '305C': [215, 353],
-    '307C': [215, 371],
-    '407C': [221, 359],
-    '5253B': [215, 310, 318, 383],
-    '5255B': [215, 336, 344, 382],
+    '207B': [220, 383],
+    '207C': [220, 370],
+    '305C': [208, 354],
+    '307C': [208, 372],
+    '407C': [224, 359],
+    '5253B': [220, 310, 318, 383],
+    '5255B': [220, 336, 344, 382],
     '6243D': [243, 338, 346, 371],
     '6245D': [243, 359, 367, 402],
   },
@@ -253,7 +255,7 @@ test('A whole missing twist has the same orientation but fails the declared dive
 })
 
 test('A poor opening stays short or long and a missed dive stays failed', () => {
-  const early = play(3, '109C', [480, 634])
+  const early = play(3, '109C', [480, 635])
   const late = play(3, '109C', [480, 648])
   const miss = play(3, '109C', [480, 610])
   assert.ok(early.state.result.error < -45 && early.state.result.points > 0)
@@ -571,6 +573,30 @@ test('Back and reverse kick-outs draw the hands past the chest, then straighten 
     if (!halfTwists) {
       const extension = -(hit.lean + hit.legAngle)
       assert.ok(extension > 0.1 && extension < 0.35, code)
+    }
+  }
+})
+
+test('Backwards entries lock beyond the ears before contact and keep that reach as the head goes under', () => {
+  for (const { height, code, direction } of catalogue) {
+    if (direction !== 2 && direction !== 3) continue
+    const { frames, state } = demonstration(height, code)
+    const name = height + ' m ' + code
+    for (const f of frames.slice(state.contactTick - 4, state.wetAt.head + 1)) {
+      const p = flightPose(f)
+      // Measure behind the head in the diver's own frame, including after a half twist.
+      const behind = (point) =>
+        (p.head[0] - point[0]) * Math.cos(p.lean) + (p.head[1] - point[1]) * Math.sin(p.lean)
+      assert.ok(behind(p.elbow) > 0.025, name + ' upper arms clear the ears')
+      assert.ok(behind(p.wrist) > 0.06 && behind(p.wrist) < 0.17, name + ' reach behind the head')
+      assert.ok(distance(p.shoulder, p.wrist) > 0.532, name + ' elbows extended')
+      if (f.tick === state.contactTick) {
+        const project = orientation(f)
+        const [, drop] = project(p.palm.map((v, i) => v - p.head[i]))
+        const [, fingerDrop] = project(p.fingers.map((v, i) => v - p.palm[i]))
+        assert.ok(drop > 0.4, name + ' reaching for the water')
+        assert.ok(Math.abs(fingerDrop) < 0.012, name + ' flat hands')
+      }
     }
   }
 })

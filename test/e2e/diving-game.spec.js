@@ -173,7 +173,7 @@ test('Practise an armstand straight from the platform list and inspect its twist
 
 for (const [height, code, launch, drive, twist, fold, open] of [
   [3, '109C', 502, 480, 0, 480, 641],
-  [3, '205B', 264, 242, 0, 242, 382],
+  [3, '205B', 264, 239, 0, 239, 383],
   [3, '5156B', 502, 480, 631, 639, 661],
   [3, '5353B', 502, 480, 564, 572, 638],
   [10, '6243D', 260, 243, 338, 346, 371],
@@ -186,12 +186,14 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     const picker = page.getByLabel('Dive code', { exact: true })
     await expect(picker.locator('option')).toHaveCount(height === 3 ? 13 : 11)
     await picker.selectOption(code)
+    const fullSpeed = code === '205B'
+    if (fullSpeed) await page.getByRole('button', { name: '1×', exact: true }).click()
     await expect(page.getByTestId('demo')).toHaveText('Watch ' + code)
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
-    // The approach runs at speed and flight runs at quarter speed.
+    // Check a standing dive at full speed as well as slowed flights.
     let elapsed = 0
     async function until(tick) {
-      const ms = Math.round(((tick + 3 * Math.max(0, tick - launch)) * 1000) / 120)
+      const ms = Math.round(((tick + (fullSpeed ? 0 : 3 * Math.max(0, tick - launch))) * 1000) / 120)
       if (ms > elapsed) await elapse(page, ms - elapsed)
       elapsed = ms
     }
@@ -327,6 +329,7 @@ test.describe('Checkpoint recovery', () => {
     await box.getByTestId('edit-preliminary').click()
     await box.getByRole('button', { name: 'Move down' }).first().click()
     await box.getByRole('button', { name: 'Save dive list' }).click()
+    await box.getByTestId('use-list').click()
     await box.getByTestId('start-event').click()
     await expect(box.getByTestId('standing')).toHaveCount(24)
     if (await box.getByTestId('skip').isVisible()) await box.getByTestId('skip').click()
@@ -378,7 +381,7 @@ async function compete(page, inputs) {
   await expect(page.getByTestId('drive')).toBeDisabled()
   await page.clock.runFor(850)
   await page.keyboard.down('Space')
-  const buttons = { driveUp: 'Space', tuck: 't', pike: 'p', twist: 'Shift', square: 'Shift' }
+  const buttons = { driveUp: 'Space', tuck: 'k', pike: 'k', twist: 'j', square: 'j' }
   let time = 0,
     hold
   for (const { action, tick } of inputs) {
@@ -538,6 +541,7 @@ test('A short landscape phone keeps all four controls and the draw button on scr
   await page.getByTestId('competition').click()
   await page.getByTestId('full').click()
   await expect(page.getByTestId('start-event')).toBeInViewport({ ratio: 1 })
+  await page.getByTestId('use-list').click()
   await page.getByTestId('start-event').click()
   await expect(page.getByTestId('standing')).toHaveCount(24)
   await expect(page.getByTestId('skip').or(page.getByTestId('my-turn'))).toBeInViewport({ ratio: 1 })
@@ -666,6 +670,7 @@ test('Background time does not use up a competition turn or submit any results',
   await page.clock.install()
   await preview(page)
   await page.getByTestId('competition').click()
+  await page.getByTestId('use-list').click()
   await page.getByTestId('start-event').click()
   if (await page.getByTestId('skip').isVisible()) await page.getByTestId('skip').click()
   await expect(page.getByTestId('my-turn')).toBeVisible()
@@ -730,11 +735,12 @@ test('Long stage names leave the close button inside the competition dialog', as
   await preview(page)
   await page.getByTestId('competition').click()
   await page.getByTestId('full').click()
+  await page.getByTestId('use-list').click()
   await page.getByTestId('start-event').click()
   await expect(page.getByTestId('standing')).toHaveCount(24)
   const cup = page.getByTestId('cup')
   expect(await cup.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
-  await expect(cup.locator('header button')).toBeInViewport({ ratio: 1 })
+  await expect(cup.locator('header .close')).toBeInViewport({ ratio: 1 })
 })
 
 async function startDive(page, height, code) {
@@ -759,22 +765,22 @@ test('Hold Pike before releasing Drive without losing the handover', async ({ pa
   await elapse(page, 4150)
   await expect(page.getByTestId('result')).toContainText('Vertical entry!')
 })
-test('Overlap Drive, Twist, and Pike without releasing any of them early', async ({ page }) => {
+test('Overlap Space, Z, and X on a twisting pike without releasing any of them early', async ({ page }) => {
   await startDive(page, 3, '5353B')
   await page.keyboard.down('Space')
   await elapse(page, 3900)
-  await page.keyboard.down('Shift')
+  await page.keyboard.down('z')
   await elapse(page, 100)
   await page.keyboard.up('Space')
   await expect(page.getByTestId('twist')).toHaveClass(/held/)
   await elapse(page, 2160)
-  await page.keyboard.down('p')
+  await page.keyboard.down('x')
   await elapse(page, 90)
   await expect(page.getByTestId('twist')).toHaveClass(/held/)
-  await page.keyboard.up('Shift')
+  await page.keyboard.up('z')
   await expect(page.getByTestId('pike')).toHaveClass(/held/)
   await elapse(page, 2467)
-  await page.keyboard.up('p')
+  await page.keyboard.up('x')
   await elapse(page, 4100)
   await expect(page.getByTestId('result')).toContainText('94.05')
 })
@@ -832,4 +838,235 @@ test('Sliding after toe-off still takes control of the shape', async ({ page }) 
   await tuck.hover({ force: true })
   await expect(tuck).toHaveClass(/held/)
   await page.mouse.up()
+})
+
+// Quarter-speed timings in milliseconds, measured from pressing Drive.
+for (const [height, code, driveMs, openMs] of [
+  [3, '405B', 2460, 7865],
+  [10, '407C', 2430, 6915],
+  [3, '205B', 2665, 7465],
+]) {
+  test('Time ' + code + ' on the last dip without a Drive meter', async ({ page }) => {
+    await startDive(page, height, code)
+    await expect(page.locator('.coach')).toContainText('final dip')
+    await expect(page.locator('.meter')).toHaveCount(0)
+    await page.keyboard.down('Space')
+    await elapse(page, driveMs)
+    await expect(page.locator('.meter')).toHaveCount(0)
+    const key = 'x'
+    await page.keyboard.down(key)
+    await page.keyboard.up('Space')
+    await expect(page.locator('.meter')).toBeVisible()
+    await elapse(page, openMs - driveMs)
+    await page.keyboard.up(key)
+    await elapse(page, 5200)
+    await expect(page.getByTestId('result')).toContainText('Vertical entry!')
+  })
+}
+
+test('Space on Try again resets once and waits for a fresh Drive press', async ({ page }) => {
+  await startDive(page, 3, '107B')
+  await page.keyboard.press('Space')
+  await elapse(page, 14000)
+  await expect(page.getByTestId('result')).toBeVisible()
+  await page.keyboard.down('Space')
+  await page.keyboard.down('Space') // key repeat
+  await page.keyboard.up('Space')
+  await elapse(page, 1500)
+  await expect(page.getByTestId('demo')).toBeEnabled()
+  await expect(page.getByTestId('drive')).toBeEnabled()
+  await page.keyboard.down('Space')
+  await expect(page.getByTestId('drive')).toHaveClass(/held/)
+  await page.keyboard.up('Space')
+})
+
+test('The right-hand J and K keys twist and hold the listed shape', async ({ page }) => {
+  await startDive(page, 3, '5353B')
+  const twist = page.getByTestId('twist')
+  await expect(twist).toContainText('J')
+  await expect(page.getByTestId('pike')).toContainText('K')
+  await page.keyboard.down('Space')
+  await elapse(page, 3900)
+  await page.keyboard.down('j')
+  await page.keyboard.up('Space')
+  await expect(twist).toHaveClass(/held/)
+  await elapse(page, 2200)
+  await page.keyboard.down('k')
+  await page.keyboard.up('j')
+  await expect(page.getByTestId('pike')).toHaveClass(/held/)
+  await page.keyboard.up('k')
+  await page.clock.runFor(32)
+  await page.getByTestId('reset').click()
+  await page.locator('.picker select').selectOption('109C')
+  await page.keyboard.down('Space')
+  await page.keyboard.down('k')
+  await expect(page.getByTestId('tuck')).toHaveClass(/prepared/)
+  await page.keyboard.up('Space')
+  await page.keyboard.up('k')
+})
+
+test('Choose the actual five or six rounds before a draw and lock the order', async ({ page }) => {
+  await preview(page)
+  await page.getByTestId('competition').click()
+  const box = page.getByTestId('cup')
+  const start = box.getByTestId('start-event')
+  for (const [event, rounds] of [
+    ['w3', 5],
+    ['m10', 6],
+    ['w10', 5],
+    ['m3', 6],
+  ]) {
+    await box.getByTestId('event-' + event).click()
+    await expect(box.locator('select')).toHaveCount(rounds)
+    await expect(start).toBeDisabled()
+  }
+  const codes = ['107B', '205B', '305B', '405B', '5152B', '5154B']
+  for (const [i, code] of codes.entries()) {
+    await expect(start).toBeDisabled()
+    await box.locator('select').nth(i).selectOption(code)
+  }
+  await expect(start).toBeEnabled()
+  await box.locator('select').last().selectOption('107B')
+  await expect(start).toBeDisabled()
+  await expect(box.getByRole('alert')).toContainText('number')
+  await box.locator('select').last().selectOption('5154B')
+  await box.getByRole('button', { name: 'Move down' }).first().click()
+  await start.click()
+  await expect(box.locator('select')).toHaveCount(0)
+  const order = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('divinghq.game.competition')).field[0].lists.final,
+  )
+  expect(order).toEqual(['205B', '107B', '305B', '405B', '5152B', '5154B'])
+})
+
+test('A guest can inspect the four high score boards without entering a competition', async ({ page }) => {
+  await page.route('**/api/game/high-scores/*', (route) =>
+    route.fulfill({
+      json: {
+        scores: route.request().url().endsWith('m10')
+          ? [
+              { initials: 'ACE', total: 44010 },
+              { initials: 'SEA', total: 44010 },
+              { initials: 'DIP', total: 41200 },
+            ]
+          : [],
+      },
+    }),
+  )
+  await preview(page)
+  await page.getByTestId('competition').click()
+  await page.getByTestId('high-scores').click()
+  await expect(page.getByTestId('score-row')).toHaveCount(0)
+  await page.getByTestId('board-m10').click()
+  await expect(page.getByTestId('score-row')).toHaveCount(3)
+  await expect(page.getByTestId('score-row').first()).toContainText('440.10')
+  await expect(page.getByTestId('score-rank')).toHaveText(['1', '1', '3'])
+  await expect(page.getByTestId('initials')).toHaveCount(0)
+  await page.getByTestId('board-w3').click()
+  await expect(page.getByTestId('score-row')).toHaveCount(0)
+  await page.getByTestId('back-to-event').click()
+  await expect(page.getByTestId('start-event')).toBeDisabled()
+})
+
+test('A completed final is private until the player posts initials, and a network failure can be retried', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', 'Single-clock acceptance case')
+  test.setTimeout(45000)
+  const { demonstration } = await import('../../src/game/replay.js')
+  const { verifyFinal } = await import('../../src/game/highScores.js')
+  const posts = []
+  await page.route('**/api/game/high-scores/*', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { scores: [] } })
+    posts.push(route.request().postDataJSON())
+    if (posts.length === 1) return route.abort()
+    return route.fulfill({ json: { posted: true, scores: [{ initials: 'SKY', total: 41520 }] } })
+  })
+  await page.clock.install()
+  await preview(page)
+  await page.getByTestId('competition').click()
+  await page.getByTestId('use-list').click()
+  await page.getByTestId('start-event').click()
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+  for (const code of ['405B', '205B', '305B', '107B', '5152B']) {
+    await skipToPlayer(page)
+    await expect(page.getByTestId('post-final')).toHaveCount(0)
+    await compete(page, demonstration(3, code).log.inputs)
+    await page.getByTestId('to-standings').click()
+  }
+  await skipToPlayer(page)
+  await expect(page.getByTestId('outcome')).toBeVisible()
+  await page.getByTestId('post-final').click()
+  const input = page.getByTestId('initials')
+  await input.fill('a?')
+  await expect(page.getByTestId('post-score')).toBeDisabled()
+  await input.fill('sky')
+  expect(posts.length).toBe(0)
+  await page.getByTestId('post-score').click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByTestId('post-score').click()
+  await expect(page.getByTestId('score-row')).toContainText('SKY')
+  await expect(page.getByTestId('score-row')).toContainText('415.20')
+  expect(posts.length).toBe(2)
+  expect(posts[1].initials).toBe('SKY')
+  expect(posts[1].dives.map((d) => d.code)).toEqual(['405B', '205B', '305B', '107B', '5152B'])
+  expect(posts[1].field).toBeUndefined()
+  expect(verifyFinal('w3', posts[1])).toBe(41520)
+  await page.getByTestId('back-to-event').click()
+  await expect(page.getByTestId('post-final')).toHaveCount(0)
+})
+
+test.describe('High score entry', () => {
+  // Keep all requests in the page so WebKit routes the POST to the test fixture.
+  test.use({ serviceWorkers: 'block' })
+  test('A full name is optional, public only after submission, and wraps on a narrow screen', async ({
+    page,
+  }) => {
+    const { createCompetition, currentTurn, record, finishPlayer } =
+      await import('../../src/game/competition.js')
+    const { demonstration } = await import('../../src/game/replay.js')
+    const m = createCompetition('w3', 'final', {}, 11)
+    for (let t; (t = currentTurn(m));) {
+      if (t.id) record(m, t.key, 6200)
+      else finishPlayer(m, t.key, demonstration(3, t.code))
+    }
+    const posts = []
+    const fullName = 'Zoë O’Neill-Smith'
+    await page.route('**/api/game/high-scores/*', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { scores: [] } })
+      posts.push(route.request().postDataJSON())
+      return route.fulfill({
+        json: {
+          posted: true,
+          scores: [
+            { fullName, total: 41520 },
+            { initials: 'ABC', total: 41300 },
+          ],
+        },
+      })
+    })
+    await page.setViewportSize({ width: 320, height: 660 })
+    // This final is complete. Load it on the first navigation with the real browser clock.
+    await page.addInitScript((match) => {
+      localStorage.setItem('divinghq.game.competition', JSON.stringify(match))
+    }, m)
+    await preview(page)
+    await page.getByTestId('competition').click()
+    await page.getByTestId('post-final').click()
+    await expect(page.getByTestId('initials')).toBeVisible()
+    await page.getByTestId('name-mode').click()
+    const input = page.getByTestId('full-name')
+    await expect(input).toHaveValue('')
+    await expect(page.getByText(/will be public/)).toBeVisible()
+    await input.fill('not@a.name')
+    await expect(page.getByTestId('post-score')).toBeDisabled()
+    await input.fill('  Zoë    O’Neill-Smith ')
+    expect(posts).toHaveLength(0)
+    await page.getByTestId('post-score').click()
+    await expect(page.getByTestId('score-row').first()).toContainText(fullName)
+    await expect(page.getByTestId('score-row').last()).toContainText('ABC')
+    expect(posts[0].fullName).toBe(fullName)
+    expect(posts[0]).not.toHaveProperty('initials')
+    expect(await page.locator('.arcade').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  })
 })

@@ -63,7 +63,10 @@ export function start(height, code = '107B') {
     tick: 0,
     phase: 'approach',
     launchTick,
-    idealDrive: launchTick - (plan.driveLead ?? (height === 3 ? 22 : 17)),
+    idealDrive:
+      plan.dipTick == null
+        ? launchTick - (height === 3 ? 22 : 17)
+        : Math.round(plan.dipTick + (launchTick - plan.dipTick) / 4),
     driveTick: null,
     pikeTick: null,
     openTick: null,
@@ -122,7 +125,16 @@ function displacement(s) {
 
 export function driveQuality(s) {
   const release = s.driveTick ?? Math.max(s.tick, s.idealDrive)
-  const timing = Math.abs(release - s.idealDrive) / (s.height === 3 ? 36 : 30)
+  const tolerance = s.height === 3 ? 36 : 30
+  const dip = s.plan.dipTick
+  if (dip != null) {
+    // The legs can still drive against the support as they start to
+    // extend. Past halfway the available time for a push falls to zero.
+    const rise = (s.launchTick - dip) / 2
+    const miss = Math.max((dip - release) / tolerance, (release - dip - rise) / rise)
+    return 1 - clamp(miss) ** 1.5
+  }
+  const timing = Math.abs(release - s.idealDrive) / tolerance
   return (1 - clamp(timing) ** 1.5) * (s.armstand ? 1 - clamp(Math.abs(s.sway) * 2) : 1)
 }
 
@@ -352,7 +364,10 @@ function shape(s, tick, before) {
       // the arms changes angular velocity even before the hands meet.
       // After an odd half twist the chest faces into the rotation.
       // Hands reach their entry line earlier while the hips are still bent.
-      const path = s.twistTarget ? opening * 1.22 : opening
+      const path = opening * (s.twistTarget ? 1.36 : 1.16)
+      // Finish the draw before impact. The shoulders open past the ears
+      // while the hands turn flat, keeping the elbows straight.
+      s.reachBehind = 0.21 * smooth((path - 0.89) / 0.15)
       s.reach = smooth((path - 0.46) / 0.5)
       s.drawAngle = curve(path, draw) + s.armSet + 0.365 * s.grip
       s.elbowFlex += curve(path, draw, 2)

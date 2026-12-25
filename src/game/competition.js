@@ -1,7 +1,7 @@
 // Individual events, World Aquatics Part Four (February 2026).
 // The stage cursor is the number of recorded turns. Integer hundredths
 // preserve exact ties and no frame loop or replay can score a turn twice.
-import { advance, command, createRun, restartDive } from './replay.js'
+import { advance, command, createRun, replayVersion, restartDive } from './replay.js'
 import { HZ } from './physics.js'
 import { review } from './referee.js'
 import { sharedRanks } from '../lib/standings.js'
@@ -41,6 +41,8 @@ export function createCompetition(event, format, lists = {}, seed = Math.floor(M
     stage: schedule[0],
     scores: [],
     history: [],
+    replayVersion,
+    finalRuns: [],
     closedAt: null,
     restart: null,
   }
@@ -106,7 +108,17 @@ export function finishPlayer(m, key, run) {
   )
     throw new RangeError('Wrong player turn')
   if (s.result.restart) m.restart = run.log.inputs
-  else record(m, key, s.result.points100)
+  else {
+    // Old checkpoints can still finish. Only a whole final played with
+    // this physics version can be reproduced for the high-score board.
+    if (m.stage === 'final' && m.replayVersion === replayVersion && m.finalRuns?.length === t.round - 1) {
+      const dive = { code: t.code, inputs: run.log.inputs }
+      if (m.restart) dive.restart = m.restart
+      if (s.stopped && s.tick === 0) dive.timeout = true
+      m.finalRuns.push(dive)
+    }
+    record(m, key, s.result.points100)
+  }
 }
 
 export function skipRival(m) {

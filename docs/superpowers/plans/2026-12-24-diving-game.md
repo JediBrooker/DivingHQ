@@ -15,24 +15,32 @@ With Node 22 and dependencies installed, run `npm run game` and open [the local 
 Select 3 m or 10 m, then select a dive code. You can also open **Dive lists** and press ▶ beside a dive to practise it. All four lists are editable for the session. The game covers 19 codes across 24 height and dive combinations, including the available substitutions.
 
 1. Use **Watch** to see a demonstration. Drag the timeline, jump to **Drive** or **Entry**, or step frame by frame. On twisting dives, change the camera angle to inspect the arm action. Close replay to play.
-2. Hold **Drive** through the approach and release in green. For an armstand, steer with the arrow keys or slide on Drive. Keep the balance marker centred as the legs rise.
+2. Hold **Drive** (Space). From standing, watch the knees and release as the legs start to straighten out of the final dip. On a running approach or armstand, release in green. For an armstand, steer with the arrow keys or slide on Drive to keep the balance marker centred as the legs rise.
 3. For a twisting dive, hold **Twist** at take-off and release in green. The turn slows as the arms square up. Keep holding to continue twisting until water contact.
 4. Hold **Pike** or **Tuck** as soon as the pad lights up. Release in green to open and extend the arms. Keep holding and the diver stays folded into the water, even on a poor take-off.
 
-Use **Space** for each highlighted pad in turn, or **Shift** for Twist, **P** for Pike, and **T** for Tuck. You can hold the next key or pad before releasing the current one. For 5353B, hold Space, add Shift, then release Space to twist. Add P before releasing Shift, then release P to open. On a touchscreen, you can slide one finger from Drive to Twist to Pike and lift to open. Stay within Drive to steer an armstand.
+Hold **Space** for Drive. With your right hand use **J** for Twist and **K** for the listed shape (Pike or Tuck). With your left hand use **Z** and **X**. On 5353B, add J before releasing Space, then add K before releasing J. Release K to open. In practice, pressing Space on the result resets the dive. Press it again to start. On a touchscreen, you can slide one finger from Drive to Twist to Pike and lift to open. Stay within Drive to steer an armstand.
 
-**Same take-off** preserves the original launch so you can try a different twist or opening. Speed selection slows flight and replay. The live approach runs at normal speed.
+**Same take-off** preserves the original launch so you can try a different twist or opening. In practice, the selected speed applies to flight and replay. A standing start eases into that speed during the final dip. Running approaches and armstands stay at normal speed until take-off.
 
 The practice scorecard shows seven simulated marks, referee decisions, the DD calculation, and the replay frames behind deductions. Independent calibration, expert review of the new motions, and native builds remain outstanding.
 
 ## Play a competition
 
-Select the trophy, choose an event, and pick **Final only** or **Full event**. The shortcut draws a simulated semi-final ranking for 12 finalists. The full event starts with 24 divers. Edit the list for each stage before starting the draw.
+Select **Compete** (the trophy), choose an event, and pick **Final only** or **Full event**. Select the five women’s or six men’s dives in round order, or choose **Use saved list** to load your practice list or the event preset. Use the arrows to reorder them. The draw unlocks when the list is valid. A standalone final has 12 divers. The full event starts with 24 divers and requires a list for each stage. Loading the saved list in a full event fills the unconfirmed stages and preserves lists you have already confirmed.
 
 - **Watch** shows the next rival. **Skip ahead** runs the same dives until your turn or the end of the stage. Select a name to inspect the individual dive scores.
 - Select **Dive**, wait for **Go**, and use the same controls as in practice. Competition runs at normal speed without the timing guides. Once a dive is scored, **Standings** returns you to the field. A referee restart is the only way to repeat an attempt.
 - The margin compares your total with the rival at the cut, or with third and first place in a final. It can change with each result. Ties at the cut advance. After qualifying, edit the next list within the 30-minute window or continue with your submitted list. Points reset when the next stage starts.
 - Open the trophy again to resume after a refresh. This device saves one event at a time between turns when browser storage is available. Starting a new draw replaces that checkpoint. The game never submits a result to a live meet.
+
+### High scores
+
+Open **Compete → High scores** to see the top ten for each event. After a final, select **Post score** in the standings. Enter three initials or switch to **Full name**. You choose the public name yourself. The game leaves it blank and never copies a profile name. Anyone can use the same name. Only an improvement replaces its best total for that event. Ties share a place.
+
+The game saves the player’s final inputs between turns. A post sends the chosen initials or name, event, dive list, replay version, timed inputs, and total. The server replays the dives and checks the total. It stores the event, public label, and best total only. Until a new draw starts, a failed upload can be retried from the same final. Older checkpoints without the full input history can still finish locally.
+
+The standalone preview uses a separate SQLite file under `node_modules/.cache`. The hosted board uses PostgreSQL migrations 111 and 112. The game switch controls access to both read and write routes on the website.
 
 ## The moment to build towards
 
@@ -66,7 +74,7 @@ These are planning estimates for one game developer with part-time character ani
 - Apply [Part Four of the repo’s February 2026 World Aquatics regulations](../../2026-02-18_World-Aquatics_CR-Final.pdf#page=123). Use the linked spec for exact articles, movements, and numerical fixtures. Version the rules, catalogue, and simulation in every replay.
 - Individual 3 m springboard and 10 m platform only. Women perform five dives from five groups. Men perform six from six on platform and six across five on springboard. No repeated dive number within a stage.
 - Use elite competition dives from the first attempt. Teach through slow motion and repeatable practice. Competition runs in real time with assistance switched off after the signal.
-- Keep fictional divers, games, and results local and separate from real meets. No account required, score API writes, real identities, Socket.IO game events, or public leaderboards. Use original art.
+- Keep the simulated competition separate from real meets. Only an explicit high-score post sends a game result. Keep practice, fictional opponents, and live meet data off the game board. Use original art.
 - Keep routes and navigation off by default. Follow [DivingHQ’s design system](../../design-system.md), translate each new string, and support both touch and keyboard from Phase 2.
 
 ## Review focus

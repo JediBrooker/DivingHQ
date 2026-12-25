@@ -1,6 +1,6 @@
 # DivingHQ Privacy Policy
 
-Last updated: 13 October 2026
+Last updated: 25 December 2026
 
 This policy explains what DivingHQ collects, why, who can see it, how long it's kept, and how to get it removed. It covers the hosted service at [divinghq.app](https://divinghq.app) and the DivingHQ iOS and Android apps that connect to it.
 
@@ -35,6 +35,7 @@ A summary of every kind of data DivingHQ stores. Detail follows in §4 and §6.
 | Role requests (the role you asked for and your note) | You | The admins who review them (§6) | Until you delete the account |
 | Dive lists, synchro partner pairings | You or your coach | You, your coach and the meet's organisers; everyone once the event goes Live | Permanent (sporting record) |
 | Scores, rankings, judging history | Judges and meet officials | Public from the moment an event goes Live | Permanent (sporting record) |
+| Game high scores | Optional submission after a final | Public top ten per event with initials or a full name, independent of accounts | We keep the best score per tag until replaced or removed. We discard the replay after verification |
 | Claims (the body's name, website, votes and objection reasons) | The body applying, and the clubs or regions voting | The claimant, the voters, the deciding admins, DivingHQ | Kept as the record of who runs an account |
 | Two-factor secret and recovery codes (hashed) | You, at 2FA setup | Only used at sign-in | Until you turn 2FA off or delete the account |
 | Notifications and browser push subscriptions | Your browser and the app | Only you | Until you revoke them or delete the account |
@@ -100,6 +101,7 @@ DivingHQ keeps a few things in your browser or the app’s embedded browser:
 | localStorage | `sb_sort_by`, `dashboard.activeTab.v1`, `setup.wizard*` | Scoreboard sort order, last dashboard tab, first-run wizard state |
 | localStorage | `dr_tour_seen_*`, `scheduler.*`, `dr_control_auto_advance_seconds*` | Which role tours you've already seen, the scheduler's drawer settings, the Control Room's auto-advance delay |
 | localStorage | `divinghq.records.last_book`, `dashboard.gettingStarted.*` | The record book you last opened, so the records page reopens it; which parts of a club admin's "Get started" panel you've hidden or opened (stored per account, so the name includes your user ID, and not cleared when you sign out) |
+| localStorage | `divinghq.game.competition` | Dive list, scores, and replay inputs until a new game starts |
 | IndexedDB | `dive-recorder-cache` | Copies of recent pages so the app works offline. Kept per user and cleared when you sign out |
 | IndexedDB | `divinghq-outbox` | Scores and other meet-day actions waiting to be sent while offline |
 | Native Preferences | `divinghq.native-push.v1` | Random installation ID, notification opt-in, account ID and a revoke-only key that can disable delivery but cannot read data or sign in; pending offline cleanup survives app restart |
