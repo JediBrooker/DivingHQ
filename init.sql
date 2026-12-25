@@ -1461,6 +1461,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS game_high_scores_tag ON public.game_high_score
 CREATE UNIQUE INDEX IF NOT EXISTS game_high_scores_name ON public.game_high_scores (event, lower(full_name));
 CREATE INDEX IF NOT EXISTS game_high_scores_top ON public.game_high_scores (event, total DESC, initials);
 
+-- One anonymous browser key per event. No account, meet, or replay data.
+CREATE TABLE IF NOT EXISTS public.game_board_scores (
+    id text PRIMARY KEY,
+    event text NOT NULL CHECK (event IN ('w3','w10','m3','m10')),
+    owner_hash text NOT NULL,
+    label_key text NOT NULL,
+    initials text CHECK (initials COLLATE "C" ~ '^[A-Z]{3}$'),
+    nickname text CHECK (char_length(nickname) BETWEEN 1 AND 16),
+    total integer NOT NULL CHECK (total BETWEEN 0 AND 70200),
+    week_start text,
+    week_total integer CHECK (week_total BETWEEN 0 AND total),
+    month_start text,
+    month_total integer CHECK (month_total BETWEEN 0 AND total),
+    reported_at text,
+    CHECK (num_nonnulls(initials, nickname) = 1),
+    UNIQUE (event, owner_hash, label_key)
+);
+CREATE INDEX IF NOT EXISTS game_board_top ON public.game_board_scores (event, total DESC);
+CREATE INDEX IF NOT EXISTS game_board_reports ON public.game_board_scores (reported_at) WHERE reported_at IS NOT NULL;
+
 -- =============================================================
 -- SCHEMA VERSION STAMP
 -- Single-row table the server reads on boot to log which schema

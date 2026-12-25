@@ -900,6 +900,7 @@ app.use(require("./routes/features")({
 // Replay verification costs more than a read. Keep its per-IP allowance
 // separate from every other public endpoint and honour the game switch.
 app.use(limitRoutes(createSearchLimiter(), require("./routes/game-scores")({
+  verifyToken, requireSystemAdmin,
   pool,
   gate: features.requireFeature("diving_game"),
   postLimit: rateLimit({
