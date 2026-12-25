@@ -94,7 +94,7 @@ test('The toes leave the tip without sinking through the rebounding board', asyn
   }
 })
 
-test('The set, pike, arm sweep, and entry are distinct and the arms always extend', async () => {
+test('The set and pike lead to an arm sweep and extension on release', async () => {
   const { flightPose } = await import('../src/game/pose.js')
   for (const height of [3, 10]) {
     const { states, s } = attempt(height)
@@ -117,9 +117,10 @@ test('The set, pike, arm sweep, and entry are distinct and the arms always exten
       assert.ok(Math.abs(sx * y - sy * x) < 0.001)
       assert.ok(sx * x + sy * y > sx * sx + sy * sy)
     }
-    const late = attempt(height, 2).s
-    assert.equal(late.reach, 1)
-    assert.ok(late.result.error > 20)
+    const held = attempt(height, Infinity).s
+    assert.equal(held.openTick, null)
+    assert.equal(held.fold, 1)
+    assert.equal(held.reach, 0)
   }
 })
 

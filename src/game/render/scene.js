@@ -1,4 +1,4 @@
-import { HZ, smooth, footwork } from '../physics.js'
+import { HZ, smooth } from '../physics.js'
 import { springboard } from './springboard.js'
 import { spray, entryWater } from './spray.js'
 import { paintArena, waterline } from './arena.js'
@@ -100,7 +100,7 @@ function surface(c, s, layout, clock) {
 // the diver through impact instead of stopping the camera in a single tick.
 function followHeight(y) {
   if (y >= 1.25) return y
-  return -1.05 + Math.max(0, y + 3.35) ** 2 / 9.2
+  return -2.1 + Math.max(0, y + 5.45) ** 2 / 13.4
 }
 
 export function createScene(canvas, seed) {
@@ -122,7 +122,7 @@ export function createScene(canvas, seed) {
   resize()
   return {
     resize,
-    draw(s, clock, closeUp) {
+    draw(s, clock, closeUp, orbit = false) {
       if (!width || !height) return
       const water = height * waterline
       const scale = Math.min(
@@ -134,17 +134,21 @@ export function createScene(canvas, seed) {
       const edge = Math.max(margin, Math.min(width * 0.46, width * 0.35 + scale * 2.55))
       const support =
         s.height === 3 ? Math.max(-2.08 * scale, -edge * 0.42) : Math.min(-0.7 * scale, -edge * 0.19)
-      const layout = { width, height, edge, water, scale, support }
+      const camera =
+        orbit && s.twistTarget
+          ? 0.85 * smooth((s.tick - s.launchTick) / 20) * smooth((s.entryTick - s.tick) / 30)
+          : 0
+      const layout = { width, height, edge, water, scale, support, camera }
       const pose = (layout.pose = s.phase === 'approach' ? onBoard(s, layout) : null)
       ctx.save()
       if (closeUp) {
         // Follow the mass centre rather than a rotating limb. Keep the
         // original pool edges in frame when the camera reaches a boundary.
         const zoom = Math.min(height * 0.235, width * 0.295) / scale
-        const x = edge + scale * (pose ? pose.x + 0.18 * Math.sin(pose.lean) : s.x)
+        const x = edge + scale * (pose ? pose.x + s.facing * 0.18 * Math.sin(pose.lean) : s.x)
         // Let the hips move against a steady board during the walk. Ease
         // into vertical tracking as the hurdle begins.
-        const follow = smooth((s.tick - footwork(s.height).walkTicks + 44) / 44)
+        const follow = smooth((s.tick - s.plan.walkTicks + 44) / 44)
         const level = pose
           ? s.height + 0.9 + follow * (-pose.y - 0.9 - 0.08 * Math.sin(pose.lean))
           : followHeight(s.y)

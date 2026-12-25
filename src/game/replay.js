@@ -1,12 +1,13 @@
+import { twistMeter } from './rotation.js'
 import { start, step, input, HZ, openingMeter, smooth } from './physics.js'
 
-export function createRun(height) {
-  const state = start(height)
+export function createRun(height, code = '107B') {
+  const state = start(height, code)
   return {
     state,
     frames: [{ ...state }],
     remainder: 0,
-    log: { version: 4, catalogue: 1, seed: 109, rules: '2026-02', code: '107B', height, inputs: [] },
+    log: { version: 8, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
   }
 }
 
@@ -44,33 +45,54 @@ export function replayAt(run, tick) {
 // Preserve the approach and the launch impulse. The player takes control at
 // board release, even if the original attempt never reached a pike.
 export function retryFlight(previous) {
-  const run = createRun(previous.state.height)
+  const run = createRun(previous.state.height, previous.state.code)
   const tick = previous.state.launchTick
   run.frames = previous.frames.slice(0, tick + 1)
-  run.log.inputs = previous.log.inputs.filter((i) => i.tick < tick && i.action === 'driveUp')
-  run.state = { ...run.frames[tick], pikeTick: null, pressed: false }
+  run.log.inputs = previous.log.inputs.filter(
+    (i) => i.tick < tick && ['driveUp', 'left', 'right', 'centre'].includes(i.action),
+  )
+  run.state = {
+    ...run.frames[tick],
+    pikeTick: null,
+    pressed: false,
+    twisting: false,
+    twistTick: null,
+    squareTick: null,
+  }
   run.frames[tick] = { ...run.state }
   return run
 }
 
-// An example played with the same controls and physical constraints as a
-// user attempt. Pick the closer of two adjacent release ticks.
-export function demonstration(height) {
-  const run = createRun(height)
+// Both the player and the demonstration release using the same projected
+// cue. Only the demonstration can look one tick ahead to pick the nearer one.
+function holdUntil(run, meter) {
   const s = run.state
-  advance(run, s.idealDrive / HZ)
-  command(run, 'driveUp')
-  command(run, 'pike')
-  advance(run, (s.launchTick - s.tick) / HZ)
-  let ratio = openingMeter(s)
-  while (s.openTick === null && ratio < 1) {
+  let ratio = meter(s)
+  while (s.phase === 'flight' && ratio < 1) {
     const next = { ...s }
     step(next)
-    const predicted = openingMeter(next)
+    const predicted = meter(next)
     if (predicted >= 1 && predicted - 1 >= 1 - ratio) break
     ratio = predicted
     advance(run, 1 / HZ)
   }
+}
+
+export function demonstration(height, code = '107B') {
+  const run = createRun(height, code)
+  const s = run.state
+  advance(run, s.idealDrive / HZ)
+  command(run, 'driveUp')
+  const shape = s.dive.position === 'C' ? 'tuck' : 'pike'
+  command(run, s.twistTarget ? 'twist' : shape)
+  advance(run, (s.launchTick - s.tick) / HZ)
+  if (s.twistTarget) {
+    holdUntil(run, (f) => twistMeter(f, HZ))
+    command(run, 'square')
+    advance(run, 8 / HZ)
+    command(run, shape)
+  }
+  holdUntil(run, openingMeter)
   command(run, 'open')
   advance(run, 4)
   return run

@@ -1,7 +1,8 @@
 // Side elevation before toe-off, in metres from the unloaded lip, y down.
 // Each leg stores thigh direction, knee flexion, and foot direction.
-import { smooth, footwork, clamp, driveQuality, throwPose } from './physics.js'
-import { hip, link } from './pose.js'
+import { smooth, footwork, clamp, driveQuality, releasePose, pivot } from './physics.js'
+import { hip, link, handSupport } from './pose.js'
+import { curve, pressFraction, plantAngles } from './support.js'
 
 const mix = (a, b, u) => a + (b - a) * u
 export const platformRunLength = 4.48
@@ -19,27 +20,12 @@ function legTo(dx, dy, foot) {
 }
 
 // Same cubic flex profile as the drawn board, with zero slope at the roller.
-function slope(board, u, span) {
-  return Math.atan((board * u * (2.82 - 1.23 * u)) / span)
+function flexAt(board, u) {
+  return board * u * u * (1.41 - 0.41 * u)
 }
 
-// A smooth path through observed positions. Limit the tangent at each turn
-// so the hips keep travelling forwards while a foot comes to rest.
-function curve(t, keys) {
-  const i = keys.findIndex(([time]) => time > t)
-  if (i < 0) return keys.at(-1)[1]
-  if (!i) return keys[0][1]
-  function tangent(k) {
-    if (!k || k === keys.length - 1) return 0
-    const slope = (j) => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0])
-    const a = slope(k - 1),
-      b = slope(k)
-    return a * b > 0 ? (2 * a * b) / (a + b) : 0
-  }
-  const [t0, y0] = keys[i - 1],
-    [t1, y1] = keys[i]
-  const u = (t - t0) / (t1 - t0)
-  return mix(y0, y1, smooth(u)) + (t1 - t0) * u * (1 - u) * ((1 - u) * tangent(i - 1) - u * tangent(i))
+function slope(board, u, span) {
+  return Math.atan((board * u * (2.82 - 1.23 * u)) / span)
 }
 
 // During heel strike and push-off the ankle arcs around a fixed point
@@ -131,7 +117,7 @@ function springSteps(t, length, span, board) {
   if (t > 226 && t < 279) board = 0
   const flex = (mark) => {
     const u = clamp(1 + mark / span)
-    return board * u * u * (1.41 - 0.41 * u)
+    return flexAt(board, u)
   }
   const together = (time) => {
     const x = curve(time, [
@@ -278,7 +264,7 @@ const runMarks = [
   { side: 0, lift: 143, land: 188, x: -1.22, running: true },
 ]
 
-function platformRun(t) {
+function platformRun(t, earlySet) {
   const { walkTicks, hurdle } = footwork(10)
   const x = curve(t, [
     [0, -platformRunLength],
@@ -348,7 +334,9 @@ function platformRun(t) {
       [200, -2.17],
       [walkTicks, -3.24],
     ])
-  const armProjection = 1 - 0.63 * Math.sin(Math.PI * clamp((t - 182) / 28)) ** 2
+  // On the four-and-a-half the arms are already high on the last stride.
+  const high = earlySet ? smooth((t - 152) / 38) : 0
+  const armProjection = 1 - (1 - high) * 0.63 * Math.sin(Math.PI * clamp((t - 182) / 28)) ** 2
   const bend = curve(t, [
     [0, 0.06],
     [58, 0.26],
@@ -359,11 +347,36 @@ function platformRun(t) {
     [184, 0.04],
     [walkTicks, 0],
   ])
-  return { ...pose, lean, arms: [arm + swing, arm - swing], armProjection, bend }
+  const set = mix(arm, 2 * Math.PI + 3.04, high)
+  return { ...pose, lean, arms: [set + swing, set - swing], armProjection, bend: bend * (1 - high) }
 }
 
 function press(s, u, span) {
-  const set = throwPose(s.height, s.tick - s.launchTick, driveQuality(s))
+  // Solve from the planted toes through the ankle and knee. The same
+  // angles also initialise the airborne skeleton on the release tick.
+  const age = (u - 1) * s.plan.contact
+  const plant = plantAngles(s, age)
+  if (plant) {
+    const { lean, thigh, kneeFlex, arm, heel, bend } = plant
+    // A diver facing the deck stands slightly inboard of the tip.
+    const x = pivot(s)
+    const position = 1 + x / span
+    const surface = flexAt(s.board, position)
+    const pointed = thigh - kneeFlex + 0.08 + (s.profile.ankleFlex ?? 0)
+    const foot = mix(flat + s.facing * slope(s.board, position, span), pointed, heel)
+    const leg = [thigh, -kneeFlex, foot]
+    const toe = link(link(link(hip, thigh, 0.445), thigh - kneeFlex, 0.427), foot, 0.142)
+    return {
+      x: x - s.facing * toe[0],
+      extension: 1 - smooth(1 + age / 10),
+      y: -surface - toe[1] - 0.01 - 0.035 * (1 - heel),
+      lean,
+      legs: [leg, leg],
+      arms: [arm, arm],
+      bend,
+    }
+  }
+  const set = releasePose({ ...s, quality: driveQuality(s) }, s.tick - s.launchTick)
   const spring = s.height === 3
   const rise = spring ? smooth((u - 0.57) / 0.43) : smooth((u - 0.38) / 0.62)
   const load = Math.sin(Math.PI * u) * (1 - rise)
@@ -393,26 +406,54 @@ function press(s, u, span) {
   }
 }
 
+export function supportedArmstand(s) {
+  const pose = { ...s, ...releasePose(s, s.tick - s.launchTick) }
+  // Raise the joined legs through horizontal. Counter the lift at the
+  // shoulder, with flat fingers fixed to the lip until the push begins.
+  const up = smooth(pressFraction(s))
+  const legs = 3.26 * (1 - up)
+  const trunk = (0.38 - 0.85 * (1 - smooth(up / 0.44))) * (1 - up)
+  const arm = 0.509571 * (1 - smooth(pressFraction(s) / 0.37))
+  pose.fold += (legs + trunk) / (2.76 * (s.profile?.foldRange ?? 1))
+  pose.angle += trunk - (1.37 * (legs + trunk)) / 2.76 - (1 - up) * s.sway
+  pose.scoop += arm - trunk
+  pose.handRoll += arm + (up - 1) * s.sway
+  const contact = handSupport(pose)
+  pose.x = pivot(s) - contact.x
+  pose.y = s.height + contact.depth
+  return pose
+}
+
 export function approachPose(s, length, span = 2.56) {
+  if (s.armstand) {
+    const supported = supportedArmstand(s)
+    return { x: supported.x, y: s.height - supported.y, lean: 0, supported }
+  }
   const spring = s.height === 3
   const remaining = s.launchTick - s.tick
-  const { contact, hurdle, walkTicks } = footwork(s.height)
+  const { contact, hurdle, walkTicks } = s.plan
   if (remaining <= contact) return press(s, 1 - remaining / contact, span)
   const u = (s.tick - walkTicks) / hurdle
   if (!spring) {
-    if (s.tick < walkTicks) return platformRun(s.tick)
+    const high = s.code === '109C'
+    if (s.tick < walkTicks) return platformRun(s.tick, high)
     // The lead knee has already peaked on the supporting leg. Close the
     // legs early, then travel long with the hands high into the plant.
-    const from = platformRun(walkTicks)
+    const from = platformRun(walkTicks, high)
     const to = press(s, 0, span)
-    const pose = hop(from, to, u, 0.224, [0.2, -0.2, 0.36])
+    const mid = high ? [0.65, -1.04, 1.0] : [0.2, -0.2, 0.36]
+    const pose = hop(from, to, u, 0.224, mid)
     // The free thigh stays level briefly after the supporting toes leave.
     // Gather under the hips on the way to the apex.
     const gather = smooth((u - 0.1) / 0.36)
     if (u < 0.46) {
-      pose.legs[1] = from.legs[1].map((a, j) => mix(a, [0.2, -0.2, 0.36][j], gather))
+      pose.legs[1] = from.legs[1].map((a, j) => mix(a, mid[j], gather))
     }
-    const arm = mix(mix(from.arms[0], 3.11, smooth(u / 0.45)), to.arms[0], smooth((u - 0.55) / 0.45))
+    const arm = mix(
+      mix(from.arms[0] - (high ? 2 * Math.PI : 0), 3.11, smooth(u / 0.45)),
+      to.arms[0],
+      smooth((u - 0.55) / 0.45),
+    )
     return { ...pose, lean: mix(from.lean, to.lean, u), arms: [arm, arm], bend: 0 }
   }
   if (s.tick < walkTicks) return springApproach(s, length, span)
