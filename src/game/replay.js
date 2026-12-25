@@ -8,7 +8,7 @@ export function createRun(height, code = '107B') {
     state,
     frames: [{ ...state }],
     remainder: 0,
-    log: { version: 11, attempt: 1, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
+    log: { version: 12, attempt: 1, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
   }
 }
 

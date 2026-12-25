@@ -352,7 +352,10 @@ function shape(s, tick, before) {
       // the arms changes angular velocity even before the hands meet.
       // After an odd half twist the chest faces into the rotation.
       // Hands reach their entry line earlier while the hips are still bent.
-      const path = s.twistTarget ? opening * 1.22 : opening
+      const path = opening * (s.twistTarget ? 1.36 : 1.16)
+      // Finish the draw before impact. The shoulders open past the ears
+      // while the hands turn flat, keeping the elbows straight.
+      s.reachBehind = 0.21 * smooth((path - 0.89) / 0.15)
       s.reach = smooth((path - 0.46) / 0.5)
       s.drawAngle = curve(path, draw) + s.armSet + 0.365 * s.grip
       s.elbowFlex += curve(path, draw, 2)

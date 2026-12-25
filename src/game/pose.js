@@ -42,7 +42,10 @@ export function flightPose(s) {
   const shoulderAngle = 0.12 + s.armSet + s.grip * 0.365 + (s.sweep ?? 0)
   const wrap = ((s.tilt || 0) / 0.26) * (1 - s.reach)
   const lift = s.drawAngle ?? (1 - s.reach) * shoulderAngle + s.reach * Math.PI
-  let upperAngle = lift - lean - (s.scoop ?? 0)
+  // Hold the extra shoulder rotation through hand and head immersion.
+  // Release it as the submerged shoulders start the pull.
+  const overhead = (s.reachBehind ?? 0) * (1 - Math.min(1, s.scoop ?? 0))
+  let upperAngle = lift + overhead - lean - (s.scoop ?? 0)
   // Hands pass the hips in the free transition. In pike they come
   // around behind the legs.
   const grasp = s.armstand ? 0 : s.grip
@@ -97,7 +100,7 @@ export function flightPose(s) {
   // Keep the wrist in line through the chest pass. Flatten the hands
   // during the last part of the reach, as the elbows straighten.
   const flat = s.drawAngle == null ? s.reach : s.reach ** 5
-  const fingerBend = (s.handRoll ?? 0) - (flat * Math.PI) / 2 - 0.35 * hold
+  const fingerBend = (s.handRoll ?? 0) - (flat * Math.PI) / 2 - overhead - 0.35 * hold
   const fingers = link(palm, handAngle + fingerBend, fingerSpan)
   const pose = {
     hold,
