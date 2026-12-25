@@ -2408,6 +2408,21 @@
     "play": "Øv {code}",
     "choose": "Tryk på ▶ ud for et spring for at øve det.",
     "angle": "Skift kameravinkel",
-    "balance": "Hold balancen med ← → eller træk på afsætsknappen."
+    "balance": "Hold balancen med ← → eller træk på afsætsknappen.",
+    "panel": "Simulerede dommere",
+    "takeoff": "Afsæt",
+    "splash": "Vandsprøjt",
+    "number": "Forkert antal saltoer",
+    "feetFirst": "Fødderne først i vandet",
+    "arms": "Armstilling",
+    "unsafe": "Farlig afstand",
+    "handMoved": "Hånden flyttede sig",
+    "feetDown": "Fødderne tilbage på platformen",
+    "restart": "Omstart",
+    "secondStart": "Mislykket omstart",
+    "unsteady": "Ustabil håndstand",
+    "contact": "Berøring af vippen",
+    "footOffset": "Føddernes afstand fra hændernes nedslag",
+    "line": "Kropslinje"
   }
 }

@@ -2408,6 +2408,21 @@
     "play": "Vježbaj {code}",
     "choose": "Pritisni ▶ uz skok za vježbu.",
     "angle": "Promijeni kut kamere",
-    "balance": "Održavaj ravnotežu strelicama ili klizanjem po gumbu odraza."
+    "balance": "Održavaj ravnotežu strelicama ili klizanjem po gumbu odraza.",
+    "panel": "Simulirani suci",
+    "takeoff": "Odraz",
+    "splash": "Prskanje",
+    "number": "Pogrešan broj salta",
+    "feetFirst": "Ulazak nogama naprijed",
+    "arms": "Položaj ruku",
+    "unsafe": "Opasna udaljenost",
+    "handMoved": "Pomak ruke",
+    "feetDown": "Stopala vraćena na platformu",
+    "restart": "Ponovi početak",
+    "secondStart": "Neuspješan drugi pokušaj",
+    "unsteady": "Nestabilan stoj na rukama",
+    "contact": "Dodir s daskom",
+    "footOffset": "Udaljenost stopala od ulaska ruku",
+    "line": "Linija tijela"
   }
 }

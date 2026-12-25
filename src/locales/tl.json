@@ -2408,6 +2408,21 @@
     "play": "Sanayin ang {code}",
     "choose": "Pindutin ang ▶ sa tabi ng dive para magsanay.",
     "angle": "Baguhin ang anggulo ng kamera",
-    "balance": "Magbalanse gamit ang ← → o mag-slide sa pindutan ng pagtalon."
+    "balance": "Magbalanse gamit ang ← → o mag-slide sa pindutan ng pagtalon.",
+    "panel": "Mga kunwaring hurado",
+    "takeoff": "Pagtalon",
+    "splash": "Tilamsik",
+    "number": "Maling bilang ng pag-ikot",
+    "feetFirst": "Paa ang unang pumasok",
+    "arms": "Posisyon ng mga braso",
+    "unsafe": "Mapanganib na lapit",
+    "handMoved": "Gumalaw ang kamay",
+    "feetDown": "Bumalik ang mga paa sa plataporma",
+    "restart": "Magsimulang muli",
+    "secondStart": "Nabigo ang ikalawang simula",
+    "unsteady": "Hindi matatag ang pagtayo sa kamay",
+    "contact": "Pagsagi sa tabla",
+    "footOffset": "Agwat ng pasok ng paa at kamay",
+    "line": "Linya ng katawan"
   }
 }

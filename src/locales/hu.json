@@ -2408,6 +2408,21 @@
     "play": "{code} gyakorlása",
     "choose": "A gyakorláshoz nyomd meg az ugrás melletti ▶ gombot.",
     "angle": "Kameranézet váltása",
-    "balance": "Egyensúlyozz a nyilakkal vagy az elugrás gombon csúsztatva."
+    "balance": "Egyensúlyozz a nyilakkal vagy az elugrás gombon csúsztatva.",
+    "panel": "Szimulált pontozók",
+    "takeoff": "Elugrás",
+    "splash": "Fröccsenés",
+    "number": "Hibás szaltószám",
+    "feetFirst": "Lábbal előre érkezett",
+    "arms": "Kartartás",
+    "unsafe": "Veszélyes közelség",
+    "handMoved": "Elmozdult kéz",
+    "feetDown": "Lábak újra a toronyban",
+    "restart": "Újrakezdés",
+    "secondStart": "Sikertelen újrakezdés",
+    "unsteady": "Bizonytalan kézállás",
+    "contact": "A deszka érintése",
+    "footOffset": "Lábak távolsága a kéz vízbe érésétől",
+    "line": "Testtartás"
   }
 }

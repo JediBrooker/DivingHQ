@@ -2408,6 +2408,21 @@
     "play": "Ćwicz {code}",
     "choose": "Naciśnij ▶ obok skoku, aby go przećwiczyć.",
     "angle": "Zmień kąt kamery",
-    "balance": "Utrzymuj równowagę strzałkami lub przesuwając palec po przycisku odbicia."
+    "balance": "Utrzymuj równowagę strzałkami lub przesuwając palec po przycisku odbicia.",
+    "panel": "Symulowani sędziowie",
+    "takeoff": "Odbicie",
+    "splash": "Rozprysk",
+    "number": "Błędna liczba salt",
+    "feetFirst": "Wejście nogami do wody",
+    "arms": "Ułożenie ramion",
+    "unsafe": "Niebezpieczna odległość",
+    "handMoved": "Przesunięcie dłoni",
+    "feetDown": "Stopy z powrotem na wieży",
+    "restart": "Ponów start",
+    "secondStart": "Nieudany powtórny start",
+    "unsteady": "Niestabilne stanie na rękach",
+    "contact": "Dotknięcie deski",
+    "footOffset": "Odległość stóp od miejsca wejścia dłoni",
+    "line": "Linia ciała"
   }
 }

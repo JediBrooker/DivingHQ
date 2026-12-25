@@ -2408,6 +2408,21 @@
     "play": "Prova {code}",
     "choose": "Premi ▶ accanto al tuffo per allenarti.",
     "angle": "Cambia angolazione",
-    "balance": "Bilanciati con ← → o scorri sul pulsante di stacco."
+    "balance": "Bilanciati con ← → o scorri sul pulsante di stacco.",
+    "panel": "Giudici simulati",
+    "takeoff": "Stacco",
+    "splash": "Spruzzi",
+    "number": "Numero di salti mortali errato",
+    "feetFirst": "Entrata di piedi",
+    "arms": "Posizione delle braccia",
+    "unsafe": "Distanza pericolosa",
+    "handMoved": "Mano spostata",
+    "feetDown": "Piedi di nuovo sulla piattaforma",
+    "restart": "Riparti",
+    "secondStart": "Seconda partenza fallita",
+    "unsteady": "Verticale instabile",
+    "contact": "Contatto con il trampolino",
+    "footOffset": "Distanza tra ingresso di piedi e mani",
+    "line": "Allineamento del corpo"
   }
 }

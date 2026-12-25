@@ -15,7 +15,7 @@ import {
   ZoomIn,
   ChevronRight,
   Timer,
-  Trophy,
+  ClipboardList,
   Check,
   Repeat2,
   Video,
@@ -28,10 +28,19 @@ import LogoMark from '@/components/LogoMark.vue'
 import { diveDescription } from '@/composables/useDiveLabel.js'
 import { twistMeter } from '@/game/rotation.js'
 import { catalogue, lookupDive } from '@/game/catalogue.js'
-import { advancePractice, command, createRun, demonstration, replayAt, retryFlight } from '@/game/replay.js'
+import {
+  advancePractice,
+  command,
+  createRun,
+  demonstration,
+  replayAt,
+  restartDive,
+  retryFlight,
+} from '@/game/replay.js'
 import { openingMeter, HZ, clamp } from '@/game/physics.js'
 import { createScene } from '@/game/render/scene.js'
 import { controls } from '@/game/input.js'
+import Scorecard from '@/game/ui/Scorecard.vue'
 import ListBuilder from '@/game/ui/ListBuilder.vue'
 
 const { t } = useI18n()
@@ -67,6 +76,8 @@ const replayTick = ref(0)
 const closeUp = ref(true)
 const demo = ref(false)
 let run = createRun(height.value)
+const footage = shallowRef(null)
+let returnToScore = false
 const frame = shallowRef(run.frames[0])
 const active = computed(() => mode.value === 'live' || mode.value === 'replay')
 const dive = computed(() => lookupDive(height.value, code.value))
@@ -139,7 +150,10 @@ function restart(h = height.value, chosen = code.value) {
   pad.clear()
   height.value = h
   code.value = lookupDive(h, chosen) ? chosen : '107B'
-  run = createRun(h, code.value)
+  const retry = run.state.result?.restart && h === run.state.height && code.value === run.state.code
+  run = retry ? restartDive(run) : createRun(h, code.value)
+  footage.value = null
+  returnToScore = false
   demo.value = false
   mode.value = 'ready'
   waiting.value = false
@@ -226,6 +240,11 @@ function keyboard(e) {
   if (popup.value || e.altKey || e.ctrlKey || e.metaKey) return
   if (e.target.closest('select,input,textarea')) return
   if (e.code === 'Space' && e.target.closest('button:not(.pad)')) return
+  if (mode.value === 'replay' && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    e.preventDefault()
+    scrub(replayTick.value + (e.code === 'ArrowLeft' ? -1 : 1))
+    return
+  }
   if (frame.value.armstand && ['ArrowLeft', 'ArrowRight'].includes(e.code) && mode.value === 'live') {
     e.preventDefault()
     steer(e.code === 'ArrowLeft' ? 'left' : 'right')
@@ -245,7 +264,7 @@ function keyboard(e) {
   }
   if (paused.value) {
     if (e.code === 'Space') {
-      if (mode.value === 'replay' && replayTick.value >= run.state.tick) replay()
+      if (mode.value === 'replay' && replayTick.value >= footage.value.state.tick) replay()
       else resume()
     }
     return
@@ -274,15 +293,16 @@ function loop(now) {
       const s = run.state
       advancePractice(run, dt, speed.value)
       frame.value = { ...s }
-      if (s.phase === 'done') {
+      if (s.phase === 'done' || s.stopped) {
         mode.value = 'review'
-        best.value[bestKey.value] = Math.max(best.value[bestKey.value] || 0, s.result.points)
+        if (s.result.points != null)
+          best.value[bestKey.value] = Math.max(best.value[bestKey.value] || 0, s.result.points)
         pad.clear()
       }
     } else {
-      replayTick.value = Math.min(run.state.tick, replayTick.value + dt * HZ * speed.value)
-      frame.value = replayAt(run, replayTick.value)
-      if (replayTick.value >= run.state.tick) paused.value = true
+      replayTick.value = Math.min(footage.value.state.tick, replayTick.value + dt * HZ * speed.value)
+      frame.value = replayAt(footage.value, replayTick.value)
+      if (replayTick.value >= footage.value.state.tick) paused.value = true
     }
     paint()
   } else if (mode.value === 'ready' && !reduced.matches && now - lastTime > 40) {
@@ -300,29 +320,40 @@ function toggleZoom() {
   paint()
 }
 function watchDive() {
-  if (mode.value !== 'ready') return
+  if (mode.value !== 'ready' || run.state.attempt === 2) return
   demo.value = true
   run = demonstration(height.value, code.value)
   replay()
 }
 function replay() {
+  if (mode.value !== 'replay') footage.value = run
   mode.value = 'replay'
   replayTick.value = 0
-  frame.value = run.frames[0]
+  frame.value = footage.value.frames[0]
   resume()
 }
 function seekDrive() {
-  const { launchTick, plan } = run.state
+  const { launchTick, plan } = footage.value.state
   scrub(launchTick - plan.throwTicks - 2)
 }
 function scrub(tick) {
   paused.value = true
-  replayTick.value = Math.max(0, Math.min(run.state.tick, Math.round(tick)))
-  frame.value = replayAt(run, replayTick.value)
+  replayTick.value = Math.max(0, Math.min(footage.value.state.tick, Math.round(tick)))
+  frame.value = replayAt(footage.value, replayTick.value)
   paint()
 }
+function inspect(finding) {
+  const first = finding.action === 'deduct' && run.previous
+  footage.value = first || run
+  mode.value = 'replay'
+  scrub(first ? first.state.tick : finding.tick)
+}
 function closeReplay() {
-  if (demo.value) return restart()
+  if (demo.value && !returnToScore) return restart()
+  showScore()
+}
+function showScore() {
+  returnToScore = true
   mode.value = 'review'
   paused.value = false
   frame.value = run.frames.at(-1)
@@ -474,35 +505,19 @@ onBeforeUnmount(() => {
       <div v-if="paused && mode === 'live' && !popup" class="pause">
         <button class="action primary" @click="resume"><Play :size="19" />{{ $msg('Resume') }}</button>
       </div>
-      <div v-if="mode === 'review'" class="scorecard" data-testid="result" role="status">
-        <div class="summary">
-          <div>
-            <p>{{ $t('game.estimate') }}</p>
-            <strong>{{ result.points.toFixed(2) }}</strong>
-          </div>
-          <div class="stats">
-            <span v-if="dive.halfTwists"
-              >{{ $t('game.twist') }} {{ result.twists.toFixed(2) }} / {{ dive.halfTwists / 2 }}</span
-            >
-            <span><Trophy :size="15" /> {{ $msg('Best') }} {{ (best[bestKey] || 0).toFixed(2) }}</span>
-            <span v-if="Math.abs(result.error) > 180"
-              >{{ result.turns.toFixed(2) }} / {{ dive.halfSomersaults / 2 }} ↻</span
-            >
-            <span v-else
-              >{{ $t('game.entry') }} {{ result.error > 0 ? '+' : '' }}{{ Math.round(result.error) }}°</span
-            >
-          </div>
-        </div>
-        <div class="marks">
-          <span v-for="slot in result.slots" :key="slot.judge_number" :class="{ dropped: slot.dropped }">{{
-            slot.value.toFixed(1)
-          }}</span>
-        </div>
-        <div class="analysis">
-          <span v-if="result.failed">{{ $msg('Failed dive') }} · </span>{{ gameText(result.hint) }}
-        </div>
-      </div>
+      <Scorecard
+        v-if="mode === 'review'"
+        :result="result"
+        :dive="dive"
+        :best="best[bestKey] || 0"
+        :tip="result.hint ? gameText(result.hint) : ''"
+        :demo="demo"
+        @inspect="inspect"
+      />
       <div v-if="mode === 'ready' || mode === 'live'" class="coach" :class="{ quiet: paused }">
+        <div v-if="frame.attempt === 2 && stage === 'drive'" class="instruction">
+          {{ $t('game.restart') }} · −2.0
+        </div>
         <div v-if="frame.armstand && stage === 'drive'" class="balance">
           <span>{{ $t('game.balance') }}</span>
           <b><i :style="{ left: clamp(0.5 - frame.sway * 1.3) * 100 + '%' }"></i></b>
@@ -531,10 +546,23 @@ onBeforeUnmount(() => {
           <Rotate3D />
         </button>
         {{ (replayTick / HZ).toFixed(2) }} s
-        <button class="seek-entry" @click="seekDrive">{{ $t('game.drive') }}</button>
-        <button class="seek-entry" @click="scrub(run.state.contactTick)">{{ $t('game.entry') }}</button>
-        <span v-if="result">{{ gameText(result.hint) }}</span>
-        <span v-else-if="dive.halfTwists" class="turns"
+        <button
+          class="square"
+          data-testid="scorecard"
+          :aria-label="$msg('Judge scores')"
+          v-tip:top="$msg('Judge scores')"
+          @click="showScore"
+        >
+          <ClipboardList />
+        </button>
+        <button v-if="!footage.state.stopped" class="seek-entry" @click="seekDrive">
+          {{ $t('game.drive') }}
+        </button>
+        <button v-if="!footage.state.stopped" class="seek-entry" @click="scrub(footage.state.contactTick)">
+          {{ $t('game.entry') }}
+        </button>
+        <span v-if="result?.hint">{{ gameText(result.hint) }}</span>
+        <span v-else-if="dive.halfTwists && !footage.state.stopped" class="turns"
           ><Orbit :size="15" /> {{ (frame.twist / (Math.PI * 2)).toFixed(2) }} /
           {{ dive.halfTwists / 2 }}</span
         >
@@ -571,20 +599,31 @@ onBeforeUnmount(() => {
           <span>{{ labels[action] }}</span
           ><kbd>{{ keys[action] }}</kbd>
         </button>
-        <button class="action watch" :disabled="mode !== 'ready'" @click="watchDive" data-testid="demo">
+        <button
+          class="action watch"
+          :disabled="mode !== 'ready' || frame.attempt === 2"
+          @click="watchDive"
+          data-testid="demo"
+        >
           <Play :size="21" />{{ $t('game.demo', { code }) }}
         </button>
       </div>
       <div v-else-if="mode === 'review'" class="controls review">
         <button class="action" @click="replay"><Video />{{ $t('game.replay') }}</button>
-        <button class="action" @click="sameLaunch"><Repeat2 />{{ $t('game.again') }}</button>
-        <button class="action primary" @click="restart()"><RotateCcw />{{ $t('common.retry') }}</button>
+        <button v-if="!demo && !frame.stopped" class="action" @click="sameLaunch">
+          <Repeat2 />{{ $t('game.again') }}
+        </button>
+        <button class="action primary" @click="restart()">
+          <RotateCcw />{{
+            result.restart ? $t('game.restart') : demo ? $t('game.play', { code }) : $t('common.retry')
+          }}
+        </button>
       </div>
       <div v-else class="controls timeline">
         <button
           class="square"
           :aria-label="paused ? $msg('Resume') : $t('game.pause')"
-          @click="replayTick >= run.state.tick ? replay() : togglePause()"
+          @click="replayTick >= footage.state.tick ? replay() : togglePause()"
         >
           <Play v-if="paused" /><Pause v-else />
         </button>
@@ -594,7 +633,7 @@ onBeforeUnmount(() => {
         <input
           type="range"
           min="0"
-          :max="run.state.tick"
+          :max="footage.state.tick"
           :value="replayTick"
           :aria-label="$t('game.replay')"
           @input="scrub(+$event.target.value)"

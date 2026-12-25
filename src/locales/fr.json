@@ -2408,6 +2408,21 @@
     "play": "Travailler le {code}",
     "choose": "Appuyez sur ▶ à côté du plongeon pour vous entraîner.",
     "angle": "Changer l’angle de vue",
-    "balance": "Gardez l’équilibre avec ← → ou glissez sur le bouton d’impulsion."
+    "balance": "Gardez l’équilibre avec ← → ou glissez sur le bouton d’impulsion.",
+    "panel": "Juges simulés",
+    "takeoff": "Impulsion",
+    "splash": "Éclaboussures",
+    "number": "Nombre de sauts périlleux incorrect",
+    "feetFirst": "Entrée par les pieds",
+    "arms": "Position des bras",
+    "unsafe": "Distance dangereuse",
+    "handMoved": "Main déplacée",
+    "feetDown": "Pieds reposés sur la plateforme",
+    "restart": "Recommencer",
+    "secondStart": "Deuxième départ manqué",
+    "unsteady": "Équilibre instable sur les mains",
+    "contact": "Contact avec le tremplin",
+    "footOffset": "Écart entre les entrées des pieds et des mains",
+    "line": "Alignement du corps"
   }
 }

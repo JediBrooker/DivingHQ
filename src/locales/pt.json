@@ -2408,6 +2408,21 @@
     "play": "Treinar {code}",
     "choose": "Prima ▶ ao lado de um salto para o treinar.",
     "angle": "Mudar ângulo da câmara",
-    "balance": "Equilibre-se com ← → ou deslize no botão de impulso."
+    "balance": "Equilibre-se com ← → ou deslize no botão de impulso.",
+    "panel": "Juízes simulados",
+    "takeoff": "Impulsão",
+    "splash": "Respingos",
+    "number": "Número de mortais errado",
+    "feetFirst": "Entrada de pés",
+    "arms": "Posição dos braços",
+    "unsafe": "Distância perigosa",
+    "handMoved": "Mão deslocada",
+    "feetDown": "Pés de volta à plataforma",
+    "restart": "Reiniciar",
+    "secondStart": "Reinício falhado",
+    "unsteady": "Equilíbrio instável sobre as mãos",
+    "contact": "Contacto com o trampolim",
+    "footOffset": "Distância entre a entrada dos pés e das mãos",
+    "line": "Alinhamento do corpo"
   }
 }
