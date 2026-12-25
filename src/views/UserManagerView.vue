@@ -46,6 +46,9 @@ const allUsers = ref([])
 const activeTab = ref('members')      // 'members' | 'requests'
 const searchTerm = ref('')
 const orgFilter = ref('')              // org_id (system admin only)
+const missingDob = ref(false)
+const needsDob = u => !u.date_of_birth && u.org_roles?.includes('diver')
+const missingDobCount = computed(() => allUsers.value.filter(needsDob).length)
 const roleFilters = ref(new Set())     // OR-combined role chips
 const userRoles = ref({})              // { userId: Set<role> }
 const currentPage = ref(1)
@@ -405,6 +408,26 @@ async function runAccountAction(path, successMsg, opts = {}) {
   }
 }
 
+async function toggleResultPrivacy() {
+  const user = drawerUser.value
+  if (!user || drawerAccountBusy.value) return
+  const hidden = !user.results_hidden
+  const title = hidden ? uiText('Hide the name on all results immediately? Contact support to restore it.')
+    : uiText('Restore default visibility after verifying the request?')
+  if (!await confirmAction({ title, body: user.full_name })) return
+  drawerAccountBusy.value = true
+  try {
+    await auth.apiFetch('/api/admin/privacy/visibility/' + user.id, {
+      method: 'PUT', body: JSON.stringify({ hidden, verified: true }),
+    })
+    await loadUsers()
+  } catch (err) {
+    showError(err.message)
+  } finally {
+    drawerAccountBusy.value = false
+  }
+}
+
 function suspendAccount() {
   return runAccountAction('suspend', uiText('Account suspended'), {
     confirm: {
@@ -513,6 +536,7 @@ const filteredUsers = computed(() => {
   const term = searchTerm.value.trim().toLowerCase()
   const roles = roleFilters.value
   return allUsers.value.filter(u => {
+    if (missingDob.value && !needsDob(u)) return false
     if (orgFilter.value && u.org_id !== orgFilter.value) return false
     if (roles.size > 0) {
       const userRoles = u.org_roles || []
@@ -538,7 +562,7 @@ const pagedUsers = computed(() => {
 })
 
 // Reset to page 1 whenever the filter changes underneath us
-watch([searchTerm, orgFilter, roleFilters], () => { currentPage.value = 1 }, { deep: true })
+watch([searchTerm, orgFilter, roleFilters, missingDob], () => { currentPage.value = 1 }, { deep: true })
 
 async function loadRequests() {
   try { requests.value = await auth.apiFetch('/api/role-requests') }
@@ -1206,6 +1230,10 @@ onUnmounted(() => {
                 @click="toggleRoleFilter(r)">
           {{ ROLE_LABELS[r] }}
         </button>
+        <button v-if="missingDobCount || missingDob" :class="['chip', missingDob ? 'chip-active' : '']"
+                :aria-pressed="missingDob" @click="missingDob = !missingDob">
+          {{ $msg('Date of birth') }} · {{ $msg('Unknown') }} ({{ missingDobCount }})
+        </button>
         <button v-if="roleFilters.size" class="chip chip-clear" @click="clearRoleFilters">{{ $t('user_manager.clear_filter') }}</button>
       </div>
 
@@ -1470,6 +1498,10 @@ onUnmounted(() => {
              from the user row when the drawer opens; saved as one
              PUT that clears any field left blank. -->
         <div class="drawer-section-label" style="margin-top:1.5rem">{{ $msg('Personal &amp; competition details') }}</div>
+        <button v-if="isSysAdmin" class="btn btn-sm btn-ghost" :disabled="drawerAccountBusy"
+                @click="toggleResultPrivacy">
+          {{ drawerUser.results_hidden ? $msg('Restore default visibility') : $msg('Hide name on results') }}
+        </button>
         <div class="profile-editor">
           <div class="field">
             <label class="label">{{ $msg('Full name') }}</label>

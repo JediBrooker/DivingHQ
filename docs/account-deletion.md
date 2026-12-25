@@ -12,7 +12,7 @@ If you are the only administrator left in your federation, appoint another admin
 
 ## A junior diver's profile
 
-Divers under 13 don't have accounts. A parent, coach or club adds a **junior profile** for them, and nobody signs in to it. A parent, the club or the federation can delete one at any time: sign in, open **Junior divers**, and press **Delete profile** on the child's card. If you can't, [email us](mailto:support@divinghq.app?subject=DivingHQ%20junior%20profile%20deletion) with the child's name, club and date of birth and how you're related to them. We'll check with the club before acting. As with an account, a child who has already dived in a meet keeps their name on those results, as part of the sporting record.
+A parent, club, or federation can delete a junior profile from Junior divers. If you need help, [email us](mailto:support@divinghq.app?subject=DivingHQ%20junior%20profile%20deletion). We will check your authority before acting.
 
 ## What is removed
 
@@ -20,7 +20,8 @@ Account deletion removes your login credentials, email, two-factor setup, date o
 
 ## What is retained
 
-- **Named sporting records:** your name, club or country on historical competition entries, dive lists, scores, rankings and judging records remain in the sporting archive. They no longer link to an active personal profile. Deletion retains a record identifier and the name and organisation/club association needed by the record system; it does not erase every database row.
+- We remove your name from the account and hide it on results. Scores, entries, representation snapshots, and an internal reference remain for competition history and disputes. These can still identify someone in context. Contact us to request destruction of specific information, including on older records.
+- For up to 30 days after deletion, an adult whose results were not hidden can claim previous entries with the same name, verified email, and organisation. We store a coded match for this purpose. Claiming can also transfer team places, memberships, accreditations, and payment history. Contact support about other cases.
 - **Native notification records:** delivery stops, but the installation identifier, device token, former account association and delivery diagnostics can remain without an automatic purge schedule. You can request their removal by email.
 - **Audit and security records:** retained for the normal 30-day period for integrity, dispute handling and security.
 - **Backups:** deleted data can remain in access-restricted backups until they expire, at most about five weeks later.

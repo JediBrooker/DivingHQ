@@ -309,7 +309,9 @@ Everything sent to you also lands in your **Inbox** (`/inbox`), so a notificatio
 
 ### "How do I delete my account?"
 
-Open your profile, find **Delete account** and press **Delete my account…**, then confirm with your password. That signs you out everywhere and removes your login, email and personal details. Your name stays on the results of dives you competed in and panels you judged, because they're part of each meet's record.
+You can delete your account from **Profile → Delete account**. We ask for your password first.
+
+We hide your name when you delete your account. Contact support to request removal of specific records.
 
 Can't sign in any more? [Delete your DivingHQ account](/delete-account) explains how to ask by email instead, and lists what's kept. If you're your federation's last admin, appoint another one first.
 

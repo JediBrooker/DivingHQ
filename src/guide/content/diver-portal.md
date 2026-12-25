@@ -129,7 +129,7 @@ A coach can also edit a linked diver's whole list from the **Coach Dive Lists** 
 
 ![A public diver profile, with headline stats, a score trend chart, personal bests by dive, and a medal tally](/guide-screenshots/diver-profile.png)
 
-The diver profile (`/profile/<id>`) is **publicly viewable** by default — anyone with the URL can see your career stats. URLs use an opaque slug (not a numeric id), so they're not enumerable from outside.
+Adult profiles are public by default. Protected profiles are restricted to the diver and authorised people.
 
 ### Headline stats
 
@@ -193,12 +193,12 @@ Useful before national selections or for coaches comparing rivals. Both divers' 
 
 ## Public sharing
 
-A diver's profile URL is shareable with anyone — sponsors, college coaches, family. The URL contains an **opaque slug** (not a numeric id), so:
+Adult profiles are public by default. Protected profiles are restricted to the diver and authorised people.
 
 - People can't enumerate `/profile/1`, `/profile/2`, … to harvest profiles
 - The slug isn't your username, so it doesn't expose your login
 
-If you want your profile **private** (visible only to you, your coach, and the org admin), there's a privacy toggle in your account settings — coming in a future release.
+Open Privacy and public results in your profile to hide your name, ask for a copy, fix a mistake, or request deletion. You can also contact us without an account.
 
 ## Coach access
 
@@ -236,4 +236,4 @@ If you admin a club or region in your old federation, or manage any of its event
 
 ## Cross-org browse
 
-The **Diver Search** at `/divers` lets anyone (logged in or not) find a diver by name across every federation on the platform. Click a result to land on their public profile. Useful for finding a diver whose federation slug you don't know.
+Sign in to search for public diver profiles across federations.

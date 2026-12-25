@@ -1,6 +1,6 @@
 # DivingHQ Terms of Service
 
-Last updated: 13 October 2026
+Last updated 26 December 2026
 
 These terms cover your use of DivingHQ, the diving competition service at [divinghq.app](https://divinghq.app), operated by **DivingHQ (divinghq.app)**. They sit alongside our [Privacy Policy](/privacy), which explains what we do with your data.
 
@@ -10,7 +10,7 @@ By creating an account you agree to these terms. If you don't agree, please don'
 
 ## 1. Your account
 
-- Give your real name and an email address you can receive mail at. Results carry your name, so it should be the one you compete or officiate under.
+- Give your real name and an email address you can receive mail at. Use the name you compete or officiate under.
 - One account per person. Don't share your password; you're responsible for what happens under your account. Turning on two-factor authentication is a good idea, and admin roles may require it.
 - You must be at least 13 to create or directly use an account. If you are under the age of legal adulthood where you live, involve your parent or guardian and obtain any permission required by local law. An age declaration is not identity verification or parental consent.
 - Parents, guardians, coaches and authorised officials may manage junior competitors’ entries through their own authorised accounts. This does not permit a child under 13 to sign in. Organisers remain responsible for the authority and any consent required to hold and publish junior competition information (see the Privacy Policy, §9).
@@ -27,7 +27,7 @@ If you create a club, run a meet, or apply for a federation or state body, you'r
 
 ## 3. Results are public
 
-Diving results are public sporting records. When you enter or officiate an event run on DivingHQ, your name, club, state or country, dive lists, scores and rankings are published on the public scoreboard and in the results archive, and they stay there after the meet. Judges' scores and the analysis of how each judge scored are public too. Deleting your account removes your profile but not your name on those results (see the Privacy Policy, §7).
+Events, dives, judging marks, and rankings can appear in scoreboards and archives. We use event codes by default for children. See the Privacy Policy (§§6–9) for name display, withdrawal, and deletion.
 
 ## 4. Using DivingHQ fairly
 

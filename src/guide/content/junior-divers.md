@@ -20,7 +20,7 @@ You need a DivingHQ account of your own first. [Create an account](/register), p
 
 Have these ready for each child:
 
-- their **full name**, exactly as it should appear on results
+- their **full name**
 - their **date of birth**
 - their **gender** (it decides which events they can be entered in)
 - their **club**
@@ -86,7 +86,9 @@ Juniors are entered in meets like every other diver, by the people who do that a
 
 ### Results
 
-Your child's name, club and scores appear on scoreboards, results and records exactly like everyone else's. What's different is the profile page: for a diver under 13 it isn't public, and they don't come up in the diver search. Only you, their coaches, their club and the federation can open it.
+Children appear under an event code. Officials still see their names. A public name requires separate permission for each event.
+
+A linked adult guardian with parental responsibility can give permission to show a child’s name for one event before age 15. From 15, the diver decides. Permission lasts up to a year and a guardian’s permission ends at 15 or when the link ends. You or a linked guardian can withdraw through Privacy and public results. You can ask us for help at any age.
 
 ### Notifications
 
@@ -98,7 +100,7 @@ To get them on your phone, turn notifications on in **Settings** (see [FAQ → "
 
 - **Edit** fixes your child's name, date of birth or gender.
 - Moving to another club is up to the club or the federation; ask them.
-- **Delete profile** removes your child's profile. If they've already dived in a meet, their name stays on those results, because they're part of that meet's record.
+- **Delete profile** removes the profile and hides the name on results.
 - **Take me off** unlinks you from your child (the other parent and the club stay).
 
 ## When your child turns 13
@@ -150,7 +152,7 @@ The same rules apply: confirm only juniors you can vouch for through their club.
 ## Privacy and safety
 
 - **What's kept:** your child's name, date of birth, gender and club, plus their results. There's no email address, password or photo, and nobody can sign in to the profile.
-- **Who sees what:** anyone can see the name, club and scores on results and scoreboards, the same as for every diver. The profile page and the diver search are limited to the child's parents, coaches, club and federation.
+- Open Privacy and public results in your profile to hide your name, ask for a copy, fix a mistake, or request deletion. You can also contact us without an account.
 - **The agreement:** each time someone adds a junior, who ticked the agreement and when is recorded.
 - **Concerns:** if something about a child's profile or results worries you, write to [support@divinghq.app](mailto:support@divinghq.app) with the details (include the meet if it's about a result). See the [privacy policy](/privacy) for the full picture.
 

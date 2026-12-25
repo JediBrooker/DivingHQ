@@ -61,7 +61,7 @@ When a chip's count is more than a glance can absorb, click the chip itself (rat
 Click any user's row to open the **edit drawer** on the right. The drawer shows:
 
 - **Club assignment** — pick from the org's existing clubs or create a new one inline; saving is immediate.
-- **Personal & competition details** — full name, date of birth, gender, nationality. Saved as a single PUT; blank fields clear the stored value. Changing the date of birth signs the person out on every device, and if the new date puts them under 13 they can't sign back in. Their results stay (see [FAQ → minimum age](/guide/faq#how-old-do-i-have-to-be-to-have-an-account)).
+- **Personal & competition details** include your date of birth, gender, and nationality. We require a birth date for event entry. Contact your organiser to correct it.
 - **Account lifecycle** — four actions, each available to an org admin:
   - **Suspend account** — requires confirmation; the user is signed out on every device and blocked at login immediately. Suspended accounts show a badge and a **Reactivate** button instead.
   - **Resend verification email** — only shown when the user's email is unverified.

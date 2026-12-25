@@ -1,4 +1,5 @@
 <script setup>
+import { hasResultProfile } from '@/lib/resultProfile'
 import { uiText } from '../lib/copy.js'
 /* JudgeRankingTable: "what would the standings have been if every
  * judge had scored unanimously like one specific judge?"
@@ -229,12 +230,13 @@ const pdfHref = computed(() => `/api/events/${props.eventId}/judge-ranking-analy
                   class="jra-row">
                 <td class="jra-td jra-td-diver">
                   <div class="jra-diver-name">
-                    <RouterLink v-if="row.diver.competitor_id"
+                    <RouterLink v-if="hasResultProfile(row.diver.competitor_id)"
                                 :to="`/profile/${row.diver.competitor_id}`"
                                 class="jra-diver-link">{{ row.diver.full_name }}</RouterLink>
+                    <template v-else>{{ row.diver.full_name }}</template>
                     <template v-if="row.diver.partner_name">
                       <span class="jra-diver-amp">&amp;</span>
-                      <RouterLink v-if="row.diver.partner_id"
+                      <RouterLink v-if="hasResultProfile(row.diver.partner_id)"
                                   :to="`/profile/${row.diver.partner_id}`"
                                   class="jra-diver-link">{{ row.diver.partner_name }}</RouterLink>
                       <template v-else>{{ row.diver.partner_name }}</template>
@@ -294,13 +296,13 @@ const pdfHref = computed(() => `/api/events/${props.eventId}/judge-ranking-analy
               class="jra-row">
             <td class="jra-td jra-td-diver">
               <div class="jra-diver-name">
-                <RouterLink v-if="d.competitor_id && !d.team_id"
+                <RouterLink v-if="hasResultProfile(d.competitor_id) && !d.team_id"
                             :to="`/profile/${d.competitor_id}`"
                             class="jra-diver-link">{{ d.full_name }}</RouterLink>
                 <template v-else>{{ d.full_name }}</template>
                 <template v-if="d.partner_name">
                   <span class="jra-diver-amp">&amp;</span>
-                  <RouterLink v-if="d.partner_id"
+                  <RouterLink v-if="hasResultProfile(d.partner_id)"
                               :to="`/profile/${d.partner_id}`"
                               class="jra-diver-link">{{ d.partner_name }}</RouterLink>
                   <template v-else>{{ d.partner_name }}</template>

@@ -544,7 +544,7 @@
     "field_club": "Società",
     "delete": {
       "title": "Elimina account",
-      "body": "Rimuove il login, i dati di contatto, le impostazioni e i collegamenti con altre persone. Il tuo nome rimane sulle gare a cui hai effettivamente partecipato (palmarès sportivo). Se ti registri di nuovo in seguito, potrai riprenderti quelle iscrizioni dal nuovo profilo.",
+      "body": "Rimuovi il tuo login e i tuoi dati personali. Il tuo nome sarà nascosto sui risultati.",
       "action": "Elimina il mio account…",
       "dialog_title": "Sei sicuro?",
       "dialog_password_label": "Conferma con la tua password",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Rimosso:",
       "dialog_what_goes_items": "Login e password, email di contatto, data di nascita, genere e nazionalità, iscrizioni push, impostazioni della dashboard, assegnazioni di ruolo, ruoli di amministratore di club e regione, collegamenti allenatore-tuffatore, slug del profilo pubblico.",
       "dialog_what_stays": "Conservato:",
-      "dialog_what_stays_items": "Il tuo nome sui tuffi in cui hai gareggiato, sulle giurie a cui hai partecipato e sugli eventi in cui sei comparso. Le voci del registro di audit che hai generato (eliminate con la normale rotazione di 30 giorni).",
-      "confirmation_toast": "Account eliminato. Il tuo storico gare è anonimizzato. Accedi con un nuovo account per riprenderlo in seguito.",
+      "dialog_what_stays_items": "Risultati di concorsi e registri di audit. Gli adulti idonei possono richiedere nuovamente le iscrizioni per 30 giorni utilizzando lo stesso indirizzo e-mail verificato, nome e organizzazione.",
+      "confirmation_toast": "Il tuo account è stato cancellato. Il tuo nome è nascosto sui risultati.",
       "password_wrong": "Password errata",
       "deleting": "Eliminazione…",
       "last_org_admin": "Sei l’ultimo amministratore della tua organizzazione, quindi il tuo account non può ancora essere eliminato. Nomina prima un altro amministratore, oppure scrivi a {email} e ti aiuteremo."
@@ -727,7 +727,7 @@
       "tfa_q": "Come abilito l'autenticazione a due fattori?",
       "tfa_a": "Apra <strong>Il mio profilo</strong> → <strong>Sicurezza</strong> → <strong>Autenticazione a due fattori</strong> e scansioni il codice QR con la sua app di autenticazione (1Password, Authy, Google Authenticator). Salvi i codici di recupero in un luogo sicuro — sono l'unico modo per rientrare se perde il telefono.",
       "account_q": "Come cambio email, password, o elimino il mio account?",
-      "account_a": "Tutto in <strong>Il mio profilo</strong>: cambi email o password in alto, mentre <strong>Elimina il mio account</strong> è in fondo. Un nuovo indirizzo email va confermato prima che sostituisca il precedente. L'eliminazione dell'account è definitiva e rimuove il suo accesso e i suoi dati personali; il suo nome resta nei risultati delle gare a cui ha partecipato, come archivio sportivo. Se un risultato va rimosso del tutto, scriva a {email}.",
+      "account_a": "Apri Il mio profilo per modificare i tuoi dati, gestire i risultati pubblici o scegliere Elimina il mio account. Per assistenza, contatta {email}.",
       "records_q": "Come funzionano i record?",
       "records_a": "I record si aggiornano da soli. Appena l'ultimo giudice valuta un tuffo individuale, DivingHQ lo confronta con i record di società, regionali, nazionali e continentali del tuffatore, divisi tra femminile e maschile, e sostituisce ogni primato che supera. Tutti gli albi dei record sono nella pagina {records_link}, senza bisogno di accedere. Un albo resta non ufficiale finché il suo organo di governo non lo rivendica su DivingHQ, e gli stessi primati diventano ufficiali appena una rivendicazione viene approvata. I migliori risultati personali sono nel profilo di ogni tuffatore."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Elimina profilo",
     "withdraw": "Ritira",
     "remove_title": "Eliminare il profilo di {name}?",
-    "remove_body": "Il profilo viene eliminato. Se ha già gareggiato, il suo nome resta nei risultati di quelle gare.",
+    "remove_body": "Il profilo viene eliminato e il nome è nascosto nei risultati.",
     "withdraw_title": "Ritirare {name}?",
     "withdraw_body": "La richiesta viene annullata e non viene conservato nulla.",
     "removed": "Rimosso.",

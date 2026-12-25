@@ -33,7 +33,7 @@
 
 const DB_NAME = 'dive-recorder-cache'
 const STORE   = 'api'
-const VERSION = 1
+const VERSION = 2
 // Older builds put signed-in scoreboard reads in the anonymous cache.
 const ANONYMOUS_FINGERPRINT = 'anon-v2'
 // What that cache was keyed on. Nothing reads 'anon:<url>' any more, and
@@ -64,14 +64,18 @@ function openDb() {
     const req = indexedDB.open(DB_NAME, VERSION)
     req.onupgradeneeded = () => {
       const db = req.result
+      // Remove pre-privacy snapshots without touching either offline outbox.
+      if (db.objectStoreNames.contains(STORE)) db.deleteObjectStore(STORE)
       if (!db.objectStoreNames.contains(STORE)) {
         db.createObjectStore(STORE)
       }
     }
     req.onsuccess = () => {
+      req.result.onversionchange = () => { req.result.close(); dbPromise = null }
       dropLegacyAnonymousEntries(req.result)
       resolve(req.result)
     }
+    req.onblocked = () => resolve(null)
     req.onerror   = () => resolve(null)   // never reject, caller falls back
   })
   return dbPromise
@@ -156,7 +160,11 @@ export async function cachedFetch(url, fetchOptions = {}, { onUpdate, maxAgeMs, 
   // the cookie migration nothing in the SPA sends one.
   const owner = fingerprint && fingerprint !== 'anon' ? fingerprint : ANONYMOUS_FINGERPRINT
   const key = `${owner}:${url}`
-  const cached = await idbGet(key)
+  // Permissions can be withdrawn between requests. Do not flash an old
+  // identification, even if this tab has no network.
+  const personal = /^\/api\/(?:privacy|admin|archive|dr-archive|scoreboard|divers|public|records|users|juniors|venue|events\/[^/]+\/(?:history|roster|judge-ranking))(?:[/?]|$)/.test(url)
+  if (personal) openDb() // also purge legacy snapshots on spectator-only devices
+  const cached = personal ? null : await idbGet(key)
   const empty = { data: null, fromCache: false, age: 0 }
   // The session cookie may have changed while IndexedDB was answering.
   if (!isCurrent()) return empty
@@ -177,7 +185,7 @@ export async function cachedFetch(url, fetchOptions = {}, { onUpdate, maxAgeMs, 
       if (!r.ok) return null
       const body = await r.json()
       if (!isCurrent()) return null
-      idbSet(key, body).catch(() => {})
+      if (!personal && !r.headers?.get?.('cache-control')?.includes('no-store')) idbSet(key, body).catch(() => {})
       return body
     } catch {
       return null

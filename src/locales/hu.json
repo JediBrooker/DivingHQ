@@ -544,7 +544,7 @@
     "field_club": "Klub",
     "delete": {
       "title": "Fiók törlése",
-      "body": "Eltávolítja a bejelentkezésedet, elérhetőségeidet, beállításaidat és más emberekhez fűződő kapcsolataidat. A neved megmarad azokon a versenyeken, amelyeken ténylegesen ugrottál (sporttörténet). Ha később újra regisztrálsz, ezeket a bejegyzéseket az új profilodból visszaigényelheted.",
+      "body": "Távolítsa el a bejelentkezési és személyes adatait. A neved rejtve lesz a találatok között.",
       "action": "Fiókom törlése…",
       "dialog_title": "Biztos vagy benne?",
       "dialog_password_label": "Erősítsd meg a jelszavaddal",
@@ -554,8 +554,8 @@
       "dialog_what_goes": "Eltávolítva:",
       "dialog_what_goes_items": "Bejelentkezés és jelszó, kapcsolati e-mail, születési dátum, nem és állampolgárság, push-feliratkozások, irányítópult-beállítások, szerepkör-hozzárendelések, klub- és régióadminisztrátori szerepkörök, edző-ugró kapcsolatok, nyilvános profil-slug.",
       "dialog_what_stays": "Megmarad:",
-      "dialog_what_stays_items": "A neved azokon az ugrásokon, amelyeken versenyeztél, azokon a zsűripaneleken, amelyekben részt vettél, és azokon az eseményeken, amelyeken megjelentél. Az általad kiváltott auditnapló-bejegyzések (a normál 30 napos rotációval törlődnek).",
-      "confirmation_toast": "Fiók törölve. A versenytörténeted anonimizálva van. Jelentkezz be új fiókkal, hogy később visszaigényeld.",
+      "dialog_what_stays_items": "Versenyeredmények és audit nyilvántartások. A jogosult felnőttek 30 napig igényelhetik újra a nevezéseket ugyanazzal az ellenőrzött e-mail címmel, névvel és szervezettel.",
+      "confirmation_toast": "A fiók törlésre került. A neved rejtve lesz a találatok között.",
       "password_wrong": "Helytelen jelszó",
       "deleting": "Törlés…",
       "last_org_admin": "Te vagy a szervezeted utolsó adminisztrátora, ezért a fiókod még nem törölhető. Előbb nevezz ki egy másik adminisztrátort, vagy írj a(z) {email} címre, és segítünk."
@@ -727,7 +727,7 @@
       "tfa_q": "Hogyan kapcsolom be a kétlépcsős hitelesítést?",
       "tfa_a": "Nyissa meg a <strong>Saját profil</strong> → <strong>Biztonság</strong> → <strong>Kétlépcsős hitelesítés</strong> menüt, és olvassa be a QR-kódot a hitelesítő alkalmazásával (1Password, Authy, Google Authenticator). Mentse a helyreállítási kódokat biztonságos helyre — ezek az egyetlen módja a visszajutásnak, ha elveszíti a telefonját.",
       "account_q": "Hogyan módosítom az e-mail-címem, a jelszavam, vagy hogyan törlöm a fiókom?",
-      "account_a": "Mind a <strong>Profilom</strong> oldalon: az e-mail-címet vagy a jelszót fent módosíthatja, a <strong>Fiókom törlése</strong> pedig lent található. Az új e-mail-címet meg kell erősíteni, mielőtt érvénybe lép. A fiók törlése végleges, és eltávolítja a bejelentkezését és személyes adatait; a neve sportági nyilvántartásként megmarad azoknak a versenyeknek az eredményeinél, amelyeken részt vett. Ha egy eredményt teljesen el kell távolítani, írjon a(z) {email} címre.",
+      "account_a": "Nyissa meg a Saját profilt az adatok módosításához, a nyilvános eredmények kezeléséhez vagy a Fiók törléséhez. Segítségért lépjen kapcsolatba a {email} címen.",
       "records_q": "Hogyan működnek a rekordok?",
       "records_a": "A rekordok maguktól frissülnek. Amint az utolsó bíró pontozta az egyéni ugrást, a DivingHQ összeveti az ugró klub-, regionális, országos és kontinentális rekordjaival, külön a nőknél és a férfiaknál, és lecserél minden eredményt, amelyet megdönt. Minden rekordlista megtalálható a(z) {records_link} oldalon, bejelentkezés nélkül. Egy lista addig nem hivatalos, amíg az illetékes irányító testület igényt nem tart rá a DivingHQ-n; az igény jóváhagyásával ugyanazok az eredmények hivatalossá válnak. Az egyéni csúcsok minden ugró profilján láthatók."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Profil törlése",
     "withdraw": "Visszavonás",
     "remove_title": "Törli {name} profilját?",
-    "remove_body": "A profil törlődik. Ha már versenyen ugrott, a neve megmarad azokban az eredményekben.",
+    "remove_body": "A profiljuk törlődik, és a nevük rejtve marad az eredmények között.",
     "withdraw_title": "Visszavonja {name} felvételét?",
     "withdraw_body": "A kérelem törlődik, és semmi sem marad meg.",
     "removed": "Eltávolítva.",

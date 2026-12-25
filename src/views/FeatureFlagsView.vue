@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
 import { showSuccess, showError } from '@/composables/useNotify'
 import { confirmAction } from '@/composables/useConfirm'
+import ResultPrivacy from '@/components/ResultPrivacy.vue'
 import LoadError from '@/components/LoadError.vue'
 
 const { t, te } = useI18n()
@@ -206,6 +207,7 @@ onMounted(() => { load(); loadSettings(); loadReports() })
           <code>STRIPE_WEBHOOK_SECRET</code> {{ $msg('in the environment. Without them the checkout routes stay dark whatever this switch says.') }}
         </p>
 
+        <ResultPrivacy admin />
         <div class="ff-head ff-section">
           <h2 class="ff-h2">{{ $t('game.reports') }} ({{ reports.length }})</h2>
         </div>

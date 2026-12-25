@@ -533,7 +533,7 @@
     "field_club": "Kelab",
     "delete": {
       "title": "Padam akaun",
-      "body": "Membuang log masuk, butiran hubungan, tetapan dan pautan kepada orang lain. Nama anda kekal pada pertandingan yang anda benar-benar menyelam (rekod sukan). Jika anda mendaftar semula kemudian, anda boleh menuntut entri tersebut kembali daripada profil baharu anda.",
+      "body": "Buang log masuk dan perincian peribadi anda. Nama anda akan disembunyikan pada hasil.",
       "action": "Padam akaun saya…",
       "dialog_title": "Anda pasti?",
       "dialog_password_label": "Sahkan dengan kata laluan anda",
@@ -543,8 +543,8 @@
       "dialog_what_goes": "Dipadam:",
       "dialog_what_goes_items": "Log masuk dan kata laluan, e-mel hubungan, tarikh lahir, jantina dan kewarganegaraan, langganan push, tetapan papan pemuka, pemberian peranan, peranan pentadbir kelab dan wilayah, pautan jurulatih-penyelam, slug profil awam.",
       "dialog_what_stays": "Dikekalkan:",
-      "dialog_what_stays_items": "Nama anda pada terjunan yang anda sertai, panel hakim yang anda duduki, dan acara di mana anda muncul. Catatan log audit yang anda cetuskan (dipadam dalam putaran biasa 30 hari).",
-      "confirmation_toast": "Akaun dipadam. Sejarah pertandingan anda telah dianonimkan. Log masuk dengan akaun baharu untuk menuntutnya semula kemudian.",
+      "dialog_what_stays_items": "Hasil pertandingan dan rekod audit. Orang dewasa yang layak boleh menuntut semula entri selama 30 hari menggunakan emel, nama dan organisasi yang sama yang telah disahkan.",
+      "confirmation_toast": "Akaun dipadam. Nama anda disembunyikan pada hasil.",
       "password_wrong": "Kata laluan salah",
       "deleting": "Memadam…",
       "last_org_admin": "Anda pentadbir terakhir organisasi anda, jadi akaun anda belum boleh dipadam. Lantik pentadbir lain dahulu, atau tulis kepada {email} dan kami akan membantu."
@@ -716,7 +716,7 @@
       "tfa_q": "Bagaimana saya mengaktifkan pengesahan dua faktor?",
       "tfa_a": "Buka <strong>Profil Saya</strong> → <strong>Keselamatan</strong> → <strong>Pengesahan dua faktor</strong> dan imbas kod QR dengan aplikasi pengesah anda (1Password, Authy, Google Authenticator). Simpan kod pemulihan di tempat yang selamat — itulah satu-satunya cara masuk semula jika anda kehilangan telefon.",
       "account_q": "Bagaimana saya menukar e-mel, kata laluan, atau memadam akaun saya?",
-      "account_a": "Kesemuanya dalam <strong>Profil saya</strong>: tukar e-mel atau kata laluan di bahagian atas, dan <strong>Padam akaun saya</strong> ada di bahagian bawah. Alamat e-mel baharu perlu disahkan sebelum ia digunakan. Memadam akaun adalah kekal dan membuang log masuk serta butiran peribadi anda; nama anda kekal pada keputusan pertandingan yang anda sertai, sebagai rekod sukan. Jika sesuatu keputusan perlu dibuang sepenuhnya, tulis kepada {email}.",
+      "account_a": "Buka Profil Saya untuk ubah perincian anda, urus keputusan awam, atau pilih Hapuskan akaun saya. Untuk bantuan, hubungi {email}.",
       "records_q": "Bagaimanakah rekod berfungsi?",
       "records_a": "Rekod dikemas kini dengan sendirinya. Sebaik sahaja hakim terakhir menilai terjunan individu, DivingHQ membandingkannya dengan rekod kelab, wilayah, kebangsaan dan benua penerjun, berasingan bagi wanita dan lelaki, lalu menggantikan sebarang pencapaian yang diatasinya. Semua senarai rekod ada di halaman {records_link}, tanpa perlu log masuk. Sesuatu senarai dianggap tidak rasmi sehingga badan induknya menuntutnya di DivingHQ, dan pencapaian yang sama menjadi rasmi sebaik sahaja tuntutan diluluskan. Rekod peribadi terdapat pada profil setiap penerjun."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Padam profil",
     "withdraw": "Tarik balik",
     "remove_title": "Padam profil {name}?",
-    "remove_body": "Profilnya akan dipadam. Jika dia pernah bertanding dalam sesuatu pertandingan, namanya kekal dalam keputusan pertandingan tersebut.",
+    "remove_body": "Profil mereka dipadam dan nama mereka disembunyikan pada hasil.",
     "withdraw_title": "Tarik balik {name}?",
     "withdraw_body": "Permintaan dibatalkan dan tiada apa-apa yang disimpan.",
     "removed": "Dibuang.",

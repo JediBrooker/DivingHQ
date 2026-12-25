@@ -533,7 +533,7 @@
     "field_club": "Klub",
     "delete": {
       "title": "Smazat účet",
-      "body": "Odstraní vaše přihlašovací údaje, kontaktní údaje, nastavení a propojení s ostatními lidmi. Vaše jméno zůstane u závodních záznamů, ve kterých jste skutečně skákali (sportovní záznam). Pokud se později znovu zaregistrujete, můžete si tyto záznamy nárokovat zpět na svém novém profilu.",
+      "body": "Odeberte své přihlašovací a osobní údaje. Vaše jméno bude skryto ve výsledcích.",
       "action": "Smazat můj účet…",
       "dialog_title": "Jste si jisti?",
       "dialog_password_label": "Potvrďte svým heslem",
@@ -543,8 +543,8 @@
       "dialog_what_goes": "Odstraní se:",
       "dialog_what_goes_items": "Přihlášení a heslo, kontaktní e-mail, datum narození, pohlaví a státní příslušnost, push odběry, nastavení nástěnky, přidělené role, role správce klubu a regionu, propojení trenér–skokan, veřejný slug profilu.",
       "dialog_what_stays": "Zachová se:",
-      "dialog_what_stays_items": "Vaše jméno u skoků, ve kterých jste závodili, u panelů rozhodčích, ve kterých jste zasedali, a u disciplín, ve kterých jste vystupovali. Záznamy protokolu auditu, které jste vyvolali (mazány při běžné 30denní rotaci).",
-      "confirmation_toast": "Účet smazán. Vaše závodní historie je anonymizována. Přihlaste se novým účtem, abyste si ji později nárokovali zpět.",
+      "dialog_what_stays_items": "Výsledky soutěže a záznamy auditu. Oprávnění dospělí mohou po dobu 30 dnů uplatnit nárok na vstupenky pomocí stejného ověřeného e-mailu, jména a organizace.",
+      "confirmation_toast": "Účet byl smazán. Vaše jméno je skryto ve výsledcích.",
       "password_wrong": "Nesprávné heslo",
       "deleting": "Mazání…",
       "last_org_admin": "Jste posledním administrátorem své organizace, takže váš účet zatím nelze smazat. Nejprve jmenujte jiného administrátora, nebo napište na {email} a pomůžeme vám."
@@ -716,7 +716,7 @@
       "tfa_q": "Jak zapnu dvoufaktorové ověření?",
       "tfa_a": "Otevřete <strong>Můj profil</strong> → <strong>Zabezpečení</strong> → <strong>Dvoufaktorové ověření</strong> a naskenujte QR kód svou ověřovací aplikací (1Password, Authy, Google Authenticator). Záložní kódy uložte na bezpečné místo — jsou jedinou cestou zpět, pokud telefon ztratíte.",
       "account_q": "Jak změním e-mail, heslo nebo smažu účet?",
-      "account_a": "Vše v <strong>Mém profilu</strong>: e-mail nebo heslo změníte nahoře a <strong>Smazat můj účet</strong> najdete dole. Nová e-mailová adresa musí být před použitím potvrzena. Smazání účtu je trvalé a odstraní vaše přihlášení i osobní údaje; vaše jméno zůstane u výsledků závodů, kterých jste se účastnili, jako sportovní záznam. Pokud je potřeba výsledek odstranit úplně, napište na {email}.",
+      "account_a": "Otevřete Můj profil a změňte své údaje, spravujte veřejné výsledky nebo zvolte Smazat můj účet. Pokud potřebujete pomoc, kontaktujte {email}.",
       "records_q": "Jak fungují rekordy?",
       "records_a": "Rekordy se udržují samy. Jakmile poslední rozhodčí ohodnotí individuální skok, DivingHQ ho porovná s klubovými, regionálními, národními a kontinentálními rekordy skokana, zvlášť pro ženy a muže, a nahradí každý výkon, který překoná. Všechny tabulky rekordů najdete na stránce {records_link}, bez přihlášení. Tabulka je neoficiální, dokud si ji na DivingHQ nenárokuje příslušný řídicí orgán; jakmile je nárok schválen, stejné výkony platí jako oficiální. Osobní rekordy jsou v profilu každého skokana."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Smazat profil",
     "withdraw": "Stáhnout",
     "remove_title": "Smazat profil dítěte {name}?",
-    "remove_body": "Profil bude smazán. Pokud dítě už závodilo, jeho jméno ve výsledcích těchto závodů zůstane.",
+    "remove_body": "Jejich profil bude smazán a jejich jméno bude ve výsledcích skryto.",
     "withdraw_title": "Stáhnout žádost pro dítě {name}?",
     "withdraw_body": "Žádost se zruší a nic se neuloží.",
     "removed": "Odebráno.",

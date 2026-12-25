@@ -66,7 +66,9 @@ test.describe("support contact", () => {
     await expect(requestLink).toHaveAttribute("href", "mailto:support@divinghq.app?subject=DivingHQ%20account%20deletion");
     await expect(requestLink).toBeInViewport();
     await expect(page.locator(".md-article")).toContainText("does not automatically delete");
-    await expect(page.locator(".md-article")).toContainText("Named sporting records");
+    await expect(page.locator(".md-article")).toContainText("We remove your name from the account and hide it on results");
+    await expect(page.locator(".md-article")).toContainText("For up to 30 days after deletion");
+    await expect(page.locator(".md-article")).toContainText("same name, verified email, and organisation");
     await expect(page.locator(".md-article")).toContainText("five weeks");
     await expect(page.locator(".md-article")).toContainText("only administrator");
     await page.locator(".legal-footer").getByRole("link", { name: "Contact", exact: true }).click();

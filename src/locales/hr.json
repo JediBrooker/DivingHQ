@@ -533,7 +533,7 @@
     "field_club": "Klub",
     "delete": {
       "title": "Izbriši račun",
-      "body": "Uklanja tvoju prijavu, kontakt podatke, postavke i veze s drugim osobama. Tvoje ime ostaje na natjecanjima na kojima si stvarno skakao (sportska povijest). Ako se kasnije ponovno registriraš, te zapise možeš zatražiti natrag s novog profila.",
+      "body": "Uklonite svoje podatke za prijavu i osobne podatke. Vaše ime će biti skriveno na rezultatima.",
       "action": "Izbriši moj račun…",
       "dialog_title": "Jesi li siguran?",
       "dialog_password_label": "Potvrdi svojom lozinkom",
@@ -543,8 +543,8 @@
       "dialog_what_goes": "Uklanja se:",
       "dialog_what_goes_items": "Prijava i lozinka, kontakt e-pošta, datum rođenja, spol i državljanstvo, push pretplate, postavke nadzorne ploče, dodjele uloga, uloge administratora kluba i regije, veze trener-skakač, javni profil slug.",
       "dialog_what_stays": "Ostaje:",
-      "dialog_what_stays_items": "Tvoje ime na skokovima u kojima si se natjecao, sudačkim panelima u kojima si sudjelovao i događajima u kojima si se pojavio. Zapisi revizijskog dnevnika koje si pokrenuo (brišu se uobičajenom rotacijom od 30 dana).",
-      "confirmation_toast": "Račun izbrisan. Tvoja povijest natjecanja je anonimizirana. Prijavi se s novim računom da je kasnije zatražiš natrag.",
+      "dialog_what_stays_items": "Rezultati natjecanja i revizijski zapisi. Odrasli koji ispunjavaju uvjete mogu preuzeti prijave u roku od 30 dana koristeći istu potvrđenu e-poštu, ime i organizaciju.",
+      "confirmation_toast": "Račun izbrisan. Vaše ime je skriveno na rezultatima.",
       "password_wrong": "Netočna lozinka",
       "deleting": "Brisanje…",
       "last_org_admin": "Ti si posljednji administrator svoje organizacije pa se tvoj račun još ne može izbrisati. Najprije imenuj drugog administratora ili piši na {email} pa ćemo pomoći."
@@ -716,7 +716,7 @@
       "tfa_q": "Kako uključiti dvofaktorsku autentikaciju?",
       "tfa_a": "Otvorite <strong>Moj profil</strong> → <strong>Sigurnost</strong> → <strong>Dvofaktorska autentikacija</strong> i skenirajte QR kod svojom autentikacijskom aplikacijom (1Password, Authy, Google Authenticator). Spremite kodove za oporavak na sigurno mjesto — to je jedini način povratka ako izgubite telefon.",
       "account_q": "Kako promijeniti e-mail, lozinku ili obrisati račun?",
-      "account_a": "Sve u <strong>Moj profil</strong>: e-poštu ili lozinku promijenite na vrhu, a <strong>Izbriši moj račun</strong> je na dnu. Novu adresu e-pošte treba potvrditi prije nego što zamijeni staru. Brisanje računa je trajno i uklanja vašu prijavu i osobne podatke; vaše ime ostaje na rezultatima natjecanja na kojima ste nastupili, kao sportski zapis. Ako rezultat treba potpuno ukloniti, pišite na {email}.",
+      "account_a": "Otvorite Moj profil da biste promijenili svoje podatke, upravljali javnim rezultatima ili odabrali Izbriši moj račun. Za pomoć kontaktirajte {email}.",
       "records_q": "Kako funkcioniraju rekordi?",
       "records_a": "Rekordi se sami ažuriraju. Čim posljednji sudac ocijeni pojedinačni skok, DivingHQ ga uspoređuje s klupskim, regionalnim, nacionalnim i kontinentalnim rekordima skakača, odvojeno za žene i muškarce, i zamjenjuje svaki rezultat koji nadmaši. Sve tablice rekorda nalaze se na stranici {records_link}, bez prijave. Tablica je neslužbena dok je nadležno upravljačko tijelo ne zatraži na DivingHQ-u, a isti rezultati postaju službeni čim se zahtjev odobri. Osobni rekordi nalaze se na profilu svakog skakača."
     },
@@ -2023,7 +2023,7 @@
     "remove": "Izbriši profil",
     "withdraw": "Povuci",
     "remove_title": "Izbrisati profil za {name}?",
-    "remove_body": "Profil se briše. Ako je dijete već nastupilo na natjecanju, njegovo ime ostaje u tim rezultatima.",
+    "remove_body": "Njihov se profil briše, a njihovo ime skriva se u rezultatima.",
     "withdraw_title": "Povući zahtjev za {name}?",
     "withdraw_body": "Zahtjev se otkazuje i ništa se ne čuva.",
     "removed": "Uklonjeno.",

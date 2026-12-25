@@ -51,7 +51,7 @@ The first section groups features **by persona** — pick your role to see what 
 | Judge profile | Open any judge's public analysis page from a score chip | [Judging → Judge Analysis](/guide/judging#judge-analysis--how-am-i-tracking) |
 | Judge Analysis | **By Event** tab (`/judge-analysis`) — pick a Completed event, see the per-judge ranking matrix (where each diver/pair/team would place under each judge's scores alone); synchro events segmented into Exec A / Exec B / Sync; CSV + PDF export | [Judging → Judge Analysis](/guide/judging#judge-analysis--how-am-i-tracking) |
 | Judge Analysis | **By Judge** tab — search the public judge directory, open any judge's `/judge-profile` analytics | [Judging → Judge Analysis](/guide/judging#judge-analysis--how-am-i-tracking) |
-| Diver profile | Open any diver's public profile (history + analytics widgets) | [Diver Portal → Diver Profile](/guide/diver-portal#diver-profile) |
+| Diver profile | Open a public diver profile | [Diver Portal → Diver Profile](/guide/diver-portal#diver-profile) |
 | Diver compare | Side-by-side compare any two divers | [Diver Portal → Compare two divers](/guide/diver-portal#compare-two-divers) |
 
 ### 🏊 Diver
@@ -70,7 +70,7 @@ The first section groups features **by persona** — pick your role to see what 
 | Profile | Export the whole dashboard as a PDF | [Diver Portal → Export Dashboard PDF](/guide/diver-portal#export-dashboard-pdf) |
 | Profile | Compare against another diver in a side-by-side view | [Diver Portal → Compare two divers](/guide/diver-portal#compare-two-divers) |
 | Profile | Cross-org browse — view any public profile across all federations | [Diver Portal → Cross-org browse](/guide/diver-portal#cross-org-browse) |
-| Profile | Public sharing — `/profile/<id>` URL for anyone | [Diver Portal → Public sharing](/guide/diver-portal#public-sharing) |
+| Profile | Public sharing — `/profile/<id>` | [Diver Portal → Public sharing](/guide/diver-portal#public-sharing) |
 | Profile | Grant a coach read-only access | [Diver Portal → Coach access](/guide/diver-portal#coach-access) |
 | Profile | Request a club change from the "My club" card (same-org changes need admin approval; cross-org transfers are a 3-way handshake: source-org admin + target-org admin + diver confirmation) | [Diver Portal → Diver Profile](/guide/diver-portal#diver-profile) |
 | Notifications | In-app inbox + push notifications (meet starting, results posted, reserve promoted, etc.) | [Admin Tasks → Notifications](/guide/admin-tasks#notifications) |
