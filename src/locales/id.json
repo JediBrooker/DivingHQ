@@ -2408,6 +2408,21 @@
     "play": "Latih {code}",
     "choose": "Tekan ▶ di sebelah loncatan untuk berlatih.",
     "angle": "Ubah sudut kamera",
-    "balance": "Seimbangkan dengan ← → atau geser di tombol tolakan."
+    "balance": "Seimbangkan dengan ← → atau geser di tombol tolakan.",
+    "panel": "Juri simulasi",
+    "takeoff": "Tolakan",
+    "splash": "Percikan",
+    "number": "Jumlah salto salah",
+    "feetFirst": "Kaki masuk lebih dahulu",
+    "arms": "Posisi lengan",
+    "unsafe": "Jarak tidak aman",
+    "handMoved": "Tangan bergeser",
+    "feetDown": "Kaki kembali ke menara",
+    "restart": "Mulai ulang",
+    "secondStart": "Gagal memulai ulang",
+    "unsteady": "Berdiri dengan tangan kurang stabil",
+    "contact": "Menyentuh papan",
+    "footOffset": "Jarak masuk kaki dari tangan",
+    "line": "Garis tubuh"
   }
 }

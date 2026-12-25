@@ -2408,6 +2408,21 @@
     "play": "{code} 연습",
     "choose": "다이빙 옆 ▶ 버튼을 눌러 연습하세요.",
     "angle": "카메라 각도 변경",
-    "balance": "← → 키 또는 도약 버튼을 밀어 균형을 잡으세요."
+    "balance": "← → 키 또는 도약 버튼을 밀어 균형을 잡으세요.",
+    "panel": "가상 심판",
+    "takeoff": "도약",
+    "splash": "물보라",
+    "number": "공중회전 횟수 오류",
+    "feetFirst": "발부터 입수",
+    "arms": "팔 위치",
+    "unsafe": "위험한 근접",
+    "handMoved": "손 위치 이동",
+    "feetDown": "발이 다시 플랫폼에 닿음",
+    "restart": "다시 시작",
+    "secondStart": "재시작 실패",
+    "unsteady": "불안정한 물구나무서기",
+    "contact": "도약판 접촉",
+    "footOffset": "손과 발의 입수 지점 차이",
+    "line": "몸의 정렬"
   }
 }

@@ -2408,6 +2408,21 @@
     "play": "Öva på {code}",
     "choose": "Tryck på ▶ bredvid hoppet för att öva.",
     "angle": "Byt kameravinkel",
-    "balance": "Håll balansen med ← → eller dra på avstampsknappen."
+    "balance": "Håll balansen med ← → eller dra på avstampsknappen.",
+    "panel": "Simulerade domare",
+    "takeoff": "Avstamp",
+    "splash": "Stänk",
+    "number": "Fel antal volter",
+    "feetFirst": "Fötterna först i vattnet",
+    "arms": "Armställning",
+    "unsafe": "Farligt avstånd",
+    "handMoved": "Handen flyttades",
+    "feetDown": "Fötterna tillbaka på plattformen",
+    "restart": "Omstart",
+    "secondStart": "Misslyckad omstart",
+    "unsteady": "Ostadigt handstående",
+    "contact": "Kontakt med svikten",
+    "footOffset": "Fötternas avstånd från händernas nedslag",
+    "line": "Kroppslinje"
   }
 }

@@ -1,3 +1,4 @@
+import { review } from './referee.js'
 import { twistMeter } from './rotation.js'
 import { start, step, input, HZ, openingMeter, smooth } from './physics.js'
 
@@ -7,12 +8,12 @@ export function createRun(height, code = '107B') {
     state,
     frames: [{ ...state }],
     remainder: 0,
-    log: { version: 8, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
+    log: { version: 10, attempt: 1, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
   }
 }
 
 export function command(run, action) {
-  if (run.state.contactTick !== null) return
+  if (run.state.stopped || run.state.contactTick !== null) return
   // Change the control state immediately, preserving order even when two
   // actions arrive on the same tick. Motion still advances at fixed steps.
   input(run.state, action)
@@ -20,10 +21,23 @@ export function command(run, action) {
 }
 
 // Seconds of simulation time, independent of display refresh or playback speed.
-export function advance(run, seconds) {
+export function advance(run, seconds, officiated = false) {
   run.remainder += seconds * HZ
-  while (run.remainder >= 1 - 1e-9 && run.state.phase !== 'done') {
-    step(run.state)
+  while (run.remainder >= 1 - 1e-9 && run.state.phase !== 'done' && !run.state.stopped) {
+    const s = run.state
+    step(s)
+    // Uninterrupted motion studies can still inspect an attempted
+    // recovery. In playable practice a referee stops the armstand.
+    if (officiated && s.phase === 'approach' && (s.feetDownTick != null || s.movedHandTick != null)) {
+      const decision = review(s.dive, s, s.attempt)
+      s.stopped = true
+      s.result = {
+        ...decision,
+        slots: [],
+        points: decision.failed ? 0 : null,
+        points100: decision.failed ? 0 : null,
+      }
+    }
     run.frames.push({ ...run.state })
     run.remainder -= 1
   }
@@ -35,7 +49,16 @@ export function advancePractice(run, seconds, speed) {
   const s = run.state
   const approach = Math.min(seconds, Math.max(0, (s.launchTick - s.tick - run.remainder) / HZ))
   const recovery = s.contactTick === null ? 0 : smooth(((s.tick - s.contactTick) / HZ - 0.3) / 0.2)
-  advance(run, approach + (seconds - approach) * (speed + (1 - speed) * recovery))
+  advance(run, approach + (seconds - approach) * (speed + (1 - speed) * recovery), true)
+}
+
+export function restartDive(previous) {
+  if (!previous.state.result?.restart) throw new RangeError('No restart awarded')
+  const run = createRun(previous.state.height, previous.state.code)
+  run.state.attempt = run.log.attempt = 2
+  run.frames[0] = { ...run.state }
+  run.previous = previous
+  return run
 }
 
 export function replayAt(run, tick) {
@@ -46,6 +69,8 @@ export function replayAt(run, tick) {
 // board release, even if the original attempt never reached a pike.
 export function retryFlight(previous) {
   const run = createRun(previous.state.height, previous.state.code)
+  run.log.attempt = previous.log.attempt
+  run.previous = previous.previous
   const tick = previous.state.launchTick
   run.frames = previous.frames.slice(0, tick + 1)
   run.log.inputs = previous.log.inputs.filter(

@@ -3,7 +3,8 @@ import { technique, progress, turn } from './rotation.js'
 import { recordEntry, contactTrace } from './entry.js'
 import { curve, supportPlan, balance, plantAngles, armstandDrive, motionProfile } from './support.js'
 import { lookupDive } from './catalogue.js'
-import { livePanel } from '../composables/useScoreTrim.js'
+import { launchTrace, observeFlight, entryTrace } from './observations.js'
+import { scoreDive } from './judging.js'
 
 export const HZ = 120
 const gravity = 9.81
@@ -35,6 +36,7 @@ export function start(height, code = '107B') {
   return {
     height,
     code,
+    attempt: 1,
     dive,
     dd: dive.dd,
     plan,
@@ -170,30 +172,30 @@ const levers = {
   3: {
     '107B': 0.0731,
     '109C': 0.060053,
-    '205B': 0.126042,
-    '207C': 0.149351,
-    '305B': 0.062908,
-    '307C': 0.07674,
+    '205B': 0.127826,
+    '207C': 0.14957,
+    '305B': 0.06401,
+    '307C': 0.07685,
     '405B': 0.115245,
     '407B': 0.149888,
     '407C': 0.133115,
     '5152B': 0.07513,
     '5154B': 0.078631,
     '5156B': 0.083373,
-    '5353B': 0.071109,
+    '5353B': 0.071827,
   },
   10: {
     '107B': 0.16931,
     '109C': 0.14231,
-    '207B': 0.218493,
-    '207C': 0.208575,
-    '305C': 0.214152,
-    '307C': 0.23039,
+    '207B': 0.220468,
+    '207C': 0.208839,
+    '305C': 0.215999,
+    '307C': 0.230704,
     '407C': 0.248738,
-    '5253B': 0.204707,
-    '5255B': 0.252529,
-    '6243D': 0.563442,
-    '6245D': 0.545552,
+    '5253B': 0.209912,
+    '5255B': 0.259508,
+    '6243D': 0.569839,
+    '6245D': 0.550734,
   },
 }
 
@@ -251,9 +253,27 @@ function launch(s) {
     0.14 * (1 - s.quality)
   const flightTime = (s.vy + Math.sqrt(s.vy ** 2 + 2 * gravity * (s.y - reachLength))) / gravity
   s.entryTick = s.tick + Math.ceil(flightTime * HZ)
+  s.observations = launchTrace(s)
   if (s.pressed) s.pikeTick = s.tick
   if (s.twisting) s.twistTick = s.tick
 }
+
+// Back and reverse openings. In the 205B and 207C side views the
+// straightening legs slide past the hands. The elbows then fold as
+// the hands draw up the chest and pass the face, before locking out.
+// Fraction of opening, upper arm from trunk down, elbow flexion (rad).
+const draw = [
+  [0, 0.12, 0],
+  [0.26, 0.56, 0],
+  [0.42, 0.36, 0.04],
+  [0.5, 0.16, 0.36],
+  [0.59, -0.07, 1.54],
+  [0.67, 0.04, 2.39],
+  [0.73, 0.54, 2.41],
+  [0.8, 1.42, 1.95],
+  [0.9, 2.77, 0.58],
+  [0.96, Math.PI, 0],
+]
 
 // The legs leave the hands first. The arms pass the thighs, sweep ahead
 // of the head, then lock by the ears with flat hands before immersion.
@@ -282,8 +302,7 @@ function shape(s, tick, before) {
   s.fold = pike * hips
   // The last part of a back kick-out is an arch through the spine.
   // The hands arrive before the legs finish travelling to vertical.
-  if (s.profile?.arch)
-    s.arch = s.profile.arch * smooth((opening - 0.4) / 0.55) * (1 - smooth((opening - 1) / 0.32))
+  if (s.profile?.arch) s.arch = s.profile.arch * smooth((opening - 0.64) / 0.36)
   if (s.dive.position === 'C') {
     const delay = s.profile?.kneeDelay ?? 2
     const knees = s.profile?.knees ?? closeTicks
@@ -326,12 +345,19 @@ function shape(s, tick, before) {
       s.elbowFlex += 0.6 * (1 - s.quality) * smooth(age / 8) * (1 - smooth((age - 13) / 11))
       s.handRoll = set.handRoll * (1 - smooth(age / 10))
     }
-    // Sweep along the thighs, then lift out to the sides on a back
-    // or reverse. The inward throw continues in front of the face.
-    s.sweep = s.profile.kick
-      ? 0.38 * smooth(opening / 0.26) - 0.5 * smooth((opening - 0.28) / 0.25)
-      : (s.twistTarget ? 0.68 : 0.98) * smooth(opening / 0.36) * (1 - smooth((opening - 0.48) / 0.42))
-    s.reach = Math.max(push, smooth((opening - 0.53) / 0.42))
+    if (s.spinSign < 0 && opening > 0) {
+      // Keep these rotations in the same solver as the hips so moving
+      // the arms changes angular velocity even before the hands meet.
+      // After an odd half twist the chest faces into the rotation.
+      // Hands reach their entry line earlier while the hips are still bent.
+      const path = s.twistTarget ? opening * 1.22 : opening
+      s.reach = smooth((path - 0.46) / 0.5)
+      s.drawAngle = curve(path, draw) + s.armSet + 0.365 * s.grip
+      s.elbowFlex += curve(path, draw, 2)
+    } else {
+      s.sweep = (s.twistTarget ? 0.68 : 0.98) * smooth(opening / 0.36) * (1 - smooth((opening - 0.48) / 0.42))
+      s.reach = Math.max(push, smooth((opening - 0.53) / 0.42))
+    }
   } else {
     s.armSet = s.armstand ? (Math.PI - 0.12) * (1 - smooth(age / 19)) : set.armSet
     // On springboard the hands push past the calves as the knees move away.
@@ -350,9 +376,7 @@ export function openingMeter(s) {
   if (s.phase !== 'flight' || s.pikeTick === null) return 0
   const projected = { ...s, openTick: s.tick }
   let pose = flightPose(s)
-  const complete = Math.ceil(
-    openingTicks(s) * (s.profile?.arch ? 1.32 : s.profile?.kick ? 1 : 0.1 + openingSpan(s)),
-  )
+  const complete = Math.ceil(openingTicks(s) * (s.profile?.kick ? 1 : 0.1 + openingSpan(s)))
   const end = Math.min(s.tick + complete, s.entryTick)
   for (let i = s.tick + 1; i <= end; i++) pose = shape(projected, i, pose)
   return (
@@ -361,29 +385,14 @@ export function openingMeter(s) {
   )
 }
 
-// Practice estimate only. The panel arithmetic is DivingHQ's, the continuous
-// execution curve is a game heuristic, not an official deduction schedule.
-function estimate(s) {
+// Coaching uses the unwrapped orientation and the actual input history.
+// The referee and judges receive motion evidence separately.
+function impact(s) {
   // Compare the same trunk line used by the opening cue at the instant
   // the first body part hits the water, even if the hands never reached.
   const line = progress(s, flightPose(s))
   const error = (line - s.target) * toDegrees
   const twistError = (s.twist - s.twistTarget) * toDegrees
-  const failed = Math.abs(error) >= 90 || Math.abs(twistError) >= 90 || s.peakFold < 0.35
-  const cap = failed ? 0 : 10
-  const execution =
-    10 -
-    Math.abs(error) / 10 -
-    Math.abs(twistError) / 10 -
-    2 * (1 - s.quality) -
-    3 * s.fold -
-    2 * (1 - s.peakFold) -
-    1.5 * (1 - s.reach)
-  const awards = [0, -0.35, 0.15, 0.45, -0.2, 0.3, -0.5].map((delta, i) => ({
-    judge_number: i + 1,
-    value: Math.max(0, Math.min(cap, Math.round((execution + delta) * 2) / 2)),
-  }))
-  const { slots, total } = livePanel(awards, 7, 'individual', s.dd)
   let hint = 'clean'
   if (s.twisting) hint = 'twistEarlier'
   else if (s.pressed) hint = 'openHint'
@@ -394,10 +403,7 @@ function estimate(s) {
     error,
     twistError,
     twists: s.twist / (2 * Math.PI),
-    failed,
     hint,
-    slots,
-    points: Number(total.toFixed(2)),
     turns: line / (2 * Math.PI),
   }
 }
@@ -436,7 +442,7 @@ function enter(s, contact, time) {
   s.contactX = contact.x
   s.contactTick = s.tick
   s.phase = 'entry'
-  s.result = estimate(s)
+  s.result = impact(s)
   s.impactSpeed = s.sinkSpeed = gravity * time - s.vy
   s.drift = s.vx
   s.spin = s.momentum / flightPose(s).inertia
@@ -454,6 +460,8 @@ function enter(s, contact, time) {
   if (s.spinSign < 0 && s.rip > 0 && s.openTick !== null) s.save = Math.cos(s.twist) > 0 ? 'knee' : 'pike'
   // Entry speed and the exposed cross-section set the scale of the plume.
   s.splash = (s.impactSpeed / 11) * (0.19 + 0.61 * (1 - s.rip) + 0.48 * s.broadside)
+  const trace = entryTrace(s, submerge)
+  s.result = { ...s.result, trace, ...scoreDive(s.dive, trace, s.attempt) }
 }
 
 // A back or reverse entry carries on rotating backwards. The submerged
@@ -554,8 +562,9 @@ export function step(s, actions = []) {
   // Only input can open or square up. First contact depends on the
   // current joints, including a tuck, pike, or twist held into the water.
   const pose = shape(s, s.tick, flightPose(s))
-  if (s.x < 1.55) {
-    const { clearance } = contactTrace(s, pose)
+  const clearance = s.x < 1.55 ? contactTrace(s, pose).clearance : null
+  observeFlight(s, pose, clearance)
+  if (clearance) {
     for (const key of ['head', 'hand', 'foot']) clearance[key] = Math.min(clearance[key], s.clearance[key])
     s.clearance = clearance
   }

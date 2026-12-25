@@ -2408,6 +2408,21 @@
     "play": "Øv på {code}",
     "choose": "Trykk på ▶ ved siden av et stup for å øve.",
     "angle": "Bytt kameravinkel",
-    "balance": "Balanser med ← → eller dra på satsknappen."
+    "balance": "Balanser med ← → eller dra på satsknappen.",
+    "panel": "Simulerte dommere",
+    "takeoff": "Sats",
+    "splash": "Sprut",
+    "number": "Feil antall saltoer",
+    "feetFirst": "Føttene først i vannet",
+    "arms": "Armstilling",
+    "unsafe": "Farlig avstand",
+    "handMoved": "Hånden flyttet seg",
+    "feetDown": "Føttene tilbake på plattformen",
+    "restart": "Start på nytt",
+    "secondStart": "Mislykket omstart",
+    "unsteady": "Ustø håndstående",
+    "contact": "Berøring av brettet",
+    "footOffset": "Føttenes avstand fra hendenes nedslag",
+    "line": "Kroppslinje"
   }
 }

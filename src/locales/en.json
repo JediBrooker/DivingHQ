@@ -2408,6 +2408,21 @@
     "play": "Practise {code}",
     "choose": "Press ▶ beside a dive to practise it.",
     "angle": "Change camera angle",
-    "balance": "Balance with ← → or slide on Drive."
+    "balance": "Balance with ← → or slide on Drive.",
+    "panel": "Simulated judges",
+    "takeoff": "Take-off",
+    "splash": "Splash",
+    "number": "Wrong somersault count",
+    "feetFirst": "Feet entered first",
+    "arms": "Arm position",
+    "unsafe": "Unsafe clearance",
+    "handMoved": "Hand moved",
+    "feetDown": "Feet returned to platform",
+    "restart": "Restart",
+    "secondStart": "Unsuccessful restart",
+    "unsteady": "Unsteady armstand",
+    "contact": "Board contact",
+    "footOffset": "Feet from hand entry",
+    "line": "Body line"
   }
 }

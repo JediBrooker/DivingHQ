@@ -21,7 +21,7 @@ Select 3 m or 10 m, then select a dive code. You can also open **Dive lists** an
 
 Use **Space** for each highlighted pad in turn, or **Shift** for Twist, **P** for Pike, and **T** for Tuck. **Same take-off** preserves the original launch so you can try a different twist or opening. Speed selection slows flight and replay. The live approach runs at normal speed.
 
-The seven marks are practice estimates. Expert review of the new motions, referee decisions, full events, and native builds remain outstanding.
+The practice scorecard shows seven simulated marks, referee decisions, the DD calculation, and the replay frames behind deductions. Independent calibration, expert review of the new motions, full events, and native builds remain outstanding.
 
 ## The moment to build towards
 
@@ -94,10 +94,11 @@ Use the repository’s Node 22 environment. For each task, write the named faili
 
 ### Phase 4 · Explainable judging
 
-- [ ] **Referee.** In `src/game/referee.js` implement `review(declaration, trace, attempt)` returning findings with article, evidence tick, restart, fail, and cap information. Use `test/diving-game-referee.test.js` to cover every applicable row of the spec, including a legal press vs a double bounce, 89° vs 90° in either direction, unsuccessful restart, and hand contact vs an unsafe verdict. Mark discretionary findings explicitly.
-- [ ] **Panel.** Implement `judge(trace, declaration, profile)` in `src/game/judging.js` with seven independent, repeatable profiles. Exclude DD and standings from the inputs. Test clear wrong position, partial loss of shape, normal tuck opening, and majority unsafe calls. Validate finite half-point awards in range before applying calls. Use `heldAward` for failures and caps, a separate two-point restart adjustment once per award with a zero floor, then `livePanel(rows, 7, 'individual', dd)` from `src/composables/useScoreTrim.js`. Confirm compound calls with a referee before freezing their precedence.
-- [ ] **Results.** Create `src/game/ui/Scorecard.vue`. Show seven marks together, cross out the four discarded ones, expose the calculation and any ruling, and let the player jump to the relevant replay frame. Use integer hundredths for cumulative points. In `test/diving-game-scoring.test.js` encode the spec’s 45.00, 65.10, 102.60, 99.90, and isolated penalty examples. Assert that changing only DD leaves the panel unchanged.
-- [ ] **Pass** `node --test test/diving-game-{referee,scoring}.test.js test/score-trim.test.js`. Have at least three judges independently review 24 previously unseen attempts across the four events. Target a simulated panel median within one mark of the human median on at least 80% of ordinary attempts. Resolve disagreements over mandatory calls separately. Retest on fresh clips after changing the model.
+- [x] **Referee.** In `src/game/referee.js` implement `review(declaration, trace, attempt)` returning findings with article, evidence tick, restart, fail, and cap information. Use `test/diving-game-referee.test.js` to cover every applicable row of the spec, including a legal press vs a double bounce, 89° vs 90° in either direction, unsuccessful restart, and hand contact vs an unsafe verdict. Mark discretionary findings explicitly.
+- [x] **Panel.** Implement `judge(trace, declaration, profile)` in `src/game/judging.js` with seven independent, repeatable profiles. Exclude DD and standings from the inputs. Test clear wrong position, partial loss of shape, normal tuck opening, and majority unsafe calls. Validate finite half-point awards in range before applying calls. Use `heldAward` for failures and caps, a separate two-point restart adjustment once per award with a zero floor, then `livePanel(rows, 7, 'individual', dd)` from `src/composables/useScoreTrim.js`.
+- [x] **Results.** Create `src/game/ui/Scorecard.vue`. Show seven marks together, cross out the four discarded ones, expose the calculation and any ruling, and let the player jump to the relevant replay frame. Use integer hundredths for cumulative points. In `test/diving-game-scoring.test.js` encode the spec’s 45.00, 65.10, 102.60, 99.90, and isolated penalty examples. Assert that changing only DD leaves the panel unchanged.
+- [x] **Automated checks** `node --test test/diving-game-{referee,scoring}.test.js test/score-trim.test.js`.
+- [ ] **Calibration.** Confirm compound calls with a referee before freezing their precedence. Have at least three judges independently review 24 previously unseen attempts across the four events. Target a simulated panel median within one mark of the human median on at least 80% of ordinary attempts. Resolve disagreements over mandatory calls separately. Retest on fresh clips after changing the model.
 
 ### Phase 5 · Finals and full competitions
 

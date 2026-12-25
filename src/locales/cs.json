@@ -2408,6 +2408,21 @@
     "play": "Trénovat {code}",
     "choose": "Pro trénink stiskněte ▶ vedle skoku.",
     "angle": "Změnit úhel kamery",
-    "balance": "Vyvažujte šipkami nebo tahem po tlačítku odrazu."
+    "balance": "Vyvažujte šipkami nebo tahem po tlačítku odrazu.",
+    "panel": "Simulovaní rozhodčí",
+    "takeoff": "Odraz",
+    "splash": "Rozstřik",
+    "number": "Chybný počet salt",
+    "feetFirst": "Dopad nohama napřed",
+    "arms": "Poloha paží",
+    "unsafe": "Nebezpečná vzdálenost",
+    "handMoved": "Posunutí ruky",
+    "feetDown": "Nohy se vrátily na věž",
+    "restart": "Opakovat start",
+    "secondStart": "Neúspěšný druhý start",
+    "unsteady": "Nejistý stoj na rukou",
+    "contact": "Dotyk prkna",
+    "footOffset": "Odchylka nohou od místa vstupu rukou",
+    "line": "Linie těla"
   }
 }

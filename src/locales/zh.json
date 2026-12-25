@@ -2408,6 +2408,21 @@
     "play": "练习 {code}",
     "choose": "点击动作旁的 ▶ 开始练习。",
     "angle": "切换视角",
-    "balance": "按 ← → 或滑动起跳按钮保持平衡。"
+    "balance": "按 ← → 或滑动起跳按钮保持平衡。",
+    "panel": "模拟裁判",
+    "takeoff": "起跳",
+    "splash": "水花",
+    "number": "翻腾周数有误",
+    "feetFirst": "脚先入水",
+    "arms": "手臂位置",
+    "unsafe": "距离过近",
+    "handMoved": "手移位",
+    "feetDown": "双脚回到跳台",
+    "restart": "重新开始",
+    "secondStart": "重新开始失败",
+    "unsteady": "倒立不稳",
+    "contact": "触板",
+    "footOffset": "脚与手入水点的距离",
+    "line": "身体线条"
   }
 }

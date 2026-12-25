@@ -2408,6 +2408,21 @@
     "play": "Practicar {code}",
     "choose": "Pulsa ▶ junto a un salto para practicarlo.",
     "angle": "Cambiar el ángulo de cámara",
-    "balance": "Equilíbrate con ← → o desliza sobre Impulso."
+    "balance": "Equilíbrate con ← → o desliza sobre Impulso.",
+    "panel": "Jueces simulados",
+    "takeoff": "Despegue",
+    "splash": "Salpicadura",
+    "number": "Número de mortales incorrecto",
+    "feetFirst": "Entrada de pies",
+    "arms": "Posición de los brazos",
+    "unsafe": "Distancia peligrosa",
+    "handMoved": "Se movió una mano",
+    "feetDown": "Los pies volvieron a la plataforma",
+    "restart": "Reiniciar",
+    "secondStart": "Segundo intento fallido",
+    "unsteady": "Equilibrio de manos inestable",
+    "contact": "Contacto con el trampolín",
+    "footOffset": "Distancia entre entrada de pies y manos",
+    "line": "Línea corporal"
   }
 }

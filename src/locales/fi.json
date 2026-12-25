@@ -2408,6 +2408,21 @@
     "play": "Harjoittele {code}",
     "choose": "Harjoittele painamalla hypyn vieressä ▶.",
     "angle": "Vaihda kuvakulmaa",
-    "balance": "Tasapainota nuolilla tai vetämällä ponnistuspainiketta."
+    "balance": "Tasapainota nuolilla tai vetämällä ponnistuspainiketta.",
+    "panel": "Simuloidut tuomarit",
+    "takeoff": "Ponnistus",
+    "splash": "Roiske",
+    "number": "Väärä volttimäärä",
+    "feetFirst": "Jalat ensin veteen",
+    "arms": "Käsivarsien asento",
+    "unsafe": "Vaarallisen lähellä",
+    "handMoved": "Käsi siirtyi",
+    "feetDown": "Jalat palasivat tasolle",
+    "restart": "Uusi aloitus",
+    "secondStart": "Uusi aloitus epäonnistui",
+    "unsteady": "Epävakaa käsilläseisonta",
+    "contact": "Kosketus lautaan",
+    "footOffset": "Jalkojen etäisyys käsien tulokohdasta",
+    "line": "Vartalon linja"
   }
 }

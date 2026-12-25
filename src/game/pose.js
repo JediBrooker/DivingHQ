@@ -41,7 +41,8 @@ export function flightPose(s) {
   const toes = link(ankle, footAngle, 0.142)
   const shoulderAngle = 0.12 + s.armSet + s.grip * 0.365 + (s.sweep ?? 0)
   const wrap = ((s.tilt || 0) / 0.26) * (1 - s.reach)
-  let upperAngle = (1 - s.reach) * shoulderAngle + s.reach * Math.PI - lean - (s.scoop ?? 0)
+  const lift = s.drawAngle ?? (1 - s.reach) * shoulderAngle + s.reach * Math.PI
+  let upperAngle = lift - lean - (s.scoop ?? 0)
   // Hands pass the hips in the free transition. In pike they come
   // around behind the legs.
   const grasp = s.armstand ? 0 : s.grip
@@ -82,20 +83,10 @@ export function flightPose(s) {
     // fingers around the front of the leg, towards the other hand.
     handBend += hold * (-0.16 - handBend)
   }
-  // In back and reverse kick-outs the arms travel out to either side
-  // of the torso, then meet above the head. Project that arc onto the
-  // plane of rotation so both the inertia and the silhouette follow it.
-  // Underwater the hands separate to the sides before sweeping down.
-  // Foreshorten the links in profile and recover that length in depth.
+  // The back kick-out stays in front of the chest. Only the
+  // underwater pull separates the hands out to the sides.
   const lateral = s.save ? 0.91 * Math.sin(s.scoop) : 0
-  let span = Math.sqrt(1 - lateral ** 2)
-  if (s.profile?.kick && s.reach > 0 && s.reach < 1) {
-    const lift = Math.PI * s.reach
-    const x = -0.35 * Math.sin(lift)
-    const y = Math.cos(lift)
-    span = Math.hypot(x, y)
-    upperAngle = Math.atan2(x, y) - lean
-  }
+  const span = Math.sqrt(1 - lateral ** 2)
   const elbow = link(shoulder, upperAngle, 0.285 * span)
   const forearm = upperAngle + bend
   const wrist = link(elbow, forearm, 0.248 * span)
@@ -103,7 +94,10 @@ export function flightPose(s) {
   const palmSpan = span * Math.sqrt(0.06 ** 2 - (0.018 * hold) ** 2)
   const fingerSpan = span * 0.08 * (1 - 0.92 * hold)
   const palm = link(wrist, handAngle, palmSpan)
-  const fingerBend = (s.handRoll ?? 0) - (s.reach * Math.PI) / 2 - 0.35 * hold
+  // Keep the wrist in line through the chest pass. Flatten the hands
+  // during the last part of the reach, as the elbows straighten.
+  const flat = s.drawAngle == null ? s.reach : s.reach ** 5
+  const fingerBend = (s.handRoll ?? 0) - (flat * Math.PI) / 2 - 0.35 * hold
   const fingers = link(palm, handAngle + fingerBend, fingerSpan)
   const pose = {
     hold,

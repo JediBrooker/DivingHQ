@@ -2408,6 +2408,21 @@
     "play": "{code} üben",
     "choose": "Zum Üben neben dem Sprung auf ▶ drücken.",
     "angle": "Kamerawinkel wechseln",
-    "balance": "Mit ← → oder durch Wischen auf der Absprungtaste ausgleichen."
+    "balance": "Mit ← → oder durch Wischen auf der Absprungtaste ausgleichen.",
+    "panel": "Simulierte Wertungsrichter",
+    "takeoff": "Absprung",
+    "splash": "Wasserspritzer",
+    "number": "Falsche Anzahl an Salti",
+    "feetFirst": "Füße zuerst eingetaucht",
+    "arms": "Armhaltung",
+    "unsafe": "Zu geringer Abstand",
+    "handMoved": "Hand versetzt",
+    "feetDown": "Füße wieder auf der Plattform",
+    "restart": "Neustart",
+    "secondStart": "Neustart misslungen",
+    "unsteady": "Unsicherer Handstand",
+    "contact": "Brett berührt",
+    "footOffset": "Abstand zum Eintauchpunkt der Hände",
+    "line": "Körperlinie"
   }
 }

@@ -2408,6 +2408,21 @@
     "play": "{code} çalış",
     "choose": "Çalışmak için atlayışın yanındaki ▶ düğmesine bas.",
     "angle": "Kamera açısını değiştir",
-    "balance": "← → veya kalkış düğmesinde kaydırarak dengede kal."
+    "balance": "← → veya kalkış düğmesinde kaydırarak dengede kal.",
+    "panel": "Sanal hakemler",
+    "takeoff": "Sıçrama",
+    "splash": "Su sıçraması",
+    "number": "Yanlış takla sayısı",
+    "feetFirst": "Önce ayaklar girdi",
+    "arms": "Kol pozisyonu",
+    "unsafe": "Tehlikeli yakınlık",
+    "handMoved": "El yer değiştirdi",
+    "feetDown": "Ayaklar platforma döndü",
+    "restart": "Yeniden başla",
+    "secondStart": "İkinci başlangıç başarısız",
+    "unsteady": "Dengesiz amut",
+    "contact": "Tramplene temas",
+    "footOffset": "Ayak ve el girişleri arası mesafe",
+    "line": "Vücut hizası"
   }
 }
