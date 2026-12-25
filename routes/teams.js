@@ -20,6 +20,7 @@ const { serviceText } = require('../lib/service-copy.js');
 // Mounted via:
 //   app.use(require('./routes/teams')({ … }))
 
+const { assertEligible } = require("../lib/entry-eligibility");
 const express = require("express");
 const { recordAudit, auditFromReq } = require("../lib/audit");
 const { legacyDdCapError } = require("../lib/dive-list-submit");
@@ -405,6 +406,10 @@ module.exports = function createTeamsRouter({
         let validatedDives;
         try {
           validatedDives = await validateTeamDivesForEvent(client, gate.event, dives);
+          // Mixed teams have their own round rules. Check the birth date
+          // of each participating diver, including every synchro partner.
+          const members = new Set(validatedDives.flatMap(d => [d.competitor_id, d.partner_id]));
+          await assertEligible(client, {}, [...members]);
         } catch (err) {
           const body = { error: err.message };
           if (err.violations) body.violations = err.violations;

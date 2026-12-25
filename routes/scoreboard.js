@@ -1,3 +1,4 @@
+const { publicBoard } = require("../lib/result-privacy");
 // Scoreboard routes: public endpoints that drive the live
 // broadcast layout and the round-by-round leaderboard.
 //
@@ -483,13 +484,13 @@ module.exports = function createScoreboardRouter({
         if (hit) {
           metrics?.scoreboardCacheHits.inc();
           res.set("X-Scoreboard-Cache", "hit");
-          return res.json(hit);
+          return res.set("Cache-Control", "no-store").json(await publicBoard(pool, eventId, hit));
         }
       }
       metrics?.scoreboardCacheMisses.inc();
       const payload = await rebuild(eventId, null, skip, () => buildScoreboard(eventId));
       res.set("X-Scoreboard-Cache", "miss");
-      res.json(payload);
+      res.set("Cache-Control", "no-store").json(await publicBoard(pool, eventId, payload));
     } catch (err) {
       console.error("[Scoreboard Error]", err.message);
       res.status(500).json({ standings: [], history: [], upcoming: [], panel: [], records: [] });
@@ -508,13 +509,13 @@ module.exports = function createScoreboardRouter({
         if (hit) {
           metrics?.scoreboardCacheHits.inc();
           res.set("X-Scoreboard-Cache", "hit");
-          return res.json(hit);
+          return res.set("Cache-Control", "no-store").json(await publicBoard(pool, eventId, hit));
         }
       }
       metrics?.scoreboardCacheMisses.inc();
       const payload = await rebuild(eventId, "leaderboard", skip, () => buildLeaderboard(eventId));
       res.set("X-Scoreboard-Cache", "miss");
-      res.json(payload);
+      res.set("Cache-Control", "no-store").json(await publicBoard(pool, eventId, payload));
     } catch (err) {
       console.error("[Leaderboard Error]", err.message);
       res.status(500).json({ rounds: [] });

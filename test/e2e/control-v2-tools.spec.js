@@ -84,7 +84,7 @@ test("score correction opens from a completed History dive and saves", async ({ 
   await expect(page.getByText("Amend Score")).toHaveCount(0, { timeout: 6_000 });
 });
 
-test("announce pushes the focused pool's standings and toasts", async ({ request, page, baseURL }) => {
+test("announce prompts spectators to refresh the focused pool and toasts", async ({ request, page, baseURL }) => {
   test.setTimeout(120_000);
   const { orgId, username, adminToken } = await setup.createOrgAndAdmin(request, { countryCode: "AUS", orgName: "Tools Announce" });
   await setup.insertClub({ orgId, name: "TA Club", shortCode: "TAC" });
@@ -110,7 +110,10 @@ test("announce pushes the focused pool's standings and toasts", async ({ request
   await announce.click();
   await expect(page.locator(".notify-bar")).toContainText(/Announced/i, { timeout: 6_000 });
   await expect.poll(() => announced.length, { timeout: 6_000 }).toBeGreaterThan(0);
-  expect(announced[0].standings.length).toBeGreaterThan(0);
+  // The control room's private standings never go to the public room.
+  expect(announced[0]).toEqual({ event_id: event.id });
+  const board = await request.get('/api/scoreboard/' + event.id);
+  expect((await board.json()).standings.length).toBeGreaterThan(0);
   spectator.disconnect();
 });
 

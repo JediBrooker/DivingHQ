@@ -1,3 +1,5 @@
+const { EVENT_DATE } = require("../db/queries");
+const { publicBoard, protectedSql } = require("../lib/result-privacy");
 const { serviceText } = require('../lib/service-copy.js');
 // Results archive: public listing of every Live, Upcoming or
 // Completed event across the platform. Powers the unified
@@ -139,17 +141,18 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
          LEFT JOIN (
            SELECT ec.event_id,
              COUNT(*) AS competitor_count,
-             COUNT(DISTINCT u.club_id) AS club_count,
+             COUNT(DISTINCT u.club_id) FILTER (WHERE NOT ${protectedSql("u",EVENT_DATE)}) AS club_count,
              ARRAY_AGG(DISTINCT u.club_id::text)
-               FILTER (WHERE u.club_id IS NOT NULL) AS club_ids
+               FILTER (WHERE u.club_id IS NOT NULL AND NOT ${protectedSql("u",EVENT_DATE)}) AS club_ids
            FROM (SELECT DISTINCT event_id, competitor_id FROM scores) ec
            JOIN users u ON u.id = ec.competitor_id
+           JOIN events e ON e.id = ec.event_id
            GROUP BY ec.event_id
          ) stat ON stat.event_id = e.id
          LEFT JOIN LATERAL (
            SELECT
              MAX(s.round_number) AS current_round,
-             (SELECT u2.full_name
+             (SELECT CASE WHEN ${protectedSql("u2",EVENT_DATE)} THEN NULL ELSE u2.full_name END
               FROM scores s2
               JOIN users u2 ON u2.id = s2.competitor_id
               WHERE s2.event_id = e.id AND e.status = 'Live'
@@ -212,7 +215,7 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
           AND e.status IN ('Live', 'Completed')
           AND COALESCE(e.is_rehearsal, FALSE) = FALSE
          JOIN organisations o ON o.id = cl.org_id
-         WHERE cl.status = 'active'
+         WHERE cl.status = 'active' AND NOT ${protectedSql("u",EVENT_DATE)}
          ORDER BY o.country_code ASC, cl.name ASC
          LIMIT $1`,
         [limit],
@@ -364,12 +367,12 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
         }),
       ]);
       if (!ev.rows.length) return res.status(404).json({ error: serviceText('Event not found') });
-      res.json({
-        event: ev.rows[0],
-        standings: standings.rows,
-        dives: history.rows,
-        panel: panel.rows,
-        records,
+      const safe = await publicBoard(pool,req.params.eventId,{
+        standings:standings.rows, history:history.rows, upcoming:[], records,
+      });
+      res.set("Cache-Control","no-store").json({
+        event: ev.rows[0], standings:safe.standings, dives:safe.history,
+        panel:panel.rows, records:safe.records,
       });
     } catch (err) {
       console.error("[Archive Results Error]", err.message);

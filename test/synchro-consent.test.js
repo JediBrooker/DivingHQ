@@ -48,6 +48,9 @@ function makeFakeClient(expectations) {
     calls,
     async query(sql, params) {
       calls.push({ sql, params });
+      if (sql.includes("to_char(date_of_birth")) {
+        return {rows:params[0].map(id=>({id,date_of_birth:"1995-01-01"}))};
+      }
       for (const exp of expectations) {
         if (exp.consumed) continue;
         if (exp.match.test(sql)) {

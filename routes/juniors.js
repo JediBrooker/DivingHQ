@@ -408,6 +408,7 @@ module.exports = function createJuniorsRouter({
         } else {
           await client.query(
             `UPDATE users SET date_of_birth = NULL, gender = NULL, nationality = NULL,
+                    full_name = 'Former diver', club_id=NULL, results_hidden=true,
                     public_slug = 'deleted-' || left(id::text, 8),
                     username    = 'deleted-' || left(id::text, 8),
                     deleted_at  = now(), token_version = token_version + 1

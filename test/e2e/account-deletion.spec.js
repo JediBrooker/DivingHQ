@@ -6,7 +6,7 @@
 //      destruction. After commit:
 //        * deleted_at is stamped on the row
 //        * push subscriptions / coach links / role grants gone
-//        * full_name + org_id + club_id retained (sporting record)
+//        * organisation and scores retained, identity removed
 //        * existing JWT 401s on the next privileged call
 //
 //   2. Login attempt after deletion returns the same generic
@@ -37,6 +37,11 @@ const { test, expect } = require("@playwright/test");
 const setup = require("./_setup");
 
 function auth(token) { return { Authorization: `Bearer ${token}` }; }
+
+async function verifyEmail(id, previous = id) {
+  await setup.pool.query("UPDATE users SET email=$2,email_verified_at=now(),date_of_birth='1992-01-01' WHERE id=$1",
+    [id, `return-${previous}@example.invalid`]);
+}
 
 test.describe.serial("Account deletion + claim-past-results", () => {
 
@@ -131,7 +136,7 @@ test.describe.serial("Account deletion + claim-past-results", () => {
       expect(u.public_slug).not.toMatch(/^[0-9a-f]{32}$/);
       expect(u.dashboard_widgets).toBeNull();
       // SPORTING RECORD KEPT
-      expect(u.full_name).toBe("Delete Me");
+      expect(u.full_name).toBe("Former diver");
       expect(u.org_id).toBe(org.orgId);
 
       // Side-effect deletes
@@ -232,6 +237,7 @@ test.describe.serial("Account deletion + claim-past-results", () => {
       });
 
       // Self-delete User A.
+      await verifyEmail(userA.userId);
       const del = await request.post("/api/users/me/delete", {
         headers: auth(userATokenBefore),
         data: { password: setup.TEST_PASSWORD },
@@ -247,7 +253,19 @@ test.describe.serial("Account deletion + claim-past-results", () => {
 
     test.afterAll(async () => { if (org) await setup.deleteOrg(org.orgId); });
 
-    test("candidates: B sees A as a candidate", async ({ request }) => {
+    test("a matching name alone cannot recover a deleted account", async ({ request }) => {
+      await verifyEmail(userB.userId);
+      const res = await request.post("/api/users/me/claim-candidates", { headers: auth(userBToken) });
+      expect(res.status()).toBe(200);
+      expect((await res.json()).candidates).toEqual([]);
+      const claim = await request.post("/api/users/me/claim", {
+        headers: auth(userBToken), data: { old_user_ids: [userA.userId], password: setup.TEST_PASSWORD },
+      });
+      expect((await claim.json()).claimed).toEqual([]);
+    });
+
+    test("candidates: verified returning adult sees matching account", async ({ request }) => {
+      await verifyEmail(userB.userId, userA.userId);
       const r = await request.post("/api/users/me/claim-candidates", {
         headers: auth(userBToken),
       });
@@ -340,6 +358,7 @@ test.describe.serial("Account deletion + claim-past-results", () => {
       userBId = userB.userId;
       const { token: tokenB } = await setup.loginAs(request, userB.username);
       // Delete user B so they are a candidate row.
+      await verifyEmail(userBId);
       await request.post("/api/users/me/delete", {
         headers: auth(tokenB),
         data: { password: setup.TEST_PASSWORD },
@@ -349,6 +368,7 @@ test.describe.serial("Account deletion + claim-past-results", () => {
       const userA = await setup.insertUser({
         orgId: orgA.orgId, role: "diver", fullName: "Cross Org",
       });
+      await verifyEmail(userA.userId, userBId);
       ({ token: userAToken } = await setup.loginAs(request, userA.username));
     });
 
@@ -384,6 +404,7 @@ test.describe.serial("Account deletion + claim-past-results", () => {
       });
       bId = aaron.userId;
       const { token: aaronToken } = await setup.loginAs(request, aaron.username);
+      await verifyEmail(bId);
       await request.post("/api/users/me/delete", {
         headers: auth(aaronToken),
         data: { password: setup.TEST_PASSWORD },
@@ -392,6 +413,7 @@ test.describe.serial("Account deletion + claim-past-results", () => {
       const blair = await setup.insertUser({
         orgId: org.orgId, role: "diver", fullName: "Blair Smith",
       });
+      await verifyEmail(blair.userId, bId);
       ({ token: aToken } = await setup.loginAs(request, blair.username));
     });
 
@@ -436,6 +458,7 @@ test.describe.serial("Account deletion + claim-past-results", () => {
         eventId: event.id, competitorId: aId,
         dives: [{ round_number: 1, dive_id: diveId }],
       });
+      await verifyEmail(aId);
       await request.post("/api/users/me/delete", {
         headers: auth(aToken),
         data: { password: setup.TEST_PASSWORD },
@@ -446,6 +469,7 @@ test.describe.serial("Account deletion + claim-past-results", () => {
         orgId: org.orgId, role: "diver", fullName: "Same Name",
       });
       bId = b.userId;
+      await verifyEmail(bId, aId);
       ({ token: bToken } = await setup.loginAs(request, b.username));
       await setup.insertDiveList({
         eventId: event.id, competitorId: bId,

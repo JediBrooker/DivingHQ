@@ -569,8 +569,8 @@ test("manual entry that completes a dive sets records and announces them", async
       [recordEventId, u.rows[0].id, i]);
   }
   const diver = (await pool.query(
-    `INSERT INTO users (username, password, full_name, org_id, email_verified_at)
-     VALUES ($1, 'x', 'Manual Record Diver', $2, now()) RETURNING id`,
+    `INSERT INTO users (username, password, full_name, org_id, email_verified_at, date_of_birth)
+     VALUES ($1, 'x', 'Manual Record Diver', $2, now(), '1992-01-01') RETURNING id`,
     [`md-${suffix}`, testOrgId],
   )).rows[0].id;
   await pool.query(

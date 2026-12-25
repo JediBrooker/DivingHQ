@@ -1,3 +1,4 @@
+const { emitResult } = require("../lib/result-privacy");
 const { serviceText } = require('../lib/service-copy.js');
 // Conflict-pending resolution endpoint.
 //
@@ -212,7 +213,7 @@ module.exports = function createConflictsRouter({
         // total. Same posture as score-correction.
         if (scoreboardCache) scoreboardCache.invalidate(row.event_id);
         if (io) {
-          io.to(`event:${row.event_id}`).emit("score_corrected", {
+          await emitResult(io, pool, row.event_id, "score_corrected", {
             event_id: row.event_id,
             competitor_id: row.competitor_id,
             round_number: row.round_number,
@@ -228,7 +229,7 @@ module.exports = function createConflictsRouter({
         // its record books. Not awaited: this request still holds its
         // own connection, and the replay takes another.
         if (recomputeRecordKeys) {
-          announceRecords({
+          announceRecords({ pool,
             recomputeRecordKeys, io, scoreboardCache,
             eventId: row.event_id, competitorId: row.competitor_id, roundNumber: row.round_number,
           });

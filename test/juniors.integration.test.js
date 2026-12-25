@@ -557,7 +557,7 @@ test("removing a junior: gone if they never dived, name kept on results if they 
   as(ids.clubAdmin);
   assert.equal((await api("DELETE", `/api/juniors/${ids.dee}`)).status, 200);
   const dee = await one("SELECT full_name, deleted_at, date_of_birth FROM users WHERE id = $1", [ids.dee]);
-  assert.equal(dee.full_name, `Dee Junior ${sfx}`);
+  assert.equal(dee.full_name, "Former diver");
   assert.ok(dee.deleted_at);
   assert.equal(dee.date_of_birth, null);
   assert.equal(await profileRow(ids.dee), undefined);

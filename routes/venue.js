@@ -50,7 +50,7 @@ module.exports = function createVenueRouter({ pool }) {
         stamp: false,
       });
       if (!state) return res.status(404).json({ error: serviceText('Event not found') });
-      res.json(state);
+      res.set("Cache-Control","no-store").json(state);
     } catch (err) {
       console.error("[Venue State Error]", err.message);
       res.status(500).json({ error: serviceText('Failed to build scoreboard state') });

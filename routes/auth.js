@@ -12,6 +12,7 @@ const { noticeText, serviceText } = require('../lib/service-copy.js');
 // since (club-first signup, claims, 2FA).
 
 const express = require("express");
+const { enforceMfa, privilegedSql, enrolmentDueSql } = require("../lib/privileged-access");
 const { AGE_RESTRICTION, isKnownUnderMinimumAge, requireAgeDeclaration, MINIMUM_DIRECT_USE_AGE } = require("../lib/direct-use-age");
 const bcrypt  = require("bcrypt");
 const jwt     = require("jsonwebtoken");
@@ -219,9 +220,12 @@ async function addSessionExtras(pool, payload, userId) {
   // reads (lib/entry-eligibility.js). The dashboard prompts a diver to
   // fill them in and the profile editor shows the current values.
   const details = await pool.query(
-    "SELECT to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth, gender FROM users WHERE id = $1",
+    `SELECT to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth, gender,
+            (u.totp_enabled_at IS NULL AND ${enforceMfa() ? enrolmentDueSql : 'FALSE'}) AS totp_required
+       FROM users u WHERE id = $1`,
     [userId],
   );
+  if (details.rows[0]?.totp_required) payload.totp_required = true;
   payload.date_of_birth = details.rows[0]?.date_of_birth || null;
   payload.gender = details.rows[0]?.gender || null;
   return payload;
@@ -330,6 +334,7 @@ module.exports = function createAuthRouter({
   sendEmailChangeVerify,
   sendEmailChangedNotice,
   bumpTokenVersion,
+  invalidateTokenVersion,
   JWT_SECRET,
   JWT_EXPIRY,
   sendClaimEmail,      // optional, claim notices by email (lib/claims.js)
@@ -348,6 +353,10 @@ module.exports = function createAuthRouter({
     const ageRow = await pool.query("SELECT to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth FROM users WHERE id = $1", [userId]);
     if (isKnownUnderMinimumAge(ageRow.rows[0]?.date_of_birth)) {
       return res.status(403).json(AGE_RESTRICTION);
+    }
+    if (withExtras && enforceMfa()) {
+      await pool.query("DELETE FROM mfa_transition WHERE user_id=$1", [userId]);
+      invalidateTokenVersion?.(userId);
     }
     const payload = await buildTokenPayload(userId);
     const token = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRY });
@@ -634,14 +643,15 @@ module.exports = function createAuthRouter({
   router.get("/api/auth/2fa/status", verifyToken, async (req, res) => {
     try {
       const r = await pool.query(
-        `SELECT totp_enabled_at,
+        `SELECT totp_enabled_at, ${enforceMfa() ? privilegedSql : 'FALSE'} AS mandatory,
                 jsonb_array_length(COALESCE(totp_recovery_codes, '[]'::jsonb)) AS rc
-         FROM users WHERE id = $1`,
+         FROM users u WHERE id = $1`,
         [req.user.id],
       );
       const row = r.rows[0] || {};
       res.json({
         enabled: !!row.totp_enabled_at,
+        mandatory: !!row.mandatory,
         recovery_codes_remaining: row.totp_enabled_at ? Number(row.rc) || 0 : null,
       });
     } catch (err) {
@@ -675,16 +685,17 @@ module.exports = function createAuthRouter({
       // doesn't lock the user out. totp_last_used_step resets
       // with the secret, since the replay guard's bookkeeping belongs
       // to the old secret (migration 063).
-      await pool.query(
+      const setup = await pool.query(
         `UPDATE users
          SET totp_secret = $1,
              totp_recovery_codes = $2::jsonb,
              totp_enabled_at = NULL,
              totp_last_used_step = NULL
-         WHERE id = $3`,
+         WHERE id = $3 AND totp_enabled_at IS NULL`,
         [base32, JSON.stringify(hashes), req.user.id],
       );
-      res.json({
+      if (!setup.rowCount) return res.sendStatus(409);
+      res.set("Cache-Control", "no-store").json({
         base32,
         otpauth_url,
         qr_data_url,
@@ -723,13 +734,14 @@ module.exports = function createAuthRouter({
         // within its ~90s verify window (migration 063). GREATEST
         // guards the (unlikely) case of an older value surviving;
         // the step only ever moves forward.
-        await client.query(
+        const enabled = await client.query(
           `UPDATE users
            SET totp_enabled_at = now(),
                totp_last_used_step = GREATEST(COALESCE(totp_last_used_step, 0), $2)
-           WHERE id = $1`,
-          [req.user.id, matchedStep],
+           WHERE id = $1 AND totp_secret = $3 AND totp_enabled_at IS NULL`,
+          [req.user.id, matchedStep, user.totp_secret],
         );
+        if (!enabled.rowCount) throw new Error("Expired setup");
         // Bump token_version so every device this user is signed
         // in on is forced through the new 2FA flow on next request.
         await bumpTokenVersion(client, req.user.id);
@@ -748,12 +760,17 @@ module.exports = function createAuthRouter({
     }
     try {
       const u = await pool.query(
-        `SELECT password, totp_secret, totp_enabled_at, totp_recovery_codes
-         FROM users WHERE id = $1`,
+        `SELECT password, totp_secret, totp_enabled_at, totp_recovery_codes,
+                ${enforceMfa() ? privilegedSql : "FALSE"} AS mandatory
+         FROM users u WHERE id = $1`,
         [req.user.id],
       );
       const user = u.rows[0];
       if (!user) return res.status(404).json({ error: serviceText('User not found') });
+      if (user.mandatory) {
+        return res.status(403).json({ code: "totp_mandatory",
+          error: serviceText('Your role requires 2FA. Set it up in account settings before continuing.') });
+      }
       if (user.totp_enabled_at == null) {
         return res.status(409).json({ error: serviceText('2FA isn\'t enabled') });
       }
@@ -1623,15 +1640,14 @@ module.exports = function createAuthRouter({
   // empty string clears it. A date of birth under 13 is refused rather
   // than saved: the account would be locked out on its next sign-in
   // (lib/direct-use-age.js), and that diver belongs on a junior profile.
-  // Audit-logged as user.details_updated with the old and new values, so
-  // a meet manager can see a birthday that moved before an entry.
+  // Record which fields changed without duplicating birth dates in the audit log.
   // -------------------------------------------------------------
   router.put("/api/users/me/details", verifyToken, async (req, res) => {
     const { date_of_birth, gender } = req.body || {};
     if (date_of_birth === undefined && gender === undefined) {
       return res.status(400).json({ error: serviceText('Nothing to update') });
     }
-    const dobErr = dateOfBirthError(date_of_birth);
+    const dobErr = dateOfBirthError(date_of_birth, { required: date_of_birth !== undefined });
     if (dobErr) return res.status(400).json({ error: dobErr });
     const genErr = genderError(gender);
     if (genErr) return res.status(400).json({ error: genErr });
@@ -1649,11 +1665,21 @@ module.exports = function createAuthRouter({
       )).rows[0];
       if (!before) return res.status(404).json({ error: serviceText('User not found') });
       const nextDob = date_of_birth === undefined ? before.date_of_birth : (date_of_birth || null);
+      // A minor cannot upgrade their own publication permissions by
+      // editing their birthday. An authorised organiser can correct it.
+      if (before.date_of_birth && before.date_of_birth !== nextDob &&
+          require("../lib/juniors").ageFrom(before.date_of_birth) < 18) {
+        return res.status(403).json({
+          code: "birth_date_review",
+          error: serviceText('Contact {0} if your date of birth needs correcting.', supportContact()),
+        });
+      }
       const nextGender = gender === undefined ? before.gender : (gender ? gender.trim().toLowerCase() : null);
-      await pool.query(
-        "UPDATE users SET date_of_birth = $1, gender = $2 WHERE id = $3",
-        [nextDob, nextGender, req.user.id],
+      const updated = await pool.query(
+        "UPDATE users SET date_of_birth = $1, gender = $2 WHERE id = $3 AND date_of_birth IS NOT DISTINCT FROM $4",
+        [nextDob, nextGender, req.user.id, before.date_of_birth],
       );
+      if (!updated.rowCount) return res.sendStatus(409);
       await recordAudit(pool, {
         ...auditFromReq(req),
         org_id: req.user.org_id,
@@ -1662,7 +1688,7 @@ module.exports = function createAuthRouter({
         entity_name: before.full_name,
         action: "user.details_updated",
         metadata: {
-          date_of_birth: { from: before.date_of_birth, to: nextDob },
+          date_of_birth_changed: before.date_of_birth !== nextDob,
           gender: { from: before.gender, to: nextGender },
         },
       });

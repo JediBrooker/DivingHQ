@@ -1,3 +1,4 @@
+const { publicRows, officialSockets } = require("../lib/result-privacy");
 const { serviceText } = require('../lib/service-copy.js');
 // Control-Room routes: everything the operator hits from the
 // pre-meet roster screen and during-meet queue management.
@@ -1326,7 +1327,7 @@ module.exports = function createControlRoomRouter({
             `u.full_name AS "diverName"`,
             "rc.code AS country_code",
             "cl.name AS club_name", "cl.short_code AS club_code",
-            "pu.full_name AS partner_name",
+            "pu.id AS partner_id", "pu.full_name AS partner_name",
             "rp.code AS partner_country",
             "t.name AS team_name", "t.short_code AS team_code",
             "s.competitor_id", "s.event_id", "s.round_number",
@@ -1362,7 +1363,10 @@ module.exports = function createControlRoomRouter({
          ORDER BY s.round_number ASC, u.full_name ASC`,
         [req.params.id],
       );
-      res.json(r.rows);
+      const official = req.user && (await officialSockets(pool, req.params.id, [
+        { id: "http", userId: req.user.id, userTokenVersion: req.user.tv },
+      ])).length > 0;
+      res.set("Cache-Control","no-store").json(official ? r.rows : await publicRows(pool,req.params.id,r.rows));
     } catch (err) {
       console.error("[History Error]", err.message);
       res.status(500).json([]);

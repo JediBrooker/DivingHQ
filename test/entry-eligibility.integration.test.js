@@ -231,12 +231,13 @@ test("a member sets their own competition details, audit-logged, and the session
     [me.id],
   );
   assert.equal(audit.rows.length, 2);
-  assert.deepEqual(audit.rows[0].metadata.date_of_birth, { from: null, to: "1990-06-15" });
+  assert.equal(audit.rows[0].metadata.date_of_birth_changed, true);
+  assert.doesNotMatch(JSON.stringify(audit.rows), /1990-06-15/);
   assert.deepEqual(audit.rows[0].metadata.gender, { from: null, to: "male" });
   assert.deepEqual(audit.rows[1].metadata.gender, { from: "male", to: null });
 });
 
-test("Dive Sheets: a women's event refuses a man or a blank profile, an age group refuses the over-age, mixed Open takes anyone", async (t) => {
+test("Dive Sheets: a women's event refuses a man or a blank profile, an age group refuses the over-age, mixed Open needs a birth date", async (t) => {
   if (skip(t)) return;
   const orgId = await kit.org();
   const dive = await kit.dive();
@@ -280,7 +281,12 @@ test("Dive Sheets: a women's event refuses a man or a blank profile, an age grou
   r = await submit(girl, groupB);
   assert.equal(r.status, 200, JSON.stringify(r.body));
 
-  for (const u of [man, blank, woman, girl, noDob]) {
+  for (const u of [blank, noDob]) {
+    r = await submit(u, open);
+    assert.equal(r.status,400);
+    assert.match(r.body.error,/Date of birth/);
+  }
+  for (const u of [man, woman, girl]) {
     r = await submit(u, open);
     assert.equal(r.status, 200, `${u.full_name} on the open event: ${JSON.stringify(r.body)}`);
   }

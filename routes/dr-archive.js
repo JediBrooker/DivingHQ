@@ -18,6 +18,14 @@
 // Mounted via:
 //   app.use(limiter, require('./routes/dr-archive')({ pool, readPool }))
 
+// Only a birth year survives a DiveRecorder import. Require certainty
+// that the athlete was already 18 at the meet, including a December birthday.
+const adultAtMeet = `d.birth_year BETWEEN 1900 AND
+  EXTRACT(YEAR FROM LEAST(current_date,COALESCE(e.event_date,m.meet_date)))-19
+  AND COALESCE(e.event_date,m.meet_date) IS NOT NULL`;
+const publicResult = `CASE WHEN ${adultAtMeet} THEN d.name
+   ELSE 'Diver ' || upper(left(md5(r.id::text),6)) END AS diver_name,
+   CASE WHEN ${adultAtMeet} THEN d.club_name END AS club_name`;
 const express = require("express");
 const { startImport, getImportStatus } = require("../lib/diverecorder-import-runner");
 const { uuidParams } = require("../lib/uuid-params");
@@ -195,9 +203,9 @@ module.exports = function createDrArchiveRouter({ pool, readPool, requireSystemA
       );
       if (!ev.rows.length) return res.status(404).json({ error: "not_found" });
       const results = await reads.query(
-        `SELECT r.id, r.rank, r.total_score, d.name AS diver_name,
-                d.club_name, d.birth_year
+        `SELECT r.id, r.rank, r.total_score, ${publicResult}
          FROM dr_results r JOIN dr_divers d ON d.id = r.dr_diver_id
+         JOIN dr_events e ON e.id=r.dr_event_id JOIN dr_meets m ON m.id=e.dr_meet_id
          WHERE r.dr_event_id = $1
          ORDER BY r.rank ASC NULLS LAST, r.total_score DESC NULLS LAST`,
         [req.params.id],
@@ -213,8 +221,7 @@ module.exports = function createDrArchiveRouter({ pool, readPool, requireSystemA
   router.get("/api/dr-archive/results/:id", async (req, res) => {
     try {
       const result = await reads.query(
-        `SELECT r.id, r.rank, r.total_score, d.name AS diver_name,
-                d.club_name, d.birth_year,
+        `SELECT r.id, r.rank, r.total_score, ${publicResult},
                 e.id AS event_id, e.name AS event_name, to_char(e.event_date,'YYYY-MM-DD') AS event_date, e.judge_count,
                 m.id AS meet_id, m.name AS meet_name
          FROM dr_results r
@@ -245,13 +252,15 @@ module.exports = function createDrArchiveRouter({ pool, readPool, requireSystemA
       const q = (req.query.q || "").toString().trim();
       if (q.length < 2) return res.json([]);
       const r = await reads.query(
-        `SELECT d.id, d.name, d.club_name, d.birth_year,
+        `SELECT d.id, d.name, d.club_name,
                 COALESCE(rc.result_count, 0)::int AS result_count
          FROM dr_divers d
          LEFT JOIN LATERAL (
-           SELECT COUNT(*) AS result_count FROM dr_results r WHERE r.dr_diver_id = d.id
+           SELECT COUNT(*) AS result_count FROM dr_results r
+             JOIN dr_events e ON e.id=r.dr_event_id JOIN dr_meets m ON m.id=e.dr_meet_id
+             WHERE r.dr_diver_id = d.id AND ${adultAtMeet}
          ) rc ON true
-         WHERE d.name ILIKE $1
+         WHERE rc.result_count>0 AND d.name ILIKE $1
          ORDER BY d.name ASC
          LIMIT 50`,
         [`%${q}%`],
@@ -267,7 +276,7 @@ module.exports = function createDrArchiveRouter({ pool, readPool, requireSystemA
   router.get("/api/dr-archive/divers/:id", async (req, res) => {
     try {
       const diver = await reads.query(
-        `SELECT id, name, club_name, birth_year FROM dr_divers WHERE id = $1`,
+        `SELECT id, name, club_name FROM dr_divers WHERE id = $1`,
         [req.params.id],
       );
       if (!diver.rows.length) return res.status(404).json({ error: "not_found" });
@@ -278,10 +287,12 @@ module.exports = function createDrArchiveRouter({ pool, readPool, requireSystemA
          FROM dr_results r
          JOIN dr_events e ON e.id = r.dr_event_id
          JOIN dr_meets m ON m.id = e.dr_meet_id
-         WHERE r.dr_diver_id = $1
+         JOIN dr_divers d ON d.id=r.dr_diver_id
+         WHERE r.dr_diver_id = $1 AND ${adultAtMeet}
          ORDER BY e.event_date DESC NULLS LAST, m.name ASC`,
         [req.params.id],
       );
+      if(!history.rowCount) return res.status(404).json({ error:"not_found" });
       res.json({ diver: diver.rows[0], history: history.rows });
     } catch (err) {
       console.error("[DR Archive diver]", err.message);

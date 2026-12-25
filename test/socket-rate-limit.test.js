@@ -457,10 +457,11 @@ test("referee actions only touch a Live event, and a cap of 0 is reported as 0",
   // showing the old awards hold them to it), not an echo of the caller's
   // object.
   const cap = live.broadcasts.find((b) => b.name === "referee_action_cap");
-  assert.deepEqual(cap.payload, { event_id: VALID_ID, competitor_id: VALID_ID, round_number: 1, cap_value: 0 });
+  const maskedId = "private-" + require("../lib/public-id").publicId("comp", VALID_ID, VALID_ID);
+  assert.deepEqual(cap.payload, { event_id: VALID_ID, competitor_id: maskedId, round_number: 1, cap_value: 0 });
   assert.deepEqual(await r.ask("referee_failed_dive", { ...data, round_number: "1", junk: 1 }), { ok: true });
   const failed = live.broadcasts.find((b) => b.name === "referee_action_failed");
-  assert.deepEqual(failed.payload, { event_id: VALID_ID, competitor_id: VALID_ID, round_number: 1 });
+  assert.deepEqual(failed.payload, { event_id: VALID_ID, competitor_id: maskedId, round_number: 1 });
   assert.deepEqual(await r.ask("referee_failed_dive", { ...data, competitor_id: "not-an-id" }),
     { ok: false, error: "action_failed" });
 });
@@ -523,9 +524,9 @@ test("an array holding a UUID isn't an id on any socket event", async () => {
     await j.fire("judge_signal", { event_id: VALID_ID, competitor_id, round_number: 1, signaled: true });
   }
   assert.equal(h.broadcasts.length, 0, "nothing junk reaches the room");
-  // A real one still goes out.
+  // A real one is private to the panel. This room has no authorised recipients.
   await j.fire("judge_signal", { event_id: VALID_ID, competitor_id: VALID_ID, round_number: 1, signaled: true });
-  assert.deepEqual(h.broadcasts.map((b) => b.name), ["judge_signal"]);
+  assert.equal(h.broadcasts.length, 0, "private judge signals never go to spectators");
   assert.ok(!pool.writes.some((sql) => /INSERT INTO scores/.test(sql)));
 });
 
@@ -561,7 +562,8 @@ test("get_active_diver with an ack answers with the live dive's stored scores", 
   const c = await h.connect("198.51.100.50");
   const reply = await c.ask("get_active_diver", { event_id: VALID_ID });
   assert.deepEqual(reply, {
-    ok: true, event_id: VALID_ID, competitor_id: DIVER_ID, round_number: 2,
+    ok: true, event_id: VALID_ID,
+    competitor_id: "private-" + require("../lib/public-id").publicId("comp", VALID_ID, DIVER_ID), round_number: 2,
     scores: [{ judge_number: 3, score: 6 }, { judge_number: 4, score: 6.5 }],
   });
   // The diver went first, so the page knows the dive when the scores land.
@@ -571,10 +573,10 @@ test("get_active_diver with an ack answers with the live dive's stored scores", 
   assert.deepEqual(read.params, [VALID_ID, DIVER_ID, 2]);
   assert.match(read.sql, /status IS DISTINCT FROM 'redive'/);
 
-  // Without an ack nothing is read.
+  // Without an ack we check publication again, but skip the scores query.
   const before = pool.calls.length;
   await c.fire("get_active_diver", { event_id: VALID_ID });
-  assert.equal(pool.calls.length, before);
+  assert.ok(!pool.calls.slice(before).some(q => /FROM scores s/.test(q.sql)));
   assert.equal(c.emitted.filter((e) => e.name === "state_update").length, 2);
 });
 

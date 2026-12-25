@@ -82,19 +82,19 @@ test("the competition year moves the bracket: a January event uses that year", (
 
 test("gender: a women's event takes female only, a men's event male only, mixed anyone", () => {
   const women = { gender: "Female", age_group: "Open" };
-  assert.equal(check(women, { gender: "female" }).allowed, true);
-  assert.equal(check(women, { gender: "Female" }).allowed, true);
-  assert.equal(check(women, { gender: "F" }).allowed, true);
-  const man = check(women, { gender: "male" });
+  assert.equal(check(women, { date_of_birth: "2000-01-01", gender: "female" }).allowed, true);
+  assert.equal(check(women, { date_of_birth: "2000-01-01", gender: "Female" }).allowed, true);
+  assert.equal(check(women, { date_of_birth: "2000-01-01", gender: "F" }).allowed, true);
+  const man = check(women, { date_of_birth: "2000-01-01", gender: "male" });
   assert.equal(man.allowed, false);
   assert.equal(man.code, "gender");
   assert.match(man.reason, /women's event; your profile says male/);
-  assert.equal(check(women, { gender: "other" }).code, "gender");
-  assert.equal(check(women, { gender: "prefer_not_to_say" }).code, "gender");
-  assert.equal(check({ gender: "Male" }, { gender: "male" }).allowed, true);
+  assert.equal(check(women, { date_of_birth: "2000-01-01", gender: "other" }).code, "gender");
+  assert.equal(check(women, { date_of_birth: "2000-01-01", gender: "prefer_not_to_say" }).code, "gender");
+  assert.equal(check({ gender: "Male" }, { gender: "male", date_of_birth: "2000-01-01" }).allowed, true);
   assert.equal(check({ gender: "Male" }, { gender: "female" }).code, "gender");
   for (const g of ["male", "female", "other", null]) {
-    assert.equal(check({ gender: "Mixed", age_group: "Open" }, { gender: g }).allowed, true, String(g));
+    assert.equal(check({ gender: "Mixed", age_group: "Open" }, { gender: g, date_of_birth: "2000-01-01" }).allowed, true, String(g));
   }
 });
 
@@ -114,12 +114,11 @@ test("missing profile fields refuse with where to add them, never silently allow
   assert.match(noDob.reason, /no date of birth/);
 });
 
-test("open or un-bracketed events skip the age check even with no date of birth", () => {
-  assert.equal(check({ gender: "Mixed", age_group: "Open" }, {}).allowed, true);
-  assert.equal(check({ gender: "Mixed", age_group: null }, {}).allowed, true);
-  assert.equal(check({ gender: "Female", age_group: "Open" }, { gender: "female" }).allowed, true);
-  // an age group nobody can parse is no age rule, not a refusal of everyone
-  assert.equal(check({ gender: "Mixed", age_group: "Elite" }, { gender: "male" }).allowed, true);
+test("open and unbracketed events require a birth date but have no age range", () => {
+  for (const age_group of ["Open", null, "Elite"]) {
+    assert.equal(check({ gender: "Mixed", age_group }, {}).code, "missing_dob");
+    assert.equal(check({ gender: "Mixed", age_group }, {date_of_birth: "2012-01-01"}).allowed, true);
+  }
 });
 
 test("gender is checked before age, so a wrong-gender entry names the gender", () => {
@@ -177,4 +176,8 @@ test("genderError: the four picker values, case-insensitive, required on demand"
   assert.match(genderError("", { required: true }), /required/);
   assert.match(genderError("attack helicopter"), /one of/);
   assert.match(genderError(5), /one of/);
+});
+
+test("DivingHQ requires a birth date even at a mixed open event",()=>{
+  assert.equal(check({gender:"Mixed",age_group:"Open"},{}).code,"missing_dob");
 });

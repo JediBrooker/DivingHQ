@@ -81,7 +81,7 @@ function htmlEscape(s) {
     .replace(/'/g, "&#39;");
 }
 
-const { underAgeSql } = require("../lib/juniors");
+const { protectedSql } = require("../lib/result-privacy");
 
 module.exports = function createPublicProfileRouter({ pool, readPool }) {
   if (!pool) throw new Error("createPublicProfileRouter requires { pool, … }");
@@ -90,12 +90,12 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
 
   // The diver behind a public slug, or undefined. All three routes below
   // read this row, each using a few of the columns. Deleted accounts
-  // don't resolve, and neither do divers under 13 (lib/juniors.js): their
+  // don't resolve, and neither do protected divers (lib/juniors.js): their
   // results show on scoreboards, but there's no shareable profile page or
   // social card for a child.
   async function diverBySlug(slug) {
-    return (await reads.query(
-      `SELECT u.id, u.full_name,
+    return (await pool.query(
+      `SELECT u.id, u.full_name, to_char(u.date_of_birth + interval '18 years','YYYY-MM-DD') AS adult_from,
               u.org_id, o.name AS org_name, o.country_code,
               u.club_id, cl.name AS club_name, cl.short_code AS club_code
        FROM users u
@@ -103,7 +103,7 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
        ${PUBLIC_CLUB_JOIN}
        WHERE u.public_slug = $1
          AND u.deleted_at IS NULL
-         AND NOT ${underAgeSql("u")}`,
+         AND NOT ${protectedSql("u")}`,
       [slug],
     )).rows[0];
   }
@@ -150,7 +150,7 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
            selectExtra: ["MAX(d.dd) AS dd"],
            // Synchro partners get the pair's dives, see diverDivesWhere.
            where: `${diverDivesWhere("$1")}
-             AND COALESCE(e.is_rehearsal, FALSE) = FALSE`,
+             AND COALESCE(e.is_rehearsal, FALSE) = FALSE AND ${EVENT_DATE} >= $2::date`,
          })}
          SELECT
            COUNT(DISTINCT event_id)::int AS total_meets,
@@ -158,7 +158,7 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
            AVG(dd)::numeric(4,2)         AS avg_dd,
            MAX(dive_total)::numeric(6,2) AS best_single_dive
          FROM dive_totals`,
-        [diver.id],
+        [diver.id, diver.adult_from],
       ),
 
       // Last 5 meets ranked against the full field, the same ranking as
@@ -189,7 +189,7 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
          JOIN events e ON e.id = ranked.event_id
          ORDER BY ${EVENT_DATE} DESC, e.id DESC
          LIMIT 5`,
-        [diver.id, null, null],
+        [diver.id, diver.adult_from, null],
       )]);
 
       res.json({
@@ -230,19 +230,6 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
     const slug = req.params.public_slug;
     if (!/^[0-9a-f]{32}$/i.test(slug)) return res.status(404).end();
 
-    // Cache hit: serve straight from memory. An expired entry gets
-    // deleted on sight (not just bypassed) so the ~quarter-MB
-    // buffer is reclaimable before the next sweep.
-    const cached = ogCardCache.get(slug);
-    if (cached) {
-      if (cached.expiresAt > Date.now()) {
-        res.set("Content-Type", "image/png");
-        res.set("Cache-Control", "public, max-age=3600");
-        return res.end(cached.png);
-      }
-      ogCardCache.delete(slug);
-    }
-
     try {
       // Diver row + their best single dive total. One round trip.
       // The best-dive scalar is fine to send to the replica since
@@ -251,17 +238,30 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
       const d = await diverBySlug(slug);
       if (!d) return res.status(404).end();
 
+      // Cache hit: serve straight from memory. An expired entry gets
+      // deleted on sight (not just bypassed) so the ~quarter-MB
+      // buffer is reclaimable before the next sweep.
+      const cached = ogCardCache.get(slug);
+      if (cached) {
+        if (cached.expiresAt > Date.now()) {
+          res.set("Content-Type", "image/png");
+          res.set("Cache-Control", "private, no-store");
+          return res.end(cached.png);
+        }
+        ogCardCache.delete(slug);
+      }
+
       const stat = await reads.query(
         `WITH ${perDivePointsCte({
            select:      [],
            pointsAlias: "dive_total",
            where: `${diverDivesWhere("$1")}
-             AND COALESCE(e.is_rehearsal, FALSE) = FALSE`,
+             AND COALESCE(e.is_rehearsal, FALSE) = FALSE AND ${EVENT_DATE} >= $2::date`,
            groupBy:     ["s.event_id", "s.round_number"],
          })}
          SELECT MAX(dive_total)::numeric(6,2) AS best
          FROM per_dive`,
-        [d.id],
+        [d.id, d.adult_from],
       );
       const best = stat.rows[0]?.best
         ? Number(stat.rows[0].best).toFixed(2)
@@ -312,7 +312,7 @@ module.exports = function createPublicProfileRouter({ pool, readPool }) {
       }
       ogCardCache.set(slug, { png, expiresAt: Date.now() + OG_CARD_TTL_MS });
       res.set("Content-Type", "image/png");
-      res.set("Cache-Control", "public, max-age=3600");
+      res.set("Cache-Control", "private, no-store");
       res.end(png);
     } catch (err) {
       console.error("[OG Card Error]", err.message);
