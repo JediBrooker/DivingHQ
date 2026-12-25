@@ -2436,7 +2436,7 @@
   "Public scoreboard switches to recap mode (podium + full standings + dive-by-dive)": "공개 전광판이 요약 모드로 전환됩니다(시상대 + 전체 순위 + 다이브별 결과)",
   "Public sharing": "공개 공유",
   "Public sharing —": "공개 공유 —",
-  "Public top ten by event and three-letter tag, independent of accounts": "계정과 별개로 종목별 상위 10개 점수와 세 글자 이니셜 공개",
+  "Public top ten per event with initials or a full name, independent of accounts": "계정과 별개로 종목별 상위 10개 점수와 이니셜 또는 전체 이름 공개",
   "Public-accessible (no login required). Signed-in users see it in the sidebar.": "공개 접근 가능(로그인 필요 없음). 로그인한 사용자는 사이드바에서 볼 수 있습니다.",
   "Publish": "게시",
   "Publish a summary of what happened once it's fixed.": "문제가 해결되면 발생한 일의 요약을 공개합니다.",

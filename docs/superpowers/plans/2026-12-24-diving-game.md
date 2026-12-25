@@ -36,11 +36,11 @@ Select **Compete** (the trophy), choose an event, and pick **Final only** or **F
 
 ### High scores
 
-Open **Compete → High scores** to see the top ten for each event. After a final, select **Post score** in the standings, enter three letters, and submit. Each tag is shared by anyone who chooses those letters. Only an improvement replaces its best total for the event. Ties share a place.
+Open **Compete → High scores** to see the top ten for each event. After a final, select **Post score** in the standings. Enter three initials or switch to **Full name**. You choose the public name yourself. The game leaves it blank and never copies a profile name. Anyone can use the same name. Only an improvement replaces its best total for that event. Ties share a place.
 
-The game saves the player’s final inputs between turns. A post sends the tag, event, dive list, replay version, timed inputs, and total. The server replays the dives and checks the total. It stores the event, tag, and best total only. Until a new draw starts, a failed upload can be retried from the same final. Older checkpoints without the full input history can still finish locally.
+The game saves the player’s final inputs between turns. A post sends the chosen initials or name, event, dive list, replay version, timed inputs, and total. The server replays the dives and checks the total. It stores the event, public label, and best total only. Until a new draw starts, a failed upload can be retried from the same final. Older checkpoints without the full input history can still finish locally.
 
-The standalone preview uses a separate SQLite file under `node_modules/.cache`. The hosted board uses PostgreSQL migration 111. The game switch controls access to both read and write routes on the website.
+The standalone preview uses a separate SQLite file under `node_modules/.cache`. The hosted board uses PostgreSQL migrations 111 and 112. The game switch controls access to both read and write routes on the website.
 
 ## The moment to build towards
 

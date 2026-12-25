@@ -68,6 +68,29 @@ test("The game switch gates both reads and replay-checked personal bests", async
   assert.equal((await send(body)).posted, true);
   assert.equal((await send(less)).posted, false);
   assert.deepEqual(await send(body), { posted: false, scores: [{ initials: "DIV", total: 41520 }] });
+  const named = { ...body, initials: undefined, fullName: "  Zoë   O’Neill-Smith  " };
+  for (const fullName of [
+    "   ",
+    "123",
+    "a@b.com",
+    "<b>Sky</b>",
+    "x".repeat(65),
+    "Ann\nLee",
+    "Ann\u202eLee",
+    999,
+  ]) {
+    assert.equal((await post({ ...named, fullName })).status, 400);
+  }
+  assert.equal((await post({ ...body, fullName: "Sky Jones" })).status, 400);
+  assert.equal((await send(named)).posted, true);
+  const again = await send({ ...less, initials: undefined, fullName: "ZOE\u0308 O’NEILL-SMITH" });
+  assert.equal(again.posted, false);
+  assert.deepEqual(again.scores, [
+    { initials: "DIV", total: 41520 },
+    { fullName: "Zoë O’Neill-Smith", total: 41520 },
+  ]);
+  assert.equal((await send({ ...named, fullName: "林海" })).posted, true);
+  await db.query("DELETE FROM game_high_scores WHERE full_name IS NOT NULL");
   await db.query(
     "INSERT INTO game_high_scores(event,initials,total) SELECT 'w3','AA'||chr(65+n),30000+n FROM generate_series(1,11) AS n",
   );

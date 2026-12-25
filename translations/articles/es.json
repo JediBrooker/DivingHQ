@@ -2436,7 +2436,7 @@
   "Public scoreboard switches to recap mode (podium + full standings + dive-by-dive)": "El marcador público cambia al modo resumen (podio + clasificación completa + salto a salto)",
   "Public sharing": "Compartir públicamente",
   "Public sharing —": "Compartir públicamente —",
-  "Public top ten by event and three-letter tag, independent of accounts": "Diez mejores resultados públicos por prueba con alias de tres letras, sin vínculo con las cuentas",
+  "Public top ten per event with initials or a full name, independent of accounts": "Diez mejores resultados públicos por prueba con iniciales o nombre completo, sin vínculo con las cuentas",
   "Public-accessible (no login required). Signed-in users see it in the sidebar.": "Acceso público (no requiere inicio de sesión). Los usuarios autenticados lo ven en la barra lateral.",
   "Publish": "Publicar",
   "Publish a summary of what happened once it's fixed.": "Publicar un resumen de lo ocurrido una vez se haya solucionado.",

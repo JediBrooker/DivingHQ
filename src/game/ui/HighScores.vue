@@ -4,11 +4,15 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { ArrowLeft, Trophy, X } from '@lucide/vue'
 import { sharedRanks } from '@/lib/standings.js'
 import { events } from '../lists.js'
+import { scoreName } from '../scoreName.js'
 
 const props = defineProps({ initial: String, finalEvent: String, entry: Object, posted: Object })
 const emit = defineEmits(['back', 'close', 'posted'])
 const event = ref(props.initial)
 const initials = ref('')
+const named = ref(false)
+const fullName = ref('')
+const name = computed(() => scoreName(fullName.value))
 const scores = ref([])
 const ranked = computed(() => sharedRanks(scores.value))
 const ownFinal = computed(() => props.finalEvent === event.value && props.entry)
@@ -16,7 +20,9 @@ const publicTag = computed(() => ownFinal.value && props.posted)
 const loading = ref(false)
 const sending = ref(false)
 const error = ref(false)
-const valid = computed(() => /^[A-Z]{3}$/.test(initials.value))
+const valid = computed(() => (named.value ? !!name.value : /^[A-Z]{3}$/.test(initials.value)))
+const label = (row) => row.fullName ?? row.initials
+const rowKey = (row) => (row.fullName ? 'name:' + row.fullName : row.initials)
 const points = (n) => (n / 100).toFixed(2)
 function typeTag(e) {
   initials.value = e.target.value
@@ -36,7 +42,7 @@ async function load(post = false) {
   loading.value = !post
   sending.value = post
   if (!post) scores.value = []
-  const tag = initials.value
+  const tag = named.value ? { fullName: name.value } : { initials: initials.value }
   try {
     const res = await fetch('/api/game/high-scores/' + event.value, {
       signal,
@@ -45,7 +51,7 @@ async function load(post = false) {
         ? {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...ownFinal.value, initials: tag }),
+            body: JSON.stringify({ ...ownFinal.value, ...tag }),
           }
         : {}),
     })
@@ -54,7 +60,7 @@ async function load(post = false) {
     const data = await res.json()
     if (signal.aborted) return
     scores.value = data.scores
-    if (post) emit('posted', { initials: tag, improved: data.posted })
+    if (post) emit('posted', { ...tag, improved: data.posted })
   } catch {
     if (!signal.aborted) error.value = true
   } finally {
@@ -105,12 +111,49 @@ watch(event, () => load(), { immediate: true })
         <strong dir="ltr">{{ points(ownFinal.total) }}</strong>
       </div>
       <p v-if="publicTag" role="status">
-        <bdi>{{ publicTag.initials }}</bdi> · {{ $t(publicTag.improved ? 'game.posted' : 'game.bestKept') }}
+        <bdi>{{ label(publicTag) }}</bdi> · {{ $t(publicTag.improved ? 'game.posted' : 'game.bestKept') }}
       </p>
       <form v-else @submit.prevent="load(true)">
+        <div class="identity-choice">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            :aria-pressed="!named"
+            :disabled="sending"
+            @click="named = false"
+          >
+            {{ $t('game.initials') }}
+          </button>
+          <button
+            type="button"
+            data-testid="name-mode"
+            class="btn btn-ghost"
+            :aria-pressed="named"
+            :disabled="sending"
+            @click="named = true"
+          >
+            {{ $msg('Full name') }}
+          </button>
+        </div>
         <p id="tag-policy">{{ $t('game.publicTag') }}</p>
-        <div class="tag">
+        <div class="tag" :class="{ named }">
           <input
+            v-if="named"
+            v-model="fullName"
+            data-testid="full-name"
+            class="input"
+            :aria-label="$msg('Full name')"
+            :placeholder="$msg('Full name')"
+            aria-describedby="tag-policy"
+            maxlength="64"
+            dir="auto"
+            autocapitalize="words"
+            autocomplete="off"
+            spellcheck="false"
+            :disabled="sending"
+          />
+          <input
+            v-else
             data-testid="initials"
             class="input"
             :value="initials"
@@ -142,20 +185,20 @@ watch(event, () => load(), { immediate: true })
     </div>
     <div class="scores">
       <div class="line labels">
-        <span>#</span><span>{{ $t('game.initials') }}</span
+        <span>#</span><span>{{ $msg('Diver') }}</span
         ><span>{{ $msg('Score') }}</span>
       </div>
       <p v-if="loading" role="status">{{ $t('common.loading') }}</p>
       <p v-else-if="!scores.length && !error">{{ $t('game.noScores') }}</p>
       <div
         v-for="(row, i) in scores"
-        :key="row.initials"
+        :key="rowKey(row)"
         data-testid="score-row"
         class="line score"
-        :class="{ first: ranked[i] === 1, mine: publicTag?.initials === row.initials }"
+        :class="{ first: ranked[i] === 1, mine: publicTag && rowKey(publicTag) === rowKey(row) }"
       >
         <span data-testid="score-rank">{{ ranked[i] }}</span>
-        <b dir="ltr">{{ row.initials }}</b
+        <b dir="auto" :class="{ name: row.fullName }">{{ label(row) }}</b
         ><strong dir="ltr">{{ points(row.total) }}</strong>
       </div>
     </div>
@@ -212,6 +255,7 @@ header svg {
   overflow-wrap: anywhere;
   font-size: 14px;
 }
+.identity-choice .btn[aria-pressed='true'],
 .events .btn[aria-pressed='true'],
 .tag .btn {
   background: var(--pool-action);
@@ -234,6 +278,35 @@ p {
   font-size: 14px;
   margin: 0;
   line-height: 1.45;
+}
+.identity-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.identity-choice .btn {
+  font-size: 14px;
+  white-space: normal;
+}
+.tag.named .input {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  letter-spacing: normal;
+  text-align: start;
+  font: 500 16px var(--font-sans);
+  padding: 8px 12px;
+}
+.tag.named .btn {
+  flex: 0 0 auto;
+  max-width: 42%;
+}
+.score b.name {
+  font: 650 17px var(--font-sans);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .tag {
   margin-top: 12px;
@@ -262,7 +335,8 @@ p {
 .line {
   display: grid;
   align-items: center;
-  grid-template-columns: 14% 38% 48%;
+  grid-template-columns: 12% minmax(0, 1fr) minmax(92px, 21%);
+  column-gap: 6px;
   padding: 10px 14px;
 }
 .labels {
@@ -313,6 +387,13 @@ p {
   }
   .line {
     padding: 10px 4px;
+  }
+  .tag.named {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tag.named .btn {
+    max-width: 100%;
   }
   .tag {
     gap: 6px;

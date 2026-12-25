@@ -1015,3 +1015,58 @@ test('A completed final is private until the player posts initials, and a networ
   await page.getByTestId('back-to-event').click()
   await expect(page.getByTestId('post-final')).toHaveCount(0)
 })
+
+test.describe('High score entry', () => {
+  // Keep all requests in the page so WebKit routes the POST to the test fixture.
+  test.use({ serviceWorkers: 'block' })
+  test('A full name is optional, public only after submission, and wraps on a narrow screen', async ({
+    page,
+  }) => {
+    const { createCompetition, currentTurn, record, finishPlayer } =
+      await import('../../src/game/competition.js')
+    const { demonstration } = await import('../../src/game/replay.js')
+    const m = createCompetition('w3', 'final', {}, 11)
+    for (let t; (t = currentTurn(m));) {
+      if (t.id) record(m, t.key, 6200)
+      else finishPlayer(m, t.key, demonstration(3, t.code))
+    }
+    const posts = []
+    const fullName = 'Zoë O’Neill-Smith'
+    await page.route('**/api/game/high-scores/*', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { scores: [] } })
+      posts.push(route.request().postDataJSON())
+      return route.fulfill({
+        json: {
+          posted: true,
+          scores: [
+            { fullName, total: 41520 },
+            { initials: 'ABC', total: 41300 },
+          ],
+        },
+      })
+    })
+    await page.setViewportSize({ width: 320, height: 660 })
+    // This final is complete. Load it on the first navigation with the real browser clock.
+    await page.addInitScript((match) => {
+      localStorage.setItem('divinghq.game.competition', JSON.stringify(match))
+    }, m)
+    await preview(page)
+    await page.getByTestId('competition').click()
+    await page.getByTestId('post-final').click()
+    await expect(page.getByTestId('initials')).toBeVisible()
+    await page.getByTestId('name-mode').click()
+    const input = page.getByTestId('full-name')
+    await expect(input).toHaveValue('')
+    await expect(page.getByText(/will be public/)).toBeVisible()
+    await input.fill('not@a.name')
+    await expect(page.getByTestId('post-score')).toBeDisabled()
+    await input.fill('  Zoë    O’Neill-Smith ')
+    expect(posts).toHaveLength(0)
+    await page.getByTestId('post-score').click()
+    await expect(page.getByTestId('score-row').first()).toContainText(fullName)
+    await expect(page.getByTestId('score-row').last()).toContainText('ABC')
+    expect(posts[0].fullName).toBe(fullName)
+    expect(posts[0]).not.toHaveProperty('initials')
+    expect(await page.locator('.arcade').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  })
+})

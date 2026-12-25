@@ -2436,7 +2436,7 @@
   "Public scoreboard switches to recap mode (podium + full standings + dive-by-dive)": "公开记分板切换为回顾模式（领奖台 + 完整排名 + 按动作明细）",
   "Public sharing": "公开分享",
   "Public sharing —": "公开分享 —",
-  "Public top ten by event and three-letter tag, independent of accounts": "按项目公开前十名成绩及三字母代号，与账号无关",
+  "Public top ten per event with initials or a full name, independent of accounts": "按项目公开前十名成绩及首字母或全名，与账号无关",
   "Public-accessible (no login required). Signed-in users see it in the sidebar.": "公开可访问（无需登录）。已登录用户可在侧边栏中看到。",
   "Publish": "发布",
   "Publish a summary of what happened once it's fixed.": "在问题解决后公布事件摘要。",

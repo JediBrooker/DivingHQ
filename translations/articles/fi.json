@@ -2436,7 +2436,7 @@
   "Public scoreboard switches to recap mode (podium + full standings + dive-by-dive)": "Julkinen tulostaulu vaihtuu yhteenvetotilaan (palkintokoroke + täydet sijoitukset + sukelluskohtaiset tulokset)",
   "Public sharing": "Julkinen jakaminen",
   "Public sharing —": "Julkinen jakaminen —",
-  "Public top ten by event and three-letter tag, independent of accounts": "Kunkin lajin kymmenen parasta julkista tulosta kolmen kirjaimen tunnuksilla ilman tilikytköstä",
+  "Public top ten per event with initials or a full name, independent of accounts": "Kunkin lajin kymmenen parasta julkista tulosta nimikirjaimilla tai koko nimellä ilman tilikytköstä",
   "Public-accessible (no login required). Signed-in users see it in the sidebar.": "Julkinen käyttöoikeus (ei kirjautumista vaadita). Kirjautuneet käyttäjät näkevät sen sivupalkissa.",
   "Publish": "Publish",
   "Publish a summary of what happened once it's fixed.": "Julkaisemme yhteenvedon tapahtuneesta, kun asia on korjattu.",

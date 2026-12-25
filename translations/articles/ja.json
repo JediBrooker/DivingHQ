@@ -2436,7 +2436,7 @@
   "Public scoreboard switches to recap mode (podium + full standings + dive-by-dive)": "公開スコアボードが要約モードに切り替わる（表彰台 + 全順位 + ダイブごと）",
   "Public sharing": "公開共有",
   "Public sharing —": "公開共有 —",
-  "Public top ten by event and three-letter tag, independent of accounts": "種目別上位10件をアカウントと無関係の英字3文字で公開",
+  "Public top ten per event with initials or a full name, independent of accounts": "種目別上位10件をアカウントとは無関係にイニシャルまたは氏名で公開",
   "Public-accessible (no login required). Signed-in users see it in the sidebar.": "公開アクセス可（ログイン不要）。ログイン済みユーザーはサイドバーに表示されます。",
   "Publish": "公開",
   "Publish a summary of what happened once it's fixed.": "対応完了後、発生内容の概要を公表します。",

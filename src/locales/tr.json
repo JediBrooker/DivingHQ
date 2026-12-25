@@ -2430,7 +2430,7 @@
     "useList": "Kayıtlı listeyi kullan",
     "initials": "Baş harfler",
     "postScore": "Puanı paylaş",
-    "publicTag": "Üç harf seç (A–Z). Herkese açık sıralamada her etiket için en yüksek final puanı görünür.",
+    "publicTag": "Baş harflerin (A–Z) veya tam adın ve puanın herkese açık olacak.",
     "noScores": "Henüz puan yok. Puanını paylaşmak için bir finali tamamla.",
     "posted": "Puan paylaşıldı!",
     "bestKept": "En yüksek puan korundu.",

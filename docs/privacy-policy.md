@@ -35,7 +35,7 @@ A summary of every kind of data DivingHQ stores. Detail follows in §4 and §6.
 | Role requests (the role you asked for and your note) | You | The admins who review them (§6) | Until you delete the account |
 | Dive lists, synchro partner pairings | You or your coach | You, your coach and the meet's organisers; everyone once the event goes Live | Permanent (sporting record) |
 | Scores, rankings, judging history | Judges and meet officials | Public from the moment an event goes Live | Permanent (sporting record) |
-| Game high scores | Optional submission after a final | Public top ten by event and three-letter tag, independent of accounts | We keep the best score per tag until replaced or removed. We discard the replay after verification |
+| Game high scores | Optional submission after a final | Public top ten per event with initials or a full name, independent of accounts | We keep the best score per tag until replaced or removed. We discard the replay after verification |
 | Claims (the body's name, website, votes and objection reasons) | The body applying, and the clubs or regions voting | The claimant, the voters, the deciding admins, DivingHQ | Kept as the record of who runs an account |
 | Two-factor secret and recovery codes (hashed) | You, at 2FA setup | Only used at sign-in | Until you turn 2FA off or delete the account |
 | Notifications and browser push subscriptions | Your browser and the app | Only you | Until you revoke them or delete the account |

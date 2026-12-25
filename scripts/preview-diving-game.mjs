@@ -12,6 +12,17 @@ const db = new DatabaseSync('node_modules/.cache/diving-game.sqlite')
 db.exec(`CREATE TABLE IF NOT EXISTS game_high_scores (
   event TEXT, initials TEXT, total INTEGER, PRIMARY KEY (event, initials)
 )`)
+if (
+  !db
+    .prepare('PRAGMA table_info(game_high_scores)')
+    .all()
+    .some((c) => c.name === 'full_name')
+) {
+  db.exec('ALTER TABLE game_high_scores ADD COLUMN full_name TEXT')
+}
+// SQLite's built-in lower() only handles ASCII.
+db.function('lower', { deterministic: true }, (name) => name?.toLowerCase() ?? null)
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS game_high_scores_name ON game_high_scores(event,lower(full_name))')
 const pool = {
   query(sql, values) {
     const args = Object.fromEntries(values.map((v, i) => ['$' + (i + 1), v]))

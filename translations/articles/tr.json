@@ -2436,7 +2436,7 @@
   "Public scoreboard switches to recap mode (podium + full standings + dive-by-dive)": "Herkese açık skorboard özet moduna geçer (podyum + tam sıralama + atlayış bazında)",
   "Public sharing": "Herkese açık paylaşım",
   "Public sharing —": "Herkese açık paylaşım —",
-  "Public top ten by event and three-letter tag, independent of accounts": "Hesaplardan bağımsız üç harfli etiketlerle her dalda herkese açık ilk on sıra",
+  "Public top ten per event with initials or a full name, independent of accounts": "Hesaplardan bağımsız olarak baş harfler veya tam adla her dalda herkese açık ilk on sıra",
   "Public-accessible (no login required). Signed-in users see it in the sidebar.": "Herkese açık erişimlidir (giriş gerekmez). Giriş yapan kullanıcılar bunu kenar çubuğunda görür.",
   "Publish": "Yayımla",
   "Publish a summary of what happened once it's fixed.": "Olay çözüldüğünde neler olduğuna dair bir özet yayınlarız.",

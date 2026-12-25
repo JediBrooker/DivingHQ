@@ -186,9 +186,9 @@ Checkpoints contain the seed, submitted lists, stage order, scores in hundredths
 
 ## Arcade high scores
 
-Both final formats use the same four boards. A user chooses an ordered list or loads a saved list before the draw. Each event shows up to ten three-letter tags ranked by best final total. Ties share a rank, with tags ordered alphabetically. Tags are public and shared across devices. Players can use the board without a DivingHQ account.
+Both final formats use the same four boards. A user chooses an ordered list or loads a saved list before the draw. Each event shows the top ten scores under three initials or a full name. Initials are the default. The optional full name field accepts up to 64 characters, including accents, spaces, apostrophes, and hyphens. The game never reads the player’s profile. Ties share a rank. These public labels are shared across devices. Players can use the board without a DivingHQ account.
 
-On an explicit submission, the server validates the event and list, replays the player’s inputs with the same physics and referee checks, and compares the total in integer hundredths. A pending restart cannot count as a completed dive. Only the highest verified total per event and tag persists. This check catches edited totals. It cannot distinguish a person’s inputs from a script that generates valid inputs.
+On an explicit submission, the server validates the event and list, replays the player’s inputs with the same physics and referee checks, and compares the total in integer hundredths. A pending restart cannot count as a completed dive. Only the highest verified total per event and public label persists. Initials and full names are separate choices. Full names match regardless of case or extra spaces. This check catches edited totals. It cannot distinguish a person’s inputs from a script that generates valid inputs.
 
 ## Checkable results
 
