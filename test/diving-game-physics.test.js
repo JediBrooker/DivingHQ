@@ -183,3 +183,47 @@ test('3 m reference sequence has a high hurdle, feet together, arm drive at maxi
   assert.ok(opening > 0.26 && opening < 0.37)
   assert.ok(frames.some((f) => f.reach === 1 && f.fold > 0.08))
 })
+
+test('Holding the next pad as Twist ends uses the same arm transition as the demonstration', async () => {
+  const { catalogue } = await import('../src/game/catalogue.js')
+  const { createRun, command, advance, demonstration } = await import('../src/game/replay.js')
+  for (const { height, code, halfTwists } of catalogue) {
+    if (!halfTwists) continue
+    const reference = demonstration(height, code)
+    const run = createRun(height, code)
+    for (const { tick, action } of reference.log.inputs) {
+      const when = action === 'pike' ? reference.state.squareTick : tick
+      advance(run, (when - run.state.tick) / 120)
+      command(run, action)
+    }
+    advance(run, 3)
+    assert.equal(run.state.result.error, reference.state.result.error, code)
+    assert.equal(run.state.result.points, reference.state.result.points, code)
+  }
+})
+
+test('After the feet clear, a forward or inward roll changes the direction of travel and the hips reopen', async () => {
+  const { demonstration } = await import('../src/game/replay.js')
+  for (const [height, code, sign] of [
+    [3, '107B', -1],
+    [10, '109C', -1],
+    [3, '5152B', -1],
+    [3, '405B', 1],
+    [10, '407C', 1],
+  ]) {
+    const { state, frames } = demonstration(height, code)
+    const full = frames[state.submergedTick]
+    const dx = (state.x - full.x) * sign
+    assert.ok(dx > 0.35 && dx < 1.25, code + ' travels along the underwater turn')
+    const underwater = frames.slice(state.submergedTick)
+    assert.ok(Math.max(...underwater.map((f) => f.fold)) > 0.55, code)
+    assert.ok(state.fold < 0.18 && state.y < -1.3, code + ' extends into the glide')
+    assert.ok(state.angle > full.angle, code + ' retains the direction of rotation')
+    for (let i = 1; i < underwater.length; i++) {
+      const a = underwater[i - 1],
+        b = underwater[i]
+      assert.ok(Math.hypot(b.x - a.x, b.y - a.y) <= a.sinkSpeed / 120 + 0.001)
+      assert.ok(b.sinkSpeed <= a.sinkSpeed)
+    }
+  }
+})

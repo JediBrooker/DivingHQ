@@ -44,6 +44,10 @@ export function progress(s, pose) {
 }
 
 const settle = 12
+// The first part of squaring brings the arms away from the chest. At
+// two-thirds of the sweep the tilt has fallen to a quarter of its peak
+// and the hands can start reaching for the legs.
+export const gripAfterTwist = (2 * settle) / 3
 function tiltAt(s, tick) {
   if (s.twistTick === null || tick <= s.launchTick) return 0
   // Allow the diver to clear the support and sweep the arms apart

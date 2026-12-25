@@ -1,5 +1,5 @@
 import { review } from './referee.js'
-import { twistMeter } from './rotation.js'
+import { gripAfterTwist, twistMeter } from './rotation.js'
 import { start, step, input, HZ, openingMeter, smooth } from './physics.js'
 
 export function createRun(height, code = '107B') {
@@ -8,7 +8,7 @@ export function createRun(height, code = '107B') {
     state,
     frames: [{ ...state }],
     remainder: 0,
-    log: { version: 10, attempt: 1, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
+    log: { version: 11, attempt: 1, catalogue: 1, seed: 109, rules: '2026-02', code, height, inputs: [] },
   }
 }
 
@@ -114,7 +114,7 @@ export function demonstration(height, code = '107B') {
   if (s.twistTarget) {
     holdUntil(run, (f) => twistMeter(f, HZ))
     command(run, 'square')
-    advance(run, 8 / HZ)
+    advance(run, gripAfterTwist / HZ)
     command(run, shape)
   }
   holdUntil(run, openingMeter)
