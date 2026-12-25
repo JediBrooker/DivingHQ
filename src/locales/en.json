@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Diving practice",
     "drive": "Drive",
+    "handoverHint": "Slide to the next button, or hold the next key before releasing the current one.",
     "driveHint": "Hold Drive and release in green.",
     "pikeHint": "Hold {shape} at take-off.",
     "openHint": "Release {shape} in green.",

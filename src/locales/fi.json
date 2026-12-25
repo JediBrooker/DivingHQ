@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Uimahyppyharjoittelu",
     "drive": "Ponnista",
+    "handoverHint": "Liu’uta sormi seuraavalle painikkeelle tai paina seuraava näppäin pohjaan ennen kuin vapautat nykyisen.",
     "driveHint": "Pidä Ponnista painettuna ja vapauta vihreällä.",
     "pikeHint": "Pidä {shape} painettuna irrotessa.",
     "openHint": "Vapauta {shape} vihreällä.",

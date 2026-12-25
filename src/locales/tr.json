@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Atlama antrenmanı",
     "drive": "Sıçra",
+    "handoverHint": "Parmağını sonraki düğmeye kaydır veya basılı tuttuğun tuşu bırakmadan önce sonraki tuşa basılı tut.",
     "driveHint": "Sıçra düğmesini basılı tut ve yeşilde bırak.",
     "pikeHint": "Kalkışta {shape} düğmesini basılı tut.",
     "openHint": "{shape} düğmesini yeşilde bırak.",

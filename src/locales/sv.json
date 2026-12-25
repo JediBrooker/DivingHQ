@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Simhoppsträning",
     "drive": "Avstamp",
+    "handoverHint": "Dra fingret till nästa knapp eller håll ned nästa tangent innan du släpper den nuvarande.",
     "driveHint": "Håll Avstamp och släpp i det gröna fältet.",
     "pikeHint": "Håll {shape} vid avstampet.",
     "openHint": "Släpp {shape} i det gröna fältet.",

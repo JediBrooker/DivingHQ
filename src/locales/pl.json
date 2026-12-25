@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Trening skoków do wody",
     "drive": "Odbicie",
+    "handoverHint": "Przesuń palec na następny przycisk lub przytrzymaj kolejny klawisz, zanim puścisz bieżący.",
     "driveHint": "Przytrzymaj Odbicie i puść na zielonym polu.",
     "pikeHint": "Przy odbiciu przytrzymaj {shape}.",
     "openHint": "Puść {shape} na zielonym polu.",

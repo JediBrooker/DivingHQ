@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Latihan terjun",
     "drive": "Tolakan",
+    "handoverHint": "Luncurkan jari ke butang seterusnya atau tekan dan tahan kekunci seterusnya sebelum melepaskan kekunci semasa.",
     "driveHint": "Tekan lama Tolakan dan lepaskan di zon hijau.",
     "pikeHint": "Tekan lama {shape} semasa melonjak.",
     "openHint": "Lepaskan {shape} di zon hijau.",

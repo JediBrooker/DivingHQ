@@ -2383,6 +2383,7 @@
   "game": {
     "title": "Trénink skoků do vody",
     "drive": "Odraz",
+    "handoverHint": "Přesuňte prst na další tlačítko nebo podržte další klávesu, než pustíte tu stávající.",
     "driveHint": "Držte Odraz a pusťte v zelené zóně.",
     "pikeHint": "Při odrazu držte {shape}.",
     "openHint": "Pusťte {shape} v zelené zóně.",

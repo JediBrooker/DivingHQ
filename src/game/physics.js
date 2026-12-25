@@ -1,5 +1,5 @@
 import { waterContact, flightPose, handSupport, rotationStep } from './pose.js'
-import { technique, progress, turn } from './rotation.js'
+import { gripAfterTwist, technique, progress, turn } from './rotation.js'
 import { recordEntry, contactTrace } from './entry.js'
 import { curve, supportPlan, balance, plantAngles, armstandDrive, motionProfile } from './support.js'
 import { lookupDive } from './catalogue.js'
@@ -281,7 +281,9 @@ function shape(s, tick, before) {
   const age = tick - s.launchTick
   if (s.twistTarget) turn(s, tick, HZ)
   const closing =
-    s.pikeTick === null ? 0 : tick - Math.max(s.pikeTick, s.squareTick === null ? 0 : s.squareTick + 6)
+    s.pikeTick === null
+      ? 0
+      : tick - Math.max(s.pikeTick, s.squareTick === null ? 0 : s.squareTick + gripAfterTwist)
   let opening = 0
   if (s.openTick !== null) {
     const duration = Math.min(openingTicks(s), s.entryTick - s.openTick)
@@ -509,15 +511,24 @@ function submerge(s) {
   const wet = s.immersion
   // Quadratic drag integrated over one short step. The submerged volume
   // also displaces water, reducing the net downward acceleration.
-  const drag = 0.118 + 0.105 * wet + 0.5 * s.scoop + (1.8 * s.broadside + 0.45 * (1 - s.rip)) * Math.sqrt(wet)
+  // A submerged pike presents both the trunk and legs to the flow.
+  // Estimate their projected area from half the bend at the hips.
+  const folded = s.submergedTick !== null && !s.save ? Math.sin(1.38 * s.fold) ** 2 : 0
+  const drag =
+    0.118 +
+    0.105 * wet +
+    0.5 * s.scoop +
+    0.55 * folded +
+    (1.8 * s.broadside + 0.45 * (1 - s.rip)) * Math.sqrt(wet)
   const speed = (s.sinkSpeed + (gravity * (1 - wet)) / HZ) / (1 + (drag * s.sinkSpeed) / HZ)
-  // Once the toes clear the surface, redirect the remaining speed
-  // along the turn. Facing mirrors the path for reverse take-offs.
-  const arc =
-    s.save && s.submergedTick !== null ? 1.87 * s.rip * smooth((s.tick - s.submergedTick) / (0.43 * HZ)) : 0
+  // Redirect the remaining speed along the turn only once the feet are
+  // through. The inward roll travels in the opposite direction to forward.
+  // A missed entry or a held position gets no assisted turn.
+  const under = s.submergedTick === null ? 0 : (s.tick - s.submergedTick) / HZ
+  const arc = s.openTick === null ? 0 : s.rip * (s.save ? 1.87 : 2.12) * smooth(under / 0.43)
   const travel = (speed + s.sinkSpeed) / (2 * HZ)
   s.y -= travel * Math.cos(arc)
-  s.x += s.facing * travel * Math.sin(arc)
+  s.x -= s.spinSign * s.facing * travel * Math.sin(arc)
   s.sinkSpeed = speed
   s.drift *= Math.exp((-speed * (2.15 + wet)) / HZ)
   s.x += s.drift / HZ
@@ -532,10 +543,14 @@ function submerge(s) {
     // Forward and inward entries fold at the hips. A missed dive keeps
     // the actual impact orientation and a held shape stays closed.
     const curl = s.rip * smooth((-s.y + 0.22) / 2.1)
-    const fold = s.openTick === null ? s.entryFold : s.entryFold * remaining ** 2 + 0.78 * curl
+    // Finish the pike save by lengthening into the glide. Opening the
+    // hips slows the roll without reversing its direction.
+    const extend = smooth((under - 0.13) / 0.4)
+    const fold =
+      s.openTick === null ? s.entryFold : s.entryFold * remaining ** 2 + 0.78 * curl * (1 - 0.94 * extend)
     s.angle += Math.cos(s.twist) * (1.01 * Math.max(0, fold - s.fold) + (2.4 * curl) / HZ)
     s.fold = fold
-    s.scoop = 1.28 * curl
+    s.scoop = 1.28 * curl * (1 - 0.86 * extend)
   }
   recordEntry(s, waterContact(s))
   if (elapsed >= 0.8) s.phase = 'done'

@@ -182,3 +182,24 @@ test('Releasing at or past the predicted entry still takes time to open', async 
     assert.ok(s.contactTick > release)
   }
 })
+
+test('An overlapping press takes over only on release and an early tap leaves no queued action', async () => {
+  const { controls } = await import('../src/game/input.js')
+  const events = []
+  const pad = controls(
+    (action) => events.push('start ' + action),
+    (action) => events.push('end ' + action),
+    () => events.push('cancel'),
+  )
+  pad.down(1, 'drive')
+  pad.down(2, 'twist', 'drive')
+  pad.up(2)
+  assert.deepEqual(events, ['start drive'])
+  pad.down(3, 'twist', 'drive')
+  pad.up(1)
+  assert.deepEqual(events, ['start drive', 'end drive', 'start twist'])
+  pad.down(4, 'pike', 'twist')
+  pad.cancel(3)
+  pad.up(4)
+  assert.deepEqual(events, ['start drive', 'end drive', 'start twist', 'cancel'])
+})

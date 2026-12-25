@@ -70,7 +70,9 @@ h1 { font-size:18px; margin:6px 0 0; color:white; font-weight:550; }
 .action { gap:13px; flex:1; min-height:66px; padding:10px 14px; font-size:18px; font-weight:700; border:1px solid #ffffff33; border-radius:var(--radius-xl); background:var(--pool-panel); box-shadow:inset 0 -4px #06213d60; touch-action:none; }
 .action:disabled { color:#a8bfd6; border-color:#ffffff12; }
 .action.primary { background:var(--pool-action); border-color:#86f7e3; color:var(--pool-ink); box-shadow:inset 0 -4px #129a9a; }
-.action.held,.action:active:not(:disabled){ box-shadow:inset 0 3px 7px #0c305943; background:var(--pool-cue); color:var(--pool-ink); }
+.action.next { border-color:var(--pool-action); color:var(--pool-action); }
+.action.next.prepared { background:var(--pool-action); color:var(--pool-ink); box-shadow:inset 0 0 0 3px var(--pool-panel); }
+.action.held,.action:active:not(:disabled,.next){ box-shadow:inset 0 3px 7px #0c305943; background:var(--pool-cue); color:var(--pool-ink); }
 kbd { padding:3px 7px; border:1px solid currentColor; border-bottom-width:2px; border-radius:6px; font:600 12px var(--font-sans); opacity:.82; }
 .pause { position:absolute; inset:0; background:#03183266; display:grid; place-items:center; }
 .pause button { min-width:180px; }

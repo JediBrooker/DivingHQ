@@ -2383,6 +2383,7 @@
   "game": {
     "title": "跳水练习",
     "drive": "蹬伸",
+    "handoverHint": "将手指滑到下一个按钮，或在松开当前按键前先按住下一个键。",
     "driveHint": "按住“蹬伸”，在绿色区域松开。",
     "pikeHint": "起跳时按住“{shape}”。",
     "openHint": "在绿色区域松开“{shape}”。",

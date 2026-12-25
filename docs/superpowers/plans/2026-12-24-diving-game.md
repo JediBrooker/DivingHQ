@@ -19,7 +19,9 @@ Select 3 m or 10 m, then select a dive code. You can also open **Dive lists** an
 3. For a twisting dive, hold **Twist** at take-off and release in green. The turn slows as the arms square up. Keep holding to continue twisting until water contact.
 4. Hold **Pike** or **Tuck** as soon as the pad lights up. Release in green to open and extend the arms. Keep holding and the diver stays folded into the water, even on a poor take-off.
 
-Use **Space** for each highlighted pad in turn, or **Shift** for Twist, **P** for Pike, and **T** for Tuck. **Same take-off** preserves the original launch so you can try a different twist or opening. Speed selection slows flight and replay. The live approach runs at normal speed.
+Use **Space** for each highlighted pad in turn, or **Shift** for Twist, **P** for Pike, and **T** for Tuck. You can hold the next key or pad before releasing the current one. For 5353B, hold Space, add Shift, then release Space to twist. Add P before releasing Shift, then release P to open. On a touchscreen, you can slide one finger from Drive to Twist to Pike and lift to open. Stay within Drive to steer an armstand.
+
+**Same take-off** preserves the original launch so you can try a different twist or opening. Speed selection slows flight and replay. The live approach runs at normal speed.
 
 The practice scorecard shows seven simulated marks, referee decisions, the DD calculation, and the replay frames behind deductions. Independent calibration, expert review of the new motions, and native builds remain outstanding.
 
