@@ -55,8 +55,8 @@ Use the [3 m column of Appendix 9](../../2026-02-18_World-Aquatics_CR-Final.pdf#
 |---|---|---|
 | Take off | Press and release **Drive** / Space. Time the hurdle on a run, or the dip from standing. | At 3 m, time leg extension to the moving tip. At 10 m, use the diver’s leg drive against a fixed edge. A weak launch costs airtime or clearance. |
 | Balance an armstand | Hold **Drive**, steer left or right within the pad / arrow keys, release to push. | Hands stay planted, legs rise through a fold, then settle vertically. A wobble and a hand relocation have different consequences. |
-| Control shape | Hold **Pike** / P or **Tuck** / T after take-off. Release to open. | Hips, knees, hands, and toes move through a finite transition. An early opening can leave rotation short. A late one can carry the feet past vertical. |
-| Twist | Hold **Twist** / Shift to start twisting. Release to square up. | Tilt and arm position redirect rotation. Timing determines how much twist remains as the hands reach the water. |
+| Control shape | Hold **K** or **X** for the listed pike or tuck after take-off. Release to open. | Hips, knees, hands, and toes move through a finite transition. An early opening can leave rotation short. A late one can carry the feet past vertical. |
+| Twist | Hold **Twist** / J or Z to start twisting. Release to square up. | Tilt and arm position redirect rotation. Timing determines how much twist remains as the hands reach the water. |
 | Enter | Release the shape control. The hands leave the legs and the arms extend automatically past the ears. | The arms take time to align. The body keeps rotating, and the water responds to the actual contact sequence. |
 
 **Changing controls.** Only the next action in the sequence can be prepared. The player can hold the next key or button, then release the current one to transfer control on the same simulation tick. Releasing the next key first cancels it. Crossing into the next button with one finger also transfers control. Pausing or losing focus clears physical presses. Holding Twist or the final shape still carries it into the water.

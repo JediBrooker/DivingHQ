@@ -19,7 +19,7 @@ Select 3 m or 10 m, then select a dive code. You can also open **Dive lists** an
 3. For a twisting dive, hold **Twist** at take-off and release in green. The turn slows as the arms square up. Keep holding to continue twisting until water contact.
 4. Hold **Pike** or **Tuck** as soon as the pad lights up. Release in green to open and extend the arms. Keep holding and the diver stays folded into the water, even on a poor take-off.
 
-Use **Space** for each highlighted pad in turn, or **Shift** for Twist, **P** for Pike, and **T** for Tuck. You can hold the next key or pad before releasing the current one. For 5353B, hold Space, add Shift, then release Space to twist. Add P before releasing Shift, then release P to open. On a touchscreen, you can slide one finger from Drive to Twist to Pike and lift to open. Stay within Drive to steer an armstand.
+Hold **Space** for Drive. With your right hand use **J** for Twist and **K** for the listed shape (Pike or Tuck). With your left hand use **Z** and **X**. On 5353B, add J before releasing Space, then add K before releasing J. Release K to open. In practice, pressing Space on the result resets the dive. Press it again to start. On a touchscreen, you can slide one finger from Drive to Twist to Pike and lift to open. Stay within Drive to steer an armstand.
 
 **Same take-off** preserves the original launch so you can try a different twist or opening. In practice, the selected speed applies to flight and replay. A standing start eases into that speed during the final dip. Running approaches and armstands stay at normal speed until take-off.
 

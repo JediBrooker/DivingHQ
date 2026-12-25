@@ -103,7 +103,6 @@ const active = computed(() => mode.value === 'live' || mode.value === 'replay')
 const dive = computed(() => lookupDive(height.value, code.value))
 const shape = computed(() => (dive.value.position === 'C' ? 'tuck' : 'pike'))
 const shapeName = computed(() => (shape.value === 'tuck' ? t('game.tuck') : uiText('Pike')))
-const shapeKey = computed(() => (shape.value === 'tuck' ? 'T' : 'P'))
 const steps = computed(() =>
   dive.value.halfTwists ? ['drive', 'twist', shape.value] : ['drive', shape.value],
 )
@@ -112,7 +111,13 @@ const labels = computed(() => ({
   twist: t('game.twist'),
   [shape.value]: shapeName.value,
 }))
-const keys = computed(() => ({ drive: 'Space', twist: 'Shift', [shape.value]: shapeKey.value }))
+const keys = { drive: 'Space', twist: 'J / Z', pike: 'K / X', tuck: 'K / X' }
+// Each hand gets two adjacent keys. Resolve the shape from the declared
+// dive and keep the old shortcuts for players with muscle memory.
+const shortcuts = {
+  KeyJ: 'twist', KeyZ: 'twist', KeyK: 'shape', KeyX: 'shape',
+  KeyD: 'drive', KeyP: 'pike', KeyT: 'tuck', ShiftLeft: 'twist', ShiftRight: 'twist',
+}
 const icons = { drive: ChevronsUp, twist: Orbit, pike: FoldVertical, tuck: FoldVertical }
 const holdShape = computed(() => (dive.value.halfTwists ? 'holdHint' : 'pikeHint'))
 const result = computed(() => frame.value.result)
@@ -386,7 +391,8 @@ function keyboard(e) {
     steer(e.code === 'ArrowLeft' ? 'left' : 'right')
     return
   }
-  if (!['Space', 'KeyP', 'KeyT', 'KeyR', 'KeyD', 'Escape', 'ShiftLeft', 'ShiftRight'].includes(e.code)) return
+  const action = shortcuts[e.code]
+  if (!action && !['Space', 'KeyR', 'Escape'].includes(e.code)) return
   if (e.key === 'Shift' && stage.value !== 'twist' && nextPad.value !== 'twist') return
   e.preventDefault()
   if (e.repeat) return
@@ -407,13 +413,15 @@ function keyboard(e) {
     }
     return
   }
-  if (mode.value === 'review' && e.code === 'Space') restart()
+  if (mode.value === 'review' && e.code === 'Space') {
+    restart()
+    return
+  }
   if (mode.value === 'replay') {
     if (e.code === 'Space') togglePause()
     return
   }
-  const shortcuts = { KeyD: 'drive', KeyP: 'pike', KeyT: 'tuck', ShiftLeft: 'twist', ShiftRight: 'twist' }
-  down(e.code, shortcuts[e.code] ?? stage.value)
+  down(e.code, action === 'shape' ? shape.value : (action ?? stage.value))
 }
 function keyup(e) {
   up(e.code)
@@ -820,7 +828,7 @@ onBeforeUnmount(() => {
         >
           <Check v-if="i < index" :size="22" /><component v-else :is="icons[action]" :size="23" />
           <span>{{ labels[action] }}</span
-          ><kbd>{{ keys[action] }}</kbd>
+          ><kbd dir="ltr">{{ keys[action] }}</kbd>
         </button>
         <button
           v-if="!turn"
@@ -913,7 +921,7 @@ onBeforeUnmount(() => {
         <template v-for="action in steps.slice(1)" :key="action">
           <div v-for="key in [action === 'twist' ? 'pikeHint' : holdShape, 'openHint']" :key="key">
             <ChevronRight :size="18" /><span>{{ gameText(key, labels[action]) }}</span
-            ><kbd>{{ keys[action] }}</kbd>
+            ><kbd dir="ltr">{{ keys[action] }}</kbd>
           </div>
         </template>
         <button class="btn btn-primary" @click="hide">{{ $t('common.close') }}</button>
