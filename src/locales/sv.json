@@ -2423,6 +2423,18 @@
     "unsteady": "Ostadigt handstående",
     "contact": "Kontakt med svikten",
     "footOffset": "Fötternas avstånd från händernas nedslag",
-    "line": "Kroppslinje"
+    "line": "Kroppslinje",
+    "compete": "Tävla",
+    "quickFinal": "Endast final",
+    "fullEvent": "Hela tävlingen",
+    "contestRules": "I realtid utan tidshjälp eller nya försök. Redigera listorna före lottningen.",
+    "skipAhead": "Hoppa framåt",
+    "go": "Kör",
+    "delay": "Varning för försening",
+    "qualified": "Kvalificerad",
+    "eliminated": "Utslagen",
+    "noSave": "Det går inte att spara framstegen på den här enheten.",
+    "newEvent": "Ny tävling",
+    "podium": "Prispall"
   }
 }

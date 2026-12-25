@@ -2423,6 +2423,18 @@
     "unsteady": "Nejistý stoj na rukou",
     "contact": "Dotyk prkna",
     "footOffset": "Odchylka nohou od místa vstupu rukou",
-    "line": "Linie těla"
+    "line": "Linie těla",
+    "compete": "Soutěžit",
+    "quickFinal": "Jen finále",
+    "fullEvent": "Celá soutěž",
+    "contestRules": "V reálném čase, bez nápovědy k načasování a dalších pokusů. Upravte seznamy před losem.",
+    "skipAhead": "Přeskočit",
+    "go": "Teď",
+    "delay": "Varování za zdržování",
+    "qualified": "Postup",
+    "eliminated": "Vyřazení",
+    "noSave": "Postup nelze na tomto zařízení uložit.",
+    "newEvent": "Nová soutěž",
+    "podium": "Stupně vítězů"
   }
 }

@@ -2423,6 +2423,18 @@
     "unsteady": "불안정한 물구나무서기",
     "contact": "도약판 접촉",
     "footOffset": "손과 발의 입수 지점 차이",
-    "line": "몸의 정렬"
+    "line": "몸의 정렬",
+    "compete": "경기 참가",
+    "quickFinal": "결승만",
+    "fullEvent": "전체 경기",
+    "contestRules": "실시간 경기로 타이밍 안내와 재시도가 없습니다. 추첨 전에 목록을 편집하세요.",
+    "skipAhead": "건너뛰기",
+    "go": "시작",
+    "delay": "지연 경고",
+    "qualified": "진출",
+    "eliminated": "탈락",
+    "noSave": "이 기기에는 진행 상황을 저장할 수 없습니다.",
+    "newEvent": "새 경기",
+    "podium": "시상대"
   }
 }

@@ -2423,6 +2423,18 @@
     "unsteady": "Dengesiz amut",
     "contact": "Tramplene temas",
     "footOffset": "Ayak ve el girişleri arası mesafe",
-    "line": "Vücut hizası"
+    "line": "Vücut hizası",
+    "compete": "Yarış",
+    "quickFinal": "Yalnızca final",
+    "fullEvent": "Tüm yarışma",
+    "contestRules": "Gerçek zamanlıdır. Zamanlama yardımı ve tekrar deneme yoktur. Kuradan önce listelerini düzenle.",
+    "skipAhead": "İlerle",
+    "go": "Başla",
+    "delay": "Gecikme uyarısı",
+    "qualified": "Tur atladın",
+    "eliminated": "Elendin",
+    "noSave": "İlerleme bu cihazda kaydedilemiyor.",
+    "newEvent": "Yeni yarışma",
+    "podium": "Kürsü"
   }
 }

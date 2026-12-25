@@ -168,6 +168,14 @@ Seven repeatable profiles vary in their assessment of support, form, entry line,
 
 For example, declare 107B and replay three attempts with similar entries. A brief knee bend in a recognisable pike can cost execution marks. A sustained tuck through the rotations can trigger the 2-point cap. Performing 2½ instead of 3½ somersaults is a different number and fails when clearly established. The result should show the relevant flight frames and distinguish all three outcomes.
 
+## Competition implementation
+
+The game uses 24 preliminary starters as a design choice. The standalone final uses a generated semi-final ranking. A seeded draw breaks ties for start order only. Each rival has a valid list and a repeatable variation in drive, twist release, and opening time. Watching and skipping use the same run. The timing spread and weighting towards each event’s preset are game parameters.
+
+The signal follows the dive announcement by 750 ms. The game issues a delay warning after 30 seconds of visible waiting. The additional minute follows Article 8.5.5. The change window uses elapsed time from the stage’s final result, including time away from the game. The first submitted list remains available if an edit expires.
+
+Checkpoints contain the seed, submitted lists, stage order, scores in hundredths, earlier stages, and the input sequence for an interrupted armstand awaiting restart. The next turn follows from the number of completed scores. On reload, reconstruct the draw and qualification to verify the saved stage and discard incompatible data. Reopen the trophy to continue. A new draw replaces the previous local event.
+
 ## Checkable results
 
 | Input | Expected result |

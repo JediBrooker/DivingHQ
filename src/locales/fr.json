@@ -2423,6 +2423,18 @@
     "unsteady": "Équilibre instable sur les mains",
     "contact": "Contact avec le tremplin",
     "footOffset": "Écart entre les entrées des pieds et des mains",
-    "line": "Alignement du corps"
+    "line": "Alignement du corps",
+    "compete": "Participer",
+    "quickFinal": "Finale seule",
+    "fullEvent": "Épreuve complète",
+    "contestRules": "En temps réel, sans aide au rythme ni nouvel essai. Modifiez vos listes avant le tirage.",
+    "skipAhead": "Avancer",
+    "go": "Allez",
+    "delay": "Avertissement pour retard",
+    "qualified": "Qualification",
+    "eliminated": "Élimination",
+    "noSave": "La progression ne peut pas être enregistrée sur cet appareil.",
+    "newEvent": "Nouvelle épreuve",
+    "podium": "Écart au podium"
   }
 }

@@ -2423,6 +2423,18 @@
     "unsteady": "Bizonytalan kézállás",
     "contact": "A deszka érintése",
     "footOffset": "Lábak távolsága a kéz vízbe érésétől",
-    "line": "Testtartás"
+    "line": "Testtartás",
+    "compete": "Versenyzés",
+    "quickFinal": "Csak döntő",
+    "fullEvent": "Teljes verseny",
+    "contestRules": "Valós időben, időzítési segítség és újrapróbálkozás nélkül. A sorsolás előtt módosítsd a listákat.",
+    "skipAhead": "Ugrás előre",
+    "go": "Rajta",
+    "delay": "Időtúllépési figyelmeztetés",
+    "qualified": "Továbbjutottál",
+    "eliminated": "Kiestél",
+    "noSave": "Ezen az eszközön nem menthető az állás.",
+    "newEvent": "Új verseny",
+    "podium": "Dobogó"
   }
 }

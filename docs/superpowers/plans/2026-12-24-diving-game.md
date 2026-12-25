@@ -21,7 +21,16 @@ Select 3 m or 10 m, then select a dive code. You can also open **Dive lists** an
 
 Use **Space** for each highlighted pad in turn, or **Shift** for Twist, **P** for Pike, and **T** for Tuck. **Same take-off** preserves the original launch so you can try a different twist or opening. Speed selection slows flight and replay. The live approach runs at normal speed.
 
-The practice scorecard shows seven simulated marks, referee decisions, the DD calculation, and the replay frames behind deductions. Independent calibration, expert review of the new motions, full events, and native builds remain outstanding.
+The practice scorecard shows seven simulated marks, referee decisions, the DD calculation, and the replay frames behind deductions. Independent calibration, expert review of the new motions, and native builds remain outstanding.
+
+## Play a competition
+
+Select the trophy, choose an event, and pick **Final only** or **Full event**. The shortcut draws a simulated semi-final ranking for 12 finalists. The full event starts with 24 divers. Edit the list for each stage before starting the draw.
+
+- **Watch** shows the next rival. **Skip ahead** runs the same dives until your turn or the end of the stage. Select a name to inspect the individual dive scores.
+- Select **Dive**, wait for **Go**, and use the same controls as in practice. Competition runs at normal speed without the timing guides. Once a dive is scored, **Standings** returns you to the field. A referee restart is the only way to repeat an attempt.
+- The margin compares your total with the rival at the cut, or with third and first place in a final. It can change with each result. Ties at the cut advance. After qualifying, edit the next list within the 30-minute window or continue with your submitted list. Points reset when the next stage starts.
+- Open the trophy again to resume after a refresh. This device saves one event at a time between turns when browser storage is available. Starting a new draw replaces that checkpoint. The game never submits a result to a live meet.
 
 ## The moment to build towards
 
@@ -102,10 +111,10 @@ Use the repository’s Node 22 environment. For each task, write the named faili
 
 ### Phase 5 · Finals and full competitions
 
-- [ ] **Rounds.** Add `src/game/competition.js` and `src/game/opponents.js`. Queue one dive per athlete in start order. Give fictional opponents valid lists and seeded input traces scored by the same simulation. Simulate their turns off screen when skipped. In `test/diving-game-competition.test.js` verify that skipping produces identical results, a single final has 12 starters, and the player completes exactly five or six rounds.
-- [ ] **Progression.** Use 24 fictional preliminary starters as a game default. Follow the spec for draws, submitted lists, the virtual change window, ties, withdrawals, and resets. Sort totals and reuse `sharedRanks` from `src/lib/standings.js`. Test 18th and 12th place ties, tied replacements, an unneeded replacement, a tied gold medal, and edits at 30:00 and 30:01. An eliminated player can review the result or start a new event.
-- [ ] **Play a full event.** In `src/game/ui/Competition.vue` show the cue to start, current round, start order, competitors, points gap, and the next qualification cut. Store a versioned, local checkpoint between turns so a refresh cannot duplicate a score. Recover cleanly if storage is unavailable or a previous build’s checkpoint is incompatible.
-- [ ] **Pass** `node --test test/diving-game-competition.test.js test/standings-ranks.test.js`. In the browser spec finish all four events, including an elimination, a medal run, and both outcomes of the 100-point chase above. A player reaching the final performs 15 or 18 scored dives across three stages. Only the last five or six score towards the medal.
+- [x] **Rounds.** Add `src/game/competition.js` and `src/game/opponents.js`. Queue one dive per athlete in start order. Give fictional opponents valid lists and seeded input traces scored by the same simulation. Simulate their turns off screen when skipped. In `test/diving-game-competition.test.js` verify that skipping produces identical results, a single final has 12 starters, and the player completes exactly five or six rounds.
+- [x] **Progression.** Use 24 fictional preliminary starters as a game default. Follow the spec for draws, submitted lists, the virtual change window, ties, withdrawals, and resets. Sort totals and reuse `sharedRanks` from `src/lib/standings.js`. Test 18th and 12th place ties, tied replacements, an unneeded replacement, a tied gold medal, and edits at 30:00 and 30:01. An eliminated player can review the result or start a new event.
+- [x] **Play a full event.** In `src/game/ui/Competition.vue` show the cue to start, current round, start order, competitors, points gap, and the next qualification cut. Store a versioned, local checkpoint between turns so a refresh cannot duplicate a score. Recover cleanly if storage is unavailable or a previous build’s checkpoint is incompatible.
+- [x] **Pass** `node --test test/diving-game-competition.test.js test/standings-ranks.test.js`. In the browser spec finish all four events, including an elimination, a medal run, and both outcomes of the 100-point chase above. A player reaching the final performs 15 or 18 scored dives across three stages. Only the last five or six score towards the medal.
 
 ### Phase 6 · Release on DivingHQ
 

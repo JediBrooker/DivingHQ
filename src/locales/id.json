@@ -2423,6 +2423,18 @@
     "unsteady": "Berdiri dengan tangan kurang stabil",
     "contact": "Menyentuh papan",
     "footOffset": "Jarak masuk kaki dari tangan",
-    "line": "Garis tubuh"
+    "line": "Garis tubuh",
+    "compete": "Bertanding",
+    "quickFinal": "Final saja",
+    "fullEvent": "Lomba lengkap",
+    "contestRules": "Waktu nyata, tanpa panduan waktu atau percobaan ulang. Edit daftar sebelum pengundian.",
+    "skipAhead": "Lewati",
+    "go": "Mulai",
+    "delay": "Peringatan keterlambatan",
+    "qualified": "Lolos",
+    "eliminated": "Tersingkir",
+    "noSave": "Progres tidak dapat disimpan di perangkat ini.",
+    "newEvent": "Lomba baru",
+    "podium": "Podium"
   }
 }

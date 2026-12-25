@@ -307,3 +307,168 @@ test('A stopped armstand earns one restart and a second interruption fails the d
   await expect(card).toContainText('0.00')
   await expect(page.getByText('Same take-off')).toHaveCount(0)
 })
+
+test.describe('Checkpoint recovery', () => {
+  // The preview supplies its flag through page.route. A service worker
+  // can take over that request after reload and see the server's OFF flag.
+  test.use({ serviceWorkers: 'block' })
+  test('Competition submits an edited list, uses the draw, and resumes the next turn after a refresh', async ({
+    page,
+  }) => {
+    await preview(page)
+    await page.getByTestId('competition').click()
+    const box = page.getByRole('dialog')
+    await box.getByTestId('event-m10').click()
+    await box.getByTestId('full').click()
+    await box.getByTestId('edit-preliminary').click()
+    await box.getByRole('button', { name: 'Move down' }).first().click()
+    await box.getByRole('button', { name: 'Save dive list' }).click()
+    await box.getByTestId('start-event').click()
+    await expect(box.getByTestId('standing')).toHaveCount(24)
+    if (await box.getByTestId('skip').isVisible()) await box.getByTestId('skip').click()
+    await expect(box.getByTestId('my-turn')).toContainText('407C')
+    const order = await box.getByTestId('standing').allTextContents()
+    await page.reload()
+    await page.getByTestId('competition').click()
+    await expect(box.getByTestId('standing')).toHaveText(order)
+    await box.getByTestId('my-turn').click()
+    await expect(page.getByTestId('signal')).toContainText('Go')
+    await expect(page.getByTestId('reset')).toHaveCount(0)
+    await expect(page.locator('.meter')).toHaveCount(0)
+    await expect(page.getByTestId('demo')).toHaveCount(0)
+    await page.keyboard.press('r')
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('result')).toBeVisible({ timeout: 8500 })
+    await expect(page.getByText('Same take-off')).toHaveCount(0)
+    await page.getByTestId('to-standings').click()
+    await expect(box.getByTestId('standing')).toHaveCount(24)
+    await page.reload()
+    await page.getByTestId('competition').click()
+    await expect(box.getByTestId('skip')).toBeVisible()
+  })
+})
+// Drive the browser's real input handlers. Fast-forward only short intervals
+// so a suspended-tab pause cannot change the player's time of release.
+async function competitionClock(page, match) {
+  await page.clock.install()
+  await preview(page)
+  await page.evaluate((m) => localStorage.setItem('divinghq.game.competition', JSON.stringify(m)), match)
+  await page.reload()
+  await page.getByTestId('competition').click()
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+}
+async function elapse(page, ms) {
+  while (ms > 300) {
+    await page.clock.fastForward(250)
+    ms -= 250
+  }
+  if (ms > 0) await page.clock.fastForward(ms)
+}
+async function compete(page, inputs) {
+  await page.getByTestId('my-turn').click()
+  await expect(page.getByTestId('drive')).toBeDisabled()
+  await page.clock.runFor(850)
+  await page.keyboard.down('Space')
+  const buttons = { driveUp: 'Space', tuck: 't', pike: 'p', twist: 'Shift', square: 'Shift' }
+  let time = 0,
+    hold
+  for (const { action, tick } of inputs) {
+    const when = Math.ceil((1000 * tick) / 120)
+    await elapse(page, when - time)
+    time = when
+    if (action === 'open') await page.keyboard.up(hold)
+    else if (action === 'driveUp' || action === 'square') await page.keyboard.up(buttons[action])
+    else {
+      hold = buttons[action]
+      await page.keyboard.down(hold)
+    }
+  }
+  await elapse(page, inputs.length ? 2500 : 8000)
+  if (!inputs.length) await page.keyboard.up('Space')
+  await expect(page.getByTestId('result')).toBeVisible()
+}
+for (const [delta, award, outcome] of [
+  [0, '100.70', 'Gold'],
+  [1, '98.80', 'Silver'],
+]) {
+  test('109C gold chase with ' + award, async ({ page }, info) => {
+    test.skip(info.project.name !== 'chromium', 'Single-clock acceptance case')
+    const { createCompetition, currentTurn, record } = await import('../../src/game/competition.js')
+    const m = createCompetition('m3', 'final', {}, 132)
+    for (let i = 0; i < 71; i++) {
+      const t = currentTurn(m)
+      record(m, t.key, t.id === 1 ? 8500 : t.id ? 6600 : 8200)
+    }
+    await competitionClock(page, m)
+    await expect(page.getByTestId('gold-gap')).toHaveText('-100.00')
+    await compete(page, [
+      { action: 'driveUp', tick: 480 },
+      { action: 'tuck', tick: 480 },
+      { action: 'open', tick: 641 + delta },
+    ])
+    await expect(page.getByTestId('result')).toContainText(award)
+    await page.getByTestId('to-standings').click()
+    await expect(page.getByTestId('outcome')).toHaveText(outcome)
+  })
+}
+
+async function skipToPlayer(page) {
+  await page.clock.runFor(48)
+  if (await page.getByTestId('skip').isVisible()) {
+    await page.getByTestId('skip').click()
+    await page.clock.runFor(460)
+  }
+}
+for (const event of ['w3', 'w10', 'm3', 'm10']) {
+  test('Finish the full individual competition on ' + event, async ({ page }, info) => {
+    test.skip(info.project.name !== 'chromium', 'Long event and ranking coverage')
+    test.setTimeout(120000)
+    const { createCompetition } = await import('../../src/game/competition.js')
+    const { demonstration } = await import('../../src/game/replay.js')
+    const { events } = await import('../../src/game/lists.js')
+    const { height, preset } = events[event]
+    await competitionClock(page, createCompetition(event, 'full', {}, 4578))
+    for (const count of [24, 18, 12]) {
+      await expect(page.getByTestId('standing')).toHaveCount(count)
+      for (const code of preset) {
+        await skipToPlayer(page)
+        await expect(page.getByTestId('my-turn')).toContainText(code)
+        await compete(page, demonstration(height, code).log.inputs)
+        await page.getByTestId('to-standings').click()
+      }
+      await skipToPlayer(page)
+      if (count !== 12) {
+        await expect(page.getByTestId('outcome')).toHaveText('Qualified')
+        await page.getByTestId('advance').click()
+      }
+    }
+    await expect(page.getByTestId('outcome')).toHaveText(/Gold|Silver|Bronze/)
+    const checkpoint = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('divinghq.game.competition')),
+    )
+    expect(checkpoint.history.map((s) => s.scores.length)).toEqual([24 * preset.length, 18 * preset.length])
+    expect(checkpoint.scores).toHaveLength(12 * preset.length)
+  })
+}
+test('Watch a rival and finish an unsuccessful preliminary without retries', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium', 'Long event and ranking coverage')
+  test.setTimeout(60000)
+  const { createCompetition } = await import('../../src/game/competition.js')
+  await competitionClock(page, createCompetition('w3', 'full', {}, 4578))
+  await page.getByTestId('watch-rival').click()
+  await expect(page.getByRole('slider')).toBeVisible()
+  await page.clock.runFor(48)
+  await page.getByTestId('close-replay').click()
+  await page.clock.runFor(48)
+  await page.getByTestId('to-standings').click()
+  for (let i = 0; i < 5; i++) {
+    await skipToPlayer(page)
+    await compete(page, [])
+    await page.getByTestId('to-standings').click()
+  }
+  await skipToPlayer(page)
+  await expect(page.getByTestId('outcome')).toHaveText('Eliminated')
+  await expect(page.getByTestId('advance')).toHaveCount(0)
+  await page.getByRole('button', { name: 'New event' }).click()
+  await expect(page.getByTestId('start-event')).toBeVisible()
+})

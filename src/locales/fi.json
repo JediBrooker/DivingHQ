@@ -2423,6 +2423,18 @@
     "unsteady": "Epävakaa käsilläseisonta",
     "contact": "Kosketus lautaan",
     "footOffset": "Jalkojen etäisyys käsien tulokohdasta",
-    "line": "Vartalon linja"
+    "line": "Vartalon linja",
+    "compete": "Kilpaile",
+    "quickFinal": "Vain finaali",
+    "fullEvent": "Koko kilpailu",
+    "contestRules": "Reaaliajassa ilman ajoitusapua ja uusintayrityksiä. Muokkaa listoja ennen arvontaa.",
+    "skipAhead": "Ohita",
+    "go": "Nyt",
+    "delay": "Aikavaroitus",
+    "qualified": "Jatkoon",
+    "eliminated": "Pudonnut",
+    "noSave": "Edistymistä ei voi tallentaa tällä laitteella.",
+    "newEvent": "Uusi kilpailu",
+    "podium": "Palkintosijat"
   }
 }

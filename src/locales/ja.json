@@ -2423,6 +2423,18 @@
     "unsteady": "倒立のふらつき",
     "contact": "飛板への接触",
     "footOffset": "手と足の入水位置のずれ",
-    "line": "身体のライン"
+    "line": "身体のライン",
+    "compete": "競技に参加",
+    "quickFinal": "決勝のみ",
+    "fullEvent": "全ラウンド",
+    "contestRules": "実時間で進み、タイミングの補助や再挑戦はありません。抽選前に演技リストを編集してください。",
+    "skipAhead": "先に進む",
+    "go": "開始",
+    "delay": "遅延警告",
+    "qualified": "通過",
+    "eliminated": "敗退",
+    "noSave": "この端末には進行状況を保存できません。",
+    "newEvent": "新しい競技",
+    "podium": "表彰台"
   }
 }

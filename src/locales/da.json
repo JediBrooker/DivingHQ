@@ -2423,6 +2423,18 @@
     "unsteady": "Ustabil håndstand",
     "contact": "Berøring af vippen",
     "footOffset": "Føddernes afstand fra hændernes nedslag",
-    "line": "Kropslinje"
+    "line": "Kropslinje",
+    "compete": "Konkurrér",
+    "quickFinal": "Kun finale",
+    "fullEvent": "Hele konkurrencen",
+    "contestRules": "Realtid uden tidshjælp eller nye forsøg. Redigér listerne inden lodtrækningen.",
+    "skipAhead": "Spring frem",
+    "go": "Start",
+    "delay": "Advarsel om forsinkelse",
+    "qualified": "Kvalificeret",
+    "eliminated": "Ude",
+    "noSave": "Fremskridt kan ikke gemmes på denne enhed.",
+    "newEvent": "Ny konkurrence",
+    "podium": "Podiet"
   }
 }

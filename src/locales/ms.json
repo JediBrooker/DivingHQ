@@ -2423,6 +2423,18 @@
     "unsteady": "Dirian tangan tidak stabil",
     "contact": "Sentuhan papan",
     "footOffset": "Jarak kaki dari titik masuk tangan",
-    "line": "Garis badan"
+    "line": "Garis badan",
+    "compete": "Bertanding",
+    "quickFinal": "Akhir sahaja",
+    "fullEvent": "Acara penuh",
+    "contestRules": "Masa sebenar tanpa panduan masa atau percubaan semula. Edit senarai sebelum cabutan.",
+    "skipAhead": "Langkau",
+    "go": "Mula",
+    "delay": "Amaran kelewatan",
+    "qualified": "Layak",
+    "eliminated": "Tersingkir",
+    "noSave": "Kemajuan tidak dapat disimpan pada peranti ini.",
+    "newEvent": "Acara baharu",
+    "podium": "Podium"
   }
 }

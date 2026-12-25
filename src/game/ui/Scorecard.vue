@@ -6,9 +6,17 @@ import { useI18n } from 'vue-i18n'
 import { Trophy, CirclePlay, Gavel, Lightbulb } from '@lucide/vue'
 import { uiText } from '@/lib/copy.js'
 
-const props = defineProps({ result: Object, dive: Object, tip: String, best: Number, demo: Boolean })
+const props = defineProps({
+  result: Object,
+  dive: Object,
+  tip: String,
+  best: Number,
+  demo: Boolean,
+  competition: Boolean,
+})
 const emit = defineEmits(['inspect'])
 const { t } = useI18n()
+const caption = computed(() => (props.competition ? uiText('Dive points') : t('game.estimate')))
 const kept = computed(() => props.result.slots.filter((j) => !j.dropped))
 const judge = ref(kept.value[1])
 const evidence = computed(() => {
@@ -41,12 +49,10 @@ function measurement(f) {
 
 <template>
   <div class="placement">
-    <section class="scorecard" data-testid="result" :aria-label="$t('game.estimate')">
+    <section class="scorecard" data-testid="result" :aria-label="caption">
       <header>
         <div role="status">
-          <span>{{
-            result.restart ? $msg('Referee') : result.failed ? $msg('Failed dive') : $t('game.estimate')
-          }}</span>
+          <span>{{ result.restart ? $msg('Referee') : result.failed ? $msg('Failed dive') : caption }}</span>
           <strong :class="{ failure: result.failed }">{{
             result.restart ? $t('game.restart') : result.points.toFixed(2)
           }}</strong>

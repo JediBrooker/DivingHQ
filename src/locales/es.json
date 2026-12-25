@@ -2423,6 +2423,18 @@
     "unsteady": "Equilibrio de manos inestable",
     "contact": "Contacto con el trampolín",
     "footOffset": "Distancia entre entrada de pies y manos",
-    "line": "Línea corporal"
+    "line": "Línea corporal",
+    "compete": "Competir",
+    "quickFinal": "Solo final",
+    "fullEvent": "Prueba completa",
+    "contestRules": "En tiempo real, sin guías de tiempo ni reintentos. Edita tus listas antes del sorteo.",
+    "skipAhead": "Avanzar",
+    "go": "Ya",
+    "delay": "Aviso de demora",
+    "qualified": "Clasificación lograda",
+    "eliminated": "Fuera de la prueba",
+    "noSave": "No se puede guardar el progreso en este dispositivo.",
+    "newEvent": "Nueva prueba",
+    "podium": "Podio"
   }
 }

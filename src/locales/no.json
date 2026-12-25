@@ -2423,6 +2423,18 @@
     "unsteady": "Ustø håndstående",
     "contact": "Berøring av brettet",
     "footOffset": "Føttenes avstand fra hendenes nedslag",
-    "line": "Kroppslinje"
+    "line": "Kroppslinje",
+    "compete": "Konkurrer",
+    "quickFinal": "Kun finale",
+    "fullEvent": "Hele konkurransen",
+    "contestRules": "I sanntid uten tidshjelp eller nye forsøk. Rediger listene før trekningen.",
+    "skipAhead": "Hopp frem",
+    "go": "Start",
+    "delay": "Advarsel om forsinkelse",
+    "qualified": "Kvalifisert",
+    "eliminated": "Utslått",
+    "noSave": "Fremdriften kan ikke lagres på denne enheten.",
+    "newEvent": "Ny konkurranse",
+    "podium": "Pallen"
   }
 }

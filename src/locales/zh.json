@@ -2423,6 +2423,18 @@
     "unsteady": "倒立不稳",
     "contact": "触板",
     "footOffset": "脚与手入水点的距离",
-    "line": "身体线条"
+    "line": "身体线条",
+    "compete": "参赛",
+    "quickFinal": "仅决赛",
+    "fullEvent": "完整比赛",
+    "contestRules": "比赛按实时速度进行，无时机提示，不能重试。请在抽签前编辑动作表。",
+    "skipAhead": "跳过",
+    "go": "开始",
+    "delay": "延误警告",
+    "qualified": "已晋级",
+    "eliminated": "已淘汰",
+    "noSave": "此设备无法保存进度。",
+    "newEvent": "新比赛",
+    "podium": "领奖台"
   }
 }

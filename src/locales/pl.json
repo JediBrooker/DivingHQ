@@ -2423,6 +2423,18 @@
     "unsteady": "Niestabilne stanie na rękach",
     "contact": "Dotknięcie deski",
     "footOffset": "Odległość stóp od miejsca wejścia dłoni",
-    "line": "Linia ciała"
+    "line": "Linia ciała",
+    "compete": "Rywalizuj",
+    "quickFinal": "Tylko finał",
+    "fullEvent": "Całe zawody",
+    "contestRules": "W czasie rzeczywistym, bez wskazówek czasowych i powtórek. Edytuj listy przed losowaniem.",
+    "skipAhead": "Przewiń",
+    "go": "Start",
+    "delay": "Ostrzeżenie o opóźnieniu",
+    "qualified": "Awans",
+    "eliminated": "Koniec udziału",
+    "noSave": "Nie można zapisać postępu na tym urządzeniu.",
+    "newEvent": "Nowe zawody",
+    "podium": "Podium"
   }
 }

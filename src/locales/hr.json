@@ -2423,6 +2423,18 @@
     "unsteady": "Nestabilan stoj na rukama",
     "contact": "Dodir s daskom",
     "footOffset": "Udaljenost stopala od ulaska ruku",
-    "line": "Linija tijela"
+    "line": "Linija tijela",
+    "compete": "Natječi se",
+    "quickFinal": "Samo finale",
+    "fullEvent": "Cijelo natjecanje",
+    "contestRules": "U stvarnom vremenu, bez pomoći pri tempiranju ili ponovnih pokušaja. Uredi liste prije ždrijeba.",
+    "skipAhead": "Preskoči",
+    "go": "Kreni",
+    "delay": "Upozorenje na kašnjenje",
+    "qualified": "Prolazak dalje",
+    "eliminated": "Ispadanje",
+    "noSave": "Napredak nije moguće spremiti na ovom uređaju.",
+    "newEvent": "Novo natjecanje",
+    "podium": "Postolje"
   }
 }

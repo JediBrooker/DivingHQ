@@ -167,3 +167,22 @@ button.btn-primary { background:var(--accent); color:var(--fg-on-accent); }
   .identity span {padding-inline:4px;font-size:11px;}
   .speeds button {padding-inline:4px;}
 }
+.utilities .cup-entry {color:var(--pool-action);border-color:var(--pool-action);}
+.cup-entry:disabled {opacity:.5;}
+.signal { position:absolute;bottom:8%;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:var(--radius-xl);font-size:18px;white-space:nowrap;background:var(--pool-ink);font-weight:750;color:var(--pool-cue); }
+.event-nav {display:grid;gap:2px;font-size:14px;}
+.event-nav span {font-size:13px;color:var(--pool-light)}
+.event-nav.margin {justify-self:end;text-align:end;}
+.margin b {color:var(--pool-action)}
+@media(max-width:1120px) {
+  .utilities button.cup-entry {width:40px; padding:0}
+  .cup-entry span {display:none}
+}
+@media(max-width:670px) {
+  .utilities button.cup-entry {width:35px}
+  .event-nav,.event-nav span {font-size:12px}
+}
+@media(max-width:365px) {
+  .switch.heights button {padding-inline:7px}
+  .utilities button,.utilities button.cup-entry,.utilities button:last-child {width:30px}
+}
