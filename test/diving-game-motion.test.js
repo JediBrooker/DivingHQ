@@ -422,9 +422,6 @@ for (const [code, boardTime, platformTime] of [
           const [out] = orientation(kick)(straight.ankle)
           assert.ok(out * s.facing > 0.7, 'straight legs project in front of the hips')
           assert.ok(kick.reach === 0 && kick.grip === 0 && kick.fold < 0.6)
-          const lift = frames.find((f) => f.tick > s.openTick && f.reach > 0.45)
-          const arms = flightPose(lift)
-          assert.ok(distance(arms.shoulder, arms.wrist) < 0.3, 'arms lift out of the side-view plane')
           const entry = flightPose(frames[s.contactTick])
           assert.ok(distance(entry.shoulder, entry.wrist) > 0.53, 'arms extended at the water')
         }
@@ -547,5 +544,33 @@ test('The forward twisting set cannot release a held twist or earn the second pi
     assert.equal(hit.peakFold, 0)
     assert.equal(hit.openTick, null)
     assert.equal(hit.result.points, 0)
+  }
+})
+
+test('Back and reverse kick-outs draw the hands past the chest, then straighten the elbows by the ears', () => {
+  for (const { height, code, direction, halfTwists } of catalogue) {
+    if (direction !== 2 && direction !== 3) continue
+    const { state: s, frames } = play(height, code)
+    const travel = frames.slice(s.openTick, s.contactTick + 1)
+    // Distances in the moving shoulder frame. Positive x is in front
+    // of the chest and positive y points towards the hips.
+    const pass = travel
+      .filter((f) => f.reach > 0.05 && f.reach < 0.95)
+      .map((f) => {
+        const p = flightPose(f)
+        const [x, y] = p.wrist.map((v, i) => v - p.shoulder[i])
+        assert.ok(Math.abs(distance(p.shoulder, p.elbow) - 0.285) < 1e-6, code)
+        assert.ok(Math.abs(distance(p.elbow, p.wrist) - 0.248) < 1e-6, code)
+        return [x * Math.cos(p.lean) + y * Math.sin(p.lean), y * Math.cos(p.lean) - x * Math.sin(p.lean)]
+      })
+    assert.ok(pass.length >= 5 && pass.every(([x]) => x > 0 && x < 0.33), code)
+    const chest = pass.findIndex(([x, y]) => x > 0.1 && y > 0.04 && y < 0.26)
+    assert.ok(chest >= 0 && pass.slice(chest).some(([, y]) => y < -0.15), code)
+    const hit = flightPose(travel.at(-1))
+    assert.ok(distance(hit.shoulder, hit.wrist) > 0.532, code)
+    if (!halfTwists) {
+      const extension = -(hit.lean + hit.legAngle)
+      assert.ok(extension > 0.1 && extension < 0.35, code)
+    }
   }
 })

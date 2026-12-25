@@ -40,7 +40,7 @@ const reverse = {
   foldRange: 0.91,
   twistDelay: 14,
   split: 0.65,
-  axial: 0.010574,
+  axial: 0.010686,
 }
 const armstand = {
   impulse: 1.81,
@@ -50,7 +50,7 @@ const armstand = {
   foldRange: 0.66,
   twistDelay: 18,
   split: 0.98,
-  axial: 0.013284,
+  axial: 0.0134137,
 }
 
 // Keep the base fixed until the last contact. The platform never deflects.
@@ -276,6 +276,7 @@ function tuckProfile(timing) {
     handRelease: timing.kick ? 0.18 : 0.23,
     kneeRelease: timing.kick ? 0.29 : 0.34,
     foldRange: timing.kick ? 0.93 : 1,
+    arch: timing.kick ? (timing.arch ?? 0.076) : 0,
     extend: knees,
     through: true,
     chin: 0.5,
@@ -331,7 +332,7 @@ const backPike = {
   handRelease: 0.22,
   close: 48,
   closeDelay: 14,
-  arch: 0.22,
+  arch: 0.105,
   extend: 12,
   chin: 0.35,
 }
@@ -394,7 +395,7 @@ const backTwist = {
   split: 1.08,
   close: 25,
   openTicks: 54,
-  openingSpan: 1.31,
+  openingSpan: 1.21,
 }
 
 const profiles = {
@@ -477,7 +478,7 @@ const profiles = {
       close: 40,
       closeDelay: 7,
       gripEnd: 43,
-      arch: 0.16,
+      arch: 0.09,
       openTicks: 57,
     },
     '305C': tuckProfile({
@@ -493,17 +494,17 @@ const profiles = {
       swing: 25,
       gripDelay: 21,
       openTicks: 70,
-      arch: 0.12,
+      arch: 0.086,
       kick,
     }),
-    '5253B': { ...backTwist, impulse: 3.669, twistDelay: 24, axial: 0.010756 },
-    '5255B': { ...backTwist, impulse: 3.461, twistDelay: 15, axial: 0.013197 },
+    '5253B': { ...backTwist, impulse: 3.669, twistDelay: 24, axial: 0.0110405 },
+    '5255B': { ...backTwist, impulse: 3.461, twistDelay: 15, axial: 0.0135692 },
     '6243D': {
       ...armstand,
       whip: shortWhip,
       incoming: -2.66,
       impulse: 1.857,
-      axial: 0.016972,
+      axial: 0.0171706,
       openTicks: 42,
       close: 19,
     },
