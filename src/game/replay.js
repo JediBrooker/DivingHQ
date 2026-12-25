@@ -43,13 +43,30 @@ export function advance(run, seconds, officiated = false) {
   }
 }
 
-// The approach is at normal speed. Keep the selected flight speed through
-// the entry, then ease back to normal as the bubbles clear.
+// Normal approaches slow at toe-off. On a standing dive, ease into the
+// practice speed during the final descent so the player can see the legs
+// change direction. Time spent on each tick is independent of frame rate.
 export function advancePractice(run, seconds, speed) {
+  if (speed === 1) return advance(run, seconds, true)
   const s = run.state
-  const approach = Math.min(seconds, Math.max(0, (s.launchTick - s.tick - run.remainder) / HZ))
+  const dip = s.plan.dipTick
+  const slowAt = dip == null ? s.launchTick : dip - 30
+  const now = s.tick + run.remainder
+  const approach = Math.min(seconds, Math.max(0, (slowAt - now) / HZ))
+  let steps = approach * HZ
+  let remaining = seconds - approach
+  if (dip != null) {
+    // Ramp for 16 ticks, then keep the chosen speed through the push.
+    const start = Math.max(slowAt, Math.floor(now))
+    for (let tick = start; remaining > 0 && tick < slowAt + 16; tick++) {
+      const rate = HZ * (1 - (1 - speed) * smooth((tick - slowAt) / 16))
+      const portion = Math.min(remaining, (tick + 1 - Math.max(tick, now)) / rate)
+      steps += portion * rate
+      remaining -= portion
+    }
+  }
   const recovery = s.contactTick === null ? 0 : smooth(((s.tick - s.contactTick) / HZ - 0.3) / 0.2)
-  advance(run, approach + (seconds - approach) * (speed + (1 - speed) * recovery), true)
+  advance(run, steps / HZ + remaining * (speed + (1 - speed) * recovery), true)
 }
 
 export function restartDive(previous) {

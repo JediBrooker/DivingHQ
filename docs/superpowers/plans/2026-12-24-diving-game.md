@@ -15,13 +15,13 @@ With Node 22 and dependencies installed, run `npm run game` and open [the local 
 Select 3 m or 10 m, then select a dive code. You can also open **Dive lists** and press ▶ beside a dive to practise it. All four lists are editable for the session. The game covers 19 codes across 24 height and dive combinations, including the available substitutions.
 
 1. Use **Watch** to see a demonstration. Drag the timeline, jump to **Drive** or **Entry**, or step frame by frame. On twisting dives, change the camera angle to inspect the arm action. Close replay to play.
-2. Hold **Drive** through the approach and release in green. For an armstand, steer with the arrow keys or slide on Drive. Keep the balance marker centred as the legs rise.
+2. Hold **Drive** (Space). From standing, watch the knees and release as the legs start to straighten out of the final dip. On a running approach or armstand, release in green. For an armstand, steer with the arrow keys or slide on Drive to keep the balance marker centred as the legs rise.
 3. For a twisting dive, hold **Twist** at take-off and release in green. The turn slows as the arms square up. Keep holding to continue twisting until water contact.
 4. Hold **Pike** or **Tuck** as soon as the pad lights up. Release in green to open and extend the arms. Keep holding and the diver stays folded into the water, even on a poor take-off.
 
 Use **Space** for each highlighted pad in turn, or **Shift** for Twist, **P** for Pike, and **T** for Tuck. You can hold the next key or pad before releasing the current one. For 5353B, hold Space, add Shift, then release Space to twist. Add P before releasing Shift, then release P to open. On a touchscreen, you can slide one finger from Drive to Twist to Pike and lift to open. Stay within Drive to steer an armstand.
 
-**Same take-off** preserves the original launch so you can try a different twist or opening. Speed selection slows flight and replay. The live approach runs at normal speed.
+**Same take-off** preserves the original launch so you can try a different twist or opening. In practice, the selected speed applies to flight and replay. A standing start eases into that speed during the final dip. Running approaches and armstands stay at normal speed until take-off.
 
 The practice scorecard shows seven simulated marks, referee decisions, the DD calculation, and the replay frames behind deductions. Independent calibration, expert review of the new motions, and native builds remain outstanding.
 

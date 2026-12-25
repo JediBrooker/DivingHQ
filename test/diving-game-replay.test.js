@@ -203,3 +203,35 @@ test('An overlapping press takes over only on release and an early tap leaves no
   pad.up(4)
   assert.deepEqual(events, ['start drive', 'end drive', 'start twist', 'cancel'])
 })
+
+test('Slower practice brings the last standing dip into view before take-off at any frame rate', async () => {
+  const { advancePractice, createRun } = await import('../src/game/replay.js')
+  const { HZ } = await import('../src/game/physics.js')
+  for (const [height, code, dip] of [
+    [3, '205B', 231],
+    [3, '405B', 215],
+    [10, '307C', 200],
+    [10, '407C', 221],
+  ]) {
+    const live = createRun(height, code)
+    advancePractice(live, live.state.launchTick / HZ, 1)
+    assert.equal(live.state.phase, 'flight')
+    for (const speed of [0.25, 0.5]) {
+      const times = []
+      for (const fps of [30, 60, 120]) {
+        const run = createRun(height, code)
+        const now = () => run.state.tick + run.remainder
+        advancePractice(run, 1, speed)
+        assert.equal(now(), HZ, code + ' preparation at full speed')
+        for (let i = 0; i < fps; i++) advancePractice(run, 1 / fps, speed)
+        assert.ok(now() < live.state.launchTick, code + ' slows before the final push')
+        times.push(now())
+        while (now() < dip - 3) advancePractice(run, 1 / fps, speed)
+        const from = now()
+        advancePractice(run, 0.1, speed)
+        assert.ok(Math.abs(now() - from - 0.1 * HZ * speed) < 1e-6)
+      }
+      assert.ok(Math.max(...times) - Math.min(...times) < 1e-6)
+    }
+  }
+})

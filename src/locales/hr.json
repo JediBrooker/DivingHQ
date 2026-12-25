@@ -2384,6 +2384,7 @@
     "title": "Trening skokova u vodu",
     "drive": "Odraz",
     "handoverHint": "Povuci prst do sljedećeg gumba ili drži sljedeću tipku prije nego što otpustiš trenutnu.",
+    "standingHint": "Drži Odraz. Otpusti kad se noge počnu ispružati nakon zadnjeg čučnja.",
     "driveHint": "Drži Odraz i otpusti u zelenom polju.",
     "pikeHint": "Pri odrazu drži {shape}.",
     "openHint": "Otpusti {shape} u zelenom polju.",

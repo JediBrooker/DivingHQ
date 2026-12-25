@@ -2384,6 +2384,7 @@
     "title": "Latihan loncat indah",
     "drive": "Tolakan",
     "handoverHint": "Geser jari ke tombol berikutnya atau tahan tombol berikutnya sebelum melepaskan tombol saat ini.",
+    "standingHint": "Tahan Tolakan. Lepaskan saat kaki mulai melurus setelah tekukan lutut terakhir.",
     "driveHint": "Tahan Tolakan dan lepaskan di zona hijau.",
     "pikeHint": "Tahan {shape} saat lepas landas.",
     "openHint": "Lepaskan {shape} di zona hijau.",

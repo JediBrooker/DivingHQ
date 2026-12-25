@@ -173,7 +173,7 @@ test('Practise an armstand straight from the platform list and inspect its twist
 
 for (const [height, code, launch, drive, twist, fold, open] of [
   [3, '109C', 502, 480, 0, 480, 641],
-  [3, '205B', 264, 242, 0, 242, 382],
+  [3, '205B', 264, 239, 0, 239, 383],
   [3, '5156B', 502, 480, 631, 639, 661],
   [3, '5353B', 502, 480, 564, 572, 638],
   [10, '6243D', 260, 243, 338, 346, 371],
@@ -186,12 +186,14 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     const picker = page.getByLabel('Dive code', { exact: true })
     await expect(picker.locator('option')).toHaveCount(height === 3 ? 13 : 11)
     await picker.selectOption(code)
+    const fullSpeed = code === '205B'
+    if (fullSpeed) await page.getByRole('button', { name: '1×', exact: true }).click()
     await expect(page.getByTestId('demo')).toHaveText('Watch ' + code)
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
-    // The approach runs at speed and flight runs at quarter speed.
+    // Check a standing dive at full speed as well as slowed flights.
     let elapsed = 0
     async function until(tick) {
-      const ms = Math.round(((tick + 3 * Math.max(0, tick - launch)) * 1000) / 120)
+      const ms = Math.round(((tick + (fullSpeed ? 0 : 3 * Math.max(0, tick - launch))) * 1000) / 120)
       if (ms > elapsed) await elapse(page, ms - elapsed)
       elapsed = ms
     }
@@ -833,3 +835,27 @@ test('Sliding after toe-off still takes control of the shape', async ({ page }) 
   await expect(tuck).toHaveClass(/held/)
   await page.mouse.up()
 })
+
+// Quarter-speed timings in milliseconds, measured from pressing Drive.
+for (const [height, code, driveMs, openMs] of [
+  [3, '405B', 2460, 7865],
+  [10, '407C', 2430, 6915],
+  [3, '205B', 2665, 7465],
+]) {
+  test('Time ' + code + ' on the last dip without a Drive meter', async ({ page }) => {
+    await startDive(page, height, code)
+    await expect(page.locator('.coach')).toContainText('final dip')
+    await expect(page.locator('.meter')).toHaveCount(0)
+    await page.keyboard.down('Space')
+    await elapse(page, driveMs)
+    await expect(page.locator('.meter')).toHaveCount(0)
+    const key = code.endsWith('B') ? 'p' : 't'
+    await page.keyboard.down(key)
+    await page.keyboard.up('Space')
+    await expect(page.locator('.meter')).toBeVisible()
+    await elapse(page, openMs - driveMs)
+    await page.keyboard.up(key)
+    await elapse(page, 5200)
+    await expect(page.getByTestId('result')).toContainText('Vertical entry!')
+  })
+}

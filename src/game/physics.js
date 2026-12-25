@@ -63,7 +63,10 @@ export function start(height, code = '107B') {
     tick: 0,
     phase: 'approach',
     launchTick,
-    idealDrive: launchTick - (plan.driveLead ?? (height === 3 ? 22 : 17)),
+    idealDrive:
+      plan.dipTick == null
+        ? launchTick - (height === 3 ? 22 : 17)
+        : Math.round(plan.dipTick + (launchTick - plan.dipTick) / 4),
     driveTick: null,
     pikeTick: null,
     openTick: null,
@@ -122,7 +125,16 @@ function displacement(s) {
 
 export function driveQuality(s) {
   const release = s.driveTick ?? Math.max(s.tick, s.idealDrive)
-  const timing = Math.abs(release - s.idealDrive) / (s.height === 3 ? 36 : 30)
+  const tolerance = s.height === 3 ? 36 : 30
+  const dip = s.plan.dipTick
+  if (dip != null) {
+    // The legs can still drive against the support as they start to
+    // extend. Past halfway the available time for a push falls to zero.
+    const rise = (s.launchTick - dip) / 2
+    const miss = Math.max((dip - release) / tolerance, (release - dip - rise) / rise)
+    return 1 - clamp(miss) ** 1.5
+  }
+  const timing = Math.abs(release - s.idealDrive) / tolerance
   return (1 - clamp(timing) ** 1.5) * (s.armstand ? 1 - clamp(Math.abs(s.sway) * 2) : 1)
 }
 

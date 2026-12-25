@@ -2384,6 +2384,7 @@
     "title": "Atlama antrenmanı",
     "drive": "Sıçra",
     "handoverHint": "Parmağını sonraki düğmeye kaydır veya basılı tuttuğun tuşu bırakmadan önce sonraki tuşa basılı tut.",
+    "standingHint": "Sıçra düğmesini basılı tut. Son çömelmeden sonra bacaklar doğrulmaya başladığında bırak.",
     "driveHint": "Sıçra düğmesini basılı tut ve yeşilde bırak.",
     "pikeHint": "Kalkışta {shape} düğmesini basılı tut.",
     "openHint": "{shape} düğmesini yeşilde bırak.",

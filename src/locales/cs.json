@@ -2384,6 +2384,7 @@
     "title": "Trénink skoků do vody",
     "drive": "Odraz",
     "handoverHint": "Přesuňte prst na další tlačítko nebo podržte další klávesu, než pustíte tu stávající.",
+    "standingHint": "Držte Odraz a pusťte ho, jakmile se po posledním podřepu začnou natahovat kolena.",
     "driveHint": "Držte Odraz a pusťte v zelené zóně.",
     "pikeHint": "Při odrazu držte {shape}.",
     "openHint": "Pusťte {shape} v zelené zóně.",

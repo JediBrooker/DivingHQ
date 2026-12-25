@@ -55,16 +55,20 @@ const armstand = {
 
 // Keep the base fixed until the last contact. The platform never deflects.
 export function supportPlan(height, technique, code) {
-  if (height === 3 && code?.startsWith('4'))
-    return { walkTicks: 0, hurdle: 0, contact: 264, throwTicks: 28, driveLead: 28 }
-  if (code === '407C' && height === 10)
-    return { walkTicks: 0, hurdle: 0, contact: 232, throwTicks: 11, driveLead: 11 }
   if ((code === '307C' || code === '305B') && height === 3)
     return { walkTicks: 339, hurdle: 106, contact: 57, throwTicks: 22 }
   if (technique.armstand) return { walkTicks: 0, hurdle: 0, contact: 260, throwTicks: 44 }
   if (code === '109C' && height === 10) return { walkTicks: 213, hurdle: 58, contact: 19, throwTicks: 14 }
-  if (!technique.running)
-    return { walkTicks: 0, hurdle: 0, contact: height === 3 ? 264 : 232, throwTicks: height === 3 ? 25 : 21 }
+  if (!technique.running) {
+    // The final dip is deeper than the preparatory presses. Use the same
+    // knee keyframes as the renderer, independent of board deflection.
+    const plant = motionProfile(height, code).plant
+    const [bottom] = plant.reduce((a, b) => (b[3] >= a[3] ? b : a))
+    const contact = height === 3 ? 264 : 232
+    const inward = code.startsWith('4')
+    const throwTicks = height === 3 ? (inward ? 28 : 25) : inward ? 11 : 21
+    return { walkTicks: 0, hurdle: 0, contact, throwTicks, dipTick: contact + bottom }
+  }
   return height === 3
     ? { walkTicks: 339, contact: 71, hurdle: 92, throwTicks: 20 }
     : { walkTicks: 213, contact: 25, hurdle: 52, throwTicks: 14 }

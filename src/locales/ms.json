@@ -2384,6 +2384,7 @@
     "title": "Latihan terjun",
     "drive": "Tolakan",
     "handoverHint": "Luncurkan jari ke butang seterusnya atau tekan dan tahan kekunci seterusnya sebelum melepaskan kekunci semasa.",
+    "standingHint": "Tekan lama Tolakan. Lepaskan apabila kaki mula melurus selepas lutut dibengkokkan kali terakhir.",
     "driveHint": "Tekan lama Tolakan dan lepaskan di zon hijau.",
     "pikeHint": "Tekan lama {shape} semasa melonjak.",
     "openHint": "Lepaskan {shape} di zon hijau.",

@@ -124,10 +124,12 @@ const stage = computed(() => {
   }
   return 'drive'
 })
+const standing = computed(() => frame.value.plan.dipTick != null)
+const driveHint = computed(() => (standing.value ? t('game.standingHint') : t('game.driveHint')))
 const hint = computed(() => {
   const f = frame.value
   if (stage.value === 'entry') return t('game.entry')
-  if (stage.value === 'drive') return t('game.driveHint')
+  if (stage.value === 'drive') return driveHint.value
   if (stage.value === 'twist')
     return gameText(f.twisting && !waiting.value ? 'openHint' : 'pikeHint', t('game.twist'))
   return gameText(f.pressed && !waiting.value ? 'openHint' : holdShape.value)
@@ -169,6 +171,7 @@ function paint() {
     time,
     mode.value === 'replay' && closeUp.value,
     mode.value === 'replay' && orbit.value,
+    standing.value && !turn.value && !prefersReducedMotion.value && mode.value !== 'replay',
   )
 }
 // Competition checkpoints contain completed turns, never practice bests.
@@ -739,7 +742,7 @@ onBeforeUnmount(() => {
           <span class="step" v-if="index < steps.length">{{ index + 1 }}</span>
           {{ hint }}
         </div>
-        <div v-if="index < steps.length" class="meter" dir="ltr">
+        <div v-if="index < steps.length && !(standing && stage === 'drive')" class="meter" dir="ltr">
           <div class="fill" :style="{ width: progress * 100 + '%' }"></div>
           <div class="target" :class="{ narrow: index > 0 }"></div>
           <i :style="{ left: progress * 100 + '%' }"></i>
@@ -906,7 +909,7 @@ onBeforeUnmount(() => {
         <p>{{ code }} · {{ diveDescription(dive) }}</p>
         <p>{{ $t('game.handoverHint') }}</p>
         <div v-if="frame.armstand"><ChevronRight :size="18" />{{ $t('game.balance') }}<kbd>← →</kbd></div>
-        <div><ChevronRight :size="18" />{{ $t('game.driveHint') }}<kbd>Space</kbd></div>
+        <div><ChevronRight :size="18" />{{ driveHint }}<kbd>Space</kbd></div>
         <template v-for="action in steps.slice(1)" :key="action">
           <div v-for="key in [action === 'twist' ? 'pikeHint' : holdShape, 'openHint']" :key="key">
             <ChevronRight :size="18" /><span>{{ gameText(key, labels[action]) }}</span

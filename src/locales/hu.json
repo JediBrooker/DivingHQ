@@ -2384,6 +2384,7 @@
     "title": "Műugróedzés",
     "drive": "Elrugaszkodás",
     "handoverHint": "Csúsztasd az ujjad a következő gombra, vagy tartsd lenyomva a következő billentyűt, mielőtt felengeded a jelenlegit.",
+    "standingHint": "Tartsd lenyomva az Elrugaszkodást. Engedd el, amikor az utolsó térdhajlítás után a lábak nyúlni kezdenek.",
     "driveHint": "Tartsd lenyomva az Elrugaszkodást, majd engedd el a zöld sávban.",
     "pikeHint": "Elugráskor tartsd lenyomva a {shape}.",
     "openHint": "Engedd el a {shape} a zöld sávban.",

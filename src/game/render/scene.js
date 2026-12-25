@@ -139,7 +139,7 @@ export function createScene(canvas, seed) {
         resize()
       }
     },
-    draw(s, clock, closeUp, orbit = false) {
+    draw(s, clock, closeUp, orbit = false, standingView = false) {
       if (!width || !height) return
       const water = height * waterline
       const scale = Math.min(
@@ -173,6 +173,17 @@ export function createScene(canvas, seed) {
         const offset = (p, size) => Math.min(0, Math.max(size * (1 - zoom), size / 2 - p * zoom))
         ctx.translate(offset(x, width), Math.min(0, height / 2 - y * zoom))
         ctx.scale(zoom, zoom)
+      }
+      // Keep the lip fixed throughout a standing dip. A camera following
+      // the hips would hide the moment they change direction. Ease back
+      // to the full pool only once the feet have left the support.
+      if (standingView && !closeUp) {
+        const focus = 1 - smooth((s.tick - s.launchTick) / (0.58 * HZ))
+        const zoom = Math.max(1, Math.min(height * 0.14, width * 0.21) / scale)
+        const lip = water - scale * s.height
+        ctx.translate(edge * (1 - zoom) * focus, Math.min(0, height * 0.51 - lip * zoom) * focus)
+        const factor = 1 + (zoom - 1) * focus
+        ctx.scale(factor, factor)
       }
       ctx.drawImage(plate, 0, 0, width, height)
       if (closeUp) {

@@ -170,3 +170,39 @@ test('The vertical reach leads into a forward throw while the toes are still loa
     assert.ok(frames.slice(release, state.contactTick).every((f) => f.momentum === released.momentum))
   }
 })
+
+test('Standing launches reward the final knee bend and the first part of the push on either surface', async () => {
+  const { catalogue } = await import('../src/game/catalogue.js')
+  const { input } = await import('../src/game/physics.js')
+  for (const { height, code } of catalogue) {
+    const s = start(height, code)
+    if (s.running || s.armstand) continue
+    // Read what the player sees, independently of the timing calculation.
+    const bends = []
+    while (s.tick < s.launchTick) {
+      bends.push(-approachPose(s).legs[0][1])
+      step(s)
+    }
+    const dip = bends.indexOf(Math.max(...bends))
+    const label = height + ' m ' + code
+    function launch(at) {
+      const attempt = start(height, code)
+      while (attempt.tick < attempt.launchTick) {
+        if (attempt.tick === at) input(attempt, 'driveUp')
+        step(attempt)
+      }
+      return attempt
+    }
+    const best = launch(dip)
+    assert.equal(best.quality, 1, label)
+    for (const tick of [dip + 2, Math.floor((dip + s.launchTick) / 2)]) {
+      const rise = launch(tick)
+      assert.ok(bends[tick] < bends[dip])
+      assert.equal(rise.vy, best.vy, label)
+      assert.equal(rise.momentum, best.momentum, label)
+    }
+    for (const miss of [launch(dip - 28), launch(s.launchTick - 1), s]) {
+      assert.ok(miss.vy < best.vy && Math.abs(miss.momentum) < Math.abs(best.momentum), label)
+    }
+  }
+})

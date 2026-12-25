@@ -2384,6 +2384,7 @@
     "title": "Entraînement au plongeon",
     "drive": "Impulsion",
     "handoverHint": "Glissez le doigt jusqu’au bouton suivant ou maintenez la touche suivante enfoncée avant de relâcher la touche actuelle.",
+    "standingHint": "Maintenez Impulsion. Relâchez dès que les jambes se tendent après la dernière flexion.",
     "driveHint": "Maintenez Impulsion et relâchez dans le vert.",
     "pikeHint": "Maintenez {shape} à l’envol.",
     "openHint": "Relâchez {shape} dans le vert.",

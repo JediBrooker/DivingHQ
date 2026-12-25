@@ -2384,6 +2384,7 @@
     "title": "Diving practice",
     "drive": "Drive",
     "handoverHint": "Slide to the next button, or hold the next key before releasing the current one.",
+    "standingHint": "Hold Drive. Release as the legs push up from the final dip.",
     "driveHint": "Hold Drive and release in green.",
     "pikeHint": "Hold {shape} at take-off.",
     "openHint": "Release {shape} in green.",
