@@ -182,7 +182,13 @@ The game uses 24 preliminary starters as a design choice. The standalone final u
 
 The signal follows the dive announcement by 750 ms. The game issues a delay warning after 30 seconds of visible waiting. The additional minute follows Article 8.5.5. The change window uses elapsed time from the stage’s final result, including time away from the game. The first submitted list remains available if an edit expires.
 
-Checkpoints contain the seed, submitted lists, stage order, scores in hundredths, earlier stages, and the input sequence for an interrupted armstand awaiting restart. The next turn follows from the number of completed scores. On reload, reconstruct the draw and qualification to verify the saved stage and discard incompatible data. Reopen the trophy to continue. A new draw replaces the previous local event.
+Checkpoints contain the seed, submitted lists, stage order, scores in hundredths, earlier stages, and any pending armstand restart. During the final, they also hold the replay version and the player’s input sequence for each round. The next turn follows from the number of completed scores. On reload, reconstruct the draw and qualification to verify the saved stage and discard incompatible data. Reopen the trophy to continue. A new draw replaces the previous local event.
+
+## Arcade high scores
+
+Both final formats use the same four boards. A user chooses an ordered list or loads a saved list before the draw. Each event shows up to ten three-letter tags ranked by best final total. Ties share a rank, with tags ordered alphabetically. Tags are public and shared across devices. Players can use the board without a DivingHQ account.
+
+On an explicit submission, the server validates the event and list, replays the player’s inputs with the same physics and referee checks, and compares the total in integer hundredths. A pending restart cannot count as a completed dive. Only the highest verified total per event and tag persists. This check catches edited totals. It cannot distinguish a person’s inputs from a script that generates valid inputs.
 
 ## Checkable results
 

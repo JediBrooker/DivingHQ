@@ -27,12 +27,20 @@ The practice scorecard shows seven simulated marks, referee decisions, the DD ca
 
 ## Play a competition
 
-Select the trophy, choose an event, and pick **Final only** or **Full event**. The shortcut draws a simulated semi-final ranking for 12 finalists. The full event starts with 24 divers. Edit the list for each stage before starting the draw.
+Select **Compete** (the trophy), choose an event, and pick **Final only** or **Full event**. Select the five women’s or six men’s dives in round order, or choose **Use saved list** to load your practice list or the event preset. Use the arrows to reorder them. The draw unlocks when the list is valid. A standalone final has 12 divers. The full event starts with 24 divers and requires a list for each stage. Loading the saved list in a full event fills the unconfirmed stages and preserves lists you have already confirmed.
 
 - **Watch** shows the next rival. **Skip ahead** runs the same dives until your turn or the end of the stage. Select a name to inspect the individual dive scores.
 - Select **Dive**, wait for **Go**, and use the same controls as in practice. Competition runs at normal speed without the timing guides. Once a dive is scored, **Standings** returns you to the field. A referee restart is the only way to repeat an attempt.
 - The margin compares your total with the rival at the cut, or with third and first place in a final. It can change with each result. Ties at the cut advance. After qualifying, edit the next list within the 30-minute window or continue with your submitted list. Points reset when the next stage starts.
 - Open the trophy again to resume after a refresh. This device saves one event at a time between turns when browser storage is available. Starting a new draw replaces that checkpoint. The game never submits a result to a live meet.
+
+### High scores
+
+Open **Compete → High scores** to see the top ten for each event. After a final, select **Post score** in the standings, enter three letters, and submit. Each tag is shared by anyone who chooses those letters. Only an improvement replaces its best total for the event. Ties share a place.
+
+The game saves the player’s final inputs between turns. A post sends the tag, event, dive list, replay version, timed inputs, and total. The server replays the dives and checks the total. It stores the event, tag, and best total only. Until a new draw starts, a failed upload can be retried from the same final. Older checkpoints without the full input history can still finish locally.
+
+The standalone preview uses a separate SQLite file under `node_modules/.cache`. The hosted board uses PostgreSQL migration 111. The game switch controls access to both read and write routes on the website.
 
 ## The moment to build towards
 
@@ -66,7 +74,7 @@ These are planning estimates for one game developer with part-time character ani
 - Apply [Part Four of the repo’s February 2026 World Aquatics regulations](../../2026-02-18_World-Aquatics_CR-Final.pdf#page=123). Use the linked spec for exact articles, movements, and numerical fixtures. Version the rules, catalogue, and simulation in every replay.
 - Individual 3 m springboard and 10 m platform only. Women perform five dives from five groups. Men perform six from six on platform and six across five on springboard. No repeated dive number within a stage.
 - Use elite competition dives from the first attempt. Teach through slow motion and repeatable practice. Competition runs in real time with assistance switched off after the signal.
-- Keep fictional divers, games, and results local and separate from real meets. No account required, score API writes, real identities, Socket.IO game events, or public leaderboards. Use original art.
+- Keep the simulated competition separate from real meets. Only an explicit high-score post sends a game result. Keep practice, fictional opponents, and live meet data off the game board. Use original art.
 - Keep routes and navigation off by default. Follow [DivingHQ’s design system](../../design-system.md), translate each new string, and support both touch and keyboard from Phase 2.
 
 ## Review focus

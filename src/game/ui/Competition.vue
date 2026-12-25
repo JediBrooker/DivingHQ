@@ -4,6 +4,8 @@
 import { computed, ref, nextTick, onUnmounted } from 'vue'
 import {
   ArrowRight,
+  ChartNoAxesColumn,
+  Check,
   ChevronRight,
   FastForward,
   Flag,
@@ -33,6 +35,9 @@ import {
   table,
 } from '../competition.js'
 import ListBuilder from './ListBuilder.vue'
+import DiveOrder from './DiveOrder.vue'
+import HighScores from './HighScores.vue'
+import { finalEntry } from '../highScores.js'
 
 const props = defineProps({ initial: String, saved: Object, noSave: Boolean })
 const meet = defineModel()
@@ -44,6 +49,32 @@ const ordered = ref(!meet.value?.scores.length)
 const editing = ref('')
 const editor = ref()
 const selection = ref({})
+const board = ref(false)
+const entry = computed(() => meet.value && finalEntry(meet.value))
+const selected = computed(() => events[event.value])
+const schedule = computed(() => (format.value === 'full' ? stages : ['final']))
+const rounds = computed(() => selected.value.preset.length)
+const finalList = computed({
+  get: () => selection.value[event.value + 'final'] ?? Array(rounds.value).fill(''),
+  set: (list) => {
+    selection.value[event.value + 'final'] = list
+  },
+})
+const confirmed = (s) => {
+  const codes = selection.value[event.value + s]
+  return codes && validateList(event.value, codes).valid
+}
+const ready = computed(() => schedule.value.every(confirmed))
+function useList() {
+  for (const s of schedule.value) {
+    if (format.value === 'final' || !confirmed(s))
+      selection.value[event.value + s] = [...props.saved[event.value]]
+  }
+}
+function posted(tag) {
+  meet.value.posted = tag
+  emit('save')
+}
 const busy = ref(false)
 const now = ref(Date.now())
 const timer = setInterval(() => (now.value = Date.now()), 1000)
@@ -57,9 +88,7 @@ const titles = computed(() => ({
   semi: uiText('Semi-Final'),
   final: uiText('Final'),
 }))
-const schedule = computed(() => (format.value === 'full' ? stages : ['final']))
-const proposed = (s) => selection.value[event.value + s] ?? props.saved[event.value]
-const selected = computed(() => events[event.value])
+const proposed = (s) => (confirmed(s) ? selection.value[event.value + s] : props.saved[event.value])
 const turn = computed(() => currentTurn(meet.value))
 const outcome = computed(() => status(meet.value))
 const sorted = computed(() => table(meet.value))
@@ -86,6 +115,7 @@ function resumeEvent() {
   setup.value = false
 }
 function start() {
+  if (!ready.value) return
   const lists = Object.fromEntries(schedule.value.map((s) => [s, proposed(s)]))
   meet.value = createCompetition(event.value, format.value, lists)
   setup.value = false
@@ -136,7 +166,17 @@ async function skip() {
 </script>
 
 <template>
-  <div v-if="editing">
+  <HighScores
+    v-if="board"
+    :initial="event"
+    :entry="entry"
+    :final-event="meet?.event"
+    :posted="meet?.posted"
+    @posted="posted"
+    @back="board = false"
+    @close="emit('close')"
+  />
+  <div v-else-if="editing">
     <div class="edit-title">
       {{ titles[editing] }} · {{ selected.height }} m
       <span v-if="locked" role="alert"> · {{ $msg('dive list locked') }} · WA 6.7.3</span>
@@ -152,6 +192,14 @@ async function skip() {
         >
         <h2><Trophy :size="22" />{{ setup ? $msg('Competition') : titles[meet.stage] }}</h2>
       </div>
+      <button
+        class="btn btn-ghost scores-link"
+        :disabled="busy"
+        data-testid="high-scores"
+        @click="board = true"
+      >
+        <ChartNoAxesColumn :size="17" />{{ $t('game.highScores') }}
+      </button>
       <button
         class="btn btn-ghost close"
         :aria-label="$t('common.close')"
@@ -189,7 +237,14 @@ async function skip() {
         </button>
       </div>
       <p>{{ $t('game.contestRules') }}</p>
-      <div class="lists">
+      <div class="order-title">
+        <b>{{ $msg('Dive lists') }} · {{ $t('coach.dive_lists.rounds_count', { n: rounds }) }}</b>
+        <button class="btn btn-ghost" data-testid="use-list" @click="useList">
+          {{ $t('game.useList') }}
+        </button>
+      </div>
+      <DiveOrder v-if="format === 'final'" v-model="finalList" :event="event" compact />
+      <div v-else class="lists">
         <button
           v-for="s in schedule"
           :key="s"
@@ -197,6 +252,7 @@ async function skip() {
           @click="edit(s)"
           :aria-label="$msg('Edit dive list') + ' · ' + titles[s]"
         >
+          <Check v-if="confirmed(s)" :size="16" />
           <span
             ><b>{{ titles[s] }}</b
             ><span class="codes" dir="ltr">{{ proposed(s).join(' · ') }}</span></span
@@ -206,14 +262,10 @@ async function skip() {
         </button>
       </div>
       <footer>
-        <button
-          v-if="meet"
-          class="btn btn-ghost"
-          @click="resumeEvent"
-        >
+        <button v-if="meet" class="btn btn-ghost" @click="resumeEvent">
           {{ $msg('Cancel') }}
         </button>
-        <button class="btn btn-primary" data-testid="start-event" @click="start">
+        <button class="btn btn-primary" data-testid="start-event" :disabled="!ready" @click="start">
           {{ $msg('Start the draw') }}<ArrowRight :size="18" />
         </button>
       </footer>
@@ -249,6 +301,14 @@ async function skip() {
           </div>
         </template>
       </div>
+      <button
+        v-if="entry && !meet.posted"
+        class="btn btn-primary"
+        data-testid="post-final"
+        @click="board = true"
+      >
+        <Trophy :size="17" />{{ $t('game.postScore') }} · {{ points(entry.total) }}
+      </button>
       <div class="next" v-if="turn">
         <div>
           <b>{{ name(turn.id) }} · {{ turn.code }} · DD {{ nextDive.dd.toFixed(1) }}</b
@@ -359,6 +419,7 @@ async function skip() {
   flex-shrink: 0;
 }
 header,
+.order-title,
 footer,
 h2,
 .tabs,
@@ -397,6 +458,23 @@ button:focus-visible {
 button:disabled {
   cursor: default;
   opacity: 0.55;
+}
+.scores-link {
+  margin-inline-start: auto;
+  color: var(--accent);
+}
+header > div {
+  min-width: 0;
+}
+header small,
+.scores-link {
+  overflow-wrap: anywhere;
+}
+.order-title {
+  gap: 6px;
+}
+.order-title b {
+  font-size: 15px;
 }
 .close {
   flex: none;
@@ -600,6 +678,31 @@ footer .btn-primary {
   flex: 1;
 }
 @media (max-width: 560px) {
+  .scores-link svg,
+  header h2 svg {
+    display: none;
+  }
+  header {
+    gap: 5px;
+  }
+  .scores-link {
+    max-width: 36%;
+  }
+  .order-title button {
+    max-width: 49%;
+    overflow-wrap: anywhere;
+  }
+  .order-title b,
+  .formats,
+  .events {
+    overflow-wrap: anywhere;
+  }
+  .order-title b {
+    font-size: 14px;
+  }
+  .formats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   h2 {
     font-size: 18px;
     gap: 6px;
