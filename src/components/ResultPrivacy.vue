@@ -103,6 +103,7 @@ function close(item, outcome) {
   </div>
   <div v-else class="choices">
     <p>{{ $msg('Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.') }}</p>
+    <p>{{ $msg('Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.') }}</p>
     <p>{{ $msg('Safety blocks and withdrawals still apply. People may have saved copies.') }}</p>
     <section v-for="person in rows.people" :key="person.id" class="card-inset" :aria-labelledby="'subject-' + person.id">
       <strong :id="'subject-' + person.id">{{ person.full_name }}</strong>

@@ -333,9 +333,9 @@ When you click **Invite** in the Federations modal, every org_admin in the invit
 
 ### Country medal table
 
-Once any event in the meet has finalised with ≥2 distinct countries on the standings, the public recap automatically grows an Olympic-style country medal table card alongside the per-diver leaderboard — sorted by gold count, then silver, then bronze. Spectators see who topped the federation count without you doing anything extra.
+The event recap groups medals by the meet’s representation setting, even if only one group competed. Each pair or team counts once. The table ranks groups by gold, then silver, then bronze.
 
-The table groups by whatever the chips next to each diver show, so it follows the meet's **Divers represent** setting. A national championship set to states gets a state medal table (called a province or home-nation table where that's what the country uses), a club meet gets a club medal table, and the heading says which. Team events count too: each team sits under the state, club or country its divers share.
+Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.
 
 ### Continental records
 

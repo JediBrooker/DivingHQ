@@ -2210,7 +2210,6 @@
   "On the standings, recap and results PDF a team's row gets the same kind of chip its divers would. It follows the meet's": "在积分榜、回顾和成绩 PDF 中，队伍的行会显示与其选手相同类型的标签。它遵循本次比赛的",
   "On your account": "在你的账户上",
   "Once a claim is approved, the body's administrators become the federation admins (for a country) or region admins (for a state or region) described above. For a country, that means they can see and manage the accounts of members of every club in that country, including names, usernames, email addresses, clubs, roles and competition entries, and they can approve role requests and appoint club admins. For a region, it's the same for the clubs in that region. Club admins keep seeing their own members as before.": "一旦申请获批，该机构管理员将成为上述所述的联合会管理员（国家）或地区管理员（州或地区）。对于国家，这意味着他们可以查看和管理该国每个俱乐部成员的账户，包括姓名、用户名、电子邮件地址、俱乐部、角色和参赛报名，并可审批角色申请和任命俱乐部管理员。对于地区，则对该地区内的俱乐部执行相同权限。俱乐部管理员仍然按原样查看自己的成员。",
-  "Once any event in the meet has finalised with ≥2 distinct countries on the standings, the public recap automatically grows an Olympic-style country medal table card alongside the per-diver leaderboard — sorted by gold count, then silver, then bronze. Spectators see who topped the federation count without you doing anything extra.": "一旦本次比赛中任一项目完成结算，且成绩榜上出现至少 2 个不同国家，公开回顾页会自动在个人排行榜旁增加一张奥运风格的国家奖牌榜卡片——按金牌数排序，其次银牌、再铜牌。观众无需额外操作即可看到哪个协会奖牌数领先。",
   "Once invited, divers from those federations can:": "受邀请后，这些协会的运动员可以：",
   "Once linked, a": "一旦关联，",
   "Once submitted, your name appears in the event's roster on the operator's Control Room. You can re-submit any time before the event goes Live (or before": "提交后，你的姓名会出现在操作员 Control Room 中该项目的报名名单里。在项目进入 Live 之前（或在",
@@ -3312,7 +3311,6 @@
   "The switcher is a flag-prefixed dropdown. Tap the flag, pick a language, the entire app re-renders into the new locale immediately — no reload required.": "切换器是带旗帜前缀的下拉菜单。点旗帜，选择一种语言，整个应用会立即重新渲染为新语言——无需重新加载。",
   "The system admin (set via": "系统管理员（通过",
   "The system was designed for exactly this situation. Score normally and let the outbox handle the rest.": "系统正是为这种情况设计的。按正常流程评分，其余交给发件箱处理。",
-  "The table groups by whatever the chips next to each diver show, so it follows the meet's": "该表按每位运动员旁的徽标所示内容分组，因此它会跟随本次比赛的",
   "The target org's admin approves the incoming transfer.": "目标机构的管理员批准转入。",
   "The timeline lays out the day vertically with": "时间线将一天按纵向展开，带有",
   "The top of the dashboard has a": "仪表盘顶部有一个",
@@ -4509,7 +4507,6 @@
   "set, the": "的赛事时，",
   "setting), only one chip renders, since the second would be a duplicate. If they really come from different places, check each diver's club and country on their profile: what a diver represents is taken from their account at the moment they're entered in the event.": "设置），只会显示一个标签，因为第二个会重复。如果他们确实来自不同地方，请检查各自资料中的俱乐部和国家：运动员代表的信息取自其报名时的账户资料。",
   "setting, on the meet's": "设置，在比赛的",
-  "setting. A national championship set to states gets a state medal table (called a province or home-nation table where that's what the country uses), a club meet gets a club medal table, and the heading says which. Team events count too: each team sits under the state, club or country its divers share.": "设置。国家锦标赛会生成州奖牌榜（在该国使用省或本国称谓时则称为省或本国奖牌榜），俱乐部比赛会生成俱乐部奖牌榜，标题会注明是哪一种。团体项目也计入：每个队伍都归在其跳水选手所属的州、俱乐部或国家名下。",
   "setting: if every diver on the team is from one state (or one club, in a club meet) the team shows that code, and a team mixing states or clubs shows its country. The team's short code sits underneath. It's worked out from who the divers were when they were entered, so a diver moving club later doesn't change an old result.": "设置：如果队伍中的每位选手都来自同一州（或在俱乐部赛中来自同一俱乐部），队伍就显示该代码；若队伍混合了多个州或俱乐部，则显示其国家。队伍短代码显示在下方。它是根据选手报名时所属身份计算的，因此选手之后转会不会改变旧成绩。",
   "shape": "结构",
   "show the placeholder \"Tap to select a 3m dive…\" and the picker filters to that height when opened.": "会显示占位符“点按选择一个 3m 跳水…”，并在打开选择器时按该高度筛选。",
@@ -5105,5 +5102,7 @@
   "Only the person who hid the name or the adult diver can restore it.": "只有隐藏姓名的人或已成年的运动员本人才能恢复显示姓名。",
   "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "此设置会一直保留，直到您更改为止。记分牌不会提供儿童个人资料的链接。如果无法确认运动员的年龄，我们会隐藏其姓名和所属俱乐部。",
   "Earlier events": "以往比赛",
-  "Privacy and public results": "隐私和公开结果"
+  "Privacy and public results": "隐私和公开结果",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "即使隐藏姓名，奖牌仍会计入所代表的国家、州或俱乐部的奖牌总数。参赛人数较少时，这些信息可能让人认出选手。",
+  "The event recap groups medals by the meet’s representation setting, even if only one group competed. Each pair or team counts once. The table ranks groups by gold, then silver, then bronze.": "项目总结会按赛事设置的代表单位统计奖牌，即使只有一个单位参赛也是如此。每对组合或每支队伍只计算一次。奖牌榜依次按金牌、银牌和铜牌数量排名。"
 }

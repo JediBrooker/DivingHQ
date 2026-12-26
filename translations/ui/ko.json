@@ -2371,5 +2371,6 @@
   "Hide name in past results": "지난 결과에서 이름 숨기기",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "18세 미만 선수와 계정에 연결된 성인 보호자는 종료된 모든 경기의 이름을 경기별 코드로 바꿀 수 있습니다. 실시간 점수판에는 영향을 주지 않습니다.",
   "Only the person who hid the name or the adult diver can restore it.": "이름을 숨긴 사람이나 성인이 된 선수 본인만 이름을 다시 표시할 수 있습니다.",
-  "Restore names where permitted?": "허용된 이름을 다시 표시할까요?"
+  "Restore names where permitted?": "허용된 이름을 다시 표시할까요?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "이름을 숨겨도 메달은 국가, 주 또는 클럽의 메달 수에 포함됩니다. 참가자가 적은 종목에서는 이를 통해 선수가 누구인지 짐작할 수 있습니다."
 }

@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Piilota nimi aiemmista tuloksista",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Alle 18-vuotiaat ja heidän tiliinsä liitetyt täysi-ikäiset huoltajat voivat korvata nimet koodeilla kaikissa päättyneissä kilpailuissa. Tämä ei vaikuta reaaliaikaiseen tulostauluun.",
   "Only the person who hid the name or the adult diver can restore it.": "Vain nimen piilottanut henkilö tai täysi-ikäinen uimahyppääjä itse voi palauttaa nimen.",
-  "Restore names where permitted?": "Palautetaanko nimet, jos se on sallittua?"
+  "Restore names where permitted?": "Palautetaanko nimet, jos se on sallittua?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "Vaikka nimi on piilotettu, mitalit lasketaan edelleen maan, osavaltion tai seuran mitalimäärään. Pienissä kilpailuissa tämä voi helpottaa uimahyppääjän tunnistamista."
 }

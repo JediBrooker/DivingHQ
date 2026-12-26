@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Skjul navnet i tidligere resultater",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Personer under 18 år og tilknyttede voksne foresatte kan erstatte navn med koder i alle avsluttede øvelser. Direktetavlen endres ikke.",
   "Only the person who hid the name or the adult diver can restore it.": "Bare den som skjulte navnet eller den myndige stuperen kan vise det igjen.",
-  "Restore names where permitted?": "Vis navn igjen der det er tillatt?"
+  "Restore names where permitted?": "Vis navn igjen der det er tillatt?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "Selv om navnet er skjult, teller medaljene fortsatt for landet, delstaten eller klubben. I øvelser med få deltakere kan dette gjøre det lettere å kjenne igjen en stuper."
 }

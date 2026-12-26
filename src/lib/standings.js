@@ -1,11 +1,9 @@
 // Places in a standings list, with ties shared.
 //
 // WA Art 4.1.5: divers on the same total share the place, and the next
-// place skips (1, 1, 3). /api/scoreboard already sends `rank` from
-// RANK(); the recap's archive standings don't. Numbering by list position
-// instead, as the Control Room's standings, the scoreboard's "Currently
-// Nth" / catch-up and the recap badges did, put two tied divers at 1st and
-// 2nd right next to a standings panel showing them both 1st.
+// place skips (1, 1, 3). Live and archive standings both send `rank` from
+// RANK(). Using list positions for the recap badges would give two
+// tied divers different places beside a standings panel showing the tie.
 //
 // Plain JS so node:test can import it.
 

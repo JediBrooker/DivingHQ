@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Sembunyikan nama pada hasil sebelumnya",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Atlet di bawah 18 tahun dan wali dewasa yang terhubung dapat mengganti nama dengan kode di semua nomor yang telah selesai. Skor langsung tidak terpengaruh.",
   "Only the person who hid the name or the adult diver can restore it.": "Hanya orang yang menyembunyikan nama atau atlet yang sudah dewasa yang dapat menampilkannya kembali.",
-  "Restore names where permitted?": "Tampilkan kembali nama jika diizinkan?"
+  "Restore names where permitted?": "Tampilkan kembali nama jika diizinkan?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "Meski nama disembunyikan, medali tetap masuk dalam perolehan negara, negara bagian, atau klub. Dalam nomor dengan sedikit peserta, hal ini dapat memudahkan orang mengenali atlet loncat indah."
 }

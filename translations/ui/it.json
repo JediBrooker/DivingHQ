@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Nascondi il nome nei risultati passati",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "I minori di 18 anni e i tutori adulti collegati possono sostituire i nomi con codici per tutte le gare concluse. Il tabellone in diretta non cambia.",
   "Only the person who hid the name or the adult diver can restore it.": "Solo chi ha nascosto il nome o l’atleta maggiorenne può ripristinarlo.",
-  "Restore names where permitted?": "Ripristinare i nomi dove consentito?"
+  "Restore names where permitted?": "Ripristinare i nomi dove consentito?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "Anche quando il nome è nascosto, le medaglie contano per il Paese, lo Stato o la società. Nelle gare con pochi partecipanti questo può rendere più facile riconoscere chi si è tuffato."
 }

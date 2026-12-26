@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Geçmiş sonuçlarda adı gizle",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "18 yaşından küçükler ve hesaplarına bağlı yetişkin veliler, tamamlanmış tüm yarışmalarda adları kodlarla değiştirebilir. Canlı skorlar etkilenmez.",
   "Only the person who hid the name or the adult diver can restore it.": "Adı yalnızca gizleyen kişi veya reşit sporcu geri getirebilir.",
-  "Restore names where permitted?": "İzin verilen adlar yeniden gösterilsin mi?"
+  "Restore names where permitted?": "İzin verilen adlar yeniden gösterilsin mi?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "İsim gizlense de madalyalar ülkenin, eyaletin veya kulübün toplamına dâhil edilir. Katılımcı sayısının az olduğu yarışmalarda bu bilgi sporcunun tanınmasını kolaylaştırabilir."
 }

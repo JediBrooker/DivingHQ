@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Itago ang pangalan sa mga nakaraang resulta",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Maaaring palitan ng mga wala pang 18 taong gulang at ng kanilang nakaugnay na nasa hustong gulang na tagapag-alaga ang mga pangalan ng mga code sa lahat ng natapos na laban. Hindi apektado ang live na iskor.",
   "Only the person who hid the name or the adult diver can restore it.": "Ang nagtago ng pangalan o ang atletang nasa hustong gulang lamang ang maaaring magbalik nito.",
-  "Restore names where permitted?": "Ibalik ang mga pangalan kung pinapayagan?"
+  "Restore names where permitted?": "Ibalik ang mga pangalan kung pinapayagan?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "Kahit nakatago ang pangalan, kasama pa rin ang mga medalya sa kabuuang bilang ng bansa, estado, o club. Sa mga laban na kakaunti ang kalahok, maaaring mas madaling makilala ang diver dahil dito."
 }

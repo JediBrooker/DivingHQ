@@ -866,6 +866,7 @@
  *
  * @property {ArchiveEventMeta} event
  * @property {StandingsRow[]}   standings  With rank; no public_id / is_tied_on_total here.
+ * @property {{code: string, gold: number, silver: number, bronze: number}[]} medal_table  Completed event totals by representation.
  * @property {Object[]}         dives
  * @property {ScoreboardPanelRow[]} panel
  * @property {ScoreboardRecordMark[]} records  Records this event's dives currently hold.
