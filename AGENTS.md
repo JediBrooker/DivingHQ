@@ -812,7 +812,8 @@ DB_DATABASE=divinghq_test \
   JWT_SECRET=local-test-secret-do-not-use-in-prod-aaaaa \
   npm test
 
-# 3. End-to-end (Playwright + Chromium). Boots its own server
+# 3. Pull requests and main run all Playwright projects (Chromium,
+#    Firefox, mobile Chrome, and mobile Safari). Playwright boots its own server
 #    on :3097 via webServer config; reuses if one's already
 #    running. RATE_LIMIT_DISABLED=true is REQUIRED — the e2e
 #    suite hits auth from 127.0.0.1 enough times to trip the
