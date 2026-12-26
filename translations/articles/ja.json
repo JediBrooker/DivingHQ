@@ -2210,7 +2210,6 @@
   "On the standings, recap and results PDF a team's row gets the same kind of chip its divers would. It follows the meet's": "順位表、要約、結果PDFでは、チームの行にダイバーと同じ種類のチップが付きます。これは大会の",
   "On your account": "アカウントでは",
   "Once a claim is approved, the body's administrators become the federation admins (for a country) or region admins (for a state or region) described above. For a country, that means they can see and manage the accounts of members of every club in that country, including names, usernames, email addresses, clubs, roles and competition entries, and they can approve role requests and appoint club admins. For a region, it's the same for the clubs in that region. Club admins keep seeing their own members as before.": "クレームが承認されると、その団体の管理者は、上記の国の連盟管理者（国の場合）または地域管理者（州または地域の場合）になります。国の場合、その国のすべてのクラブ会員のアカウント、つまり名前、ユーザー名、メールアドレス、クラブ、役割、競技エントリーを閲覧・管理でき、役割申請の承認やクラブ管理者の任命も行えます。地域の場合は、その地域のクラブについて同様です。クラブ管理者はこれまでどおり自クラブの会員を閲覧できます。",
-  "Once any event in the meet has finalised with ≥2 distinct countries on the standings, the public recap automatically grows an Olympic-style country medal table card alongside the per-diver leaderboard — sorted by gold count, then silver, then bronze. Spectators see who topped the federation count without you doing anything extra.": "大会内のいずれかのイベントが finalised され、順位表に異なる2か国以上が含まれると、公開リキャップにオリンピック形式の国別メダル表カードが diver 別リーダーボードと並んで自動表示されます。金メダル数、次に銀、次に銅の順で並びます。観客は、追加作業なしでどの連盟が最多かを確認できます。",
   "Once invited, divers from those federations can:": "招待後、その連盟の diver は次のことができます:",
   "Once linked, a": "リンクされると、",
   "Once submitted, your name appears in the event's roster on the operator's Control Room. You can re-submit any time before the event goes Live (or before": "送信後、あなたの名前は運営者のControl Roomにあるイベントのロースターに表示されます。イベントがLiveになる前（または",
@@ -3312,7 +3311,6 @@
   "The switcher is a flag-prefixed dropdown. Tap the flag, pick a language, the entire app re-renders into the new locale immediately — no reload required.": "表示されます。切り替えは国旗付きのドロップダウンです。国旗をタップして言語を選ぶと、アプリ全体がすぐに新しいロケールで再描画されます。再読み込みは不要です。",
   "The system admin (set via": "システム管理者（",
   "The system was designed for exactly this situation. Score normally and let the outbox handle the rest.": "このシステムはまさにこの状況のために設計されています。通常どおり採点し、残りは送信トレイに任せてください。",
-  "The table groups by whatever the chips next to each diver show, so it follows the meet's": "この表は各 diver の横に表示されるチップに基づいてまとめられるため、大会の",
   "The target org's admin approves the incoming transfer.": "現在の組織の管理者が、出向く移籍を承認します。",
   "The timeline lays out the day vertically with": "タイムラインは、1日を縦方向に表示し、",
   "The top of the dashboard has a": "ダッシュボード上部に",
@@ -4509,7 +4507,6 @@
   "set, the": "を設定したイベントを開くと、",
   "setting), only one chip renders, since the second would be a duplicate. If they really come from different places, check each diver's club and country on their profile: what a diver represents is taken from their account at the moment they're entered in the event.": "設定に応じて同じ州やクラブ）を代表している場合、2つ目は重複になるため1つしか表示されません。本当に別の所属なら、各選手のプロフィールでクラブと国を確認してください。種目登録時点のアカウント情報が、その選手の代表所属として使われます。",
   "setting, on the meet's": "設定で、Meet Managerの大会の",
-  "setting. A national championship set to states gets a state medal table (called a province or home-nation table where that's what the country uses), a club meet gets a club medal table, and the heading says which. Team events count too: each team sits under the state, club or country its divers share.": "設定。州選手権として設定された大会は州メダル表（国によっては州表や本土表と呼ばれる）を使い、クラブ大会はクラブメダル表を使います。見出しにはどれを使うかが表示されます。チーム種目も同様で、各チームは所属ダイバーの州、クラブ、または国の下に配置されます。",
   "setting: if every diver on the team is from one state (or one club, in a club meet) the team shows that code, and a team mixing states or clubs shows its country. The team's short code sits underneath. It's worked out from who the divers were when they were entered, so a diver moving club later doesn't change an old result.": "に従います：チームの全ダイバーが1つの州（またはクラブ大会なら1つのクラブ）所属なら、そのコードが表示され、州やクラブが混在するチームでは国名が表示されます。チームの短縮コードはその下に表示されます。これは、エントリー時点のダイバー情報から算出されるため、後でクラブを移っても過去の結果は変わりません。",
   "shape": "形",
   "show the placeholder \"Tap to select a 3m dive…\" and the picker filters to that height when opened.": "では、プレースホルダーに「3mの飛び込みをタップして選択…」と表示され、開くとその高さにフィルタされます。",
@@ -5105,5 +5102,7 @@
   "Only the person who hid the name or the adult diver can restore it.": "氏名を再表示できるのは、非表示にした人か成人した選手本人だけです。",
   "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "この設定は変更するまで有効です。スコアボードに子どものプロフィールへのリンクが表示されることはありません。選手の年齢が不明な場合は、氏名と所属クラブを非表示にします。",
   "Earlier events": "以前の種目",
-  "Privacy and public results": "プライバシーと公開結果"
+  "Privacy and public results": "プライバシーと公開結果",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "氏名を非表示にしても、メダルは国、州、またはクラブの獲得数に含まれます。参加者の少ない種目では、これが選手を特定する手がかりになることがあります。",
+  "The event recap groups medals by the meet’s representation setting, even if only one group competed. Each pair or team counts once. The table ranks groups by gold, then silver, then bronze.": "種目の結果画面では、参加グループが1つだけでも、大会の代表区分の設定に従ってメダルを集計します。ペアやチームはそれぞれ1組として数えます。金、銀、銅の順にメダル数を比べて順位を決めます。"
 }

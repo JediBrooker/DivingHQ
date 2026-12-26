@@ -472,11 +472,7 @@ const divesByDiver = computed(() => {
     })
 })
 
-// Heading for the medal table below. It groups by whatever the chips
-// show (country, state or club code, per the meet's represent_as), so it
-// should say which. A state championship gets a state table, named the
-// way its country names its regions (province in Canada, home nation in
-// the UK).
+// The heading follows the meet's representation and local name for a region.
 const REGION_LABELS = ['state', 'province', 'home_nation', 'region']
 const medalTableHeading = computed(() => {
   const ev = archiveResults.value?.event || {}
@@ -490,44 +486,8 @@ const medalTableHeading = computed(() => {
   return { title: t('scoreboard.medal_title_country'), column: t('scoreboard.medal_col_country') }
 })
 
-// Medal table: counts gold/silver/bronze per country_code from the
-// archive standings (team rows included since migration 095). Only
-// renders when at least two distinct codes appear, the sign of an
-// international meet or a state / club meet with more than one state or
-// club in it. Sort by gold desc, silver desc, bronze desc, then total
-// desc as tiebreaker, matches how WA + Olympics rank countries.
-const countryMedalTable = computed(() => {
-  if (!archiveResults.value) return null
-  const standings = archiveResults.value.standings || []
-  if (!standings.length) return null
-  // Derive rank from the totals, the archive endpoint returns standings
-  // already sorted by total descending but doesn't include a rank
-  // column. Without this the medal table was rendering 0/0/0 for
-  // every country because s.rank was always undefined. Tied totals
-  // share a rank (World Aquatics practice: both divers on the same
-  // total get gold), and subsequent ranks skip by the size of the
-  // tied group (1, 1, 3). See src/lib/standings.js.
-  const places = sharedRanks(standings)
-  const byCountry = new Map()
-  for (let i = 0; i < standings.length; i++) {
-    const s = standings[i]
-    const total = parseFloat(s.total) || 0
-    const rank = places[i]
-    const code = s.country_code || '—'
-    if (!byCountry.has(code)) {
-      byCountry.set(code, { code, gold: 0, silver: 0, bronze: 0, total_pts: 0 });
-    }
-    const row = byCountry.get(code)
-    if (rank === 1) row.gold   += 1
-    if (rank === 2) row.silver += 1
-    if (rank === 3) row.bronze += 1
-    row.total_pts += total
-  }
-  if (byCountry.size < 2) return null
-  return [...byCountry.values()].sort((a, b) =>
-    b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze || b.total_pts - a.total_pts
-  )
-})
+// Only the server can count a hidden diver's medal for the right group.
+const medalTable = computed(() => archiveResults.value?.medal_table ?? [])
 
 const eventStats = computed(() => {
   if (!archiveResults.value) return null
@@ -1945,11 +1905,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Medal table: only when 2+ distinct codes appeared on the
-             standings (an international meet, or a state / club meet
-             with more than one state or club in it). Gold/silver/bronze
-             per code, sorted Olympic-style, headed by what the codes are. -->
-        <div v-if="countryMedalTable" class="recap-card medal-card">
+        <div v-if="medalTable.length" class="recap-card medal-card">
           <div class="col-head">
             <span>{{ medalTableHeading.title }}</span>
           </div>
@@ -1963,7 +1919,7 @@ onMounted(async () => {
                 <div class="medal-cell medal-bronze-head">🥉</div>
               </div>
               <div
-                v-for="(row, i) in countryMedalTable"
+                v-for="(row, i) in medalTable"
                 :key="row.code"
                 class="medal-row"
               >

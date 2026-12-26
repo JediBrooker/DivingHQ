@@ -2210,7 +2210,6 @@
   "On the standings, recap and results PDF a team's row gets the same kind of chip its divers would. It follows the meet's": "순위표, 요약, 결과 PDF에서 팀 행은 다이버들에게 적용되는 것과 같은 종류의 칩을 받습니다. 이는 대회의",
   "On your account": "계정에서",
   "Once a claim is approved, the body's administrators become the federation admins (for a country) or region admins (for a state or region) described above. For a country, that means they can see and manage the accounts of members of every club in that country, including names, usernames, email addresses, clubs, roles and competition entries, and they can approve role requests and appoint club admins. For a region, it's the same for the clubs in that region. Club admins keep seeing their own members as before.": "클레임이 승인되면 해당 단체의 관리자는 위에 설명된 연맹 관리자(국가의 경우) 또는 지역 관리자(주 또는 지역의 경우)가 됩니다. 국가의 경우 해당 국가의 모든 클럽 회원 계정의 이름, 사용자명, 이메일 주소, 클럽, 역할 및 경기 참가 정보를 보고 관리할 수 있으며, 역할 요청을 승인하고 클럽 관리자를 임명할 수 있습니다. 지역의 경우 해당 지역의 클럽에 대해 동일합니다. 클럽 관리자는 이전과 같이 자신의 회원을 계속 볼 수 있습니다.",
-  "Once any event in the meet has finalised with ≥2 distinct countries on the standings, the public recap automatically grows an Olympic-style country medal table card alongside the per-diver leaderboard — sorted by gold count, then silver, then bronze. Spectators see who topped the federation count without you doing anything extra.": "대회 내 어떤 이벤트든 최종 확정되어 순위표에 서로 다른 2개 이상의 국가가 포함되면, 공개 요약에 선수별 리더보드와 함께 올림픽 스타일의 국가 메달 순위표 카드가 자동으로 추가됩니다. 금메달 수, 은메달 수, 동메달 수 순으로 정렬됩니다. 관중은 별도 조치 없이 어떤 연맹이 가장 높은 순위를 차지했는지 볼 수 있습니다.",
   "Once invited, divers from those federations can:": "초대가 완료되면 해당 연맹의 다이버는 다음을 할 수 있습니다:",
   "Once linked, a": "연결되면",
   "Once submitted, your name appears in the event's roster on the operator's Control Room. You can re-submit any time before the event goes Live (or before": "제출 후에는 운영자의 Control Room에서 해당 종목 명단에 귀하의 이름이 표시됩니다. 종목이 라이브가 되기 전(또는",
@@ -3312,7 +3311,6 @@
   "The switcher is a flag-prefixed dropdown. Tap the flag, pick a language, the entire app re-renders into the new locale immediately — no reload required.": "전환기는 국기 앞에 붙는 드롭다운입니다. 국기를 탭하고 언어를 선택하면 앱 전체가 즉시 새 로캘로 다시 렌더링됩니다. 새로고침은 필요하지 않습니다.",
   "The system admin (set via": "시스템 관리자는(",
   "The system was designed for exactly this situation. Score normally and let the outbox handle the rest.": "이 시스템은 바로 이런 상황을 위해 설계되었습니다. 정상적으로 채점하고 나머지는 outbox가 처리하게 두세요.",
-  "The table groups by whatever the chips next to each diver show, so it follows the meet's": "표는 각 다이버 옆에 표시된 칩 기준으로 그룹화되므로, 대회의",
   "The target org's admin approves the incoming transfer.": "대상 조직의 관리자가 유입 이전을 승인합니다.",
   "The timeline lays out the day vertically with": "구독 (.ics)",
   "The top of the dashboard has a": "대시보드 상단에는",
@@ -4509,7 +4507,6 @@
   "set, the": "가 설정된 이벤트를 열면",
   "setting), only one chip renders, since the second would be a duplicate. If they really come from different places, check each diver's club and country on their profile: what a diver represents is taken from their account at the moment they're entered in the event.": "), 두 번째는 중복이므로 칩은 하나만 표시됩니다. 정말 다른 곳에서 왔다면 각 다이버의 프로필에서 클럽과 국가를 확인하십시오. 다이버가 무엇을 대표하는지는 경기에 등록되는 시점의 계정 정보에서 가져옵니다.",
   "setting, on the meet's": "설정이며, 대회의",
-  "setting. A national championship set to states gets a state medal table (called a province or home-nation table where that's what the country uses), a club meet gets a club medal table, and the heading says which. Team events count too: each team sits under the state, club or country its divers share.": "설정입니다. 주가 국가 선수권대회인 경우 주 메달 순위표가 표시되며(국가가 사용하는 방식에 따라 주 또는 본국 순위표라고도 합니다), 클럽 대회인 경우 클럽 메달 순위표가 표시되고, 제목에 그 내용이 명시됩니다. 단체 종목도 집계됩니다. 각 팀은 소속 다이버들의 주, 클럽 또는 국가 기준으로 분류됩니다.",
   "setting: if every diver on the team is from one state (or one club, in a club meet) the team shows that code, and a team mixing states or clubs shows its country. The team's short code sits underneath. It's worked out from who the divers were when they were entered, so a diver moving club later doesn't change an old result.": "설정을 따릅니다. 팀의 모든 다이버가 하나의 주(클럽 대회의 경우 하나의 클럽) 소속이면 팀은 그 코드를 표시하고, 주나 클럽이 섞인 팀은 해당 국가를 표시합니다. 팀의 짧은 코드는 그 아래에 표시됩니다. 이는 다이버가 참가 등록되었을 당시의 소속을 기준으로 계산되므로, 나중에 다이버가 클럽을 옮겨도 이전 결과는 바뀌지 않습니다.",
   "shape": "형태를",
   "show the placeholder \"Tap to select a 3m dive…\" and the picker filters to that height when opened.": "에서는 자리표시자 \"3m 다이브를 선택하세요…\"가 보이며, 열면 선택기가 해당 높이로 필터링됩니다.",
@@ -5105,5 +5102,7 @@
   "Only the person who hid the name or the adult diver can restore it.": "이름을 숨긴 사람이나 성인이 된 선수 본인만 이름을 다시 표시할 수 있습니다.",
   "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "이 설정은 변경할 때까지 유지됩니다. 점수판에는 아동의 프로필 링크가 표시되지 않습니다. 선수의 나이를 알 수 없는 경우 이름과 소속 클럽을 숨깁니다.",
   "Earlier events": "이전 경기",
-  "Privacy and public results": "개인정보 보호 및 공개 결과"
+  "Privacy and public results": "개인정보 보호 및 공개 결과",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "이름을 숨겨도 메달은 국가, 주 또는 클럽의 메달 수에 포함됩니다. 참가자가 적은 종목에서는 이를 통해 선수가 누구인지 짐작할 수 있습니다.",
+  "The event recap groups medals by the meet’s representation setting, even if only one group competed. Each pair or team counts once. The table ranks groups by gold, then silver, then bronze.": "종목 결과 요약에서는 한 그룹만 참가했더라도 대회에서 설정한 대표 단위별로 메달을 집계합니다. 각 조나 팀은 한 번씩만 집계합니다. 금메달, 은메달, 동메달 수를 차례로 비교해 순위를 정합니다."
 }

@@ -4,6 +4,8 @@ Live scoreboards show names and clubs. Both stay visible after the event unless 
 
 Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
 
+Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.
+
 [**Privacy and public results**](/profile) → **Hide name in past results**
 
 Only the person who hid the name or the adult diver can restore it.
@@ -42,6 +44,8 @@ Once the meet manager finalises the event, the layout switches to a recap:
 - **Podium spotlight** — top three with diver name, club, total score, country chip
 - **Full standings** — every diver, their final total, club, podium medals
 - **Dive-by-dive breakdown** — grouped by diver, every dive with all judge scores, World Aquatics-category coloured, dropped scores struck through, and a [record chip](#record-chip) on any dive that still holds a record
+
+The event recap groups medals by the meet’s representation setting, even if only one group competed. Each pair or team counts once. The table ranks groups by gold, then silver, then bronze.
 
 PDFs (program, start list, score sheet, results) and a CSV export are one click away from the recap header.
 

@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Sakrij ime u prijašnjim rezultatima",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Mlađi od 18 godina i njihovi povezani punoljetni skrbnici mogu zamijeniti imena kodovima u svim završenim disciplinama. Rezultati uživo ostaju isti.",
   "Only the person who hid the name or the adult diver can restore it.": "Ime može vratiti samo osoba koja ga je sakrila ili punoljetni natjecatelj.",
-  "Restore names where permitted?": "Vratiti imena gdje je dopušteno?"
+  "Restore names where permitted?": "Vratiti imena gdje je dopušteno?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "Čak i kad je ime skriveno, medalje se i dalje ubrajaju u ukupan broj medalja zemlje, savezne države ili kluba. U disciplinama s malo sudionika to može olakšati prepoznavanje skakača."
 }

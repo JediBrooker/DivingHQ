@@ -32,7 +32,7 @@ let dbReachable = true;
 let server;
 let port;
 const ids = { orgs: [], users: [], events: [], meets: [], clubs: [], regions: [] };
-let synchroEvent, regionEvent, plainEvent;
+let synchroEvent, regionEvent, plainEvent, dActive;
 
 before(async () => {
   pool = process.env.DATABASE_URL
@@ -78,7 +78,7 @@ before(async () => {
     `INSERT INTO users (username, password, full_name, org_id, club_id, email_verified_at, date_of_birth)
      VALUES ($1, 'x', $2, $3, $4, now(), '1995-01-01') RETURNING id`,
     [`${name}-${sfx}`, name, orgId, clubId]);
-  const dActive  = await mkUser("Avery Active", org, activeClub);
+  dActive = await mkUser("Avery Active", org, activeClub);
   const dPending = await mkUser("Parker Pending", org, pendingClub);
   const dNoClub  = await mkUser("Noel Noclub", org, null);
   const dForeign = await mkUser("Fran Foreign", otherOrg, null);
@@ -226,6 +226,7 @@ async function checkEvent(eventId) {
 
   // Archive recap, dive by dive.
   const recap = await getJson(`/api/archive/${eventId}/results`);
+  assert.deepEqual(recap.medal_table, [], "no medals while the event is live");
   assert.ok(recap.dives.length > 0);
   for (const row of recap.dives) {
     assert.equal(row.country_code, await expectedCode(eventId, row.competitor_id), "recap country_code");
@@ -255,4 +256,35 @@ test("individual with no meet uses country codes", async (t) => {
   if (!dbReachable) { t.skip(); return; }
   const seen = await checkEvent(plainEvent);
   assert.ok(seen.has("RCA") && seen.has("RCB"));
+});
+
+test("a hidden junior still earns medals for the entered country, region or club", async (t) => {
+  if (!dbReachable) { t.skip(); return; }
+  // All scores tie for first. The synchro lead and partner count once.
+  await pool.query("UPDATE events SET status='Completed' WHERE id=ANY($1::uuid[])", [ids.events]);
+  await pool.query(
+    "UPDATE users SET date_of_birth=current_date-interval '14 years', history_hidden=true, club_id=NULL WHERE id=$1",
+    [dActive],
+  );
+  try {
+    for (const [event, totals] of [
+      [plainEvent, [["RCA", 1], ["RCB", 1]]],
+      [regionEvent, [["RCA", 2], ["RRG", 1]]],
+      [synchroEvent, [["ACT", 1], ["RCA", 1]]],
+    ]) {
+      const result = await getJson(`/api/archive/${event}/results`);
+      assert.deepEqual(result.medal_table, totals.map(([code, gold]) => ({ code, gold, silver: 0, bronze: 0 })));
+      for (const rows of [result.standings, result.dives]) {
+        const masked = rows.find((row) => row.competitor_id.startsWith("private-"));
+        assert.match(masked.full_name, /^Diver [A-F0-9]{6}$/);
+        assert.equal(masked.country_code, null);
+        assert.equal(masked.club_name, null);
+        assert.ok(!JSON.stringify(rows).includes(dActive));
+      }
+    }
+  } finally {
+    await pool.query("UPDATE users SET date_of_birth='1995-01-01', history_hidden=false, club_id=$2 WHERE id=$1",
+      [dActive, ids.clubs[0]]);
+    await pool.query("UPDATE events SET status='Live' WHERE id=ANY($1::uuid[])", [ids.events]);
+  }
 });

@@ -2371,5 +2371,6 @@
   "Hide name in past results": "在以往成绩中隐藏姓名",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "未满18岁的运动员及其已关联的成年监护人可在所有已结束的比赛中用项目代码代替姓名。实时记分牌不受影响。",
   "Only the person who hid the name or the adult diver can restore it.": "只有隐藏姓名的人或已成年的运动员本人才能恢复显示姓名。",
-  "Restore names where permitted?": "是否在允许的范围内恢复显示姓名？"
+  "Restore names where permitted?": "是否在允许的范围内恢复显示姓名？",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "即使隐藏姓名，奖牌仍会计入所代表的国家、州或俱乐部的奖牌总数。参赛人数较少时，这些信息可能让人认出选手。"
 }

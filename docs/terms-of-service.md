@@ -31,6 +31,8 @@ Live scoreboards show names and clubs. Both stay visible after the event unless 
 
 Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
 
+Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.
+
 Safety blocks and withdrawals still apply. People may have saved copies.
 
 [Privacy Policy](/privacy)

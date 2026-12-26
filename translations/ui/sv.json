@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Dölj namnet i tidigare resultat",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Personer under 18 år och deras kopplade vuxna vårdnadshavare kan ersätta namn med koder i alla avslutade tävlingar. Liveresultaten påverkas inte.",
   "Only the person who hid the name or the adult diver can restore it.": "Bara den som dolde namnet eller den myndiga simhopparen kan visa det igen.",
-  "Restore names where permitted?": "Visa namn igen där det är tillåtet?"
+  "Restore names where permitted?": "Visa namn igen där det är tillåtet?",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "Även när namnet är dolt räknas medaljerna in i landets, delstatens eller klubbens totalsumma. I grenar med få deltagare kan det göra det lättare att känna igen en simhoppare."
 }

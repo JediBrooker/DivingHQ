@@ -1043,9 +1043,7 @@
   flex: 0 0 auto;
 }
 
-/* Country medal table, Olympic-style ranking by golds/silvers/
-   bronzes. Only shown for international events; collapses to a
-   tight grid that scans top-to-bottom like a leaderboard. */
+/* Completed events use the same grid for country, state, and club medals. */
 .recap-card.medal-card { margin-bottom: 1rem; }
 
 /* Judge Ranking Analysis section, collapsed by default, expands

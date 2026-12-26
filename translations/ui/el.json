@@ -2371,5 +2371,6 @@
   "Hide name in past results": "Απόκρυψη ονόματος σε παλαιότερα αποτελέσματα",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Άτομα κάτω των 18 ετών και οι συνδεδεμένοι ενήλικοι κηδεμόνες τους μπορούν να αντικαταστήσουν τα ονόματα με κωδικούς σε όλα τα ολοκληρωμένα αγωνίσματα. Τα ζωντανά αποτελέσματα δεν επηρεάζονται.",
   "Only the person who hid the name or the adult diver can restore it.": "Μόνο το άτομο που έκρυψε το όνομα ή ο ενήλικος αθλητής μπορεί να το επαναφέρει.",
-  "Restore names where permitted?": "Επαναφορά ονομάτων όπου επιτρέπεται;"
+  "Restore names where permitted?": "Επαναφορά ονομάτων όπου επιτρέπεται;",
+  "Medals still count towards the country, state, or club total when a name is hidden. In small events, this may help people recognise a diver.": "Ακόμη κι όταν το όνομα είναι κρυφό, τα μετάλλια προσμετρώνται στο σύνολο της χώρας, της πολιτείας ή του συλλόγου. Σε αγωνίσματα με λίγες συμμετοχές αυτό μπορεί να διευκολύνει την αναγνώριση του αθλητή ή της αθλήτριας."
 }

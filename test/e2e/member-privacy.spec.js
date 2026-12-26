@@ -56,7 +56,7 @@ test("enrolment and recovery on next sign-in", async ({ page, request }) => {
 
 test("a parent's history switch keeps live names and clubs and updates an open recap", async ({ page, browser, request }) => {
   test.setTimeout(60_000);
-  const { orgId, adminToken } = await setup.createOrgAndAdmin(request);
+  const { orgId, adminToken, countryCode } = await setup.createOrgAndAdmin(request);
   const spectator = await browser.newPage();
   try {
     const name = "Junior History Fixture";
@@ -99,6 +99,9 @@ test("a parent's history switch keeps live names and clubs and updates an open r
     await expect(recap).toContainText(/Diver [A-F0-9]{6}/);
     await expect(recap).not.toContainText(name);
     await expect(recap).not.toContainText(club.name);
+    const medals = recap.locator(".medal-row");
+    await expect(medals.locator(".medal-country")).toHaveText([countryCode]);
+    await expect(medals.locator(".medal-cell")).toHaveText(["1", "0", "0"]);
     const csv = await request.get("/api/events/" + event.id + "/results.csv");
     expect(csv.ok()).toBe(true);
     expect(await csv.text()).not.toContain(name);
@@ -109,6 +112,8 @@ test("a parent's history switch keeps live names and clubs and updates an open r
     await expect(recap).toContainText(name);
     await expect(recap).toContainText(club.name);
     await expect(recap.getByRole("link", { name })).toHaveCount(0);
+    await expect(medals.locator(".medal-country")).toHaveText([countryCode]);
+    await expect(medals.locator(".medal-cell")).toHaveText(["1", "0", "0"]);
   } finally {
     await spectator.close();
     await setup.deleteOrg(orgId);

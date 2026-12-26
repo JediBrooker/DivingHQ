@@ -24,6 +24,7 @@ const {
   eventRepCodesCte, standingsPerDiveCte, PUBLIC_PANEL_SQL,
 } = require("../lib/scoring-sql");
 const { eventRecordMarks } = require("../lib/records");
+const { medalTable } = require("../lib/medal-table");
 
 // Short-TTL cache for the two unbounded all-time aggregations
 // (/api/archive and /api/archive/clubs). Lives in
@@ -238,6 +239,7 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
   //              events), ranked on the total alone: equal totals
   //              share the place (WA Art 4.1.5), same as the live
   //              scoreboard
+  //   medal_table: aggregate medal counts by representation, once complete
   //   dives:     dive-by-dive history with judge scores chips
   //              ordered by panel position
   //   records:   record marks the event's dives hold (scoreboard chip)
@@ -250,7 +252,7 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
              let the recap title its medal table State / Club / Country
              to match the codes it groups by. An event outside any meet
              labels as country, same as event_rep_code(). */
-          `SELECT e.name, e.gender, e.height, e.total_rounds,
+          `SELECT e.status, e.name, e.gender, e.height, e.total_rounds,
                   e.number_of_judges, e.event_type, o.name AS org_name,
                   COALESCE(m.represent_as, 'country') AS represent_as,
                   o.region_label
@@ -370,8 +372,10 @@ module.exports = function createArchiveRouter({ pool, readPool }) {
       const safe = await publicBoard(pool,req.params.eventId,{
         standings:standings.rows, history:history.rows, upcoming:[], records,
       });
+      const { status, ...event } = ev.rows[0];
       res.set("Cache-Control","no-store").json({
-        event: ev.rows[0], standings:safe.standings, dives:safe.history,
+        event, standings:safe.standings, dives:safe.history,
+        medal_table: status === "Completed" ? medalTable(standings.rows, safe.standings) : [],
         panel:panel.rows, records:safe.records,
       });
     } catch (err) {
