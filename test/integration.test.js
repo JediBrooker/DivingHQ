@@ -46,6 +46,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const http   = require("node:http");
 const crypto = require("node:crypto");
+const { pdfText } = require("./support/pdf-text");
 
 // Before dotenv, which never overwrites a var that's already set (even to
 // ""). A dev .env usually has real VAPID keys and the test DB has real
@@ -54,7 +55,7 @@ const crypto = require("node:crypto");
 // in scripts/run-tests.js, since `node --test` on this file skips that.
 process.env.VAPID_PUBLIC_KEY = "";
 process.env.VAPID_PRIVATE_KEY = "";
-// Same trick for the PDF fonts. pdfText() below reads the WinAnsi bytes
+// Same trick for the PDF fonts. pdfText() reads the WinAnsi bytes
 // Helvetica writes; once lib/pdf-fonts finds Noto on the box (it looks in
 // the Debian paths by default) text goes out as glyph ids instead, and
 // every PDF assertion in here would fail on a server that has the fonts.
@@ -3917,25 +3918,6 @@ test("representation: a later club move doesn't rewrite past results", async (t)
     await claimKit.wipe(CODE);
   }
 });
-
-// Pull the drawn text out of a PDFKit file: inflate each content stream
-// and decode the hex strings in its TJ operators, one line per operator.
-function pdfText(buf) {
-  const zlib = require("node:zlib");
-  const raw = buf.toString("latin1");
-  const lines = [];
-  const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
-  let m;
-  while ((m = streamRe.exec(raw))) {
-    let body;
-    try { body = zlib.inflateSync(Buffer.from(m[1], "latin1")).toString("latin1"); } catch { continue; }
-    for (const tj of body.matchAll(/\[([^\]]*)\]\s*TJ/g)) {
-      lines.push([...tj[1].matchAll(/<([0-9a-fA-F]*)>/g)]
-        .map((h) => Buffer.from(h[1], "hex").toString("latin1")).join(""));
-    }
-  }
-  return lines;
-}
 
 // Migration 095: a team's standings row carries the code its divers
 // share (state, club or country per the meet), otherwise the team org's

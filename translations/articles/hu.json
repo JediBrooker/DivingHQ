@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "Jelentkezz be, hogy a szövetségek közötti nyilvános búvár profilokat kereshesd.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Amikor törlöd a fiókodat, elrejtjük a nevedet. Lépjen kapcsolatba az ügyfélszolgálattal, ha bizonyos rekordok eltávolítását kéri.",
   "removes the profile and hides the name on results.": "Eltávolítja a profilt, és elrejti a nevét a találatok között.",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Az élő eredményjelzők neveket mutatnak. Az új eredményekben a nevek megmaradnak, ha nem rejtik el őket. A korábbi eredmények engedélyei változatlanok.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Az élő eredményjelzőkön a nevek és a klubok is láthatók. Mindkettő látható marad a versenyszám után, hacsak el nem rejti őket. A korábbi eredményekre az eddigi engedélyek vonatkoznak.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "A biztonsági tiltások és a visszavont engedélyek továbbra is érvényesek. Mások másolatot menthettek.",
   "Hide name in past results": "Név elrejtése a korábbi eredményekben",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "A 18 év alattiak és a hozzájuk kapcsolt nagykorú gondviselők minden lezárt versenyszámban kódokra cserélhetik a neveket. Az élő eredmények nem változnak.",
   "Only the person who hid the name or the adult diver can restore it.": "Csak az állíthatja vissza a nevet, aki elrejtette, vagy maga a nagykorú versenyző.",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "A beállítást a módosításáig megőrizzük. A gyermek klubja és profiljának hivatkozása rejtve marad. Ismeretlen életkor esetén kódot használunk.",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "A beállítás addig marad érvényben, amíg meg nem változtatja. Az eredményjelzőkön soha nincs gyermekek profiljára mutató hivatkozás. Ha nem ismerjük a versenyző életkorát, elrejtjük a nevét és a klubját.",
   "Earlier events": "Korábbi versenyszámok",
   "Privacy and public results": "Adatvédelem és nyilvános eredmények"
 }

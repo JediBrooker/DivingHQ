@@ -2366,7 +2366,7 @@
   "Hide name on results": "Скрыть имя в результатах",
   "Restore default visibility": "Восстановить видимость по умолчанию",
   "Restore default visibility after verifying the request?": "Восстановить видимость по умолчанию после проверки запроса?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Табло в прямом эфире показывают имена. В новых результатах имена сохраняются, если их не скрыть. Для прежних результатов действуют прежние разрешения.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "На онлайн-табло отображаются имена и клубы. После соревнования они остаются видны, если их не скрыть. Для прежних результатов сохраняются ранее выданные разрешения.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Защитные ограничения и отзывы согласия остаются в силе. Другие люди могли сохранить копии.",
   "Hide name in past results": "Скрыть имя в прошлых результатах",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Участники младше 18 лет и привязанные к их профилям взрослые опекуны могут заменить имена кодами во всех завершённых дисциплинах. На табло в прямом эфире это не влияет.",

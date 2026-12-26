@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "Συνδεθείτε για να αναζητήσετε δημόσια προφίλ δύτη σε όλες τις ομοσπονδίες.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Κρύβουμε το όνομά σας όταν διαγράφετε τον λογαριασμό σας. Επικοινωνήστε με την υποστήριξη για να ζητήσετε την κατάργηση συγκεκριμένων εγγραφών.",
   "removes the profile and hides the name on results.": "καταργεί το προφίλ και κρύβει το όνομα στα αποτελέσματα.",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Οι ζωντανοί πίνακες εμφανίζουν ονόματα. Τα νέα αποτελέσματα διατηρούν τα ονόματα εκτός αν αποκρυφτούν. Για τα παλαιότερα αποτελέσματα ισχύουν οι υπάρχουσες άδειες.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Οι ζωντανοί πίνακες αποτελεσμάτων δείχνουν ονόματα και συλλόγους. Και τα δύο παραμένουν ορατά μετά το αγώνισμα, εκτός αν επιλεγεί η απόκρυψή τους. Για τα παλαιότερα αποτελέσματα ισχύουν οι υπάρχουσες άδειες.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Οι αποκλεισμοί ασφαλείας και οι ανακλήσεις συγκατάθεσης ισχύουν ακόμη. Κάποιοι μπορεί να έχουν αποθηκεύσει αντίγραφα.",
   "Hide name in past results": "Απόκρυψη ονόματος σε παλαιότερα αποτελέσματα",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Άτομα κάτω των 18 ετών και οι συνδεδεμένοι ενήλικοι κηδεμόνες τους μπορούν να αντικαταστήσουν τα ονόματα με κωδικούς σε όλα τα ολοκληρωμένα αγωνίσματα. Τα ζωντανά αποτελέσματα δεν επηρεάζονται.",
   "Only the person who hid the name or the adult diver can restore it.": "Μόνο το άτομο που έκρυψε το όνομα ή ο ενήλικος αθλητής μπορεί να το επαναφέρει.",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Διατηρούμε τη ρύθμιση μέχρι να την αλλάξετε. Ο σύλλογος και ο σύνδεσμος προφίλ του παιδιού παραμένουν ιδιωτικά. Αν η ηλικία είναι άγνωστη, χρησιμοποιείται κωδικός.",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "Η ρύθμιση ισχύει μέχρι να την αλλάξετε. Οι πίνακες αποτελεσμάτων δεν περιέχουν ποτέ συνδέσμους προς προφίλ παιδιών. Αν δεν γνωρίζουμε την ηλικία ενός αθλητή, κρύβουμε το όνομα και τον σύλλογό του.",
   "Earlier events": "Προηγούμενα αγωνίσματα",
   "Privacy and public results": "Απόρρητο και δημόσια αποτελέσματα"
 }

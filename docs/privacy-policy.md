@@ -10,7 +10,7 @@ DivingHQ uses accounts, dive lists, scores, and judging assignments to run meets
 
 Three things are worth knowing up front:
 
-- Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+- Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.
 - **Your club's data can come under a federation later.** A club can start on DivingHQ before its national federation or state body does. If that body later joins and its claim is approved, its administrators can see and manage the accounts of members of clubs in its area. See §6.
 - **You control your information.** Open Privacy and public results in your profile to hide your name, ask for a copy, fix a mistake, or request deletion. You can also contact us without an account.
 
@@ -181,11 +181,11 @@ If you think a claim affecting your club is wrong, reply to the claim email or w
 
 ### The public
 
-Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.
 
 Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
 
-We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.
+We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.
 
 Safety blocks and withdrawals still apply. People may have saved copies.
 

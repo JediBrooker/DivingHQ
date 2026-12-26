@@ -2366,7 +2366,7 @@
   "Hide name on results": "결과에서 이름 숨기기",
   "Restore default visibility": "기본 가시성 복원",
   "Restore default visibility after verifying the request?": "요청을 확인한 후 기본 가시성을 복원하시겠습니까?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "실시간 점수판에는 이름이 표시됩니다. 새 결과에는 숨기지 않는 한 이름이 남습니다. 이전 결과에는 기존 공개 권한이 적용됩니다.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "실시간 점수판에는 이름과 소속 클럽이 표시됩니다. 숨기지 않으면 경기가 끝난 후에도 둘 다 표시됩니다. 이전 결과에는 기존 공개 권한이 적용됩니다.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "안전 차단 및 동의 철회는 계속 유효합니다. 다른 사람이 이미 사본을 저장했을 수 있습니다.",
   "Hide name in past results": "지난 결과에서 이름 숨기기",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "18세 미만 선수와 계정에 연결된 성인 보호자는 종료된 모든 경기의 이름을 경기별 코드로 바꿀 수 있습니다. 실시간 점수판에는 영향을 주지 않습니다.",

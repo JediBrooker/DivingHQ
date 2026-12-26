@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "تسجيل الدخول للبحث عن بيانات الغواصين العامة عبر الاتحادات.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "نحن نخفي اسمك عندما تحذف حسابك اتصل بالدعم لطلب إزالة سجلات محددة.",
   "removes the profile and hides the name on results.": "يزيل الصورة الشخصية ويخفي الاسم في النتائج.",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "تعرض لوحات النتائج المباشرة الأسماء. تبقى الأسماء في النتائج الجديدة ما لم تُخفَ. وتظل الأذونات الحالية سارية على النتائج السابقة.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "تعرض لوحات النتائج المباشرة الأسماء والأندية. يظل كلاهما ظاهرًا بعد انتهاء المسابقة ما لم يتم إخفاؤهما. تبقى أذونات عرض النتائج السابقة كما هي.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "تظل قيود السلامة وقرارات سحب الإذن سارية. قد يكون آخرون قد حفظوا نسخًا.",
   "Hide name in past results": "إخفاء الاسم في النتائج السابقة",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "يمكن لمن هم دون 18 عامًا وأولياء أمورهم البالغين المرتبطين بحساباتهم استبدال الأسماء برموز في جميع المسابقات المنتهية. لا تتأثر النتائج المباشرة.",
   "Only the person who hid the name or the adult diver can restore it.": "لا يمكن إظهار الاسم مجددًا إلا لمن أخفاه أو للرياضي نفسه بعد بلوغه سن الرشد.",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "نحتفظ بهذا الإعداد حتى تغيّره. يظل نادي الطفل ورابط ملفه الشخصي مخفيين. نستخدم رمزًا إذا لم يتوفر العمر.",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "نحتفظ بهذا الإعداد حتى تغيّره. لا تتضمن لوحات النتائج أبدًا روابط إلى الملفات الشخصية للأطفال. إذا لم نعرف عمر الغطّاس، نخفي اسمه وناديه.",
   "Earlier events": "المسابقات السابقة",
   "Privacy and public results": "النتائج الخاصة والعامة"
 }

@@ -2366,7 +2366,7 @@
   "Hide name on results": "Sakrij ime na rezultatima",
   "Restore default visibility": "Obnovi zadanu vidljivost",
   "Restore default visibility after verifying the request?": "Vratiti zadanu vidljivost nakon provjere zahtjeva?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Ploče uživo prikazuju imena. Novi rezultati zadržavaju imena ako nisu skrivena. Za prijašnje rezultate vrijede postojeća dopuštenja.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Semafori uživo prikazuju imena i klubove. Oba podatka ostaju vidljiva nakon natjecanja ako ih ne sakrijete. Za ranije rezultate vrijede postojeća dopuštenja.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Sigurnosne zabrane i povučene privole i dalje vrijede. Drugi su možda spremili kopije.",
   "Hide name in past results": "Sakrij ime u prijašnjim rezultatima",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Mlađi od 18 godina i njihovi povezani punoljetni skrbnici mogu zamijeniti imena kodovima u svim završenim disciplinama. Rezultati uživo ostaju isti.",

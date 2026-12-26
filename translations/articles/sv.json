@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "Logga in för att söka efter offentliga dykarprofiler över federationer.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Vi döljer ditt namn när du raderar ditt konto. Kontakta supporten för att begära borttagning av specifika poster.",
   "removes the profile and hides the name on results.": "tar bort profilen och döljer namnet i sökresultaten.",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Liveresultaten visar namn. Nya resultat behåller namnen om de inte döljs. Tidigare resultat behåller sina tillstånd.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Resultattavlorna visar namn och klubbar i realtid. Båda uppgifterna visas även efter tävlingen om de inte döljs. För tidigare resultat gäller befintliga tillstånd.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Skyddsspärrar och återkallade tillstånd gäller fortfarande. Andra kan ha sparat kopior.",
   "Hide name in past results": "Dölj namnet i tidigare resultat",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Personer under 18 år och deras kopplade vuxna vårdnadshavare kan ersätta namn med koder i alla avslutade tävlingar. Liveresultaten påverkas inte.",
   "Only the person who hid the name or the adult diver can restore it.": "Bara den som dolde namnet eller den myndiga simhopparen kan visa det igen.",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Vi sparar inställningen tills du ändrar den. Barnets klubb och profillänk förblir privata. Vid okänd ålder används en kod.",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "Inställningen gäller tills du ändrar den. Resultattavlor länkar aldrig till barns profiler. Om vi inte känner till hopparens ålder döljer vi både namn och klubb.",
   "Earlier events": "Tidigare tävlingar",
   "Privacy and public results": "Sekretess och offentliga resultat"
 }

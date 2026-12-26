@@ -27,7 +27,7 @@ If you create a club, run a meet, or apply for a federation or state body, you'r
 
 ## 3. Results are public
 
-Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.
 
 Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
 

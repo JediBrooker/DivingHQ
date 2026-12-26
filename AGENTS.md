@@ -388,7 +388,10 @@ unknown ages, and people who have hidden their results is limited to their
 own people (`profileHiddenFrom`). Migration 115 separates live names from the
 history switch on My Profile. Completed events from before the change keep
 migration 114's permission rules. Always read the event status from the
-database. A visible junior name never grants a profile link or club details.
+database. New scoreboards, recaps, and venue feeds show a named junior's
+active entry club and representation code. Event codes hide both. Older
+name-only permissions never grant club details. Keep junior profile links
+private and leave club details off public junior exports.
 Apply `lib/result-privacy.js` at the public boundary after a cache
 hit, for both partners, and never store the filtered version in an official
 roster. Require a date of birth to grant the diver role or accept entries.

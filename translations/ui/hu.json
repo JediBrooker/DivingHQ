@@ -2366,7 +2366,7 @@
   "Hide name on results": "Név elrejtése a találatok között",
   "Restore default visibility": "Alapértelmezett láthatóság visszaállítása",
   "Restore default visibility after verifying the request?": "Visszaállítja az alapértelmezett láthatóságot a kérés ellenőrzése után?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Az élő eredményjelzők neveket mutatnak. Az új eredményekben a nevek megmaradnak, ha nem rejtik el őket. A korábbi eredmények engedélyei változatlanok.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Az élő eredményjelzőkön a nevek és a klubok is láthatók. Mindkettő látható marad a versenyszám után, hacsak el nem rejti őket. A korábbi eredményekre az eddigi engedélyek vonatkoznak.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "A biztonsági tiltások és a visszavont engedélyek továbbra is érvényesek. Mások másolatot menthettek.",
   "Hide name in past results": "Név elrejtése a korábbi eredményekben",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "A 18 év alattiak és a hozzájuk kapcsolt nagykorú gondviselők minden lezárt versenyszámban kódokra cserélhetik a neveket. Az élő eredmények nem változnak.",

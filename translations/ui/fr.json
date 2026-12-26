@@ -2366,7 +2366,7 @@
   "Hide name on results": "Masquer le nom sur les résultats",
   "Restore default visibility": "Restaurer la visibilité par défaut",
   "Restore default visibility after verifying the request?": "Rétablir la visibilité par défaut après vérification de la demande ?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Les tableaux en direct affichent les noms. Les nouveaux résultats les conservent sauf si vous les masquez. Les autorisations des anciens résultats restent inchangées.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Les tableaux de résultats en direct affichent les noms et les clubs. Les deux restent visibles après l’épreuve sauf si vous les masquez. Les autorisations des résultats antérieurs restent inchangées.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Les mesures de protection et les retraits d’autorisation restent valables. Des copies ont pu être enregistrées.",
   "Hide name in past results": "Masquer le nom dans les résultats passés",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Les moins de 18 ans et leurs responsables légaux adultes associés peuvent remplacer les noms par des codes pour toutes les épreuves terminées. Le direct reste inchangé.",

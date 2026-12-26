@@ -2366,7 +2366,7 @@
   "Hide name on results": "隐藏名称在结果",
   "Restore default visibility": "恢复默认可见性",
   "Restore default visibility after verifying the request?": "验证请求后恢复默认可见性?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "实时记分牌显示姓名。新成绩会保留姓名，除非选择隐藏。以往成绩沿用原有的公开许可。",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "实时记分牌显示姓名和所属俱乐部。如果未选择隐藏，比赛结束后两者仍会显示。以往成绩沿用原有的公开许可。",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "安全限制和已撤回的授权仍然有效。其他人可能已保存副本。",
   "Hide name in past results": "在以往成绩中隐藏姓名",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "未满18岁的运动员及其已关联的成年监护人可在所有已结束的比赛中用项目代码代替姓名。实时记分牌不受影响。",

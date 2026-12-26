@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "Logg inn for å søke etter offentlige dykkerprofiler på tvers av forbund.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Vi skjuler navnet ditt når du sletter kontoen din. Kontakt kundestøtte for å be om fjerning av spesifikke poster.",
   "removes the profile and hides the name on results.": "Fjerner profilen og skjuler navnet i søkeresultatene.",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Direktetavler viser navn. Nye resultater beholder navnene med mindre de skjules. Tidligere resultater beholder tillatelsene sine.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Direkte resultattavler viser navn og klubber. Begge deler forblir synlige etter øvelsen med mindre de skjules. Tidligere resultater beholder de opprinnelige tillatelsene.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Sikkerhetssperrer og tilbaketrukne tillatelser gjelder fortsatt. Andre kan ha lagret kopier.",
   "Hide name in past results": "Skjul navnet i tidligere resultater",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Personer under 18 år og tilknyttede voksne foresatte kan erstatte navn med koder i alle avsluttede øvelser. Direktetavlen endres ikke.",
   "Only the person who hid the name or the adult diver can restore it.": "Bare den som skjulte navnet eller den myndige stuperen kan vise det igjen.",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Vi lagrer innstillingen til du endrer den. Barnets klubb og profillenke forblir private. Ved ukjent alder brukes en kode.",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "Vi beholder denne innstillingen til du endrer den. Resultattavler lenker aldri til barns profiler. Hvis vi ikke kjenner alderen til en stuper, skjuler vi både navn og klubb.",
   "Earlier events": "Tidligere øvelser",
   "Privacy and public results": "Personvern og offentlige resultater"
 }

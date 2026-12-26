@@ -32,7 +32,7 @@ Check **Admin → Features → Privacy requests**, the support mailbox, and game
 
 | Data | Engineering default | Review |
 |---|---|---|
-| Names on DivingHQ scoreboards | Live events normally show names. New results retain them after completion unless hidden. Earlier completed results and events with existing decisions keep the earlier permission rules | Check safety blocks, event withdrawals, unknown dates, and both synchro partners |
+| Names and clubs on DivingHQ scoreboards | Live events normally show names and approved entry clubs. New results retain them after completion unless hidden. Event codes hide the club and representation code. Earlier name-only permissions do not release club details | Check safety blocks, event withdrawals, unknown dates, and both synchro partners |
 | Hide name in past results | Off initially. The diver or an approved linked adult can hide the diver’s name in completed junior results. The person who set the preference, while still authorised, or the adult diver can reverse it | Persist the setting across restores. A former guardian cannot change it. Use the global safety block for concerns during a live event. Imported DiveRecorder results have no account link and need separate review |
 | Decision history and closed requests | Daily cleanup after two years from the latest event decision, and one year after request resolution | Review retention with counsel. Open requests need active follow-up |
 | Deleted account recovery | A keyed match for eligible adults only, valid for 30 days. Requires a verified email, name, organisation, and confirmation with the current account password | Review historic deletions separately. Earlier name-only matches are disabled |

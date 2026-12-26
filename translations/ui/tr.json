@@ -2366,7 +2366,7 @@
   "Hide name on results": "Sonuçlarda isim gizle",
   "Restore default visibility": "Öntanımlı görüntülemeyi geri getir",
   "Restore default visibility after verifying the request?": "İstek doğrulandıktan sonra varsayılan görünürlüğü geri yüklensin mi?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Canlı skor tabloları adları gösterir. Gizlenmedikçe adlar yeni sonuçlarda kalır. Önceki sonuçların mevcut izinleri korunur.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Canlı skor tablolarında isimler ve kulüpler gösterilir. Gizlenmedikçe her ikisi de yarışma sonrasında görünür kalır. Önceki sonuçlar için mevcut izinler geçerlidir.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Güvenlik engelleri ve geri çekilen izinler geçerliliğini korur. Başkaları kopya kaydetmiş olabilir.",
   "Hide name in past results": "Geçmiş sonuçlarda adı gizle",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "18 yaşından küçükler ve hesaplarına bağlı yetişkin veliler, tamamlanmış tüm yarışmalarda adları kodlarla değiştirebilir. Canlı skorlar etkilenmez.",

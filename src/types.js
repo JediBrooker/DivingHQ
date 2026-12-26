@@ -764,14 +764,17 @@
  * @typedef {Object} StandingsRow
  * One row of /api/scoreboard/:eventId standings. In a team event each
  * row is a team: full_name is the team name, competitor_id is null.
+ * A junior's event-specific ID never links to a profile. Named juniors
+ * can show their entry club and meet code. Masked and earlier name-only
+ * results omit both. The same rules apply to the upcoming queue.
  *
  * @property {string|null}  [competitor_id]
  * @property {string}       full_name
- * @property {string}       [country_code]     Representation code, see the migration 090 note.
+ * @property {string|null}  [country_code]     Representation code, see the migration 090 note.
  *                                             Team rows: the code the team's divers share.
- * @property {string}       [club_name]        Team rows: the team short code.
+ * @property {string|null}  [club_name]        Team rows: the team short code.
  * @property {string}       [partner_name]
- * @property {string}       [partner_country]
+ * @property {string|null}  [partner_country]
  * @property {number}       total
  * @property {string}       public_id          See RosterRow.public_id.
  * @property {boolean}      is_tied_on_total   True when 2+ rows share this total, and so

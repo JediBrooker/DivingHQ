@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "Kirjaudu sisään etsiäksesi julkisia sukeltajaprofiileja eri liitoista.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Piilottamalla nimesi poistat tilisi. Ota yhteyttä tukeen, jos haluat pyytää tiettyjen tietueiden poistamista.",
   "removes the profile and hides the name on results.": "Poistaa profiilin ja piilottaa nimen hakutuloksista.",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Reaaliaikaiset tulostaulut näyttävät nimet. Uusissa tuloksissa nimet säilyvät, ellei niitä piiloteta. Aiempien tulosten luvat pysyvät ennallaan.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Reaaliaikaisilla tulostauluilla näkyvät nimet ja seurat. Molemmat jäävät näkyviin kilpailun jälkeen, ellei niitä piiloteta. Aiempiin tuloksiin sovelletaan entisiä julkaisulupia.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Turvaestot ja lupien peruutukset ovat yhä voimassa. Muut ovat voineet tallentaa kopioita.",
   "Hide name in past results": "Piilota nimi aiemmista tuloksista",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Alle 18-vuotiaat ja heidän tiliinsä liitetyt täysi-ikäiset huoltajat voivat korvata nimet koodeilla kaikissa päättyneissä kilpailuissa. Tämä ei vaikuta reaaliaikaiseen tulostauluun.",
   "Only the person who hid the name or the adult diver can restore it.": "Vain nimen piilottanut henkilö tai täysi-ikäinen uimahyppääjä itse voi palauttaa nimen.",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Asetus säilyy, kunnes muutat sitä. Lapsen seura ja profiililinkki pysyvät yksityisinä. Jos ikää ei tiedetä, käytetään koodia.",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "Asetus säilyy, kunnes muutat sitä. Tulostauluilla ei koskaan ole linkkejä lasten profiileihin. Jos hyppääjän ikää ei tiedetä, piilotamme hänen nimensä ja seuransa.",
   "Earlier events": "Aiemmat kilpailut",
   "Privacy and public results": "Yksityisyys ja julkiset tulokset"
 }

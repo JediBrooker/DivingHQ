@@ -2366,7 +2366,7 @@
   "Hide name on results": "Piilota nimi tuloksista",
   "Restore default visibility": "Oletusnäkyvyyden palauttaminen",
   "Restore default visibility after verifying the request?": "Palautetaanko oletusnäkyvyys pyynnön vahvistamisen jälkeen?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Reaaliaikaiset tulostaulut näyttävät nimet. Uusissa tuloksissa nimet säilyvät, ellei niitä piiloteta. Aiempien tulosten luvat pysyvät ennallaan.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Reaaliaikaisilla tulostauluilla näkyvät nimet ja seurat. Molemmat jäävät näkyviin kilpailun jälkeen, ellei niitä piiloteta. Aiempiin tuloksiin sovelletaan entisiä julkaisulupia.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Turvaestot ja lupien peruutukset ovat yhä voimassa. Muut ovat voineet tallentaa kopioita.",
   "Hide name in past results": "Piilota nimi aiemmista tuloksista",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Alle 18-vuotiaat ja heidän tiliinsä liitetyt täysi-ikäiset huoltajat voivat korvata nimet koodeilla kaikissa päättyneissä kilpailuissa. Tämä ei vaikuta reaaliaikaiseen tulostauluun.",
