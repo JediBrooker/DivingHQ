@@ -78,7 +78,10 @@ watch(() => props.doc, () => nextTick(() => window.scrollTo(0, 0)))
   width: 100%;
   max-width: 820px;
   margin: 0 auto;
-  padding: 1.5rem 1.5rem 3rem;
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px))
+    max(1.5rem, env(safe-area-inset-right, 0px))
+    calc(3rem + env(safe-area-inset-bottom, 0px))
+    max(1.5rem, env(safe-area-inset-left, 0px));
 }
 .legal-top {
   display: flex;
@@ -118,6 +121,11 @@ watch(() => props.doc, () => nextTick(() => window.scrollTo(0, 0)))
 .legal-footer a.is-current { color: var(--fg); font-weight: 600; }
 .legal-made { margin: 1rem 0 0; font-size: 12px; color: var(--fg-3); }
 @media (max-width: 560px) {
-  .legal-wrap { padding: 1rem 1rem 2.5rem; }
+  .legal-wrap {
+    padding: calc(1rem + env(safe-area-inset-top, 0px))
+      max(1rem, env(safe-area-inset-right, 0px))
+      calc(2.5rem + env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
 }
 </style>
