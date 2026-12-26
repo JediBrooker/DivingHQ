@@ -21,16 +21,37 @@ jobs:
   build:
     name: Build SPA + lint server
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tree: ${{ steps.source.outputs.tree }}
+      playwright_verified: ${{ steps.pr_tests.outputs.verified }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Identify the source tree for this build
+        id: source
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
+      # An unavailable API or missing proof must leave the full suite enabled.
+      - name: Check for a passing PR run on the same tree
+        if: github.event_name == 'push'
+        id: pr_tests
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_TREE: ${{ steps.source.outputs.tree }}
+        run: node scripts/ci-playwright.js
 
       # Cache node_modules (including compiled native deps: bcrypt,
       # sharp, esbuild) keyed on the lockfile. On a hit we skip npm ci
@@ -169,6 +190,7 @@ jobs:
 
   e2e:
     name: Playwright e2e
+    if: github.event_name != 'push' || needs.build.outputs.playwright_verified != 'true'
     # The locked Playwright release has browser builds for Ubuntu 24.04.
     runs-on: ubuntu-24.04
     needs: build
@@ -277,9 +299,8 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps
 
-      # Keep pull requests and main on the same Playwright projects.
-      # The web server uses the downloaded dist/ build.
-      - name: Run e2e (full browser matrix)
+      # scripts/ci-playwright.js checks this step's name and conclusion.
+      - name: Run e2e (full browser matrix) [${{ github.ref }} ${{ needs.build.outputs.tree }}]
         if: github.event.inputs.update_snapshots != 'true'
         run: npm run test:e2e
         env:

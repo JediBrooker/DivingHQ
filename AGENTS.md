@@ -642,7 +642,8 @@ through a PR, and the three CI checks `Build SPA + lint server`,
 `Tests against Postgres` and `Playwright e2e`). Repo admins can bypass
 it, and a plain `git push origin main` from this Mac did exactly that,
 so CI only ever ran once the code was already on main. On 2026-10-13
-the user chose PRs with auto-merge so the checks run first.
+the user chose PRs with auto-merge so the checks run first. GitHub
+requires the PR to be up to date with `main` before merging.
 
 The route:
 1. Pass local CI first (see Verification below).
@@ -812,8 +813,10 @@ DB_DATABASE=divinghq_test \
   JWT_SECRET=local-test-secret-do-not-use-in-prod-aaaaa \
   npm test
 
-# 3. Pull requests and main run all Playwright projects (Chromium,
-#    Firefox, mobile Chrome, and mobile Safari). Playwright boots its own server
+# 3. Pull requests and manual runs use all Playwright projects (Chromium,
+#    Firefox, mobile Chrome, and mobile Safari). Pushes to main skip Playwright
+#    only when scripts/ci-playwright.js verifies a successful PR run on the
+#    identical tree. Direct pushes still run it. Playwright boots its own server
 #    on :3097 via webServer config; reuses if one's already
 #    running. RATE_LIMIT_DISABLED=true is REQUIRED — the e2e
 #    suite hits auth from 127.0.0.1 enough times to trip the
