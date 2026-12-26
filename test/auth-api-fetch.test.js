@@ -73,10 +73,29 @@ test("a cached API response is discarded when the session changes before it arri
   assert.deepEqual(await pending, { data: null, fromCache: false, age: 0 });
 });
 
+test("a denied scoreboard read completes without returning or caching the error", { skip: !hooked }, async () => {
+  const denied = jsonResponse(404, { error: "Not found" });
+  stubFetch({ "GET /api/scoreboard/upcoming": () => denied });
+  const auth = useAuthStore();
+  const result = await auth.cachedApiFetch("/api/scoreboard/upcoming");
+  assert.deepEqual(result, { data: null, fromCache: false, age: 0 });
+  assert.equal(denied.bodyUsed, true);
+});
+
+test("anonymous boot finishes reading the uncached session response", { skip: !hooked }, async () => {
+  const session = jsonResponse(401, { error: "Not authenticated" });
+  stubFetch({ "GET /api/auth/me": () => session });
+  const auth = signedInStore();
+  await auth.fetchMe();
+  assert.equal(auth.isLoggedIn, false);
+  assert.equal(session.bodyUsed, true);
+});
+
 test("a wrong-credential 401 on a live session keeps the user signed in", { skip: !hooked }, async () => {
+  const session = jsonResponse(200, { user: SIGNED_IN });
   stubFetch({
     "PUT /api/users/me/password": () => jsonResponse(401, { error: "Current password is incorrect" }),
-    "GET /api/auth/me": () => jsonResponse(200, { user: SIGNED_IN }),
+    "GET /api/auth/me": () => session,
   });
   const auth = signedInStore();
   await assert.rejects(
@@ -84,6 +103,7 @@ test("a wrong-credential 401 on a live session keeps the user signed in", { skip
     (err) => err.status === 401 && err.message === "Current password is incorrect",
   );
   assert.ok(auth.isLoggedIn, "still signed in");
+  assert.equal(session.bodyUsed, true);
   assert.equal(window.location.href, "/profile", "no redirect to /login");
   assert.ok(!calls.includes("POST /api/auth/logout"), "cookie not cleared");
 });

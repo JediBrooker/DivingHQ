@@ -2,7 +2,7 @@ import { uiText } from '../lib/copy.js'
 import { clearPendingNativeNavigation } from '@/lib/native-platform'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { idbClear, cachedFetch } from '@/lib/idbCache'
+import { idbClear, cachedFetch, discardResponseBody } from '@/lib/idbCache'
 import { fingerprintFromUser } from '@/lib/userFingerprint'
 import i18n, { setLocale, currentLocale } from '@/i18n'
 import { roleLabels } from '@/lib/roleLabels'
@@ -133,6 +133,7 @@ export const useAuthStore = defineStore('auth', () => {
     const generation = sessionGeneration
     try {
       const res = await fetch('/api/auth/me', { credentials: 'same-origin' })
+      if (!res.ok || generation !== sessionGeneration) discardResponseBody(res)
       if (generation !== sessionGeneration) return
       if (res.ok) {
         const body = await res.json().catch(() => null)
@@ -269,7 +270,10 @@ export const useAuthStore = defineStore('auth', () => {
     if (!sessionProbe || sessionProbe.generation !== generation) {
       const probe = { generation }
       probe.result = fetch('/api/auth/me', { credentials: 'same-origin' })
-        .then((r) => r.status === 401 || r.status === 403)
+        .then((r) => {
+          discardResponseBody(r)
+          return r.status === 401 || r.status === 403
+        })
         .catch(() => false)
         .finally(() => { if (sessionProbe === probe) sessionProbe = null })
       sessionProbe = probe
