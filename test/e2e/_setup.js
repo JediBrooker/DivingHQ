@@ -74,33 +74,16 @@ async function submitJudgeScore({
   const sock = await openSocket(baseURL, token);
   try {
     sock.emit("subscribe_event", { event_id: eventId });
-    const ack = new Promise((resolve, reject) => {
-      let timer;
-      const cleanup = () => {
-        clearTimeout(timer);
-        sock.off("score_received", onAck);
-        sock.off("score_rejected", onRej);
-      };
-      const onAck = () => { cleanup(); resolve(); };
-      const onRej = (m) => {
-        cleanup();
-        reject(new Error(`score rejected: ${JSON.stringify(m)}`));
-      };
-      sock.on("score_received", onAck);
-      sock.on("score_rejected", onRej);
-      timer = setTimeout(() => {
-        cleanup();
-        reject(new Error("score ack timeout"));
-      }, 5000);
-    });
-    sock.emit("submit_score", {
+    // A delayed score_received broadcast can belong to the previous judge.
+    // Wait for this submission's acknowledgement before disconnecting.
+    const ack = await sock.timeout(5000).emitWithAck("submit_score", {
       event_id: eventId,
       competitor_id: competitorId,
       round_number: roundNumber,
       score,
       dive_id: diveId,
     });
-    await ack;
+    if (!ack?.ok) throw new Error(`score rejected: ${JSON.stringify(ack)}`);
   } finally {
     sock.disconnect();
   }
