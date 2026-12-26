@@ -13,6 +13,13 @@ export default defineConfig(({ mode }) => {
   plugins: [
     ...(native ? [{
       name: 'native-shell',
+      generateBundle(_, bundle) {
+        for (const file of Object.values(bundle)) {
+          if (file.type === 'chunk' && Object.keys(file.modules).some(id =>
+            id.includes('/src/game/') || id.includes('/src/views/DivingGameView.vue')
+          )) this.error('The diving game must stay out of native packages.')
+        }
+      },
       transformIndexHtml: {
         order: 'pre',
         handler: (html) => html.replace('/src/main.js', '/src/native-main.js'),

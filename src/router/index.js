@@ -6,11 +6,12 @@ import i18n from '@/i18n'
 import { routeTitle } from '@/lib/pageTitle'
 
 const routes = [
-  {
+  // Exclude the lazy import itself so native builds never ship the game.
+  ...(import.meta.env.MODE === 'native' ? [] : [{
     path: '/game',
     component: () => import('@/views/DivingGameView.vue'),
     meta: { titleKey: 'game.title', feature: 'diving_game' },
-  },
+  }]),
   {
     path: '/',
     component: () => import('@/views/HomeView.vue'),

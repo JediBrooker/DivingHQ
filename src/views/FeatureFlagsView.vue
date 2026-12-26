@@ -21,6 +21,7 @@ import LoadError from '@/components/LoadError.vue'
 const { t, te } = useI18n()
 const auth = useAuthStore()
 const features = useFeaturesStore()
+const web = import.meta.env.MODE !== 'native'
 
 const flags = ref([])
 const loading = ref(true)
@@ -96,7 +97,7 @@ async function load() {
   loading.value = true
   try {
     const { features: rows } = await auth.apiFetch('/api/features/admin')
-    flags.value = rows
+    flags.value = web ? rows : rows.filter(flag => flag.key !== 'diving_game')
   } catch (err) {
     showError(err.message || uiText("Could not load the feature flags."))
   } finally {
@@ -163,7 +164,7 @@ async function review(id, action) {
   }
 }
 
-onMounted(() => { load(); loadSettings(); loadReports() })
+onMounted(() => { load(); loadSettings(); if (web) loadReports() })
 </script>
 
 <template>
@@ -208,21 +209,23 @@ onMounted(() => { load(); loadSettings(); loadReports() })
         </p>
 
         <ResultPrivacy admin />
-        <div class="ff-head ff-section">
-          <h2 class="ff-h2">{{ $t('game.reports') }} ({{ reports.length }})</h2>
-        </div>
-        <LoadError v-if="reportsFailed" @retry="loadReports" />
-        <div v-for="row in reports" :key="row.id" class="card ff-row">
-          <div class="ff-info">
-            <bdi class="ff-name">{{ row.nickname || row.initials }}</bdi>
-            <p class="ff-meta">
-              {{ $t(row.event[0] === 'w' ? 'records.women' : 'records.men') }} ·
-              {{ row.event.slice(1) }} m · {{ (row.total / 100).toFixed(2) }}
-            </p>
+        <template v-if="web">
+          <div class="ff-head ff-section">
+            <h2 class="ff-h2">{{ $t('game.reports') }} ({{ reports.length }})</h2>
           </div>
-          <button class="btn btn-ghost btn-sm" :disabled="reviewing" @click="review(row.id, 'keep')">{{ $t('game.keep') }}</button>
-          <button class="btn btn-danger btn-sm" :disabled="reviewing" @click="review(row.id, 'remove')">{{ $t('common.delete') }}</button>
-        </div>
+          <LoadError v-if="reportsFailed" @retry="loadReports" />
+          <div v-for="row in reports" :key="row.id" class="card ff-row">
+            <div class="ff-info">
+              <bdi class="ff-name">{{ row.nickname || row.initials }}</bdi>
+              <p class="ff-meta">
+                {{ $t(row.event[0] === 'w' ? 'records.women' : 'records.men') }} ·
+                {{ row.event.slice(1) }} m · {{ (row.total / 100).toFixed(2) }}
+              </p>
+            </div>
+            <button class="btn btn-ghost btn-sm" :disabled="reviewing" @click="review(row.id, 'keep')">{{ $t('game.keep') }}</button>
+            <button class="btn btn-danger btn-sm" :disabled="reviewing" @click="review(row.id, 'remove')">{{ $t('common.delete') }}</button>
+          </div>
+        </template>
 
         <div v-if="settings.length || settingsFailed" class="ff-head ff-section">
           <h2 class="ff-h2">{{ $t('admin_settings.title') }}</h2>
