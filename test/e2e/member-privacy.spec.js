@@ -54,7 +54,7 @@ test("enrolment and recovery on next sign-in", async ({ page, request }) => {
   }
 });
 
-test("a parent's history switch keeps live names and updates an open recap", async ({ page, browser, request }) => {
+test("a parent's history switch keeps live names and clubs and updates an open recap", async ({ page, browser, request }) => {
   test.setTimeout(60_000);
   const { orgId, adminToken } = await setup.createOrgAndAdmin(request);
   const spectator = await browser.newPage();
@@ -65,6 +65,11 @@ test("a parent's history switch keeps live names and updates an open recap", asy
       orgId, adminToken, name: "History Test", diverNames: [name],
     });
     const diver = divers[0].userId;
+    const club = await setup.insertClub({ orgId, name: "Harbour Diving Club", shortCode: "HDC" });
+    await setup.pool.query(
+      "UPDATE competitor_dive_lists SET rep_club_id=$1 WHERE event_id=$2 AND competitor_id=$3",
+      [club.clubId, event.id, diver],
+    );
     await setup.pool.query("UPDATE users SET date_of_birth=current_date-interval '14 years' WHERE id=$1", [diver]);
     await setup.pool.query(
       "INSERT INTO guardians(guardian_user_id,dependent_user_id,org_id,status) VALUES($1,$2,$3,'approved')",
@@ -86,11 +91,14 @@ test("a parent's history switch keeps live names and updates an open recap", asy
 
     await spectator.goto("/scoreboard/" + event.id);
     await expect(spectator.locator(".sb-col-standings")).toContainText(name);
+    await expect(spectator.locator(".sb-col-standings .standing-club")).toHaveText(club.name);
+    await expect(spectator.getByRole("link", { name })).toHaveCount(0);
     await spectator.waitForLoadState("networkidle");
     await setup.setEventStatus(request, { adminToken, eventId: event.id, status: "Completed" });
     const recap = spectator.locator(".sb-completed");
     await expect(recap).toContainText(/Diver [A-F0-9]{6}/);
     await expect(recap).not.toContainText(name);
+    await expect(recap).not.toContainText(club.name);
     const csv = await request.get("/api/events/" + event.id + "/results.csv");
     expect(csv.ok()).toBe(true);
     expect(await csv.text()).not.toContain(name);
@@ -99,6 +107,8 @@ test("a parent's history switch keeps live names and updates an open recap", asy
     await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
     await expect(toggle).not.toBeChecked();
     await expect(recap).toContainText(name);
+    await expect(recap).toContainText(club.name);
+    await expect(recap.getByRole("link", { name })).toHaveCount(0);
   } finally {
     await spectator.close();
     await setup.deleteOrg(orgId);

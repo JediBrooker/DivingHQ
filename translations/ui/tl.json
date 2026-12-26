@@ -2366,7 +2366,7 @@
   "Hide name on results": "I-save ang pangalan sa mga resulta",
   "Restore default visibility": "Ibalik ang default na pangitain",
   "Restore default visibility after verifying the request?": "Ibalik ang default na visibility pagkatapos ng pag-verify ng kahilingan?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Ipinapakita ang mga pangalan sa live na scoreboard. Mananatili ang mga pangalan sa mga bagong resulta maliban kung itatago. Mananatili ang mga pahintulot para sa mga dating resulta.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Makikita sa live na scoreboard ang mga pangalan at club. Pareho itong mananatiling nakikita pagkatapos ng laban maliban kung itatago. Mananatili ang mga dating pahintulot para sa mga nakaraang resulta.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Mananatili ang mga pagharang para sa kaligtasan at pagbawi ng pahintulot. Maaaring may nakapag-save na ng mga kopya.",
   "Hide name in past results": "Itago ang pangalan sa mga nakaraang resulta",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Maaaring palitan ng mga wala pang 18 taong gulang at ng kanilang nakaugnay na nasa hustong gulang na tagapag-alaga ang mga pangalan ng mga code sa lahat ng natapos na laban. Hindi apektado ang live na iskor.",

@@ -49,7 +49,7 @@ before(async () => {
       [id],
     )
   ).id;
-  const club = (await one("INSERT INTO clubs(name,org_id) VALUES ('Private Club',$1) RETURNING id", [org])).id;
+  const club = (await one("INSERT INTO clubs(name,short_code,org_id) VALUES ('Private Club','PVT',$1) RETURNING id", [org])).id;
   async function person(name, age) {
     const u = await one(
       `INSERT INTO users(username,full_name,date_of_birth,org_id,club_id)
@@ -143,7 +143,7 @@ test("club administrators need enrolment, including sockets, but keep the setup 
   assert.equal((await mw.sessionClaimsForSocket(officer)).id, officer.id);
 });
 const board = (eventId) => request("/api/scoreboard/" + eventId);
-test("live names appear without junior profile links, and a missing date still uses a code", async () => {
+test("named juniors show their club and meet code without profile links, unknown ages show neither", async () => {
   const first = await board(event);
   assert.equal(first.status, 200);
   assert.equal(first.data.upcoming.length, 3);
@@ -154,12 +154,54 @@ test("live names appear without junior profile links, and a missing date still u
   const pair = first.data.upcoming.find((r) => r.partner_name);
   assert.equal(pair.full_name, "PrivateChild");
   assert.equal(pair.partner_name, "PrivateTeen");
-  assert.equal(pair.club_name, null);
+  assert.equal(pair.club_name, "Private Club");
+  assert.equal(pair.country_code, "TST");
+  assert.equal(pair.partner_country, "TST");
+  const masked = first.data.upcoming.find(r => r.full_name.startsWith("Diver "));
+  assert.equal(masked.club_name, null);
+  assert.equal(masked.country_code, null);
   assert.notEqual(
     pair.competitor_id,
     (await board(other)).data.upcoming.find((r) => r.partner_name).competitor_id,
   );
   assert.match(first.cache, /no-store/);
+});
+test("only scoreboards show the approved entry club, including on replays and venue displays", async () => {
+  const { publicRows, spectatorPacket } = require("../lib/result-privacy");
+  const { buildScoreboardState } = require("../lib/venue-state");
+  const active = {
+    competitor_id: child.id, round_number: 1, diverName: "Old",
+    club_name: "Stale Club", club_code: "OLD", country_code: "OLD", partner_country: "OLD",
+  };
+  const replay = () => spectatorPacket(client, event, "state_update", active);
+  await client.query("SAVEPOINT club_change");
+  try {
+    const meet = await one("INSERT INTO meets(org_id,name,represent_as) VALUES ($1,'Club Cup','club') RETURNING id", [org]);
+    await client.query("UPDATE events SET meet_id=$1 WHERE id=$2", [meet.id, event]);
+    const partnerClub = await one("INSERT INTO clubs(org_id,name,short_code) VALUES ($1,'Bay Diving','BAY') RETURNING id", [org]);
+    await client.query("UPDATE competitor_dive_lists SET partner_rep_club_id=$1 WHERE event_id=$2 AND partner_id=$3",
+      [partnerClub.id, event, teen.id]);
+    await client.query("UPDATE users SET club_id=NULL WHERE id=$1", [child.id]);
+    const displayed = await replay();
+    assert.equal(displayed.club_name, "Private Club");
+    assert.equal(displayed.club_code, "PVT");
+    assert.equal(displayed.country_code, "PVT");
+    assert.equal(displayed.partner_country, "BAY");
+    const venue = await buildScoreboardState({ pool: client, eventId: event, activePayload: active });
+    assert.equal(venue.active_diver.club_code, "PVT");
+    const [exported] = await publicRows(client, event, [active]);
+    assert.equal(exported.club_name, null);
+    assert.equal(exported.club_code, null);
+    await client.query("UPDATE clubs SET status='pending' WHERE org_id=$1", [org]);
+    const pending = await replay();
+    assert.equal(pending.club_name, null);
+    assert.equal(pending.club_code, null);
+    assert.equal(pending.country_code, "TST");
+    assert.equal(pending.partner_country, "TST");
+    assert.equal((await board(event)).data.upcoming.find(r => r.partner_id).club_name, null);
+  } finally {
+    await client.query("ROLLBACK TO club_change");
+  }
 });
 test("a linked parent can hide a child across completed results without affecting live scores", async () => {
   const path = "/api/privacy/history/" + child.id;
@@ -173,6 +215,7 @@ test("a linked parent can hide a child across completed results without affectin
   assert.equal(people.find(p => p.id === child.id).history_hidden, true);
   const pair = async (id) => (await board(id)).data.upcoming.find(row => row.partner_id);
   assert.equal((await pair(event)).full_name, "PrivateChild");
+  assert.equal((await pair(event)).club_name, "Private Club");
   const { spectatorPacket } = require("../lib/result-privacy");
   const active = { competitor_id: child.id, partner_id: teen.id, round_number: 1, diverName: "Old", partner_name: "Old" };
   assert.equal((await spectatorPacket(client, event, "state_update", active)).diverName, "PrivateChild");
@@ -181,6 +224,8 @@ test("a linked parent can hide a child across completed results without affectin
   assert.match(past.full_name, /^Diver [A-F0-9]{6}$/);
   assert.equal(past.partner_name, "PrivateTeen");
   assert.equal(past.club_name, null);
+  assert.equal(past.country_code, null);
+  assert.equal(past.partner_country, "TST");
   assert.equal((await spectatorPacket(client, event, "state_update", active)).diverName, past.full_name);
   assert.equal((await pair(other)).full_name, "PrivateChild");
   await client.query("UPDATE events SET status='Completed' WHERE id=$1", [other]);
@@ -190,6 +235,8 @@ test("a linked parent can hide a child across completed results without affectin
   assert.equal((await pair(other)).full_name, "PrivateChild");
   assert.equal((await request("/api/privacy/history/" + teen.id, teen, hide, "PUT")).status, 200);
   assert.match((await pair(other)).partner_name, /^Diver /);
+  assert.equal((await pair(other)).partner_country, null);
+  assert.equal((await pair(other)).club_name, "Private Club");
   assert.equal((await pair(other)).full_name, "PrivateChild");
   assert.equal((await request("/api/privacy/history/" + teen.id, teen, restore, "PUT")).status, 200);
   await client.query("UPDATE events SET legacy_result_privacy=true WHERE id=ANY($1::uuid[])", [[event,other]]);
@@ -203,6 +250,9 @@ test("only the approved parent can authorise a 14-year-old, and the child can wi
   assert.equal((await request(path, child, yes, "PUT")).status, 403);
   assert.equal((await request(path, guardian, { publish: true }, "PUT")).status, 400);
   assert.equal((await request(path, guardian, yes, "PUT")).status, 200);
+  const earlier = (await board(event)).data.upcoming.find(row => row.partner_id);
+  assert.equal(earlier.club_name, null, "earlier permission was for the name alone");
+  assert.equal(earlier.country_code, null);
   const publicResult = JSON.stringify((await board(event)).data);
   assert.match(publicResult, /PrivateChild/);
   assert.doesNotMatch(publicResult, /PrivateTeen/);

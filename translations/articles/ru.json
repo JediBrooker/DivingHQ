@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "Войдите в систему для поиска открытых профилей дайверов по федерациям.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Мы скрываем ваше имя, когда вы удаляете свою учетную запись. Обращайтесь в службу поддержки, чтобы запросить удаление конкретных записей.",
   "removes the profile and hides the name on results.": "удаляет профиль и скрывает имя в результатах.",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Табло в прямом эфире показывают имена. В новых результатах имена сохраняются, если их не скрыть. Для прежних результатов действуют прежние разрешения.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "На онлайн-табло отображаются имена и клубы. После соревнования они остаются видны, если их не скрыть. Для прежних результатов сохраняются ранее выданные разрешения.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Защитные ограничения и отзывы согласия остаются в силе. Другие люди могли сохранить копии.",
   "Hide name in past results": "Скрыть имя в прошлых результатах",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Участники младше 18 лет и привязанные к их профилям взрослые опекуны могут заменить имена кодами во всех завершённых дисциплинах. На табло в прямом эфире это не влияет.",
   "Only the person who hid the name or the adult diver can restore it.": "Вернуть имя может только тот, кто его скрыл, или сам совершеннолетний спортсмен.",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Настройка сохраняется до изменения. Клуб ребёнка и ссылка на его профиль остаются скрытыми. Если возраст неизвестен, используется код.",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "Настройка действует, пока вы её не измените. На табло никогда нет ссылок на профили детей. Если возраст спортсмена неизвестен, мы скрываем его имя и клуб.",
   "Earlier events": "Прошлые соревнования",
   "Privacy and public results": "Конфиденциальность и публичные результаты"
 }

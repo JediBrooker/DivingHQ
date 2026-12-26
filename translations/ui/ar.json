@@ -2366,7 +2366,7 @@
   "Hide name on results": "إخفاء الاسم في النتائج",
   "Restore default visibility": "استعادة الرؤية الافتراضية",
   "Restore default visibility after verifying the request?": "هل تريد استعادة الرؤية الافتراضية بعد التحقق من الطلب؟",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "تعرض لوحات النتائج المباشرة الأسماء. تبقى الأسماء في النتائج الجديدة ما لم تُخفَ. وتظل الأذونات الحالية سارية على النتائج السابقة.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "تعرض لوحات النتائج المباشرة الأسماء والأندية. يظل كلاهما ظاهرًا بعد انتهاء المسابقة ما لم يتم إخفاؤهما. تبقى أذونات عرض النتائج السابقة كما هي.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "تظل قيود السلامة وقرارات سحب الإذن سارية. قد يكون آخرون قد حفظوا نسخًا.",
   "Hide name in past results": "إخفاء الاسم في النتائج السابقة",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "يمكن لمن هم دون 18 عامًا وأولياء أمورهم البالغين المرتبطين بحساباتهم استبدال الأسماء برموز في جميع المسابقات المنتهية. لا تتأثر النتائج المباشرة.",

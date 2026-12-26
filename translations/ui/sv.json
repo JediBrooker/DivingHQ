@@ -2366,7 +2366,7 @@
   "Hide name on results": "Dölj namn på resultat",
   "Restore default visibility": "Återställ standardsynlighet",
   "Restore default visibility after verifying the request?": "Återställ standardsynlighet efter att ha verifierat begäran?",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Liveresultaten visar namn. Nya resultat behåller namnen om de inte döljs. Tidigare resultat behåller sina tillstånd.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Resultattavlorna visar namn och klubbar i realtid. Båda uppgifterna visas även efter tävlingen om de inte döljs. För tidigare resultat gäller befintliga tillstånd.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Skyddsspärrar och återkallade tillstånd gäller fortfarande. Andra kan ha sparat kopior.",
   "Hide name in past results": "Dölj namnet i tidigare resultat",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Personer under 18 år och deras kopplade vuxna vårdnadshavare kan ersätta namn med koder i alla avslutade tävlingar. Liveresultaten påverkas inte.",

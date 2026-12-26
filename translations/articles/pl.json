@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "Zaloguj się, aby wyszukiwać publiczne profile nurków w federacjach.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Ukrywamy Twoje imię i nazwisko, gdy usuwasz swoje konto. Skontaktuj się z pomocą techniczną, aby poprosić o usunięcie konkretnych rekordów.",
   "removes the profile and hides the name on results.": "Usuwa profil i ukrywa nazwę w wynikach.",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Tablice na żywo pokazują nazwiska. Nowe wyniki zachowują nazwiska, o ile nie zostaną ukryte. Wcześniejsze wyniki zachowują dotychczasowe zgody.",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "Tablice wyników na żywo pokazują imiona, nazwiska i kluby. Dane te pozostają widoczne po zakończeniu konkurencji, chyba że je ukryjesz. Wcześniejsze wyniki zachowują dotychczasowe uprawnienia.",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "Blokady ze względów bezpieczeństwa i wycofane zgody nadal obowiązują. Inni mogli zapisać kopie.",
   "Hide name in past results": "Ukryj nazwisko we wcześniejszych wynikach",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Osoby poniżej 18 lat i powiązani z nimi dorośli opiekunowie mogą zastąpić nazwiska kodami we wszystkich zakończonych konkurencjach. Wyniki na żywo pozostają bez zmian.",
   "Only the person who hid the name or the adult diver can restore it.": "Nazwisko może przywrócić tylko osoba, która je ukryła, lub pełnoletni zawodnik.",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Zachowujemy to ustawienie do chwili jego zmiany. Klub i link do profilu dziecka pozostają prywatne. Gdy wiek jest nieznany, używamy kodu.",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "To ustawienie obowiązuje do czasu jego zmiany. Tablice wyników nigdy nie zawierają linków do profili dzieci. Jeśli nie znamy wieku zawodnika, ukrywamy jego imię, nazwisko i klub.",
   "Earlier events": "Wcześniejsze konkurencje",
   "Privacy and public results": "Prywatność i wyniki publiczne"
 }

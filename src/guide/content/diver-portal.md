@@ -198,7 +198,7 @@ Adult profiles are public by default. Protected profiles are restricted to the d
 - People can't enumerate `/profile/1`, `/profile/2`, … to harvest profiles
 - The slug isn't your username, so it doesn't expose your login
 
-Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.
 
 Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
 

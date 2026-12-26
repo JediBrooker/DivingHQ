@@ -5098,12 +5098,12 @@
   "Sign in to search for public diver profiles across federations.": "登录以搜索各联合会的公共跳水运动员档案。",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "当您删除帐户时,我们会隐藏您的姓名。 联系支持部门,请求删除特定记录。",
   "removes the profile and hides the name on results.": "删除配置文件并在搜索结果中隐藏名称。",
-  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "实时记分牌显示姓名。新成绩会保留姓名，除非选择隐藏。以往成绩沿用原有的公开许可。",
+  "Live scoreboards show names and clubs. Both stay visible after the event unless hidden. Earlier results keep their existing permissions.": "实时记分牌显示姓名和所属俱乐部。如果未选择隐藏，比赛结束后两者仍会显示。以往成绩沿用原有的公开许可。",
   "Safety blocks and withdrawals still apply. People may have saved copies.": "安全限制和已撤回的授权仍然有效。其他人可能已保存副本。",
   "Hide name in past results": "在以往成绩中隐藏姓名",
   "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "未满18岁的运动员及其已关联的成年监护人可在所有已结束的比赛中用项目代码代替姓名。实时记分牌不受影响。",
   "Only the person who hid the name or the adult diver can restore it.": "只有隐藏姓名的人或已成年的运动员本人才能恢复显示姓名。",
-  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "此设置将保留至您更改为止。孩子的俱乐部和个人资料链接仍不公开。如年龄未知，将使用代码。",
+  "We keep this setting until you change it. Scoreboards never link to children’s profiles. If a diver’s age is unknown, we hide their name and club.": "此设置会一直保留，直到您更改为止。记分牌不会提供儿童个人资料的链接。如果无法确认运动员的年龄，我们会隐藏其姓名和所属俱乐部。",
   "Earlier events": "以往比赛",
   "Privacy and public results": "隐私和公开结果"
 }
