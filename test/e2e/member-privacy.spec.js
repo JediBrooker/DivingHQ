@@ -53,3 +53,54 @@ test("enrolment and recovery on next sign-in", async ({ page, request }) => {
     await setup.deleteOrg(org.orgId);
   }
 });
+
+test("a parent's history switch keeps live names and updates an open recap", async ({ page, browser, request }) => {
+  test.setTimeout(60_000);
+  const { orgId, adminToken } = await setup.createOrgAndAdmin(request);
+  const spectator = await browser.newPage();
+  try {
+    const name = "Junior History Fixture";
+    const parent = await setup.insertUser({ orgId, role: "diver", fullName: "Parent Fixture" });
+    const { event, diveId, divers, judges } = await require("./_meetday").liveEvent(request, {
+      orgId, adminToken, name: "History Test", diverNames: [name],
+    });
+    const diver = divers[0].userId;
+    await setup.pool.query("UPDATE users SET date_of_birth=current_date-interval '14 years' WHERE id=$1", [diver]);
+    await setup.pool.query(
+      "INSERT INTO guardians(guardian_user_id,dependent_user_id,org_id,status) VALUES($1,$2,$3,'approved')",
+      [parent.userId, diver, orgId],
+    );
+    for (const judge of judges)
+      await setup.insertScore({ eventId: event.id, competitorId: diver, judgeId: judge.userId, diveId, roundNumber: 1, score: 7 });
+
+    await signIn(page, parent.username);
+    const profile = page.getByTestId("result-privacy");
+    await profile.locator("summary").click();
+    const toggle = profile.getByRole("region", { name }).getByRole("switch", { name: "Hide name in past results" });
+    await expect(toggle).not.toBeChecked();
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await page.reload();
+    await profile.locator("summary").click();
+    await expect(toggle).toBeChecked();
+
+    await spectator.goto("/scoreboard/" + event.id);
+    await expect(spectator.locator(".sb-col-standings")).toContainText(name);
+    await spectator.waitForLoadState("networkidle");
+    await setup.setEventStatus(request, { adminToken, eventId: event.id, status: "Completed" });
+    const recap = spectator.locator(".sb-completed");
+    await expect(recap).toContainText(/Diver [A-F0-9]{6}/);
+    await expect(recap).not.toContainText(name);
+    const csv = await request.get("/api/events/" + event.id + "/results.csv");
+    expect(csv.ok()).toBe(true);
+    expect(await csv.text()).not.toContain(name);
+    expect(await csv.text()).toMatch(/Diver [A-F0-9]{6}/);
+    await toggle.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(toggle).not.toBeChecked();
+    await expect(recap).toContainText(name);
+  } finally {
+    await spectator.close();
+    await setup.deleteOrg(orgId);
+  }
+});

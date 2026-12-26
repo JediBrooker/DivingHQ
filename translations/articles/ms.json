@@ -5097,5 +5097,13 @@
   "Open a public diver profile": "Buka profil penyelam awam",
   "Sign in to search for public diver profiles across federations.": "Log masuk untuk mencari profil penyelam awam di seluruh federasi.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Kami sembunyikan nama anda apabila anda memadam akaun anda. Hubungi sokongan untuk meminta pemindahan rekod tertentu.",
-  "removes the profile and hides the name on results.": "membuang profil dan menyembunyikan nama pada hasil."
+  "removes the profile and hides the name on results.": "membuang profil dan menyembunyikan nama pada hasil.",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Papan skor langsung memaparkan nama. Keputusan baharu mengekalkan nama kecuali jika disembunyikan. Kebenaran sedia ada kekal untuk keputusan terdahulu.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Sekatan keselamatan dan penarikan balik kebenaran masih berkuat kuasa. Orang lain mungkin telah menyimpan salinan.",
+  "Hide name in past results": "Sembunyikan nama dalam keputusan terdahulu",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Atlet bawah 18 tahun dan penjaga dewasa yang dipautkan boleh menggantikan nama dengan kod dalam semua acara yang telah tamat. Skor langsung tidak terjejas.",
+  "Only the person who hid the name or the adult diver can restore it.": "Hanya orang yang menyembunyikan nama atau atlet yang sudah dewasa boleh memaparkannya semula.",
+  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Tetapan ini disimpan sehingga anda mengubahnya. Kelab dan pautan profil kanak-kanak kekal sulit. Kod digunakan jika umur tidak diketahui.",
+  "Earlier events": "Acara terdahulu",
+  "Privacy and public results": "Keprihatinan dan hasil awam"
 }

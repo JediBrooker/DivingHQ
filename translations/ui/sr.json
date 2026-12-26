@@ -2365,5 +2365,11 @@
   "Your name is hidden. Contact support to restore it.": "Име је скривено. Позивајте подршку да га вратите.",
   "Hide name on results": "Сакриј име у резултатима",
   "Restore default visibility": "Врати подразумевани видљивост",
-  "Restore default visibility after verifying the request?": "Да ли да вратим подразумевани видљивост након провере захтева?"
+  "Restore default visibility after verifying the request?": "Да ли да вратим подразумевани видљивост након провере захтева?",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Табле уживо приказују имена. Нови резултати задржавају имена ако нису скривена. За раније резултате важе постојеће дозволе.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Безбедносне забране и повучене сагласности и даље важе. Други су можда сачували копије.",
+  "Hide name in past results": "Сакриј име у ранијим резултатима",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Млађи од 18 година и њихови повезани пунолетни старатељи могу заменити имена шифрама у свим завршеним дисциплинама. Резултати уживо остају исти.",
+  "Only the person who hid the name or the adult diver can restore it.": "Име може вратити само особа која га је сакрила или пунолетни такмичар.",
+  "Restore names where permitted?": "Вратити имена где је дозвољено?"
 }

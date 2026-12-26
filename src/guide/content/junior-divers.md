@@ -86,7 +86,15 @@ Juniors are entered in meets like every other diver, by the people who do that a
 
 ### Results
 
-Children appear under an event code. Officials still see their names. A public name requires separate permission for each event.
+Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+
+Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
+
+[**Privacy and public results**](/profile) → **Hide name in past results**
+
+Only the person who hid the name or the adult diver can restore it.
+
+**Earlier events**
 
 A linked adult guardian with parental responsibility can give permission to show a child’s name for one event before age 15. From 15, the diver decides. Permission lasts up to a year and a guardian’s permission ends at 15 or when the link ends. You or a linked guardian can withdraw through Privacy and public results. You can ask us for help at any age.
 

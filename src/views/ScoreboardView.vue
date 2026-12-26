@@ -322,12 +322,15 @@ const perDiveRanks = computed(() => judgeRankingPayload.value?.per_dive_ranks ||
 
 async function loadJudgeRankingPayload() {
   if (!currentEventId.value || !isCompleted.value) return
+  const seq = refreshSeq
   judgeRankingLoadFailed.value = false
   try {
     const res = await fetch(`/api/events/${currentEventId.value}/judge-ranking-analysis`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    judgeRankingPayload.value = await res.json()
+    const payload = await res.json()
+    if (seq === refreshSeq) judgeRankingPayload.value = payload
   } catch (err) {
+    if (seq !== refreshSeq) return
     console.error('[Scoreboard JRA preload]', err.message)
     judgeRankingLoadFailed.value = true
   }
@@ -585,6 +588,7 @@ const isHeld = ref(false)
 const holdReason = ref('')
 
 function selectEvent(id, { pushUrl = true } = {}) {
+  clearDisplayedResults()
   currentEventId.value = id
   expandedRound.value = null
   // Clear any stale active-diver state from a previous event so
@@ -618,12 +622,23 @@ function selectEvent(id, { pushUrl = true } = {}) {
 }
 
 function resetToEventPicker({ pushUrl = true } = {}) {
+  clearDisplayedResults()
+  currentEventId.value = null
+  if (pushUrl && route.params.eventId) {
+    router.push({ path: '/scoreboard' })
+  }
+  // Back on the list (breadcrumb or browser Back from a deep link).
+  ensureListData()
+}
+
+// Live names may no longer be public. Clear before reloading so an offline
+// tab or a delayed response can't keep showing the previous identities.
+function clearDisplayedResults() {
   // Invalidate any in-flight refreshData so a late response can't
   // repopulate the panels we're about to clear, and the same for a
   // live-scores answer still on its way.
   refreshSeq++
   pendingAsk = null
-  currentEventId.value = null
   activeDiver.value = null
   historyItems.value = []
   standings.value = []
@@ -638,11 +653,6 @@ function resetToEventPicker({ pushUrl = true } = {}) {
   judgeRankingPayload.value = null
   judgeRankingExpanded.value = false
   judgeRankingLoadFailed.value = false
-  if (pushUrl && route.params.eventId) {
-    router.push({ path: '/scoreboard' })
-  }
-  // Back on the list (breadcrumb or browser Back from a deep link).
-  ensureListData()
 }
 
 // Drive the view from the URL. If someone deep-links to
@@ -666,7 +676,10 @@ watch(() => route.params.eventId, (newId) => {
 // view.
 watch(() => currentEvent.value?.status, (status, prev) => {
   if (!currentEventId.value) return
-  if (status && prev && status !== prev) refreshData({ fresh: true })
+  if (status && prev && status !== prev) {
+    if (status === 'Completed') clearDisplayedResults()
+    refreshData({ fresh: true })
+  }
 })
 
 // Stale-response guard for refreshData. Rapid event switching (or a
@@ -1042,7 +1055,8 @@ useSocketEvent(socket, 'score_corrected', (data) => {
 
 useSocketEvent(socket, 'result_visibility_changed', data => {
   if (!currentEventId.value || data?.event_id !== currentEventId.value) return
-  invalidateEventScores(data.event_id)
+  clearDisplayedResults()
+  if (!isCompleted.value) askActiveDiver(currentEventId.value, { refresh: false })
   refreshData({ fresh: true })
 })
 

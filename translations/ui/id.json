@@ -2365,5 +2365,11 @@
   "Your name is hidden. Contact support to restore it.": "Namamu tersembunyi. Hubungi dukungan untuk mengembalikannya.",
   "Hide name on results": "Sembunyikan nama pada hasil",
   "Restore default visibility": "Pulihkan visibilitas default",
-  "Restore default visibility after verifying the request?": "Pulihkan visibilitas default setelah memverifikasi permintaan?"
+  "Restore default visibility after verifying the request?": "Pulihkan visibilitas default setelah memverifikasi permintaan?",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Papan skor langsung menampilkan nama. Hasil baru tetap memuat nama kecuali disembunyikan. Izin untuk hasil terdahulu tetap berlaku.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Pemblokiran demi keamanan dan pencabutan izin tetap berlaku. Orang lain mungkin sudah menyimpan salinan.",
+  "Hide name in past results": "Sembunyikan nama pada hasil sebelumnya",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Atlet di bawah 18 tahun dan wali dewasa yang terhubung dapat mengganti nama dengan kode di semua nomor yang telah selesai. Skor langsung tidak terpengaruh.",
+  "Only the person who hid the name or the adult diver can restore it.": "Hanya orang yang menyembunyikan nama atau atlet yang sudah dewasa yang dapat menampilkannya kembali.",
+  "Restore names where permitted?": "Tampilkan kembali nama jika diizinkan?"
 }

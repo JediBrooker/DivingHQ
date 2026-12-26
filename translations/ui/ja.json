@@ -2365,5 +2365,11 @@
   "Your name is hidden. Contact support to restore it.": "あなたの名前は隠されています。 復元するにはサポートに連絡してください。",
   "Hide name on results": "結果に名前を隠す",
   "Restore default visibility": "デフォルトの可視性を復元",
-  "Restore default visibility after verifying the request?": "要求を確認した後にデフォルトの可視性を復元しますか？"
+  "Restore default visibility after verifying the request?": "要求を確認した後にデフォルトの可視性を復元しますか？",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "ライブのスコアボードには氏名が表示されます。新しい結果には非表示にしない限り氏名が残ります。以前の結果には従来の公開許可が適用されます。",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "安全のための制限や許可の撤回は引き続き有効です。すでに他の人がコピーを保存している場合があります。",
+  "Hide name in past results": "過去の結果で氏名を非表示にする",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "18歳未満の選手とそのアカウントに紐づく成人の保護者は、終了した全種目の氏名を種目ごとのコードに変更できます。ライブ表示には影響しません。",
+  "Only the person who hid the name or the adult diver can restore it.": "氏名を再表示できるのは、非表示にした人か成人した選手本人だけです。",
+  "Restore names where permitted?": "許可されている氏名を再表示しますか？"
 }

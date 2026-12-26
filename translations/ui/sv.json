@@ -2365,5 +2365,11 @@
   "Your name is hidden. Contact support to restore it.": "Ditt namn är dolt. Kontakta supporten för att återställa den.",
   "Hide name on results": "Dölj namn på resultat",
   "Restore default visibility": "Återställ standardsynlighet",
-  "Restore default visibility after verifying the request?": "Återställ standardsynlighet efter att ha verifierat begäran?"
+  "Restore default visibility after verifying the request?": "Återställ standardsynlighet efter att ha verifierat begäran?",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Liveresultaten visar namn. Nya resultat behåller namnen om de inte döljs. Tidigare resultat behåller sina tillstånd.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Skyddsspärrar och återkallade tillstånd gäller fortfarande. Andra kan ha sparat kopior.",
+  "Hide name in past results": "Dölj namnet i tidigare resultat",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Personer under 18 år och deras kopplade vuxna vårdnadshavare kan ersätta namn med koder i alla avslutade tävlingar. Liveresultaten påverkas inte.",
+  "Only the person who hid the name or the adult diver can restore it.": "Bara den som dolde namnet eller den myndiga simhopparen kan visa det igen.",
+  "Restore names where permitted?": "Visa namn igen där det är tillåtet?"
 }

@@ -898,12 +898,14 @@ app.use(require("./routes/claims")({ pool, push, email, verifyToken, requireSyst
 app.use(["/api/privacy","/api/admin/privacy"],createSearchLimiter());
 app.use(require("./routes/privacy")({
   pool, verifyToken, requireSystemAdmin,
-  async onChange(eventId, diverId) {
+  async onChange(eventId, diverId, { historyOnly = false } = {}) {
     const { emitResult }=require("./lib/result-privacy");
     const { emitVenueState }=require("./lib/venue-state");
     require("./lib/archive-cache").invalidate();
     const events=eventId ? [eventId] : (await pool.query(
-      "SELECT DISTINCT event_id FROM competitor_dive_lists WHERE competitor_id=$1 OR partner_id=$1",[diverId],
+      `SELECT DISTINCT c.event_id FROM competitor_dive_lists c JOIN events e ON e.id=c.event_id
+       WHERE (c.competitor_id=$1 OR c.partner_id=$1) AND (NOT $2 OR e.status='Completed')`,
+      [diverId, historyOnly],
     )).rows.map(r=>r.event_id);
     for (const id of events) {
       scoreboardCache.invalidate(id);

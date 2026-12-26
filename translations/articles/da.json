@@ -5097,5 +5097,13 @@
   "Open a public diver profile": "Åbn en offentlig dykkerprofil",
   "Sign in to search for public diver profiles across federations.": "Log ind for at søge efter offentlige dykkerprofiler på tværs af forbund.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Vi skjuler dit navn, når du sletter din konto. Kontakt support for at anmode om fjernelse af specifikke poster.",
-  "removes the profile and hides the name on results.": "Fjerner profilen og skjuler navnet i resultaterne."
+  "removes the profile and hides the name on results.": "Fjerner profilen og skjuler navnet i resultaterne.",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Livetavler viser navne. Nye resultater beholder navnene, medmindre de skjules. Tidligere resultater beholder deres tilladelser.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Sikkerhedsblokeringer og tilbagetrukne tilladelser gælder stadig. Andre kan have gemt kopier.",
+  "Hide name in past results": "Skjul navnet i tidligere resultater",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Unge under 18 år og deres tilknyttede voksne værger kan erstatte navne med koder i alle afsluttede konkurrencer. Livetavlen ændres ikke.",
+  "Only the person who hid the name or the adult diver can restore it.": "Kun den, der skjulte navnet, eller den myndige udspringer kan vise det igen.",
+  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Vi gemmer indstillingen, indtil du ændrer den. Barnets klub og profillink forbliver private. Ved ukendt alder bruges en kode.",
+  "Earlier events": "Tidligere konkurrencer",
+  "Privacy and public results": "Privatliv og offentlige resultater"
 }

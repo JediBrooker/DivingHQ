@@ -2365,5 +2365,11 @@
   "Your name is hidden. Contact support to restore it.": "Il tuo nome è nascosto. Contatta l'assistenza per ripristinarlo.",
   "Hide name on results": "Nascondi il nome sui risultati",
   "Restore default visibility": "Ripristinare la visibilità predefinita",
-  "Restore default visibility after verifying the request?": "Ripristinare la visibilità predefinita dopo aver verificato la richiesta?"
+  "Restore default visibility after verifying the request?": "Ripristinare la visibilità predefinita dopo aver verificato la richiesta?",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "I tabelloni in diretta mostrano i nomi. I nuovi risultati li conservano salvo oscuramento. I risultati precedenti mantengono le autorizzazioni esistenti.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "I blocchi di sicurezza e le revoche restano validi. Qualcuno potrebbe aver salvato delle copie.",
+  "Hide name in past results": "Nascondi il nome nei risultati passati",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "I minori di 18 anni e i tutori adulti collegati possono sostituire i nomi con codici per tutte le gare concluse. Il tabellone in diretta non cambia.",
+  "Only the person who hid the name or the adult diver can restore it.": "Solo chi ha nascosto il nome o l’atleta maggiorenne può ripristinarlo.",
+  "Restore names where permitted?": "Ripristinare i nomi dove consentito?"
 }

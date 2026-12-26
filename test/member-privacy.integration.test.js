@@ -143,16 +143,17 @@ test("club administrators need enrolment, including sockets, but keep the setup 
   assert.equal((await mw.sessionClaimsForSocket(officer)).id, officer.id);
 });
 const board = (eventId) => request("/api/scoreboard/" + eventId);
-test("young partners and missing dates stay private, even on a second event", async () => {
+test("live names appear without junior profile links, and a missing date still uses a code", async () => {
   const first = await board(event);
   assert.equal(first.status, 200);
   assert.equal(first.data.upcoming.length, 3);
   assert.ok(first.data.upcoming.some((r) => r.full_name === "Adult"));
   const encoded = JSON.stringify(first.data);
-  for (const field of ["NoDate", "PrivateChild", "PrivateTeen", child.id, teen.id, guest.id])
+  for (const field of ["NoDate", child.id, teen.id, guest.id])
     assert.ok(!encoded.includes(field), field);
   const pair = first.data.upcoming.find((r) => r.partner_name);
-  assert.match(pair.full_name, /^Diver /);
+  assert.equal(pair.full_name, "PrivateChild");
+  assert.equal(pair.partner_name, "PrivateTeen");
   assert.equal(pair.club_name, null);
   assert.notEqual(
     pair.competitor_id,
@@ -160,6 +161,41 @@ test("young partners and missing dates stay private, even on a second event", as
   );
   assert.match(first.cache, /no-store/);
 });
+test("a linked parent can hide a child across completed results without affecting live scores", async () => {
+  const path = "/api/privacy/history/" + child.id;
+  const hide = { hidden: true };
+  const restore = { hidden: false, acknowledged: true };
+  for (const outsider of [guest, adult, teen, officer])
+    assert.equal((await request(path, outsider, hide, "PUT")).status, 403);
+  assert.equal((await request(path, guardian, { hidden: "false" }, "PUT")).status, 400);
+  assert.equal((await request(path, guardian, hide, "PUT")).status, 200);
+  const people = (await request("/api/privacy", guardian)).data.people;
+  assert.equal(people.find(p => p.id === child.id).history_hidden, true);
+  const pair = async (id) => (await board(id)).data.upcoming.find(row => row.partner_id);
+  assert.equal((await pair(event)).full_name, "PrivateChild");
+  const { spectatorPacket } = require("../lib/result-privacy");
+  const active = { competitor_id: child.id, partner_id: teen.id, round_number: 1, diverName: "Old", partner_name: "Old" };
+  assert.equal((await spectatorPacket(client, event, "state_update", active)).diverName, "PrivateChild");
+  await client.query("UPDATE events SET status='Completed' WHERE id=$1", [event]);
+  const past = await pair(event);
+  assert.match(past.full_name, /^Diver [A-F0-9]{6}$/);
+  assert.equal(past.partner_name, "PrivateTeen");
+  assert.equal(past.club_name, null);
+  assert.equal((await spectatorPacket(client, event, "state_update", active)).diverName, past.full_name);
+  assert.equal((await pair(other)).full_name, "PrivateChild");
+  await client.query("UPDATE events SET status='Completed' WHERE id=$1", [other]);
+  assert.notEqual((await pair(other)).full_name, past.full_name);
+  assert.equal((await request(path, guardian, { hidden: false }, "PUT")).status, 400);
+  assert.equal((await request(path, guardian, restore, "PUT")).status, 200);
+  assert.equal((await pair(other)).full_name, "PrivateChild");
+  assert.equal((await request("/api/privacy/history/" + teen.id, teen, hide, "PUT")).status, 200);
+  assert.match((await pair(other)).partner_name, /^Diver /);
+  assert.equal((await pair(other)).full_name, "PrivateChild");
+  assert.equal((await request("/api/privacy/history/" + teen.id, teen, restore, "PUT")).status, 200);
+  await client.query("UPDATE events SET legacy_result_privacy=true WHERE id=ANY($1::uuid[])", [[event,other]]);
+  assert.match((await pair(event)).full_name, /^Diver /);
+});
+
 test("only the approved parent can authorise a 14-year-old, and the child can withdraw immediately", async () => {
   const path = "/api/privacy/results/" + event + "/" + child.id;
   const yes = { publish: true, acknowledged: true };
@@ -175,6 +211,8 @@ test("only the approved parent can authorise a 14-year-old, and the child can wi
   assert.doesNotMatch(JSON.stringify((await board(event)).data), /PrivateChild/);
   assert.equal((await request("/api/privacy/results/" + event + "/" + teen.id, teen, yes, "PUT")).status, 200);
   assert.match(JSON.stringify((await board(event)).data), /PrivateTeen/);
+  await client.query("UPDATE events SET status='Live' WHERE id=$1", [event]);
+  assert.doesNotMatch(JSON.stringify((await board(event)).data), /PrivateChild/);
 });
 
 test("a request to hide results suppresses all events immediately and goes to admin review", async () => {

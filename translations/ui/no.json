@@ -2365,5 +2365,11 @@
   "Your name is hidden. Contact support to restore it.": "Ditt navn er skjult. Kontakt kundestøtte for å gjenopprette den.",
   "Hide name on results": "Skjul navn på resultater",
   "Restore default visibility": "Gjenopprett standard synlighet",
-  "Restore default visibility after verifying the request?": "Gjenopprett standard synlighet etter at forespørselen er bekreftet?"
+  "Restore default visibility after verifying the request?": "Gjenopprett standard synlighet etter at forespørselen er bekreftet?",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Direktetavler viser navn. Nye resultater beholder navnene med mindre de skjules. Tidligere resultater beholder tillatelsene sine.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Sikkerhetssperrer og tilbaketrukne tillatelser gjelder fortsatt. Andre kan ha lagret kopier.",
+  "Hide name in past results": "Skjul navnet i tidligere resultater",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Personer under 18 år og tilknyttede voksne foresatte kan erstatte navn med koder i alle avsluttede øvelser. Direktetavlen endres ikke.",
+  "Only the person who hid the name or the adult diver can restore it.": "Bare den som skjulte navnet eller den myndige stuperen kan vise det igjen.",
+  "Restore names where permitted?": "Vis navn igjen der det er tillatt?"
 }

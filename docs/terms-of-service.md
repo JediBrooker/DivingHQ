@@ -27,7 +27,13 @@ If you create a club, run a meet, or apply for a federation or state body, you'r
 
 ## 3. Results are public
 
-Events, dives, judging marks, and rankings can appear in scoreboards and archives. We use event codes by default for children. See the Privacy Policy (§§6–9) for name display, withdrawal, and deletion.
+Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+
+Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
+
+Safety blocks and withdrawals still apply. People may have saved copies.
+
+[Privacy Policy](/privacy)
 
 ## 4. Using DivingHQ fairly
 

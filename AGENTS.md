@@ -385,8 +385,11 @@ notifications to their approved guardians with the child's name on the
 front, `sendEventAudienceEmails` mails the guardians instead, and the
 public search excludes protected divers. Profile access for under-18s,
 unknown ages, and people who have hidden their results is limited to their
-own people (`profileHiddenFrom`). Migration 114 adds event-level publication
-decisions. Apply `lib/result-privacy.js` at the public boundary after a cache
+own people (`profileHiddenFrom`). Migration 115 separates live names from the
+history switch on My Profile. Completed events from before the change keep
+migration 114's permission rules. Always read the event status from the
+database. A visible junior name never grants a profile link or club details.
+Apply `lib/result-privacy.js` at the public boundary after a cache
 hit, for both partners, and never store the filtered version in an official
 roster. Require a date of birth to grant the diver role or accept entries.
 Production privileged accounts require 2FA at their next sign-in. See
