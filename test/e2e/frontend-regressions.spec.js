@@ -180,6 +180,9 @@ test("A6-05 the offline banner shows when the connection drops", async ({ page, 
     await trackSockets(page);
     await signIn(page, diver.username);
     await page.goto("/competitor");
+    // The app opens its socket before the lazy-loaded competitor view mounts.
+    // Dropping the network mid-load can prevent the banner itself from loading.
+    await expect(page.locator(".page-header h1")).toBeVisible();
     await expect.poll(() => openSocketCount(page)).toBeGreaterThan(0);
     await context.setOffline(true);
     try {
