@@ -10,7 +10,7 @@ DivingHQ uses accounts, dive lists, scores, and judging assignments to run meets
 
 Three things are worth knowing up front:
 
-- **You can compete without publishing your name online.** If you are under 18, we use an event code by default. Meet officials still need your name. Anyone can copy public results.
+- Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
 - **Your club's data can come under a federation later.** A club can start on DivingHQ before its national federation or state body does. If that body later joins and its claim is approved, its administrators can see and manage the accounts of members of clubs in its area. See §6.
 - **You control your information.** Open Privacy and public results in your profile to hide your name, ask for a copy, fix a mistake, or request deletion. You can also contact us without an account.
 
@@ -181,7 +181,13 @@ If you think a claim affecting your club is wrong, reply to the claim email or w
 
 ### The public
 
-Live results and archives can show events, dive lists, scores, rankings, and judges’ marks. Adult competitors normally appear with their names and representation. If a diver is under 18 now or was under 18 at that event, we use an event code unless permission is given under §9. We withhold the diver’s club and profile link even with permission. Missing age information also means a code. People may still recognise a performance. Officials use names to run meets, and announcements at the pool may identify you.
+Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+
+Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
+
+We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.
+
+Safety blocks and withdrawals still apply. People may have saved copies.
 
 You can hide your name across events in your profile. Contact support to reverse this. Hiding a name changes future views. We cannot recall copies people have already saved or shared.
 
@@ -252,6 +258,10 @@ DivingHQ’s website and mobile apps are intended for direct use by people aged 
 Parents, guardians, coaches and authorised officials may use their own authorised accounts to manage younger competitors’ entries and results. This does not remove the organiser’s responsibility to establish a lawful basis and obtain any required parental permission before collecting or publishing a child’s information. A guardian link in DivingHQ is not a record of verified parental consent.
 
 **Junior profiles.** A diver under 13 can compete through a junior profile, which a parent, a coach or a club admin adds for them. It holds the child’s name, date of birth, gender and club, and nothing to sign in with: no email address, no password, no photo. Whoever adds it confirms that they are the child’s parent or guardian, or that a parent or guardian has agreed; we record who confirmed it and when. That confirmation is a declaration, not verified consent. A junior profile can’t be used until someone who confirms that club’s divers (the club’s or region’s admins, or the federation’s admins) has checked it; one they turn down is deleted.
+
+Only the person who hid the name or the adult diver can restore it.
+
+**Earlier events**
 
 A linked adult guardian with parental responsibility can give permission to show a child’s name for one event before age 15. From 15, the diver decides. Permission lasts up to a year and a guardian’s permission ends at 15 or when the link ends. You or a linked guardian can withdraw through Privacy and public results. You can ask us for help at any age.
 

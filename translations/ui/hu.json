@@ -2365,5 +2365,11 @@
   "Your name is hidden. Contact support to restore it.": "A neved rejtve van. A visszaállításhoz forduljon az ügyfélszolgálathoz.",
   "Hide name on results": "Név elrejtése a találatok között",
   "Restore default visibility": "Alapértelmezett láthatóság visszaállítása",
-  "Restore default visibility after verifying the request?": "Visszaállítja az alapértelmezett láthatóságot a kérés ellenőrzése után?"
+  "Restore default visibility after verifying the request?": "Visszaállítja az alapértelmezett láthatóságot a kérés ellenőrzése után?",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Az élő eredményjelzők neveket mutatnak. Az új eredményekben a nevek megmaradnak, ha nem rejtik el őket. A korábbi eredmények engedélyei változatlanok.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "A biztonsági tiltások és a visszavont engedélyek továbbra is érvényesek. Mások másolatot menthettek.",
+  "Hide name in past results": "Név elrejtése a korábbi eredményekben",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "A 18 év alattiak és a hozzájuk kapcsolt nagykorú gondviselők minden lezárt versenyszámban kódokra cserélhetik a neveket. Az élő eredmények nem változnak.",
+  "Only the person who hid the name or the adult diver can restore it.": "Csak az állíthatja vissza a nevet, aki elrejtette, vagy maga a nagykorú versenyző.",
+  "Restore names where permitted?": "Visszaállítod a neveket, ahol engedélyezett?"
 }

@@ -28,7 +28,7 @@ async function load() {
 }
 onMounted(load)
 async function change(url, body, title, method = 'POST') {
-  if (busy.value || !(await confirmAction({ title }))) return
+  if (busy.value || (title && !(await confirmAction({ title })))) return
   busy.value = true
   try {
     await auth.apiFetch(url, { method, body: JSON.stringify(body) })
@@ -38,6 +38,15 @@ async function change(url, body, title, method = 'POST') {
   } finally {
     busy.value = false
   }
+}
+function toggleHistory(person) {
+  const restore = person.history_hidden
+  change(
+    '/api/privacy/history/' + person.id,
+    { hidden: !restore, acknowledged: restore },
+    restore ? uiText('Restore names where permitted?') : null,
+    'PUT',
+  )
 }
 function choose(row) {
   const title = row.published
@@ -93,18 +102,31 @@ function close(item, outcome) {
     </article>
   </div>
   <div v-else class="choices">
-    <p>
-      {{
-        $msg(
-          'You can compete without publishing your name online. Officials still see your name. Anyone can copy public results, even if you hide your name later.',
-        )
-      }}
-    </p>
-    <section v-for="person in rows.people" :key="person.id" class="card-inset">
-      <strong>{{ person.full_name }}</strong>
+    <p>{{ $msg('Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.') }}</p>
+    <p>{{ $msg('Safety blocks and withdrawals still apply. People may have saved copies.') }}</p>
+    <section v-for="person in rows.people" :key="person.id" class="card-inset" :aria-labelledby="'subject-' + person.id">
+      <strong :id="'subject-' + person.id">{{ person.full_name }}</strong>
       <p v-if="person.results_hidden">{{ $msg('Your name is hidden. Contact support to restore it.') }}</p>
+      <div v-else-if="person.history_available" class="history">
+        <button
+          type="button"
+          role="switch"
+          class="history-switch"
+          :aria-checked="person.history_hidden"
+          :aria-describedby="'history-' + person.id"
+          :disabled="busy || (person.history_hidden && !person.may_restore)"
+          @click="toggleHistory(person)"
+        >
+          {{ $msg('Hide name in past results') }}
+          <span class="track" aria-hidden="true"></span>
+        </button>
+        <p :id="'history-' + person.id">
+          {{ $msg('Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.') }}
+        </p>
+        <p v-if="person.history_hidden" role="status">{{ $msg('Only the person who hid the name or the adult diver can restore it.') }}</p>
+      </div>
       <div
-        v-for="item in rows.choices.filter((r) => r.diver_id === person.id)"
+        v-for="item in rows.choices.filter((r) => r.diver_id === person.id && (!person.history_hidden || r.published))"
         :key="item.event_id"
         class="choice"
       >
@@ -112,7 +134,7 @@ function close(item, outcome) {
           {{ item.event_name }}
           <p>
             {{
-              item.published
+              person.history_hidden ? $msg('Event code only') : item.published
                 ? $msg('Name public until {0}', new Date(item.expires_at).toLocaleDateString())
                 : $msg('Event code only')
             }}
@@ -172,6 +194,47 @@ function close(item, outcome) {
   justify-content: space-between;
   padding-block: 0.85rem;
   border-bottom: 1px solid var(--border);
+}
+.history {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.history-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  gap: 1rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.history-switch:disabled { cursor: default; opacity: 0.7; }
+.track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 15px;
+  background: var(--fg-2);
+}
+.track::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+[aria-checked="true"] .track {
+  justify-content: flex-end;
+  background: var(--accent);
 }
 .actions {
   margin-block: 0.65rem;

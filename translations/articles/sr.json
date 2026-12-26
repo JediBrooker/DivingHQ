@@ -5097,5 +5097,13 @@
   "Open a public diver profile": "Отвори јавни профил роњења",
   "Sign in to search for public diver profiles across federations.": "Пријавите се да бисте претражили јавне профиле роњења између федерација.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Ми сакријемо ваше име када обришете свој налог. Позив на подршку за захтеве за уклањање специфичних записа.",
-  "removes the profile and hides the name on results.": "уклони профил и сакрије име на резултатима."
+  "removes the profile and hides the name on results.": "уклони профил и сакрије име на резултатима.",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Табле уживо приказују имена. Нови резултати задржавају имена ако нису скривена. За раније резултате важе постојеће дозволе.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Безбедносне забране и повучене сагласности и даље важе. Други су можда сачували копије.",
+  "Hide name in past results": "Сакриј име у ранијим резултатима",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Млађи од 18 година и њихови повезани пунолетни старатељи могу заменити имена шифрама у свим завршеним дисциплинама. Резултати уживо остају исти.",
+  "Only the person who hid the name or the adult diver can restore it.": "Име може вратити само особа која га је сакрила или пунолетни такмичар.",
+  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Подешавање чувамо док га не промените. Клуб и веза до профила детета остају приватни. Ако узраст није познат, користи се шифра.",
+  "Earlier events": "Раније дисциплине",
+  "Privacy and public results": "Приватност и јавни резултати"
 }

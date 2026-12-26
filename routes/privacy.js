@@ -1,4 +1,4 @@
-// Single-purpose decisions for identifying a diver on ONE event. No role,
+// History preferences and earlier event permissions are separate. No role,
 // including a coaching or administration role, implies parental responsibility.
 const { recordAudit } = require("../lib/audit");
 const express = require("express");
@@ -6,7 +6,9 @@ const { isUuid } = require("../lib/uuid");
 const { age, permissionSql, canPublishSql, protectedSql } = require("../lib/result-privacy");
 const { EVENT_DATE } = require("../db/queries");
 
-const subjects = `SELECT u.id, u.full_name, u.results_hidden, ${age("u")} AS years,
+const subjects = `SELECT u.id, u.full_name, u.results_hidden, u.history_hidden,
+  COALESCE(u.history_hidden_by=$1 OR (u.id=$1 AND ${age("u")}>=18),false) AS may_restore,
+  ${age("u")} AS years,
   u.id=$1 AS self, link.id AS authority
   FROM users u
   LEFT JOIN guardians link ON link.guardian_user_id=$1 AND link.dependent_user_id=u.id
@@ -30,7 +32,7 @@ const entries = `WITH permitted AS (${subjects}),
   FROM roster r JOIN users u ON u.id=r.diver_id JOIN permitted v ON v.id=u.id
   JOIN events e ON e.id=r.event_id
   ${permissionSql}
-  WHERE ${protectedSql("u", EVENT_DATE)} AND NOT COALESCE(e.is_rehearsal,false)
+  WHERE e.legacy_result_privacy AND ${protectedSql("u", EVENT_DATE)} AND NOT COALESCE(e.is_rehearsal,false)
     AND (r.competing OR ${canPublishSql})`;
 
 module.exports = function privacyRoutes({ pool, verifyToken, requireSystemAdmin, onChange }) {
@@ -41,7 +43,8 @@ module.exports = function privacyRoutes({ pool, verifyToken, requireSystemAdmin,
   });
   router.get("/api/privacy", verifyToken, async (req, res) => {
     const args = [req.user.id];
-    const people = await pool.query(`SELECT id,full_name,results_hidden FROM (${subjects}) s`, args);
+    const people = await pool.query(`SELECT id,full_name,results_hidden,history_hidden,
+      (years<18 OR history_hidden) AS history_available, may_restore FROM (${subjects}) s`, args);
     const choices = await pool.query(
       `SELECT event_id,event_name,diver_id,published,may_publish,
       CASE WHEN published THEN expires_at END AS expires_at FROM (${entries}) choices ORDER BY event_name`,
@@ -53,6 +56,34 @@ module.exports = function privacyRoutes({ pool, verifyToken, requireSystemAdmin,
       args,
     );
     res.json({ people: people.rows, choices: choices.rows, requests: requests.rows });
+  });
+
+  router.put("/api/privacy/history/:diver", verifyToken, async (req, res) => {
+    const { diver } = req.params;
+    const { hidden, acknowledged } = req.body || {};
+    if (!isUuid(diver) || typeof hidden !== "boolean" || (!hidden && acknowledged !== true))
+      return res.sendStatus(400);
+    // Don't transfer an existing hold to another caller. A parent who loses
+    // their link can't lift it, and it never overrides an emergency block.
+    const saved = await pool.query(
+      `UPDATE users u SET history_hidden=$3,
+              history_hidden_by=CASE WHEN $3 THEN $1::uuid END
+         FROM (${subjects}) s
+        WHERE u.id=$2 AND u.id=s.id AND NOT u.results_hidden
+          AND (($3 AND s.years<18 AND NOT u.history_hidden)
+            OR (NOT $3 AND u.history_hidden AND
+                (u.history_hidden_by=$1 OR (s.self AND s.years>=18))))
+        RETURNING u.org_id`,
+      [req.user.id, diver, hidden],
+    );
+    if (!saved.rowCount) return res.sendStatus(403);
+    await recordAudit(pool, {
+      actor_id: req.user.id, org_id: saved.rows[0].org_id,
+      action: hidden ? "privacy.history_hidden" : "privacy.history_restored",
+      entity_type: "user", entity_id: diver,
+    });
+    await onChange?.(null, diver, { historyOnly: true });
+    res.json({ ok: true });
   });
 
   router.put("/api/privacy/results/:event/:diver", verifyToken, async (req, res) => {
@@ -68,7 +99,8 @@ module.exports = function privacyRoutes({ pool, verifyToken, requireSystemAdmin,
       SELECT event_id,diver_id,$1,authority,$4,
         CASE WHEN NOT $4 THEN 'withdrawal' WHEN self THEN 'self' ELSE 'guardian' END,
         CASE WHEN $4 THEN LEAST(now()+interval '1 year',authority_end) END
-      FROM (${entries}) choices WHERE event_id=$2 AND diver_id=$3 AND (NOT $4 OR may_publish)`,
+      FROM (${entries}) choices WHERE event_id=$2 AND diver_id=$3 AND (NOT $4 OR
+        (may_publish AND NOT EXISTS (SELECT FROM users WHERE id=$3 AND history_hidden)))`,
       [req.user.id, event, diver, publish],
     );
     if (!write.rowCount) return res.sendStatus(403);

@@ -5097,5 +5097,13 @@
   "Open a public diver profile": "Buka profil penyelam umum",
   "Sign in to search for public diver profiles across federations.": "Daftar masuk untuk mencari profil penyelam publik di seluruh federasi.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Kami menyembunyikan nama Anda ketika Anda menghapus akun Anda. Hubungi dukungan untuk meminta penghapusan rekaman tertentu.",
-  "removes the profile and hides the name on results.": "menghapus profil dan menyembunyikan nama pada hasil."
+  "removes the profile and hides the name on results.": "menghapus profil dan menyembunyikan nama pada hasil.",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Papan skor langsung menampilkan nama. Hasil baru tetap memuat nama kecuali disembunyikan. Izin untuk hasil terdahulu tetap berlaku.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Pemblokiran demi keamanan dan pencabutan izin tetap berlaku. Orang lain mungkin sudah menyimpan salinan.",
+  "Hide name in past results": "Sembunyikan nama pada hasil sebelumnya",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Atlet di bawah 18 tahun dan wali dewasa yang terhubung dapat mengganti nama dengan kode di semua nomor yang telah selesai. Skor langsung tidak terpengaruh.",
+  "Only the person who hid the name or the adult diver can restore it.": "Hanya orang yang menyembunyikan nama atau atlet yang sudah dewasa yang dapat menampilkannya kembali.",
+  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Pengaturan ini disimpan sampai Anda mengubahnya. Klub dan tautan profil anak tetap dirahasiakan. Jika usia tidak diketahui, kode digunakan.",
+  "Earlier events": "Nomor terdahulu",
+  "Privacy and public results": "Privasi dan hasil publik"
 }

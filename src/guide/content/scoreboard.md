@@ -1,5 +1,13 @@
 # Scoreboard
 
+Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+
+Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
+
+[**Privacy and public results**](/profile) → **Hide name in past results**
+
+Only the person who hid the name or the adult diver can restore it.
+
 The scoreboard is the audience-facing view. It works **anonymously** — no login, no token — so a spectator can open the URL on their phone, drop in halfway through a meet, and immediately see what's happening. It also drives the back-of-house projector via Broadcast mode and overlays an OBS feed via Stream mode.
 
 ![The scoreboard's meet browser, listing meets as cards with live and completed status chips](/guide-screenshots/scoreboard.png)

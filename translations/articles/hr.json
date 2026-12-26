@@ -5097,5 +5097,13 @@
   "Open a public diver profile": "Otvori javni ronilački profil",
   "Sign in to search for public diver profiles across federations.": "Prijavite se kako biste pretraživali javne ronilačke profile u svim savezima.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Vaše ime skrivamo kada izbrišete svoj račun. Obratite se podršci da biste zatražili uklanjanje određenih zapisa.",
-  "removes the profile and hides the name on results.": "Uklonit će profil i sakriti ime na rezultatima."
+  "removes the profile and hides the name on results.": "Uklonit će profil i sakriti ime na rezultatima.",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Ploče uživo prikazuju imena. Novi rezultati zadržavaju imena ako nisu skrivena. Za prijašnje rezultate vrijede postojeća dopuštenja.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Sigurnosne zabrane i povučene privole i dalje vrijede. Drugi su možda spremili kopije.",
+  "Hide name in past results": "Sakrij ime u prijašnjim rezultatima",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Mlađi od 18 godina i njihovi povezani punoljetni skrbnici mogu zamijeniti imena kodovima u svim završenim disciplinama. Rezultati uživo ostaju isti.",
+  "Only the person who hid the name or the adult diver can restore it.": "Ime može vratiti samo osoba koja ga je sakrila ili punoljetni natjecatelj.",
+  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Postavku čuvamo dok je ne promijenite. Klub i poveznica na djetetov profil ostaju privatni. Ako dob nije poznata, koristi se kod.",
+  "Earlier events": "Prijašnje discipline",
+  "Privacy and public results": "Privatnost i javni rezultati"
 }

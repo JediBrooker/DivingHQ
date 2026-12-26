@@ -2365,5 +2365,11 @@
   "Your name is hidden. Contact support to restore it.": "Ваше ім'я приховано. Зв’ язатися з підтримкою, щоб відновити його.",
   "Hide name on results": "Сховати ім' я у результатах",
   "Restore default visibility": "Відновити типовий вигляд",
-  "Restore default visibility after verifying the request?": "Відновити типовий вигляд після перевірки запиту?"
+  "Restore default visibility after verifying the request?": "Відновити типовий вигляд після перевірки запиту?",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Табло наживо показують імена. У нових результатах імена зберігаються, якщо їх не приховати. Для попередніх результатів діють наявні дозволи.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Захисні обмеження й відкликання згоди залишаються чинними. Інші могли зберегти копії.",
+  "Hide name in past results": "Приховати ім’я в попередніх результатах",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Учасники віком до 18 років та пов’язані з ними повнолітні опікуни можуть замінити імена кодами в усіх завершених дисциплінах. На табло наживо це не впливає.",
+  "Only the person who hid the name or the adult diver can restore it.": "Відновити ім’я може лише той, хто його приховав, або сам повнолітній спортсмен.",
+  "Restore names where permitted?": "Відновити імена там, де це дозволено?"
 }

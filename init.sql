@@ -153,6 +153,8 @@ CREATE TABLE public.clubs (
 -- =============================================================
 
 CREATE TABLE public.users (
+    history_hidden    boolean NOT NULL DEFAULT false,
+    history_hidden_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
     id              uuid DEFAULT gen_random_uuid() PRIMARY KEY,
     username        varchar(50) UNIQUE NOT NULL,
     password        varchar(255),
@@ -397,6 +399,7 @@ CREATE INDEX idx_boards_org_active
 -- =============================================================
 
 CREATE TABLE public.events (
+    legacy_result_privacy boolean NOT NULL DEFAULT false,
     id               uuid DEFAULT gen_random_uuid() PRIMARY KEY,
     org_id           uuid NOT NULL REFERENCES public.organisations(id) ON DELETE CASCADE,
     meet_id          uuid REFERENCES public.meets(id) ON DELETE SET NULL,

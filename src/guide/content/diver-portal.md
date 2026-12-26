@@ -198,6 +198,14 @@ Adult profiles are public by default. Protected profiles are restricted to the d
 - People can't enumerate `/profile/1`, `/profile/2`, … to harvest profiles
 - The slug isn't your username, so it doesn't expose your login
 
+Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.
+
+Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.
+
+[**Privacy and public results**](/profile) → **Hide name in past results**
+
+Only the person who hid the name or the adult diver can restore it.
+
 Open Privacy and public results in your profile to hide your name, ask for a copy, fix a mistake, or request deletion. You can also contact us without an account.
 
 ## Coach access

@@ -5097,5 +5097,13 @@
   "Open a public diver profile": "Otevřít veřejný profil potápěče",
   "Sign in to search for public diver profiles across federations.": "Přihlaste se pro vyhledávání veřejných profilů potápěčů napříč federacemi.",
   "We hide your name when you delete your account. Contact support to request removal of specific records.": "Když smažete svůj účet, skryjeme vaše jméno. Kontaktujte podporu a požádejte o odstranění konkrétních záznamů.",
-  "removes the profile and hides the name on results.": "odebere profil a skryje jméno ve výsledcích."
+  "removes the profile and hides the name on results.": "odebere profil a skryje jméno ve výsledcích.",
+  "Live scoreboards show names. New results keep names unless hidden. Earlier results keep their existing permissions.": "Živé výsledkové tabule zobrazují jména. V nových výsledcích jména zůstanou, pokud je neskryjete. U dřívějších výsledků platí stávající oprávnění.",
+  "Safety blocks and withdrawals still apply. People may have saved copies.": "Bezpečnostní blokace a odvolání souhlasu stále platí. Jiní lidé si mohli uložit kopie.",
+  "Hide name in past results": "Skrýt jméno v minulých výsledcích",
+  "Under-18s and their linked adult guardians can replace names with event codes in all completed events. Live scores are unaffected.": "Osoby mladší 18 let a jejich propojení dospělí zákonní zástupci mohou nahradit jména kódy ve všech ukončených disciplínách. Živé výsledky se nemění.",
+  "Only the person who hid the name or the adult diver can restore it.": "Jméno může obnovit pouze ten, kdo ho skryl, nebo sám zletilý sportovec.",
+  "We keep this setting until you change it. A child’s club and profile link stay private. Missing ages use a code.": "Nastavení uchováme, dokud ho nezměníte. Klub dítěte a odkaz na jeho profil zůstanou neveřejné. Pokud neznáme věk, použijeme kód.",
+  "Earlier events": "Dřívější disciplíny",
+  "Privacy and public results": "Soukromí a veřejné výsledky"
 }
