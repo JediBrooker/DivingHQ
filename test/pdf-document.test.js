@@ -10,6 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
+const { pdfText } = require("./support/pdf-text");
 const PDFDocument = require("pdfkit");
 
 process.env.PDF_FONT_DIR = "none";
@@ -53,18 +54,12 @@ test("a header the PDF can't print falls back to English", () => {
   assert.ok(isWinAnsi(pdfTranslate(de, "pdf.program.header_event_schedule")));
 });
 
-function drawnText(buf) {
-  const raw = buf.toString("latin1");
-  const drawn = [];
-  for (const m of raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
-    let body;
-    try { body = zlib.inflateSync(Buffer.from(m[1], "latin1")).toString("latin1"); } catch { continue; }
-    for (const tj of body.matchAll(/\[([^\]]*)\]\s*TJ/g)) {
-      drawn.push([...tj[1].matchAll(/<([0-9a-fA-F]*)>/g)].map((h) => Buffer.from(h[1], "hex").toString("latin1")).join(""));
-    }
-  }
-  return drawn;
-}
+test("the PDF text reader preserves a final carriage return inside compressed data", () => {
+  const body = zlib.deflateSync("BT /F1 12 Tf 10 3 Td [<436c7562>] TJ ET\n");
+  assert.equal(body.at(-1), 13);
+  const stream = Buffer.concat([Buffer.from("stream\n"), body, Buffer.from("\nendstream")]);
+  assert.deepEqual(pdfText(stream), ["Club"]);
+});
 
 test("createPdfDocument writes the folded name into the page", async () => {
   const doc = createPdfDocument({ margin: 50, size: "A4" });
@@ -74,7 +69,7 @@ test("createPdfDocument writes the folded name into the page", async () => {
   doc.font("Helvetica-Bold").text("Łukasz Иванов");
   doc.end();
   await done;
-  const drawn = drawnText(Buffer.concat(chunks));
+  const drawn = pdfText(Buffer.concat(chunks));
   assert.ok(drawn.join("\n").includes("Lukasz Ivanov"), drawn.join("\n"));
 });
 
