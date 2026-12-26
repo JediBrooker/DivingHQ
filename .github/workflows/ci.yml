@@ -277,27 +277,10 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps
 
-      # playwright.config.js boots the app via webServer, no separate
-      # "start the app" step. With PW_SKIP_BUILD set it runs
-      # `node server.js` against the downloaded dist/ instead of
-      # rebuilding. process.env.CI flips the config to retries=2 +
-      # GitHub reporter + 3 workers.
-      # On pull requests, gate with chromium only, the cross-browser /
-      # mobile projects (firefox, mobile-chrome, mobile-safari) rarely
-      # catch PR-specific regressions and roughly quadruple e2e time.
-      # Pushes to main and manual dispatches run the full project matrix.
-      - name: Run e2e (chromium only — pull request)
-        if: github.event.inputs.update_snapshots != 'true' && github.event_name == 'pull_request'
-        run: npm run test:e2e -- --project=chromium
-        env:
-          PW_SKIP_BUILD: "1"
-          # Browser specs are render/network-bound, so oversubscribing
-          # the runner's cores shortens wall-clock. playwright.config.js
-          # reads PW_WORKERS (default 3).
-          PW_WORKERS: "4"
-
+      # Keep pull requests and main on the same Playwright projects.
+      # The web server uses the downloaded dist/ build.
       - name: Run e2e (full browser matrix)
-        if: github.event.inputs.update_snapshots != 'true' && github.event_name != 'pull_request'
+        if: github.event.inputs.update_snapshots != 'true'
         run: npm run test:e2e
         env:
           PW_SKIP_BUILD: "1"
