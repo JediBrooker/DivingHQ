@@ -4,6 +4,7 @@
   "coach.dive_lists.synchro": { "Synchro": ["fr", "pl"] },
   "dashboard.tiles.clubs_title": { "Clubs": ["fr"] },
   "dashboard.actions.live": { "Live": ["de"] },
+  "game.podium": { "Podium": ["id", "ms", "pl", "tl"] },
   "offline_banner.offline": { "Offline": ["cs", "de", "hu", "it", "sv"] },
   "inbox.heading": { "Notifications": ["fr"] },
   "inbox.cat.role_decision": { "Role": ["cs"] },

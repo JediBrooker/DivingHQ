@@ -2395,7 +2395,7 @@
     "estimate": "Trainingspunkte",
     "again": "Gleicher Absprung",
     "replay": "Wiederholung",
-    "pause": "Pause",
+    "pause": "Pausieren",
     "help": "Steuerung",
     "duplicate": "Doppelte Sprungnummer",
     "groups": "Fehlende Gruppe hinzufügen",
@@ -2462,6 +2462,6 @@
     "noSave": "Der Fortschritt kann auf diesem Gerät nicht gespeichert werden.",
     "newEvent": "Neuer Wettkampf",
     "viewLost": "Das Becken kann nicht angezeigt werden. Versuche es erneut, um deinen Sprung fortzusetzen.",
-    "podium": "Podium"
+    "podium": "Podest"
   }
 }
