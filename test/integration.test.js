@@ -13964,6 +13964,19 @@ test("start-list.pdf prints a row for every script, folded when there's no font"
   }
 });
 
+test("nested member routes prevent caching on both success and denial", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("server or DB not available");
+  for (const [path, status] of [
+    ["/api/auth/2fa/status", 403],
+    ["/api/dr-archive/stats", 200],
+  ]) {
+    const res = await fetch(baseUrl + path);
+    assert.equal(res.status, status, path);
+    assert.equal(res.headers.get("cache-control"), "private, no-store", path);
+    await res.body.cancel();
+  }
+});
+
 // GET /api/ops/status is mounted on the real server, ahead of the SPA
 // fallback and the maintenance gate, and the request window sees the
 // traffic this suite has already sent. routes/ops-status.js has its own

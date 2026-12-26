@@ -187,6 +187,11 @@ app.use((req, res, next) =>
   req.path === "/webhooks/stripe" ? next() : jsonBodyParser(req, res, next),
 );
 
+// Keep the trailing slash for Express to check at the mount boundary.
+// Consuming it here would skip nested routes such as /api/auth/2fa/status.
+app.use(/^\/api\/(?:users|admin|auth|privacy|juniors|divers|guardians|coach|archive|dr-archive|records|scoreboard|public|venue|events\/[^/]+\/(?:history|roster|judge-ranking[^/]*|.*\.(?:pdf|csv))|meets\/[^/]+\/.*\.(?:pdf|csv))(?=\/|$)/i,
+  (_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
+
 // Migration 052: server-side i18n. Attaches req.t so any
 // downstream handler can produce localized error messages,
 // email subjects, and PDF column headers. Resolution order:
@@ -194,10 +199,6 @@ app.use((req, res, next) =>
 //   2. Accept-Language header
 //   3. 'en' fallback
 // Mounted before the routers so every handler sees req.t.
-// Do not let browser or intermediary caches replay member records.
-app.use(/^\/api\/(?:users|admin|auth|privacy|juniors|divers|guardians|coach|archive|dr-archive|records|scoreboard|public|venue|events\/[^/]+\/(?:history|roster|judge-ranking[^/]*|.*\.(?:pdf|csv))|meets\/[^/]+\/.*\.(?:pdf|csv))(?:\/|$)/i,
-  (_req,res,next) => { res.set("Cache-Control","private, no-store"); next(); });
-
 app.use(require("./lib/server-i18n").middleware());
 
 // Rate-limit bypass for the e2e + integration suites. Both run

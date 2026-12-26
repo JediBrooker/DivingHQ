@@ -34,6 +34,13 @@
 const DB_NAME = 'dive-recorder-cache'
 const STORE   = 'api'
 const VERSION = 2
+
+// Chromium can leave an uncached fetch pending if nobody reads its body.
+// Finish status-only checks without delaying the UI or retaining the data.
+export function discardResponseBody(response) {
+  void response.arrayBuffer().catch(() => {})
+}
+
 // Older builds put signed-in scoreboard reads in the anonymous cache.
 const ANONYMOUS_FINGERPRINT = 'anon-v2'
 // What that cache was keyed on. Nothing reads 'anon:<url>' any more, and
@@ -175,6 +182,7 @@ export async function cachedFetch(url, fetchOptions = {}, { onUpdate, maxAgeMs, 
   const network = (async () => {
     try {
       const r = await fetch(url, fetchOptions)
+      if (!r.ok) discardResponseBody(r)
       if (!isCurrent()) return null
       // Auth failures invalidate the cache: never serve a stale
       // response after the user has lost access.
