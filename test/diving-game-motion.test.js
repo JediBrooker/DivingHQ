@@ -600,3 +600,23 @@ test('Backwards entries lock beyond the ears before contact and keep that reach 
     }
   }
 })
+
+test('Back and reverse kick-outs open the hips before the diver looks for the water', () => {
+  for (const { height, code, direction, halfTwists } of catalogue) {
+    if ((direction !== 2 && direction !== 3) || halfTwists) continue
+    const { frames, state } = play(height, code)
+    const name = height + ' m ' + code
+    const release = frames.slice(state.openTick, state.contactTick + 1)
+    const sight = release.findIndex((f) => f.chinUp > 0.03)
+    const v = release.findIndex((f) => f.grip === 0 && f.fold < 0.55)
+    assert.ok(v > 0 && v < sight, name + ' passes through the V first')
+    assert.ok(release[sight].reach < 0.8, name + ' opens before the arms lock')
+    for (const frame of release.slice(sight)) {
+      const pose = flightPose(frame)
+      const arch = -(pose.lean + pose.legAngle)
+      assert.ok(arch > 0.06 && arch < 0.3, name + ' holds a shallow arch through contact')
+      assert.ok(Math.abs(pose.kneeBend) < 0.05, name + ' keeps the legs straight')
+    }
+    assert.equal(release.at(-1).chinUp, 0, name + ' finishes with the head neutral')
+  }
+})

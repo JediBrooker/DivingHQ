@@ -2,7 +2,7 @@ import { review } from './referee.js'
 import { gripAfterTwist, twistMeter } from './rotation.js'
 import { start, step, input, HZ, openingMeter, smooth } from './physics.js'
 
-export const replayVersion = 12
+export const replayVersion = 13
 
 export function createRun(height, code = '107B') {
   const state = start(height, code)

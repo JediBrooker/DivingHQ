@@ -171,6 +171,46 @@ test('The vertical reach leads into a forward throw while the toes are still loa
   }
 })
 
+test('Back and inward springboard rocks use the ankles before one continuous knee press', async () => {
+  const { pivot } = await import('../src/game/physics.js')
+  for (const code of ['205B', '207C', '405B', '407B', '407C']) {
+    const s = start(3, code)
+    const frames = []
+    while (s.tick < s.launchTick) {
+      const { x, y, legs } = approachPose(s)
+      assert.deepEqual(legs[0], legs[1])
+      const [thigh, bend, foot] = legs[0]
+      const ankle = link(link([0, 0], thigh, 0.445), thigh + bend, 0.427)
+      const toe = link(ankle, foot, 0.142)
+      assert.ok(Math.abs(x + s.facing * toe[0] - pivot(s)) < 1e-6, code + ' fixed toes')
+      frames.push({ board: s.board, knee: -bend, lift: toe[1] - ankle[1], hip: y })
+      step(s)
+    }
+    const crests = []
+    for (let i = 1; i < frames.length - 1; i++) {
+      if (frames[i].board > frames[i - 1].board && frames[i].board > frames[i + 1].board) crests.push(i)
+    }
+    assert.equal(crests.length, 2, code)
+    const prep = frames.slice(0, crests.at(-1) + 1)
+    assert.ok(prep.every((f) => f.knee === 0), code + ' straight knees through both rocks')
+    for (const [from, to] of [
+      [0, crests[0]],
+      [crests[0], crests[1]],
+    ]) {
+      const rock = frames.slice(from, to + 1)
+      const low = rock.reduce((a, b) => (a.board < b.board ? a : b))
+      const drop = rock.reduce((a, b) => (a.lift < b.lift ? a : b))
+      assert.ok(rock.indexOf(drop) < rock.indexOf(low), code + ' ankle drop leads the board')
+      assert.ok(rock[0].lift - drop.lift > 0.025, code + ' visible heel drop')
+      assert.ok(low.hip > rock.at(-1).hip, code + ' hips rise on the rebound')
+    }
+    for (let i = crests.at(-1) + 1; i < frames.length; i++) {
+      const change = frames[i].knee - frames[i - 1].knee
+      assert.ok(i <= s.plan.dipTick ? change >= 0 : change <= 0, code + ' single press')
+    }
+  }
+})
+
 test('Standing launches reward the final knee bend and the first part of the push on either surface', async () => {
   const { catalogue } = await import('../src/game/catalogue.js')
   const { input } = await import('../src/game/physics.js')

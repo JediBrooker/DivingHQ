@@ -310,13 +310,15 @@ function shape(s, tick, before) {
     : set.fold * (1 - smooth(s.twistTarget ? age / 18 : (age - closeTicks) / 24))
   const gatherAt = s.profile?.closeDelay ?? 0
   const pike = initial + (1 - initial) * smooth((closing - gatherAt) / (closeTicks - gatherAt))
-  // Unfold the hips as the hands come up. Let the legs trail the
-  // shoulders through the last quarter turn, then finish the line.
+
   const hips = s.profile?.kick ? curve(opening, s.profile.kick) : 1 - smooth((opening - 0.1) / openingSpan(s))
   s.fold = pike * hips
-  // The last part of a back kick-out is an arch through the spine.
-  // The hands arrive before the legs finish travelling to vertical.
-  if (s.profile?.arch) s.arch = s.profile.arch * smooth((opening - 0.64) / 0.36)
+  // Drive the feet away before looking back. Hold the shallow arch
+  // while the hands pass the face, then return the head between the arms.
+  if (s.profile?.arch) {
+    s.arch = s.profile.arch * smooth((opening - 0.43) / 0.2)
+    s.chinUp = 0.12 * smooth((opening - 0.5) / 0.14) * (1 - smooth((opening - 0.69) / 0.2))
+  }
   if (s.dive.position === 'C') {
     const delay = s.profile?.kneeDelay ?? 2
     const knees = s.profile?.knees ?? closeTicks

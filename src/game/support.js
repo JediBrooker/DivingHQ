@@ -60,8 +60,8 @@ export function supportPlan(height, technique, code) {
   if (technique.armstand) return { walkTicks: 0, hurdle: 0, contact: 260, throwTicks: 44 }
   if (code === '109C' && height === 10) return { walkTicks: 213, hurdle: 58, contact: 19, throwTicks: 14 }
   if (!technique.running) {
-    // The final dip is deeper than the preparatory presses. Use the same
-    // knee keyframes as the renderer, independent of board deflection.
+    // Use the lowest point of the knee press the player sees, independent
+    // of the tip's earlier oscillations or its later maximum deflection.
     const plant = motionProfile(height, code).plant
     const [bottom] = plant.reduce((a, b) => (b[3] >= a[3] ? b : a))
     const contact = height === 3 ? 264 : 232
@@ -135,14 +135,20 @@ const reverseBoard = [
   [-5, -0.41, 0.29, 0.62, 9.85, 0.92, 0],
   [0, -0.74, 0.49, 1.03, 10.14, 1, 0],
 ]
-// Back. The legs start to gather as the shoulders travel backwards.
-// On the springboard the arms stay high through the preparatory presses.
+// Back. Keep the arms high and the knees straight while rocking. Lower
+// the heels ahead of each board trough, then rise through the ankles
+// while the tip is still descending. The torso follows with a small lag.
 const backBoard = [
-  [-264, 0, 0.06, 0.1, 3.13, 0.36, 0],
-  [-208, 0.03, 0.28, 0.44, 3.08, 0.13, 0],
-  [-170, 0, 0.03, 0.03, 3.15, 0.62, 0],
-  [-134, 0.02, 0.28, 0.52, 3.11, 0.14, 0],
-  [-94, 0, 0.02, 0.03, 3.15, 0.75, 0],
+  [-264, 0.015, -0.035, 0, 3.13, 0.35, 0],
+  [-225, 0.02, -0.068, 0, 3.12, 0.02, 0],
+  [-208, 0.038, -0.05, 0, 3.09, 0.18, 0],
+  [-186, 0.018, -0.026, 0, 3.12, 0.42, 0],
+  [-170, 0, -0.04, 0, 3.15, 0.32, 0],
+  [-151, 0.023, -0.07, 0, 3.12, 0.02, 0],
+  [-134, 0.044, -0.05, 0, 3.09, 0.22, 0],
+  [-110, 0.018, -0.018, 0, 3.12, 0.52, 0],
+  [-94, 0, -0.028, 0, 3.15, 0.44, 0],
+  [-83, 0.024, -0.04, 0, 3.19, 0.36, 0],
   [-69, 0.09, 0.24, 0.42, 3.33, 0.26, 0.06],
   [-46, 0.39, 0.95, 1.48, 4.97, 0.04, 0.24],
   [-33, 0.44, 1.08, 1.69, 6.05, 0.02, 0.47],
@@ -197,12 +203,17 @@ const reverseTuckPlatform = [
 // the chest folds towards the deck. On 10 m most of the throw follows
 // a much shallower knee dip, with the hands still well forward at release.
 const inwardBoard = [
-  [-264, 0.02, 0.04, 0.06, 0.06, 0, 0],
-  [-236, 0.01, 0.16, 0.3, 1.18, 0.07, 0.04],
-  [-201, 0, 0.04, 0.05, 3.08, 0.58, 0],
-  [-162, 0.04, 0.21, 0.43, 3.1, 0.14, 0],
-  [-117, 0.02, 0, 0.02, 3.17, 0.77, 0],
-  [-96, 0.13, 0.12, 0.18, 3.18, 0.55, 0],
+  [-264, 0.02, -0.04, 0, 0.06, 0.32, 0],
+  [-244, 0.015, -0.075, 0, 0.78, 0.02, 0.03],
+  [-232, 0.01, -0.057, 0, 1.42, 0.16, 0.04],
+  [-215, 0.008, -0.03, 0, 2.62, 0.4, 0.01],
+  [-201, 0, -0.043, 0, 3.08, 0.31, 0],
+  [-179, 0.02, -0.07, 0, 3.12, 0.02, 0],
+  [-162, 0.04, -0.052, 0, 3.1, 0.19, 0],
+  [-134, 0.018, -0.018, 0, 3.14, 0.52, 0],
+  [-117, 0.01, -0.024, 0, 3.17, 0.44, 0],
+  [-106, 0.04, -0.026, 0, 3.18, 0.38, 0],
+  [-96, 0.13, 0.12, 0.18, 3.18, 0.29, 0],
   [-71, 0.63, 0.89, 1.46, 4.45, 0.01, 0.02],
   [-57, 0.87, 1.18, 1.85, 5.72, 0, 0.29],
   [-49, 0.74, 1.14, 1.87, 6.91, 0, 0.48],
@@ -229,14 +240,14 @@ const inwardPlatform = [
   [0, 0.57, 0.28, 0.04, 1.88, 1, 0],
 ]
 
-// Supported tip height in metres. The preparatory presses and the final
-// load are out of phase with the arm circle by different amounts.
+// Supported tip height in metres. The two ankle rocks build amplitude
+// before the single deep press. Their extrema trail the heel motion.
 const backPress = [
   [-264, 0],
-  [-208, -0.17],
-  [-170, 0.09],
-  [-134, -0.23],
-  [-94, 0.14],
+  [-208, -0.085],
+  [-170, 0.025],
+  [-134, -0.135],
+  [-94, 0.055],
   [-68, -0.04],
   [-35, -0.57],
   [-23, -0.67],
@@ -246,10 +257,10 @@ const backPress = [
 ]
 const inwardPress = [
   [-264, 0],
-  [-232, -0.1],
-  [-201, 0.08],
-  [-162, -0.2],
-  [-117, 0.13],
+  [-232, -0.065],
+  [-201, 0.02],
+  [-162, -0.125],
+  [-117, 0.055],
   [-78, -0.12],
   [-51, -0.56],
   [-28, -0.72],
@@ -262,14 +273,17 @@ const inwardPress = [
 
 // Fraction of hip flexion remaining through the back and reverse
 // kick-out. Drive the feet away first, then finish extending the hips.
-const kick = [
+// Keep the tighter 3½ shape a little longer as the knees straighten.
+const kickOut = (remaining) => [
   [0, 1],
-  [0.08, 0.94],
-  [0.3, 0.49],
-  [0.48, 0.31],
-  [0.7, 0.21],
-  [1, 0],
+  [0.08, 0.953],
+  [0.3, remaining],
+  [0.41, 0.185],
+  [0.5, 0.018],
+  [0.54, 0],
 ]
+const kick = kickOut(0.512)
+const tripleKick = kickOut(0.53)
 
 // Back and reverse knees lead the hands. Inward hips close over straighter
 // legs first. Hand and knee release are fractions of the opening time.
@@ -443,7 +457,7 @@ const profiles = {
       swing: 24,
       gripDelay: 19,
       openTicks: 50,
-      kick,
+      kick: tripleKick,
     }),
     '307C': tuckProfile({
       plant: reverseTuckBoard,
@@ -454,7 +468,7 @@ const profiles = {
       swing: 24,
       gripDelay: 17,
       openTicks: 58,
-      kick,
+      kick: tripleKick,
     }),
     '407C': tuckProfile({
       plant: inwardBoard,
@@ -473,6 +487,7 @@ const profiles = {
     '109C': { ...forward10, plant: forwardPlatform },
     '207B': {
       ...backPike,
+      kick: tripleKick,
       plant: finish(
         backPlatform,
         [-9, 0.19, 0.79, 1.39, 7.85, 0.19, 0.56],
@@ -523,7 +538,7 @@ const profiles = {
       swing: 25,
       gripDelay: 19,
       openTicks: 76,
-      kick,
+      kick: tripleKick,
     }),
     '307C': tuckProfile({
       plant: reverseTuckPlatform,
@@ -534,7 +549,7 @@ const profiles = {
       swing: 23,
       gripDelay: 17,
       openTicks: 67,
-      kick,
+      kick: tripleKick,
     }),
     '407C': tuckProfile({
       plant: inwardPlatform,
