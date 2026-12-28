@@ -1,6 +1,6 @@
 # DivingHQ Privacy Policy
 
-Last updated 26 December 2026
+Last updated 28 December 2026
 
 This policy explains what DivingHQ collects, why, who can see it, how long it's kept, and how to get it removed. It covers the hosted service at [divinghq.app](https://divinghq.app) and the DivingHQ iOS and Android apps that connect to it.
 
@@ -102,7 +102,7 @@ DivingHQ keeps a few things in your browser or the app’s embedded browser:
 | localStorage | `sb_sort_by`, `dashboard.activeTab.v1`, `setup.wizard*` | Scoreboard sort order, last dashboard tab, first-run wizard state |
 | localStorage | `dr_tour_seen_*`, `scheduler.*`, `dr_control_auto_advance_seconds*` | Which role tours you've already seen, the scheduler's drawer settings, the Control Room's auto-advance delay |
 | localStorage | `divinghq.records.last_book`, `dashboard.gettingStarted.*` | The record book you last opened, so the records page reopens it; which parts of a club admin's "Get started" panel you've hidden or opened (stored per account, so the name includes your user ID, and not cleared when you sign out) |
-| localStorage | `divinghq.game.competition` | Dive list, scores, and replay inputs until a new game starts |
+| localStorage | `divinghq.game.arcade`, `divinghq.game.competition` | Arcade finals and full competitions each save their own dive list, scores, and replay inputs in this browser until you start another game in that mode |
 | localStorage | `divinghq.game.removal.*` | Delete scores from the same browser. If you clear its data, contact support for removal |
 | IndexedDB | `dive-recorder-cache` | Copies of recent pages so the app works offline. Kept per user and cleared when you sign out |
 | IndexedDB | `divinghq-outbox` | Scores and other meet-day actions waiting to be sent while offline |
