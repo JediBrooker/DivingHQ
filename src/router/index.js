@@ -10,7 +10,7 @@ const routes = [
   ...(import.meta.env.MODE === 'native' ? [] : [{
     path: '/game',
     component: () => import('@/views/DivingGameView.vue'),
-    meta: { titleKey: 'game.title', feature: 'diving_game' },
+    meta: { titleKey: 'game.playGame', feature: 'diving_game' },
   }]),
   {
     path: '/',

@@ -186,18 +186,18 @@ export function nextStage(m, withdrawn = []) {
   m.closedAt = null
 }
 
-export function saveCompetition(m, storage) {
+export function saveCompetition(m, storage, key = storageKey) {
   try {
-    ;(storage ?? window.localStorage).setItem(storageKey, JSON.stringify(m))
+    ;(storage ?? window.localStorage).setItem(key, JSON.stringify(m))
     return true
   } catch {
     return false
   }
 }
 
-export function restoreCompetition(storage) {
+export function restoreCompetition(storage, key = storageKey) {
   try {
-    const m = JSON.parse((storage ?? window.localStorage).getItem(storageKey))
+    const m = JSON.parse((storage ?? window.localStorage).getItem(key))
     if (m?.version !== version || !Number.isInteger(m.seed) || m.seed < 0 || m.seed > 4294967295) return null
     // Rebuild the draw from the original seed and submitted lists. A
     // partial write, unknown catalogue, or impossible next turn is ignored.
@@ -237,7 +237,7 @@ export function restoreCompetition(storage) {
     // Earlier versions saved the posted name. Only the success state is needed.
     if (m.posted && ('fullName' in m.posted || 'initials' in m.posted)) {
       m.posted = { improved: !!m.posted.improved }
-      saveCompetition(m, storage)
+      saveCompetition(m, storage, key)
     }
     return m
   } catch {

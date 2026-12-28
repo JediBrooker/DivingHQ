@@ -204,3 +204,11 @@ button.btn-primary { background:var(--accent); color:var(--fg-on-accent); }
   .switch.heights button {padding-inline:7px}
   .utilities button,.utilities button.cup-entry,.utilities button:last-child {width:30px}
 }
+
+/* The arcade uses the same input pads, play clock and scorecard as practice. */
+.cabinet { --pool-ink:#090e39; --pool-panel:#222f79; --pool-action:#ffdc49; --pool-cue:#63f8ba; }
+.cabinet .action {border-radius:2px;box-shadow:inset 0 -4px #05093166}
+.cabinet .action.primary {border-color:#ffe986;background:linear-gradient(#fff193,#ffbd25)}
+.cabinet .action.held {background:var(--pool-cue)}
+.cabinet .event-nav b {color:var(--pool-action)}
+.cabinet .deck,.cabinet .game-nav {border-color:#64e8ff}

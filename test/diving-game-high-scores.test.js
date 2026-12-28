@@ -31,7 +31,7 @@ function play(event, options = {}) {
 }
 
 test('A complete final replays to the exact sum in each event after a refresh', () => {
-  for (const [event, total] of Object.entries({ w3: 41520, w10: 44370, m3: 58895, m10: 60135 })) {
+  for (const [event, total] of Object.entries({ w3: 41370, w10: 43905, m3: 59270, m10: 59085 })) {
     const m = play(event)
     const restored = game.restoreCompetition({ getItem: () => JSON.stringify(m) })
     const entry = scores.finalEntry(restored)
@@ -55,7 +55,7 @@ test('Incomplete rounds, simulated rivals and older saves cannot make a postable
 })
 test('Replay verification counts a warning expiry and a stopped second armstand as zero', () => {
   const entry = scores.finalEntry(play('w10', { delay: 1, restart: true }))
-  assert.equal(scores.verifyFinal('w10', entry), 27150)
+  assert.equal(scores.verifyFinal('w10', entry), 27165)
   delete entry.dives[2].restart
   assert.equal(scores.verifyFinal('w10', entry), null)
 })

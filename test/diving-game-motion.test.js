@@ -600,3 +600,43 @@ test('Backwards entries lock beyond the ears before contact and keep that reach 
     }
   }
 })
+
+test('Back and reverse kick-outs open the hips before the diver looks for the water', () => {
+  for (const { height, code, direction, halfTwists } of catalogue) {
+    if ((direction !== 2 && direction !== 3) || halfTwists) continue
+    const { frames, state } = play(height, code)
+    const name = height + ' m ' + code
+    const release = frames.slice(state.openTick, state.contactTick + 1)
+    const sight = release.findIndex((f) => f.chinUp > 0.03)
+    const v = release.findIndex((f) => f.grip === 0 && f.fold < 0.55)
+    assert.ok(v > 0 && v < sight, name + ' passes through the V first')
+    assert.ok(release[sight].reach < 0.8, name + ' opens before the arms lock')
+    for (const frame of release.slice(sight)) {
+      const pose = flightPose(frame)
+      const arch = -(pose.lean + pose.legAngle)
+      assert.ok(arch > 0.06 && arch < 0.3, name + ' holds a shallow arch through contact')
+      assert.ok(Math.abs(pose.kneeBend) < 0.05, name + ' keeps the legs straight')
+    }
+    assert.equal(release.at(-1).chinUp, 0, name + ' finishes with the head neutral')
+  }
+})
+
+test('Entry angle follows the arms at first contact, even when the torso is vertical', async () => {
+  const { progress } = await import('../src/game/rotation.js')
+  for (const { height, code } of catalogue) {
+    const { frames, state } = play(height, code)
+    const hit = frames[state.contactTick]
+    const pose = flightPose(hit)
+    const [dx, dy] = orientation(hit)(pose.wrist.map((v, i) => v - pose.shoulder[i]))
+    const degrees = -hit.spinSign * hit.facing * Math.atan2(dx, dy) * 180 / Math.PI
+    assert.ok(Math.abs(hit.result.error - degrees) < 1e-6, code)
+    assert.equal(hit.result.trace.error, hit.result.error)
+    assert.ok(Math.abs(degrees) < 1.1, code + ' vertical arms')
+    if (code !== '205B') continue
+    const upright = { ...hit, angle: hit.origin + hit.spinSign * hit.target - pose.lean }
+    const error = (f) => (progress(f, pose) - f.target) * 180 / Math.PI
+    assert.ok(Math.abs(error(upright)) > 5, 'a vertical trunk with sloping arms is off line')
+    const tilted = { ...hit, angle: hit.angle - Math.PI / 36 }
+    assert.ok(Math.abs(error(tilted) - 5) < 0.01, 'five degrees off shows five degrees')
+  }
+})

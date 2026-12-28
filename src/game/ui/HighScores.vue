@@ -8,7 +8,7 @@ import { events } from '../lists.js'
 import { scoreName } from '../scoreName.js'
 
 const props = defineProps({ initial: String, finalEvent: String, entry: Object, posted: Object })
-const emit = defineEmits(['back', 'close', 'posted'])
+const emit = defineEmits(['back', 'close', 'posted', 'select'])
 const event = ref(props.initial)
 const period = ref('all')
 const mine = ref(false)
@@ -174,7 +174,7 @@ watch([event, period, mine], () => load(), { immediate: true })
         :data-testid="'board-' + id"
         :aria-pressed="id === event"
         :disabled="sending"
-        @click="event = id"
+        @click="event = id; emit('select', id)"
       >
         {{ $t(id[0] === 'w' ? 'records.women' : 'records.men') }} · {{ option.height }} m
       </button>
