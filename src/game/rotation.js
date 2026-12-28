@@ -38,9 +38,20 @@ export function orientation(s, camera = 0) {
 }
 
 export function progress(s, pose) {
-  // Unwrap against the long axis, never against the previous display frame.
-  const lean = Math.atan2(Math.sin(pose.lean) * Math.cos(s.twist), Math.cos(pose.lean))
-  return (s.angle + lean - s.origin) * s.spinSign
+  // Measure the extended arms in the somersault plane. Use the centre
+  // of the paired wrists so bringing the hands together adds no tilt.
+  // If the arms never reach beyond the head (e.g. a held tuck), use the
+  // torso to count rotation instead of mistaking a grip for a handstand.
+  const dx = pose.wrist[0] - pose.shoulder[0]
+  const dy = pose.wrist[1] - pose.shoulder[1]
+  const overhead =
+    (pose.wrist[0] - pose.head[0]) * Math.sin(pose.lean) -
+      (pose.wrist[1] - pose.head[1]) * Math.cos(pose.lean) > 0
+  const x = overhead ? dx : Math.sin(pose.lean)
+  const y = overhead ? dy : -Math.cos(pose.lean)
+  const [across, down] = orientation({ angle: 0, tilt: s.tilt, twist: s.twist })([x, y])
+  // Only the offset wraps. Keep every completed turn, including armstands.
+  return (s.angle + Math.atan2(across, -down) - s.origin) * s.spinSign
 }
 
 const settle = 12

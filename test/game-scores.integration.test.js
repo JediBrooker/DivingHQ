@@ -59,7 +59,7 @@ test("The game switch gates both reads and replay-checked personal bests", async
     removalKey: "a".repeat(64),
     initials: "DIV",
     version: replayVersion,
-    total: 41520,
+    total: 41370,
     dives: events.w3.preset.map((code) => ({ code, inputs: demonstration(3, code).log.inputs })),
   };
   assert.equal((await fetch(url + "bad")).status, 400);
@@ -81,7 +81,7 @@ test("The game switch gates both reads and replay-checked personal bests", async
   const result = await send(body);
   assert.equal(result.posted, false);
   const [first] = result.scores;
-  assert.deepEqual(first, { id: first.id, initials: "DIV", total: 41520 });
+  assert.deepEqual(first, { id: first.id, initials: "DIV", total: 41370 });
   const read = async (period) => (await (await fetch(url + "w3?period=" + period)).json()).scores;
   assert.deepEqual(await read("weekly"), [first]);
   assert.deepEqual(await read("monthly"), [first]);
@@ -127,7 +127,7 @@ test("The game switch gates both reads and replay-checked personal bests", async
   assert.equal((await send(named)).posted, true);
   assert.equal((await send({ ...named, nickname: "PIKEMASTER" })).posted, false);
   const row = (await read("all")).find((s) => s.nickname);
-  assert.deepEqual(row, { id: row.id, nickname: "PikeMaster", total: 41520 });
+  assert.deepEqual(row, { id: row.id, nickname: "PikeMaster", total: 41370 });
   const other = "b".repeat(64);
   const action = (path, data, method = "POST") =>
     fetch(path, {

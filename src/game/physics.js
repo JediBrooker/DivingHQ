@@ -184,30 +184,30 @@ const levers = {
   3: {
     '107B': 0.0731,
     '109C': 0.060053,
-    '205B': 0.127826,
-    '207C': 0.14957,
-    '305B': 0.06401,
-    '307C': 0.07685,
+    '205B': 0.12666,
+    '207C': 0.148656,
+    '305B': 0.063461,
+    '307C': 0.076338,
     '405B': 0.115245,
     '407B': 0.149888,
     '407C': 0.133115,
     '5152B': 0.07513,
     '5154B': 0.078631,
     '5156B': 0.083373,
-    '5353B': 0.071827,
+    '5353B': 0.0726,
   },
   10: {
     '107B': 0.16931,
     '109C': 0.14231,
-    '207B': 0.220468,
-    '207C': 0.208839,
-    '305C': 0.215999,
-    '307C': 0.230704,
+    '207B': 0.21903,
+    '207C': 0.207231,
+    '305C': 0.214449,
+    '307C': 0.229588,
     '407C': 0.248738,
-    '5253B': 0.209912,
-    '5255B': 0.259508,
-    '6243D': 0.569839,
-    '6245D': 0.550734,
+    '5253B': 0.211901,
+    '5255B': 0.262148,
+    '6243D': 0.578386,
+    '6245D': 0.557365,
   },
 }
 
@@ -369,7 +369,7 @@ function shape(s, tick, before) {
       const path = opening * (s.twistTarget ? 1.36 : 1.16)
       // Finish the draw before impact. The shoulders open past the ears
       // while the hands turn flat, keeping the elbows straight.
-      s.reachBehind = 0.21 * smooth((path - 0.89) / 0.15)
+      s.reachBehind = 0.13 * smooth((path - 0.89) / 0.15)
       s.reach = smooth((path - 0.46) / 0.5)
       s.drawAngle = curve(path, draw) + s.armSet + 0.365 * s.grip
       s.elbowFlex += curve(path, draw, 2)
@@ -407,7 +407,7 @@ export function openingMeter(s) {
 // Coaching uses the unwrapped orientation and the actual input history.
 // The referee and judges receive motion evidence separately.
 function impact(s) {
-  // Compare the same trunk line used by the opening cue at the instant
+  // Compare the same arm line used by the opening cue at the instant
   // the first body part hits the water, even if the hands never reached.
   const line = progress(s, flightPose(s))
   const error = (line - s.target) * toDegrees
@@ -519,7 +519,9 @@ function backEntry(s, remaining) {
     // The final half twist leaves the chest on the inside of the turn.
     // Fold at the hips as the arms swim, then lengthen out of the roll.
     s.fold += 0.57 * hips * (1 - 0.93 * extend)
-    s.thighOffset = -0.53 * hips * (1 - extend)
+    // Let the legs follow the hands through the same opening before
+    // the submerged torso turns away.
+    s.thighOffset = -0.22 * hips * (1 - extend)
   }
 }
 

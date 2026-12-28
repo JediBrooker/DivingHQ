@@ -1,5 +1,13 @@
 const { test, expect } = require('@playwright/test')
 
+// Keep the arcade silent in every browser, including WebKit and Firefox.
+// Exercise the menu's no-audio fallback without changing device volume.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.AudioContext = undefined
+  })
+})
+
 async function openPractice(page) {
   await page.getByTestId('begin').click()
   await page.getByTestId('practice').click()
@@ -1029,7 +1037,7 @@ test.describe('High score entry', () => {
       if (route.request().method() === 'GET') return route.fulfill({ json: { scores: [] } })
       posts.push(route.request().postDataJSON())
       if (posts.length === 1) return route.abort()
-      return route.fulfill({ json: { posted: true, scores: [{ initials: 'SKY', total: 41520 }] } })
+      return route.fulfill({ json: { posted: true, scores: [{ initials: 'SKY', total: 41370 }] } })
     })
     await page.clock.install()
     await preview(page)
@@ -1055,12 +1063,12 @@ test.describe('High score entry', () => {
     await expect(page.getByRole('alert')).toBeVisible()
     await page.getByTestId('post-score').click()
     await expect(page.getByTestId('score-row')).toContainText('SKY')
-    await expect(page.getByTestId('score-row')).toContainText('415.20')
+    await expect(page.getByTestId('score-row')).toContainText('413.70')
     expect(posts.length).toBe(2)
     expect(posts[1].initials).toBe('SKY')
     expect(posts[1].dives.map((d) => d.code)).toEqual(['405B', '205B', '305B', '107B', '5152B'])
     expect(posts[1].field).toBeUndefined()
-    expect(verifyFinal('w3', posts[1])).toBe(41520)
+    expect(verifyFinal('w3', posts[1])).toBe(41370)
     await page.getByTestId('back-to-event').click()
     await expect(page.getByTestId('post-final')).toHaveCount(0)
   })
@@ -1078,7 +1086,7 @@ test.describe('High score entry', () => {
     }
     const posts = []
     const nickname = 'PikeMaster_2026'
-    const row = { id: 'one', nickname, total: 41520 }
+    const row = { id: 'one', nickname, total: 41370 }
     const requests = []
     await page.route('**/api/game/high-scores/**', (route) => {
       const request = route.request()
@@ -1207,7 +1215,7 @@ test.describe('Arcade', () => {
       await playInputs(page, demonstration(3, code).log.inputs)
       await page.getByTestId('next-round').click()
     }
-    await expect(page.locator('.standing .player')).toContainText('415.20')
+    await expect(page.locator('.standing .player')).toContainText('413.70')
     await page.clock.resume()
     await page.getByTestId('arcade-post').click()
     await page.getByTestId('initials').fill('ABC')
@@ -1215,6 +1223,6 @@ test.describe('Arcade', () => {
     await page.getByTestId('post-score').click()
     await expect(page.getByTestId('post-score')).toHaveCount(0)
     expect(posts).toHaveLength(1)
-    expect(verifyFinal('w3', posts[0])).toBe(41520)
+    expect(verifyFinal('w3', posts[0])).toBe(41370)
   })
 })

@@ -40,7 +40,7 @@ const reverse = {
   foldRange: 0.91,
   twistDelay: 14,
   split: 0.65,
-  axial: 0.010686,
+  axial: 0.0108065,
 }
 const armstand = {
   impulse: 1.81,
@@ -50,7 +50,7 @@ const armstand = {
   foldRange: 0.66,
   twistDelay: 18,
   split: 0.98,
-  axial: 0.0134137,
+  axial: 0.013579,
 }
 
 // Keep the base fixed until the last contact. The platform never deflects.
@@ -517,14 +517,14 @@ const profiles = {
       arch: 0.086,
       kick,
     }),
-    '5253B': { ...backTwist, impulse: 3.669, twistDelay: 24, axial: 0.0110405 },
-    '5255B': { ...backTwist, impulse: 3.461, twistDelay: 15, axial: 0.0135692 },
+    '5253B': { ...backTwist, impulse: 3.669, twistDelay: 24, axial: 0.0111495 },
+    '5255B': { ...backTwist, impulse: 3.461, twistDelay: 15, axial: 0.0137101 },
     '6243D': {
       ...armstand,
       whip: shortWhip,
       incoming: -2.66,
       impulse: 1.857,
-      axial: 0.0171706,
+      axial: 0.0174356,
       openTicks: 42,
       close: 19,
     },

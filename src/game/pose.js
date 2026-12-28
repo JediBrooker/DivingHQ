@@ -100,7 +100,7 @@ export function flightPose(s) {
   // Keep the wrist in line through the chest pass. Flatten the hands
   // during the last part of the reach, as the elbows straighten.
   const flat = s.drawAngle == null ? s.reach : s.reach ** 5
-  const fingerBend = (s.handRoll ?? 0) - (flat * Math.PI) / 2 - overhead - 0.35 * hold
+  const fingerBend = (s.handRoll ?? 0) - (flat * Math.PI) / 2 - 0.35 * hold
   const fingers = link(palm, handAngle + fingerBend, fingerSpan)
   const pose = {
     hold,
