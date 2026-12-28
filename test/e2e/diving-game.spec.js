@@ -1,8 +1,14 @@
 const { test, expect } = require('@playwright/test')
 
+async function openPractice(page) {
+  await page.getByTestId('begin').click()
+  await page.getByTestId('practice').click()
+}
+
 async function preview(page, enabled = true) {
   await page.route('**/api/features', (r) => r.fulfill({ json: { diving_game: enabled } }))
   await page.goto('/game')
+  if (enabled) await openPractice(page)
 }
 test('An unavailable game sends a guest home', async ({ page }) => {
   await preview(page, false)
@@ -338,6 +344,7 @@ test.describe('Checkpoint recovery', () => {
     // Firefox can wait on external resources long after the new document
     // is interactive. Verify the reloaded game and its saved draw directly.
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await openPractice(page)
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('standing')).toHaveText(order)
     await box.getByTestId('my-turn').click()
@@ -352,6 +359,7 @@ test.describe('Checkpoint recovery', () => {
     await page.getByTestId('to-standings').click()
     await expect(box.getByTestId('standing')).toHaveCount(24)
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await openPractice(page)
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('skip')).toBeVisible()
   })
@@ -363,6 +371,7 @@ async function competitionClock(page, match) {
   await preview(page)
   await page.evaluate((m) => localStorage.setItem('divinghq.game.competition', JSON.stringify(m)), match)
   await page.reload()
+  await openPractice(page)
   await page.getByTestId('competition').click()
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
 }
@@ -380,6 +389,9 @@ async function compete(page, inputs) {
   await page.getByTestId('my-turn').click()
   await expect(page.getByTestId('drive')).toBeDisabled()
   await page.clock.runFor(850)
+  await playInputs(page, inputs)
+}
+async function playInputs(page, inputs) {
   await page.keyboard.down('Space')
   const buttons = { driveUp: 'Space', tuck: 'k', pike: 'k', twist: 'j', square: 'j' }
   let time = 0,
@@ -610,7 +622,8 @@ test.describe('Game access', () => {
       expect(assets).toEqual([])
       await link.click()
       await expect(page).toHaveURL(/\/game$/)
-      await expect(page.getByTestId('drive')).toBeEnabled()
+      await expect(page.getByTestId('begin')).toBeVisible()
+      await expect(page.getByTestId('drive')).toHaveCount(0)
     })
   }
 
@@ -635,7 +648,7 @@ test.describe('Game access', () => {
     await expect(page.locator('.meets-mode')).toBeVisible()
     expect(assets).toEqual([])
     await page.goto('/game')
-    await expect(page.getByTestId('competition')).toBeVisible()
+    await expect(page.getByTestId('begin')).toBeVisible()
     expect(assets.some((url) => url.endsWith('.js'))).toBe(true)
   })
 
@@ -670,7 +683,7 @@ test.describe('Game access', () => {
     await pending
     expect(scripts).toEqual([])
     gate.resolve()
-    await expect(page.getByTestId('competition')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByTestId('begin')).toBeVisible({ timeout: 10000 })
     expect(scripts).toHaveLength(2)
     expect(scripts[0]).toContain('DivingGameView-old.js')
     expect(scripts[1]).not.toEqual(scripts[0])
@@ -1131,5 +1144,77 @@ test.describe('High score entry', () => {
     await page.getByTestId('confirm-score-action').click()
     await expect(result).toHaveCount(0)
     expect(requests).toContain('DELETE /api/game/high-scores/w3/one')
+  })
+})
+
+test.describe('Arcade', () => {
+  test.use({ serviceWorkers: 'block' })
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/features', (r) => r.fulfill({ json: { diving_game: true } }))
+  })
+
+  test('The title opens live boards and a valid list starts from the last preview', async ({ page }) => {
+    await page.route('**/api/game/high-scores/**', (route) =>
+      route.fulfill({ json: { scores: [{ id: 'one', initials: 'ACE', total: 39225 }] } }),
+    )
+    await page.goto('/game')
+    await expect(page.locator('.hud')).toContainText('392.25')
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await page.getByTestId('leaderboard').click()
+    await expect(page.getByTestId('score-row')).toContainText('ACE')
+    await page.getByTestId('period-weekly').click()
+    await page.getByTestId('board-m10').click()
+    await page.getByRole('button', { name: 'Begin' }).click()
+    await page.getByTestId('choose-m10').click()
+    await expect(page.locator('select')).toHaveCount(6)
+    const start = page.getByTestId('start-game')
+    await expect(start).toBeDisabled()
+    await page.getByTestId('quick-pick').click()
+    await page.locator('select').first().selectOption('407C')
+    await expect(start).toBeDisabled()
+    await page.locator('select').first().selectOption('305C')
+    await page.getByTestId('preview-list').click()
+    for (let i = 1; i < 6; i++) await page.getByTestId('preview-next').click()
+    await expect(page.getByTestId('preview-next')).toHaveCount(0)
+    await start.click()
+    await expect(page.locator('.identity')).toContainText('305C')
+    await expect(page.getByTestId('drive')).toBeEnabled()
+    await page.reload()
+    await page.getByTestId('arcade-resume').click()
+    await expect(page.locator('.identity')).toContainText('305C')
+  })
+
+  test('A full arcade final posts a verifiable replay only with consent', async ({ page }, info) => {
+    test.skip(info.project.name !== 'chromium', 'Single-clock acceptance case')
+    test.setTimeout(60000)
+    const { demonstration } = await import('../../src/game/replay.js')
+    const { verifyFinal } = await import('../../src/game/highScores.js')
+    const posts = []
+    await page.route('**/api/game/high-scores/**', (route) => {
+      if (route.request().method() === 'POST') posts.push(route.request().postDataJSON())
+      return route.fulfill({ json: { posted: true, scores: [] } })
+    })
+    await page.clock.install()
+    await page.goto('/game')
+    await page.getByTestId('begin').click()
+    await page.getByTestId('choose-w3').click()
+    await page.getByTestId('quick-pick').click()
+    await page.getByTestId('start-game').click()
+    await expect(page.getByTestId('drive')).toBeEnabled()
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
+    for (const code of ['405B', '205B', '305B', '107B', '5152B']) {
+      await expect(page.locator('.identity')).toContainText(code)
+      await playInputs(page, demonstration(3, code).log.inputs)
+      await page.getByTestId('next-round').click()
+    }
+    await expect(page.locator('.standing .player')).toContainText('415.20')
+    await page.clock.resume()
+    await page.getByTestId('arcade-post').click()
+    await page.getByTestId('initials').fill('ABC')
+    expect(posts).toHaveLength(0)
+    await page.getByTestId('post-score').click()
+    await expect(page.getByTestId('post-score')).toHaveCount(0)
+    expect(posts).toHaveLength(1)
+    expect(verifyFinal('w3', posts[0])).toBe(41520)
   })
 })
