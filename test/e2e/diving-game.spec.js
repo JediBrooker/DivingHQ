@@ -335,6 +335,8 @@ test.describe('Checkpoint recovery', () => {
   test('Competition submits an edited list, uses the draw, and resumes the next turn after a refresh', async ({
     page,
   }) => {
+    test.setTimeout(60000)
+    await page.clock.install()
     await preview(page)
     await page.getByTestId('competition').click()
     const box = page.getByRole('dialog')
@@ -355,14 +357,21 @@ test.describe('Checkpoint recovery', () => {
     await openPractice(page)
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('standing')).toHaveText(order)
+    // Software-rendered WebKit can pause between paints long enough
+    // to trigger the game's suspended-tab guard. Step the same live
+    // clock as the other competition tests during the timed turn.
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
     await box.getByTestId('my-turn').click()
+    await elapse(page, 850)
     await expect(page.getByTestId('signal')).toContainText('Go')
     await expect(page.getByTestId('reset')).toHaveCount(0)
     await expect(page.locator('.meter')).toHaveCount(0)
     await expect(page.getByTestId('demo')).toHaveCount(0)
     await page.keyboard.press('r')
     await page.keyboard.press('Space')
-    await expect(page.getByTestId('result')).toBeVisible({ timeout: 8500 })
+    await elapse(page, 8000)
+    await expect(page.getByTestId('result')).toBeVisible()
+    await page.clock.resume()
     await expect(page.getByText('Same take-off')).toHaveCount(0)
     await page.getByTestId('to-standings').click()
     await expect(box.getByTestId('standing')).toHaveCount(24)
