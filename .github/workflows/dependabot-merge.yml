@@ -1,0 +1,81 @@
+name: Merge Dependabot fixes
+
+# Merges a Dependabot security fix by itself once the tests have passed on it.
+#
+# It runs after "CI" finishes on a pull request Dependabot opened,
+# and once a day over any that are still open. It merges only a patch or minor
+# update whose new versions have been public for MIN_AGE_DAYS days: a major
+# version jump is left for a person, and a brand-new release waits for the
+# daily check. The rules are in .github/scripts/dependabot_merge.py, with
+# tests beside it. The branch rules for main still apply to the merge, so
+# nothing gets in without the required checks.
+#
+# A merge made by a workflow does not start other workflows, so after merging
+# this starts ci.yml on main itself.
+#
+# To see what it would do with a pull request, without merging anything:
+#   gh workflow run dependabot-merge.yml -f pr=<number>
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  schedule:
+    # 03:17 in Sydney (summer time): before the server's own nightly update jobs.
+    - cron: "17 16 * * *"
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Dry run: say what would happen to this pull request number. Never merges."
+        required: true
+        type: string
+
+permissions: {}
+
+# One queue per pull request branch. A single shared queue would drop runs:
+# GitHub keeps only one waiting run per group, and several Dependabot test runs
+# often finish together.
+concurrency:
+  group: dependabot-merge-${{ github.event.workflow_run.head_branch || github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge when green
+    # The pull request's code is never checked out or run here: this job only
+    # reads the default branch's own script and talks to GitHub's API.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write        # merge the pull request
+      pull-requests: write   # merge the pull request
+      actions: write         # start ci.yml on main afterwards
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Check the rules still hold
+        run: python3 .github/scripts/test_dependabot_merge.py
+
+      - name: Merge if it is a safe Dependabot fix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN_PR: ${{ inputs.pr }}
+          MIN_AGE_DAYS: "3"
+          THEN_RUN: ci.yml
+        run: python3 .github/scripts/dependabot_merge.py
