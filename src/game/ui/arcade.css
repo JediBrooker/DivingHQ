@@ -113,10 +113,6 @@ canvas{width:100%;height:min(40dvh,360px);display:block}
 @media(min-aspect-ratio:3/2) and (max-aspect-ratio:5/3){#cabinet.home:before{background-position:60% 50%}}
 @media(min-aspect-ratio:2/1){#cabinet.home:before{background-size:cover;background-position:50% 20%}}
 @media(prefers-reduced-motion:reduce){.star{display:none}}
-.standing{font-variant-numeric:tabular-nums;font-size:clamp(14px,1.6vw,17px)}
-.standing div{display:grid;grid-template-columns:12% 1fr auto;padding:4px 14px;text-align:start;background:#172669}
-.standing div:nth-child(even){background:#253780}
-.standing div.player{background:var(--gold);color:var(--ink);font-weight:bold}
 
 #cabinet {--pool-panel:#202f79;--pool-light:#f1f6ff;--pool-cue:#ffdc44;--pool-ink:#10164d;--pool-action:#60eeff}
 #surface:focus{outline:none}

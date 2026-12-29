@@ -83,3 +83,48 @@ test('Reject an invented total, invalid list, wrong event, stale replay or inval
     assert.equal(scores.verifyFinal(event, entry), null)
   assert.equal(scores.verifyFinal('w3', null), null)
 })
+
+test('Solo arcade finals verify both free twists and save only the player', () => {
+  for (const [event, code] of [['w3', '5337D'], ['m10', '5237D']]) {
+    const list = game.createCompetition(event, 'arcade').field[0].lists.final
+    list[list.length - 1] = code
+    const m = game.createCompetition(event, 'arcade', { final: list })
+    assert.deepEqual(m.order, [0])
+    assert.equal(m.field.length, 1)
+    let t
+    while ((t = game.currentTurn(m))) {
+      assert.equal(t.id, 0)
+      const run = replay.demonstration(Number(event.slice(1)), t.code)
+      game.finishPlayer(m, t.key, run)
+    }
+    const saved = game.restoreCompetition({ getItem: () => JSON.stringify(m) }, game.arcadeKey)
+    assert.deepEqual(saved, m)
+    const entry = scores.finalEntry(saved)
+    assert.equal(entry.dives.at(-1).code, code)
+    assert.equal(scores.verifyFinal(event, entry), m.scores.reduce((sum, score) => sum + score, 0))
+    assert.equal(entry.field, undefined)
+  }
+})
+
+test('An older arcade draw drops simulated results and resumes the next player dive', () => {
+  const m = game.createCompetition('w3', 'final', {}, 42)
+  let t
+  while ((t = game.currentTurn(m)).round === 1) {
+    if (t.id) game.record(m, t.key, 8000)
+    else game.finishPlayer(m, t.key, replay.demonstration(3, t.code))
+  }
+  let data = JSON.stringify(m)
+  const disk = { getItem: () => data, setItem: (_, value) => { data = value } }
+  const solo = game.restoreCompetition(disk, game.arcadeKey)
+  assert.equal(solo.format, 'arcade')
+  assert.deepEqual(solo.scores, [8250])
+  assert.equal(game.currentTurn(solo).round, 2)
+  assert.equal(JSON.parse(data).field.length, 1)
+  assert.deepEqual(game.restoreCompetition(disk, game.arcadeKey), solo)
+  const completed = play('w3')
+  completed.posted = { improved: true }
+  data = JSON.stringify(completed)
+  const restored = game.restoreCompetition(disk, game.arcadeKey)
+  assert.deepEqual(restored.posted, completed.posted)
+  assert.deepEqual(scores.finalEntry(restored), scores.finalEntry(completed))
+})

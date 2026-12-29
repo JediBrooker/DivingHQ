@@ -486,6 +486,7 @@ for (const event of ['w3', 'w10', 'm3', 'm10']) {
       }
     }
     await expect(page.getByTestId('outcome')).toHaveText(/Gold|Silver|Bronze/)
+    await expect(page.getByTestId('standing')).toHaveCount(0)
     const checkpoint = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('divinghq.game.competition')),
     )
@@ -1211,7 +1212,9 @@ test.describe('Arcade', () => {
     const posts = []
     await page.route('**/api/game/high-scores/**', (route) => {
       if (route.request().method() === 'POST') posts.push(route.request().postDataJSON())
-      return route.fulfill({ json: { posted: true, scores: [] } })
+      return route.fulfill({
+        json: { posted: true, scores: [{ id: 'first', nickname: 'SpringStar', total: 45000 }] },
+      })
     })
     await page.clock.install()
     await page.goto('/game')
@@ -1226,14 +1229,23 @@ test.describe('Arcade', () => {
       await playInputs(page, demonstration(3, code).log.inputs)
       await page.getByTestId('next-round').click()
     }
-    await expect(page.locator('.standing .player')).toContainText('413.70')
     await page.clock.resume()
-    await page.getByTestId('arcade-post').click()
+    await expect(page.getByTestId('final-total')).toHaveText('413.70')
+    await expect(page.getByTestId('score-row')).toHaveCount(1)
+    await expect(page.getByTestId('score-row')).toContainText('SpringStar')
+    await expect(page.locator('.standing')).toHaveCount(0)
+    const final = await page.evaluate(() => JSON.parse(localStorage.getItem('divinghq.game.arcade')))
+    expect(final.field).toHaveLength(1)
+    expect(final.scores).toHaveLength(5)
     await page.getByTestId('initials').fill('ABC')
     expect(posts).toHaveLength(0)
     await page.getByTestId('post-score').click()
     await expect(page.getByTestId('post-score')).toHaveCount(0)
     expect(posts).toHaveLength(1)
     expect(verifyFinal('w3', posts[0])).toBe(41370)
+    await page.getByTestId('back-to-event').click()
+    await page.getByTestId('leaderboard').click()
+    await expect(page.getByTestId('score-row')).toHaveCount(1)
+    await expect(page.getByTestId('score-row')).toContainText('SpringStar')
   })
 })

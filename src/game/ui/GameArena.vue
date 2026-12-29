@@ -638,7 +638,11 @@ onBeforeUnmount(() => {
           <b>{{ h }} m</b>
         </button>
       </div>
-      <div class="event-nav margin" v-if="turn">
+      <div v-if="arcade" class="event-nav margin">
+        <b>{{ $msg('Total') }}</b>
+        <span dir="ltr">{{ (player.total / 100).toFixed(2) }}</span>
+      </div>
+      <div v-else-if="turn" class="event-nav margin">
         <b
           >{{ $msg('You') }} {{ meet.scores.length ? '#' + player.rank : '—' }} ·
           {{ (player.total / 100).toFixed(2) }}</b
@@ -851,7 +855,7 @@ onBeforeUnmount(() => {
           <Repeat2 />{{ $t('game.again') }}
         </button>
         <button v-if="arcade" class="action primary" data-testid="next-round" @click="emit('next')">
-          <ChevronRight />{{ result.restart ? $t('game.restart') : meet.closedAt != null ? $msg('Final standings') : $t('meet_day.next_dive') }}
+          <ChevronRight />{{ result.restart ? $t('game.restart') : meet.closedAt != null ? $t('game.highScores') : $t('meet_day.next_dive') }}
         </button>
         <button v-else-if="turn" class="action primary" data-testid="to-standings" @click="toStandings">
           <ListOrdered />{{ $msg('Standings') }}
