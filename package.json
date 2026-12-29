@@ -80,7 +80,7 @@
     "speakeasy": "^2.0.0",
     "stripe": "^22.3.0",
     "vue": "^3.5.48",
-    "vue-i18n": "^11.4.2",
+    "vue-i18n": "^11.4.29",
     "vue-router": "^4.5.0",
     "web-push": "^3.6.7"
   },
@@ -98,7 +98,7 @@
     "vite": "^6.4.6"
   },
   "overrides": {
-    "vue-i18n": "^11.4.2",
+    "vue-i18n": "^11.4.29",
     "@intlify/unplugin-vue-i18n": "~11.1.0",
     "@intlify/bundle-utils": "~11.1.0",
     "ws": "^8.21.0"

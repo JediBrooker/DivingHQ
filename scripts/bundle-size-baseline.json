@@ -3,7 +3,7 @@
   "measured": {
     "entry": 104527,
     "vendor-vue": 107422,
-    "vendor-i18n": 31974,
+    "vendor-i18n": 40563,
     "vendor-socket": 41576,
     "locale-en": 153436,
     "control": 62664,
@@ -12,7 +12,7 @@
   "ceilings": {
     "entry": 120832,
     "vendor-vue": 123904,
-    "vendor-i18n": 36864,
+    "vendor-i18n": 47104,
     "vendor-socket": 48128,
     "locale-en": 177152,
     "control": 72704,
