@@ -13,18 +13,23 @@ export const cuts = { preliminary: 18, semi: 12, final: 3 }
 export const changeWindow = 1800000
 const version = 1
 const storageKey = 'divinghq.game.competition'
+export const arcadeKey = 'divinghq.game.arcade'
 const rounds = (m) => events[m.event].preset.length
 export const following = (m) => stages[stages.indexOf(m.stage) + 1]
 
 export function createCompetition(event, format, lists = {}, seed = Math.floor(Math.random() * 4294967296)) {
-  if (!Object.hasOwn(events, event) || !['full', 'final'].includes(format))
+  if (!Object.hasOwn(events, event) || !['full', 'final', 'arcade'].includes(format))
     throw new RangeError('Unknown event')
   const schedule = format === 'full' ? stages : ['final']
   for (const s of schedule) {
     if (lists[s] !== undefined && !validateList(event, lists[s]).valid)
       throw new RangeError('Invalid statement')
   }
-  const field = roster(event, schedule, lists, format === 'full' ? 24 : 12, seed)
+  // Arcade rounds belong to one player. Only practice competitions need
+  // a simulated field, qualification cut, or medal race.
+  const field = format === 'arcade'
+    ? [{ name: '', lists: { final: [...(lists.final ?? events[event].preset)] } }]
+    : roster(event, schedule, lists, format === 'full' ? 24 : 12, seed)
   const ranking = draw(
     field.map((_, i) => i),
     randomStream(seed ^ 0x4e390157),
@@ -237,6 +242,16 @@ export function restoreCompetition(storage, key = storageKey) {
     // Earlier versions saved the posted name. Only the success state is needed.
     if (m.posted && ('fullName' in m.posted || 'initials' in m.posted)) {
       m.posted = { improved: !!m.posted.improved }
+      saveCompetition(m, storage, key)
+    }
+    // Previous arcade saves included eleven simulated finalists. Keep the
+    // player's completed rounds, replay inputs, and posting state on upgrade.
+    if (key === arcadeKey && m.format === 'final') {
+      m.scores = table(m).find((row) => row.id === 0).dives
+      m.field = [m.field[0]]
+      m.order = [0]
+      m.format = 'arcade'
+      if (m.scores.length === rounds(m)) m.closedAt ??= Date.now()
       saveCompetition(m, storage, key)
     }
     return m

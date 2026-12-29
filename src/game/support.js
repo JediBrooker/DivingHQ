@@ -417,6 +417,21 @@ const backTwist = {
   openingSpan: 1.21,
 }
 
+// Wang Zongyuan, 5337D (Guadalajara 2025) and Tian Liang, 5237D
+// (Bangkok 1998). Stay long through the twist, then fold briefly
+// over straight legs before the hands reach for the water.
+const freeTwist = {
+  ankleReach: 1.56,
+  foldRange: 0.82,
+  close: 17,
+  openTicks: 28,
+  openingSpan: 1.28,
+  twistDelay: 16,
+  swingDelay: 8,
+  swing: 21,
+  extend: 9,
+}
+
 const profiles = {
   3: {
     '205B': {
@@ -446,6 +461,18 @@ const profiles = {
     '5154B': forwardTwist(14.383, 0.77, 1.63, 0.84, 41, 0.01339),
     '5156B': forwardTwist(14.569, 0.65, 1.96, 0.8, 36, 0.011621),
     '109C': { ...forward3, plant: forwardBoard },
+    '5337D': {
+      ...reverse,
+      ...freeTwist,
+      plant: finish(
+        reverseBoard,
+        [-9, -0.06, 0.1, 0.17, 9.22, 0.62, 0],
+        [-5, -0.17, 0.06, 0.11, 9.59, 0.87, 0],
+        [0, -0.35, 0.05, 0.09, 9.81, 1, 0],
+      ),
+      impulse: 14.46,
+      axial: 0.0100984,
+    },
     '5353B': { ...reverse, plant: reverseBoard },
     '207C': tuckProfile({
       plant: backBoard,
@@ -517,6 +544,18 @@ const profiles = {
       arch: 0.086,
       kick,
     }),
+    '5237D': {
+      ...backTwist,
+      ...freeTwist,
+      plant: finish(
+        backPlatform,
+        [-9, 0.08, 0.55, 1.05, 8.13, 0.31, 0.3],
+        [-4, -0.23, 0.39, 0.62, 9.05, 0.73, 0.14],
+        [0, -0.5, 0.23, 0.21, 9.62, 1, 0.06],
+      ),
+      impulse: 3.93,
+      axial: 0.0100623,
+    },
     '5253B': { ...backTwist, impulse: 3.669, twistDelay: 24, axial: 0.0111495 },
     '5255B': { ...backTwist, impulse: 3.461, twistDelay: 15, axial: 0.0137101 },
     '6243D': {

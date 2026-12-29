@@ -8,6 +8,15 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+// In Firefox the new app can be running while Playwright is still waiting
+// for the reload lifecycle event. Trigger a real refresh and wait for the
+// new app's feature request, then check the expected controls at each call.
+async function reloadApp(page) {
+  const features = page.waitForResponse('**/api/features')
+  await page.evaluate(() => window.location.reload())
+  expect((await features).ok()).toBe(true)
+}
+
 async function openPractice(page) {
   await page.getByTestId('begin').click()
   await page.getByTestId('practice').click()
@@ -189,6 +198,8 @@ for (const [height, code, launch, drive, twist, fold, open] of [
   [3, '109C', 502, 480, 0, 480, 641],
   [3, '205B', 264, 239, 0, 239, 383],
   [3, '5156B', 502, 480, 631, 639, 661],
+  [3, '5337D', 502, 480, 636, 644, 669],
+  [10, '5237D', 232, 220, 379, 387, 416],
   [3, '5353B', 502, 480, 564, 572, 638],
   [10, '6243D', 260, 243, 338, 346, 371],
   [10, '6245D', 260, 243, 359, 367, 402],
@@ -198,9 +209,9 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     await preview(page)
     await page.getByTestId('height-' + height).click()
     const picker = page.getByLabel('Dive code', { exact: true })
-    await expect(picker.locator('option')).toHaveCount(height === 3 ? 13 : 11)
+    await expect(picker.locator('option')).toHaveCount(height === 3 ? 14 : 12)
     await picker.selectOption(code)
-    const fullSpeed = code === '205B'
+    const fullSpeed = code === '205B' || code === '5237D'
     if (fullSpeed) await page.getByRole('button', { name: '1×', exact: true }).click()
     await expect(page.getByTestId('demo')).toHaveText('Watch ' + code)
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
@@ -351,9 +362,7 @@ test.describe('Checkpoint recovery', () => {
     if (await box.getByTestId('skip').isVisible()) await box.getByTestId('skip').click()
     await expect(box.getByTestId('my-turn')).toContainText('407C')
     const order = await box.getByTestId('standing').allTextContents()
-    // Firefox can wait on external resources long after the new document
-    // is interactive. Verify the reloaded game and its saved draw directly.
-    await page.reload({ waitUntil: 'domcontentloaded' })
+    await reloadApp(page)
     await openPractice(page)
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('standing')).toHaveText(order)
@@ -375,7 +384,7 @@ test.describe('Checkpoint recovery', () => {
     await expect(page.getByText('Same take-off')).toHaveCount(0)
     await page.getByTestId('to-standings').click()
     await expect(box.getByTestId('standing')).toHaveCount(24)
-    await page.reload({ waitUntil: 'domcontentloaded' })
+    await reloadApp(page)
     await openPractice(page)
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('skip')).toBeVisible()
@@ -387,7 +396,7 @@ async function competitionClock(page, match) {
   await page.clock.install()
   await preview(page)
   await page.evaluate((m) => localStorage.setItem('divinghq.game.competition', JSON.stringify(m)), match)
-  await page.reload()
+  await reloadApp(page)
   await openPractice(page)
   await page.getByTestId('competition').click()
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
@@ -484,6 +493,7 @@ for (const event of ['w3', 'w10', 'm3', 'm10']) {
       }
     }
     await expect(page.getByTestId('outcome')).toHaveText(/Gold|Silver|Bronze/)
+    await expect(page.getByTestId('standing')).toHaveCount(0)
     const checkpoint = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('divinghq.game.competition')),
     )
@@ -632,7 +642,7 @@ test.describe('Game access', () => {
       await expect(header).toBeVisible()
       await expect(page.locator('a[href="/game"]')).toHaveCount(0)
       enabled = true
-      await page.reload()
+      await reloadApp(page)
       const link = header.getByRole('link', { name: 'Play the diving game' })
       await expect(link).toHaveAttribute('href', '/game')
       await expect(link).toBeInViewport({ ratio: 1 })
@@ -1196,7 +1206,7 @@ test.describe('Arcade', () => {
     await start.click()
     await expect(page.locator('.identity')).toContainText('305C')
     await expect(page.getByTestId('drive')).toBeEnabled()
-    await page.reload()
+    await reloadApp(page)
     await page.getByTestId('arcade-resume').click()
     await expect(page.locator('.identity')).toContainText('305C')
   })
@@ -1209,7 +1219,9 @@ test.describe('Arcade', () => {
     const posts = []
     await page.route('**/api/game/high-scores/**', (route) => {
       if (route.request().method() === 'POST') posts.push(route.request().postDataJSON())
-      return route.fulfill({ json: { posted: true, scores: [] } })
+      return route.fulfill({
+        json: { posted: true, scores: [{ id: 'first', nickname: 'SpringStar', total: 45000 }] },
+      })
     })
     await page.clock.install()
     await page.goto('/game')
@@ -1224,14 +1236,23 @@ test.describe('Arcade', () => {
       await playInputs(page, demonstration(3, code).log.inputs)
       await page.getByTestId('next-round').click()
     }
-    await expect(page.locator('.standing .player')).toContainText('413.70')
     await page.clock.resume()
-    await page.getByTestId('arcade-post').click()
+    await expect(page.getByTestId('final-total')).toHaveText('413.70')
+    await expect(page.getByTestId('score-row')).toHaveCount(1)
+    await expect(page.getByTestId('score-row')).toContainText('SpringStar')
+    await expect(page.locator('.standing')).toHaveCount(0)
+    const final = await page.evaluate(() => JSON.parse(localStorage.getItem('divinghq.game.arcade')))
+    expect(final.field).toHaveLength(1)
+    expect(final.scores).toHaveLength(5)
     await page.getByTestId('initials').fill('ABC')
     expect(posts).toHaveLength(0)
     await page.getByTestId('post-score').click()
     await expect(page.getByTestId('post-score')).toHaveCount(0)
     expect(posts).toHaveLength(1)
     expect(verifyFinal('w3', posts[0])).toBe(41370)
+    await page.getByTestId('back-to-event').click()
+    await page.getByTestId('leaderboard').click()
+    await expect(page.getByTestId('score-row')).toHaveCount(1)
+    await expect(page.getByTestId('score-row')).toContainText('SpringStar')
   })
 })

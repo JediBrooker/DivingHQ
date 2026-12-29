@@ -194,6 +194,7 @@ const levers = {
     '5152B': 0.07513,
     '5154B': 0.078631,
     '5156B': 0.083373,
+    '5337D': 0.05933,
     '5353B': 0.0726,
   },
   10: {
@@ -204,6 +205,7 @@ const levers = {
     '305C': 0.214449,
     '307C': 0.229588,
     '407C': 0.248738,
+    '5237D': 0.16345,
     '5253B': 0.211901,
     '5255B': 0.262148,
     '6243D': 0.578386,
@@ -361,7 +363,14 @@ function shape(s, tick, before) {
       s.elbowFlex += 0.6 * (1 - s.quality) * smooth(age / 8) * (1 - smooth((age - 13) / 11))
       s.handRoll = set.handRoll * (1 - smooth(age / 10))
     }
-    if (s.spinSign < 0 && opening > 0) {
+    if (s.profile.ankleReach) {
+      // Free twists finish with a brief reach towards the ankles.
+      // Sweep straight arms through to entry as the legs rise.
+      const lift = (s.profile.ankleReach - 0.12) * Math.max(0, pike)
+      s.reach = smooth((opening - 0.14) / 0.57)
+      s.drawAngle = 0.12 + s.armSet + lift + (Math.PI - 0.12 - lift) * s.reach
+      s.reachBehind = 0.13 * smooth((opening - 0.65) / 0.12)
+    } else if (s.spinSign < 0 && opening > 0) {
       // Keep these rotations in the same solver as the hips so moving
       // the arms changes angular velocity even before the hands meet.
       // After an odd half twist the chest faces into the rotation.

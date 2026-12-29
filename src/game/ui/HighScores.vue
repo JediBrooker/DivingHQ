@@ -7,7 +7,7 @@ import { sharedRanks } from '@/lib/standings.js'
 import { events } from '../lists.js'
 import { scoreName } from '../scoreName.js'
 
-const props = defineProps({ initial: String, finalEvent: String, entry: Object, posted: Object })
+const props = defineProps({ initial: String, finalEvent: String, finalTotal: Number, entry: Object, posted: Object })
 const emit = defineEmits(['back', 'close', 'posted', 'select'])
 const event = ref(props.initial)
 const period = ref('all')
@@ -20,6 +20,7 @@ const scores = ref([])
 const ranked = computed(() => sharedRanks(scores.value))
 const ownFinal = computed(() => props.finalEvent === event.value && props.entry)
 const justPosted = ref(false)
+const showTotal = computed(() => props.finalEvent === event.value && props.finalTotal != null)
 const loading = ref(false)
 const sending = ref(false)
 const error = ref('')
@@ -193,13 +194,13 @@ watch([event, period, mine], () => load(), { immediate: true })
       </button>
     </div>
     <p v-if="!mine && period !== 'all'" class="period-info">{{ $t('game.utc') }}</p>
-    <div v-if="ownFinal && !mine && (!posted || justPosted)" class="personal">
+    <div v-if="!mine && (showTotal || (ownFinal && (!posted || justPosted)))" class="personal">
       <div class="result">
         <b>{{ $msg('Final') }}</b>
-        <strong dir="ltr">{{ points(ownFinal.total) }}</strong>
+        <strong data-testid="final-total" dir="ltr">{{ points(finalTotal ?? ownFinal.total) }}</strong>
       </div>
-      <p v-if="posted" role="status">{{ $t(posted.improved ? 'game.posted' : 'game.bestKept') }}</p>
-      <form v-else @submit.prevent="load(true)">
+      <p v-if="posted && justPosted" role="status">{{ $t(posted.improved ? 'game.posted' : 'game.bestKept') }}</p>
+      <form v-else-if="ownFinal && !posted" @submit.prevent="load(true)">
         <div class="identity-choice">
           <button
             type="button"
