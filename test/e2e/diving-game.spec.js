@@ -18,6 +18,9 @@ async function reloadApp(page) {
 }
 
 async function openPractice(page) {
+  // Only the setup menus. Arcade tests still exercise the animated intro,
+  // and practice mounts outside #cabinet with normal motion and touch input.
+  await page.addStyleTag({ content: '#cabinet::before, #cabinet * { animation: none !important }' })
   await page.getByTestId('begin').click()
   await page.getByTestId('practice').click()
 }
@@ -272,7 +275,7 @@ for (const [height, code, key, action, driveMs, nearWaterMs] of [
     const instruction = 'Release ' + action + ' in green.'
     await expect(page.getByText(instruction)).toBeVisible()
     await expect(page.getByTestId(action.toLowerCase())).toHaveClass(/held/)
-    await page.clock.runFor(600)
+    await elapse(page, 600)
     // Pausing during immersion requires no new press to finish the dive.
     await page.keyboard.press('Escape')
     await page.keyboard.up(key)
@@ -560,7 +563,7 @@ test('Losing the drawing surface mid-dive pauses the hold until the player resum
   await page.getByTestId('drive').waitFor()
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
   await page.keyboard.down('Space')
-  await page.clock.runFor(450)
+  await elapse(page, 450)
   await page.locator('.arena canvas').dispatchEvent('contextlost')
   await page.keyboard.up('Space')
   await page.clock.fastForward(97000)
@@ -765,7 +768,7 @@ test('Background time does not use up a competition turn or submit any results',
   await background(false)
   await page.clock.runFor(100)
   await expect(page.getByTestId('drive')).toBeDisabled()
-  await page.clock.runFor(750)
+  await elapse(page, 750)
   await expect(page.getByTestId('drive')).toBeEnabled()
   await page.keyboard.down('Space')
   await page.clock.runFor(250)
