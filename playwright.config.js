@@ -127,6 +127,10 @@ module.exports = defineConfig({
     {
       name: "mobile-safari",
       testMatch: /(mobile-safari|judge-pad-fit|diving-game)\.spec\.js$/,
+      // Concurrent iPhone canvases and video capture can exhaust the Linux
+      // runner's CPU during the arcade intro. Leave the other worker slots
+      // available to Chromium and Firefox, and keep retries independent.
+      workers: process.env.CI ? 1 : undefined,
       use: {
         ...devices["iPhone 13"],
         // Newer WebKit features (dvh, safe-area-inset, :has()) all

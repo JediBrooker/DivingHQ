@@ -41,6 +41,8 @@ test('The guide stays independent of the game', async ({ page }) => {
   await expect(page.locator('a[href="/game"], a[href="/game/"], a[href="/play"]')).toHaveCount(0)
 })
 test('A guest can edit each event, detect duplicate numbers and reset the list', async ({ page }) => {
+  // This checks the editor, so use the game's static intro and idle scene.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await preview(page)
   await page.getByRole('button', { name: 'Dive lists' }).click()
   const dialog = page.getByRole('dialog')
@@ -86,8 +88,12 @@ for (const height of [3, 10])
     // doesn't discard an event timestamped before the handler was mounted.
     await page.clock.runFor(32)
     await page.getByRole('button', { name: 'Replay', exact: true }).click()
-    await expect(page.getByRole('slider')).toBeVisible()
-    await page.clock.runFor(750)
+    const timeline = page.getByRole('slider')
+    await expect(timeline).toBeVisible()
+    // Advance the replay in the same bounded steps as the dive. WebKit
+    // otherwise repaints every intermediate frame before testing zoom.
+    await elapse(page, 750)
+    await expect(timeline).not.toHaveValue('0')
     const zoom = page.getByRole('button', { name: 'Close-up' })
     await expect(zoom).toHaveAttribute('aria-pressed', 'true')
     await zoom.click()
@@ -102,7 +108,7 @@ for (const height of [3, 10])
     await expect(page.getByTestId('pike')).toBeEnabled()
     await elapse(page, 1100)
     await page.keyboard.down('p')
-    await page.clock.runFor(500)
+    await elapse(page, 500)
     await page.keyboard.press('Escape')
     await page.keyboard.up('p')
     await expect(page.getByText('Resume', { exact: true })).toBeVisible()
