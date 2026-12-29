@@ -680,17 +680,29 @@ this route.)
 
 Dependabot opens a pull request for each library with a known security
 hole (there is no `dependabot.yml`, so it is security updates only).
-`.github/workflows/dependabot-merge.yml` merges one by itself once the
-three CI checks have passed on it, with a merge commit, and then starts
-CI on `main`, because a merge made by a workflow does not start one.
+`.github/workflows/dependabot-merge.yml` merges one by itself, with a
+merge commit, and then starts CI on `main`, because a merge made by a
+workflow does not start one. It runs when CI finishes on a Dependabot
+pull request and once a day (03:17 Sydney) over any still open.
 
-It only merges a patch or minor update, in a pull request that holds
-exactly one signed Dependabot commit. A major jump (`tar` 7 to 8 was
-one), a 0.x minor jump, or a request someone has pushed to is left open
-for a person. The rules and their tests are
-`.github/scripts/dependabot_merge.py` and `test_dependabot_merge.py`;
-`gh workflow run dependabot-merge.yml -f pr=<number>` says what it would
-do with a request and never merges.
+It merges only when all of this holds, and otherwise leaves the request
+open and says why in the run summary:
+
+- one signed Dependabot commit, nothing pushed on top, only
+  `package.json` and lock files changed;
+- every library moves by a patch or minor version (`tar` 7 to 8 was a
+  major jump and would have been left for a person; so is a 0.x minor);
+- every new version has been on npm for 3 days (`MIN_AGE_DAYS`), since a
+  hijacked release is usually pulled within that time. A newer one
+  waits for the daily run;
+- GitHub reports the request ready: the three checks passed and it is
+  up to date with `main`. A request that fell behind waits for
+  Dependabot to rebase it.
+
+The rules and their tests are `.github/scripts/dependabot_merge.py` and
+`test_dependabot_merge.py`; the workflow runs the tests before every
+decision. `gh workflow run dependabot-merge.yml -f pr=<number>` says
+what it would do with a request and never merges.
 
 Two things it does not do. It does not deploy: `deploy.sh` is still run
 by hand on the box. And it cannot fix what Dependabot cannot: when the

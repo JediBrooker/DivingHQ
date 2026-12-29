@@ -117,6 +117,9 @@ class Jump(unittest.TestCase):
         self.assertEqual(dm.jump("0.35.3", "0.35.5"), "patch")
         self.assertEqual(dm.jump("0.35.3", "0.36.0"), "major")
 
+    def test_zero_zero_versions_treat_any_change_as_major(self):
+        self.assertEqual(dm.jump("0.0.3", "0.0.4"), "major")
+
     def test_going_backwards_or_nowhere_is_not_an_update(self):
         self.assertEqual(dm.jump("2.0.8", "2.0.7"), "unknown")
         self.assertEqual(dm.jump("2.0.8", "2.0.8"), "unknown")
@@ -184,9 +187,10 @@ class PullRequestGuards(unittest.TestCase):
         pr.update(over)
         return pr
 
-    def commits(self, n=1, login="dependabot[bot]", verified=True):
+    def commits(self, n=1, login="dependabot[bot]", verified=True, committer="web-flow", sha="a" * 40):
         return [
-            {"sha": "a" * 40, "author": {"login": login, "id": dm.DEPENDABOT_ID if login == "dependabot[bot]" else 1},
+            {"sha": sha, "author": {"login": login, "id": dm.DEPENDABOT_ID if login == "dependabot[bot]" else 1},
+             "committer": {"login": committer, "id": dm.GITHUB_WEB_ID if committer == "web-flow" else 1},
              "commit": {"message": SINGLE, "verification": {"verified": verified}}}
             for _ in range(n)
         ]
@@ -233,8 +237,121 @@ class PullRequestGuards(unittest.TestCase):
     def test_an_unsigned_commit_is_refused(self):
         self.assertIn("not signed", self.check(commits=self.commits(verified=False)))
 
+    def test_a_commit_not_made_through_github_is_refused(self):
+        self.assertIn("not made by GitHub", self.check(commits=self.commits(committer="mallory")))
+
+    def test_a_commit_that_is_not_the_head_is_refused(self):
+        self.assertIn("does not match", self.check(commits=self.commits(sha="c" * 40)))
+
+    def test_no_tested_commit_is_refused_when_one_is_required(self):
+        why = dm.guard(self.pr(), self.commits(), "o/r", "main", "", need_tested=True)
+        self.assertIn("which commit the tests ran on", why)
+
+    def test_the_daily_check_needs_no_tested_commit(self):
+        self.assertIsNone(dm.guard(self.pr(), self.commits(), "o/r", "main", "", need_tested=False))
+
     def test_no_commits_is_refused(self):
         self.assertIn("no commits", self.check(commits=[]))
+
+
+class Files(unittest.TestCase):
+    def test_package_files_anywhere_pass(self):
+        self.assertIsNone(dm.files_ok(["package-lock.json", "package.json", "ops/watch/package-lock.json"]))
+
+    def test_any_other_file_is_refused(self):
+        self.assertIn("server.js", dm.files_ok(["package-lock.json", "server.js"]))
+        self.assertIn(".github/workflows/ci.yml", dm.files_ok([".github/workflows/ci.yml"]))
+
+    def test_a_lookalike_name_is_refused(self):
+        self.assertIn("evil-package.json", dm.files_ok(["evil-package.json"]))
+
+    def test_no_files_is_refused(self):
+        self.assertIn("no files", dm.files_ok([]))
+
+
+class Ecosystem(unittest.TestCase):
+    def test_npm_branches_are_recognised(self):
+        self.assertEqual(dm.ecosystem("dependabot/npm_and_yarn/qs-6.17.2"), "npm_and_yarn")
+        self.assertEqual(dm.ecosystem("dependabot/npm_and_yarn/multi-d50aa93f2a"), "npm_and_yarn")
+
+    def test_other_branches_are_named_or_empty(self):
+        self.assertEqual(dm.ecosystem("dependabot/docker/node-22"), "docker")
+        self.assertEqual(dm.ecosystem("feature/x"), "")
+
+
+class Age(unittest.TestCase):
+    NOW = "2026-12-29T10:00:00Z"
+
+    def times(self, **published):
+        return lambda name: {"qs": published}.get(name)
+
+    def test_old_enough_counts_whole_days(self):
+        self.assertTrue(dm.old_enough("2026-12-26T09:59:59.000Z", self.NOW, 3))
+        self.assertFalse(dm.old_enough("2026-12-26T10:00:01.000Z", self.NOW, 3))
+
+    def test_a_date_it_cannot_read_is_not_old_enough(self):
+        self.assertFalse(dm.old_enough("yesterday", self.NOW, 3))
+        self.assertFalse(dm.old_enough(None, self.NOW, 3))
+
+    def test_a_release_from_the_future_is_not_old_enough(self):
+        self.assertFalse(dm.old_enough("2027-01-05T00:00:00Z", self.NOW, 3))
+
+    def test_every_new_version_old_enough_passes(self):
+        look = self.times(**{"6.17.2": "2026-12-01T00:00:00.000Z"})
+        self.assertIsNone(dm.too_new([("qs", "6.15.2", "6.17.2")], look, self.NOW, 3))
+
+    def test_a_fresh_release_is_named_with_its_age(self):
+        look = self.times(**{"6.17.2": "2026-12-28T10:00:00.000Z"})
+        why = dm.too_new([("qs", "6.15.2", "6.17.2")], look, self.NOW, 3)
+        self.assertIn("qs 6.17.2", why)
+        self.assertIn("1 day", why)
+
+    def test_a_version_the_registry_does_not_list_holds(self):
+        why = dm.too_new([("qs", "6.15.2", "6.17.2")], self.times(), self.NOW, 3)
+        self.assertIn("could not find when qs 6.17.2 was published", why)
+
+    def test_a_registry_that_does_not_answer_holds(self):
+        def broken(name):
+            raise OSError("no network")
+        why = dm.too_new([("qs", "6.15.2", "6.17.2")], broken, self.NOW, 3)
+        self.assertIn("could not find when qs 6.17.2 was published", why)
+
+    def test_zero_days_switches_the_wait_off(self):
+        self.assertIsNone(dm.too_new([("qs", "6.15.2", "6.17.2")], self.times(), self.NOW, 0))
+
+
+class Mode(unittest.TestCase):
+    """Only a finished test run or the daily check may merge; anything else is a dry run."""
+
+    def test_a_finished_test_run_merges(self):
+        self.assertEqual(dm.mode("workflow_run", ""), "tested")
+
+    def test_the_daily_check_merges(self):
+        self.assertEqual(dm.mode("schedule", ""), "sweep")
+
+    def test_a_manual_start_is_always_a_dry_run(self):
+        self.assertEqual(dm.mode("workflow_dispatch", "12"), "dry")
+        self.assertEqual(dm.mode("workflow_dispatch", ""), "dry")
+        self.assertEqual(dm.mode("workflow_dispatch", "   "), "dry")
+
+    def test_an_unknown_event_is_a_dry_run(self):
+        self.assertEqual(dm.mode("push", ""), "dry")
+        self.assertEqual(dm.mode("", ""), "dry")
+
+
+class Printing(unittest.TestCase):
+    def test_a_title_cannot_start_a_new_workflow_command(self):
+        out = dm.clean("Bump x\n::error::gotcha\r%0A")
+        self.assertNotIn("\n", out)
+        self.assertNotIn("\r", out)
+        self.assertNotIn("%0A", out)
+        self.assertNotIn("::", out)
+
+    def test_a_title_cannot_break_out_of_its_code_span(self):
+        self.assertNotIn("`", dm.clean("Bump `x` [link](http://evil.invalid)"))
+
+    def test_an_ordinary_title_is_unchanged(self):
+        self.assertEqual(dm.clean("Bump qs from 6.15.2 to 6.17.2"), "Bump qs from 6.15.2 to 6.17.2")
 
 
 class RealMessages(unittest.TestCase):
