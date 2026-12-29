@@ -80,6 +80,34 @@ for (const h of [3, 10]) {
   )
 }
 
+// Broadcast references, from last toe contact to first hand contact:
+// Wang Zongyuan, 9.25–10.87 s https://www.youtube.com/watch?v=yBdzT0u27G0&t=8s
+// Tian Liang, 24.39–26.16 s https://www.youtube.com/watch?v=dLmGLR1Vqpk&t=23s
+for (const [height, code, duration, foldStart] of [
+  [3, '5337D', 1.62, 1.2],
+  [10, '5237D', 1.77, 1.32],
+]) {
+  test(code + ' stays long through the twist, folds late, and reaches for entry', () => {
+    const { state, frames } = demonstration(height, code)
+    const { launchTick, contactTick, openTick, pikeTick } = state
+    const launch = frames[launchTick]
+    const release = flightPose(launch)
+    assert.ok(Math.cos(release.handAngle - launch.angle) < -0.9, 'arms overhead')
+    assert.ok(Math.abs(release.kneeBend) < 0.25, 'legs nearly extended')
+    assert.ok(Math.abs((contactTick - launchTick) / HZ - duration) < 0.05)
+    assert.ok(Math.abs((pikeTick - launchTick) / HZ - foldStart) < 0.06)
+    for (const frame of frames.slice(launchTick + Math.round(0.2 * HZ), pikeTick)) {
+      assert.ok(Math.abs(frame.fold) < 0.05)
+    }
+    const fold = flightPose(frames[openTick])
+    assert.ok(Math.abs(frames[openTick].twist - 7 * Math.PI) < 0.05)
+    assert.ok(fold.lean + fold.legAngle > 2 && Math.abs(fold.kneeBend) < 0.05)
+    const [x, y] = fold.fingers
+    assert.ok(Math.hypot(x - fold.ankle[0], y - fold.ankle[1]) < 0.08, 'reach towards the ankles')
+    assert.ok(frames[contactTick].reach > 0.95 && Math.abs(state.result.error) < 5)
+  })
+}
+
 test('A clean entry produces a smaller surface disturbance than a broadside impact', async () => {
   const { start, step } = await import('../src/game/physics.js')
   for (const h of [3, 10]) {
@@ -110,6 +138,7 @@ const recordings = {
     '5152B': [480, 610, 618, 645],
     '5154B': [480, 622, 630, 657],
     '5156B': [480, 631, 639, 661],
+    '5337D': [480, 636, 644, 669],
     '5353B': [480, 564, 572, 638],
   },
   10: {
@@ -120,6 +149,7 @@ const recordings = {
     '305C': [208, 354],
     '307C': [208, 372],
     '407C': [224, 359],
+    '5237D': [220, 379, 387, 416],
     '5253B': [220, 310, 318, 383],
     '5255B': [220, 336, 344, 382],
     '6243D': [243, 338, 346, 371],
@@ -549,7 +579,7 @@ test('The forward twisting set cannot release a held twist or earn the second pi
   }
 })
 
-test('Back and reverse kick-outs draw the hands past the chest, then straighten the elbows by the ears', () => {
+test('Back and reverse entries draw from the chest or sweep from the ankles to full extension', () => {
   for (const { height, code, direction, halfTwists } of catalogue) {
     if (direction !== 2 && direction !== 3) continue
     const { state: s, frames } = play(height, code)
@@ -565,9 +595,17 @@ test('Back and reverse kick-outs draw the hands past the chest, then straighten 
         assert.ok(Math.abs(distance(p.elbow, p.wrist) - 0.248) < 1e-6, code)
         return [x * Math.cos(p.lean) + y * Math.sin(p.lean), y * Math.cos(p.lean) - x * Math.sin(p.lean)]
       })
-    assert.ok(pass.length >= 5 && pass.every(([x]) => x > 0 && x < 0.33), code)
-    const chest = pass.findIndex(([x, y]) => x > 0.1 && y > 0.04 && y < 0.26)
-    assert.ok(chest >= 0 && pass.slice(chest).some(([, y]) => y < -0.15), code)
+    assert.ok(pass.length >= 5, code)
+    if (halfTwists === 7) {
+      // The last half twist puts the chest into the rotation. Sweep from
+      // the ankles towards the water without pulling the arms back in.
+      assert.ok(pass[0][0] > 0.5 && pass.at(-1)[1] < -0.5, code)
+      assert.ok(pass.every(([x, y], i) => Math.hypot(x, y) > 0.532 && (!i || y < pass[i - 1][1])), code)
+    } else {
+      assert.ok(pass.every(([x]) => x > 0 && x < 0.33), code)
+      const chest = pass.findIndex(([x, y]) => x > 0.1 && y > 0.04 && y < 0.26)
+      assert.ok(chest >= 0 && pass.slice(chest).some(([, y]) => y < -0.15), code)
+    }
     const hit = flightPose(travel.at(-1))
     assert.ok(distance(hit.shoulder, hit.wrist) > 0.532, code)
     if (!halfTwists) {

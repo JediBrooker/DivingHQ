@@ -43,8 +43,10 @@ export function roster(event, stages, lists, count, seed) {
   for (const name of competitors.slice(0, count - 1)) {
     // One high-DD choice per group, plus a distinct extra number on
     // men's springboard. An athlete can repeat their list in later stages.
+    // The saved draw is reconstructed from its seed. Keep the original
+    // opponent pool stable when adding the player's free-position twists.
     const options = draw(
-      catalogue.filter((d) => d.height === height),
+      catalogue.filter((d) => d.height === height && !(d.group === 5 && d.position === 'D')),
       random,
     )
     const groups = draw([...new Set(options.map((d) => d.group))], random).slice(0, preset.length)

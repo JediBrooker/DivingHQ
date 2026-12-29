@@ -189,6 +189,8 @@ for (const [height, code, launch, drive, twist, fold, open] of [
   [3, '109C', 502, 480, 0, 480, 641],
   [3, '205B', 264, 239, 0, 239, 383],
   [3, '5156B', 502, 480, 631, 639, 661],
+  [3, '5337D', 502, 480, 636, 644, 669],
+  [10, '5237D', 232, 220, 379, 387, 416],
   [3, '5353B', 502, 480, 564, 572, 638],
   [10, '6243D', 260, 243, 338, 346, 371],
   [10, '6245D', 260, 243, 359, 367, 402],
@@ -198,9 +200,9 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     await preview(page)
     await page.getByTestId('height-' + height).click()
     const picker = page.getByLabel('Dive code', { exact: true })
-    await expect(picker.locator('option')).toHaveCount(height === 3 ? 13 : 11)
+    await expect(picker.locator('option')).toHaveCount(height === 3 ? 14 : 12)
     await picker.selectOption(code)
-    const fullSpeed = code === '205B'
+    const fullSpeed = code === '205B' || code === '5237D'
     if (fullSpeed) await page.getByRole('button', { name: '1×', exact: true }).click()
     await expect(page.getByTestId('demo')).toHaveText('Watch ' + code)
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
