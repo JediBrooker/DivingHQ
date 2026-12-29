@@ -133,6 +133,9 @@ module.exports = defineConfig({
       workers: process.env.CI ? 1 : undefined,
       use: {
         ...devices["iPhone 13"],
+        // Avoid encoding every frame on Linux. Keep the original failure
+        // screenshot and record video alongside the trace on the first retry.
+        video: process.env.CI ? "on-first-retry" : "retain-on-failure",
         // Newer WebKit features (dvh, safe-area-inset, :has()) all
         // landed before iOS 16, which the iPhone 13 profile maps
         // to, so no additional flags required.
