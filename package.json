@@ -87,7 +87,7 @@
   "devDependencies": {
     "@babel/parser": "^7.29.3",
     "@capacitor/cli": "^8.7.2",
-    "@intlify/unplugin-vue-i18n": "~11.1.0",
+    "@intlify/unplugin-vue-i18n": "11.2.9",
     "@playwright/test": "^1.59.1",
     "@vitejs/plugin-vue": "^5.2.3",
     "@vue/compiler-sfc": "^3.5.34",
@@ -99,8 +99,8 @@
   },
   "overrides": {
     "vue-i18n": "^11.4.29",
-    "@intlify/unplugin-vue-i18n": "~11.1.0",
-    "@intlify/bundle-utils": "~11.1.0",
+    "@intlify/unplugin-vue-i18n": "11.2.9",
+    "@intlify/bundle-utils": "11.2.9",
     "ws": "^8.23.0"
   }
 }
