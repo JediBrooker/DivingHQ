@@ -101,6 +101,6 @@
     "vue-i18n": "^11.4.29",
     "@intlify/unplugin-vue-i18n": "~11.1.0",
     "@intlify/bundle-utils": "~11.1.0",
-    "ws": "^8.21.0"
+    "ws": "^8.23.0"
   }
 }
