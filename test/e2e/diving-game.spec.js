@@ -8,6 +8,15 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+// In Firefox the new app can be running while Playwright is still waiting
+// for the reload lifecycle event. Trigger a real refresh and wait for the
+// new app's feature request, then check the expected controls at each call.
+async function reloadApp(page) {
+  const features = page.waitForResponse('**/api/features')
+  await page.evaluate(() => window.location.reload())
+  expect((await features).ok()).toBe(true)
+}
+
 async function openPractice(page) {
   await page.getByTestId('begin').click()
   await page.getByTestId('practice').click()
@@ -353,9 +362,7 @@ test.describe('Checkpoint recovery', () => {
     if (await box.getByTestId('skip').isVisible()) await box.getByTestId('skip').click()
     await expect(box.getByTestId('my-turn')).toContainText('407C')
     const order = await box.getByTestId('standing').allTextContents()
-    // Firefox can wait on external resources long after the new document
-    // is interactive. Verify the reloaded game and its saved draw directly.
-    await page.reload({ waitUntil: 'domcontentloaded' })
+    await reloadApp(page)
     await openPractice(page)
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('standing')).toHaveText(order)
@@ -377,7 +384,7 @@ test.describe('Checkpoint recovery', () => {
     await expect(page.getByText('Same take-off')).toHaveCount(0)
     await page.getByTestId('to-standings').click()
     await expect(box.getByTestId('standing')).toHaveCount(24)
-    await page.reload({ waitUntil: 'domcontentloaded' })
+    await reloadApp(page)
     await openPractice(page)
     await page.getByTestId('competition').click()
     await expect(box.getByTestId('skip')).toBeVisible()
@@ -389,7 +396,7 @@ async function competitionClock(page, match) {
   await page.clock.install()
   await preview(page)
   await page.evaluate((m) => localStorage.setItem('divinghq.game.competition', JSON.stringify(m)), match)
-  await page.reload()
+  await reloadApp(page)
   await openPractice(page)
   await page.getByTestId('competition').click()
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
@@ -635,7 +642,7 @@ test.describe('Game access', () => {
       await expect(header).toBeVisible()
       await expect(page.locator('a[href="/game"]')).toHaveCount(0)
       enabled = true
-      await page.reload()
+      await reloadApp(page)
       const link = header.getByRole('link', { name: 'Play the diving game' })
       await expect(link).toHaveAttribute('href', '/game')
       await expect(link).toBeInViewport({ ratio: 1 })
@@ -1199,7 +1206,7 @@ test.describe('Arcade', () => {
     await start.click()
     await expect(page.locator('.identity')).toContainText('305C')
     await expect(page.getByTestId('drive')).toBeEnabled()
-    await page.reload()
+    await reloadApp(page)
     await page.getByTestId('arcade-resume').click()
     await expect(page.locator('.identity')).toContainText('305C')
   })
