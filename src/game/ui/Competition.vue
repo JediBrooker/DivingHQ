@@ -340,7 +340,7 @@ async function skip() {
           >{{ titles[prior.stage] }} · {{ points(table(meet, prior).find((r) => r.id === 0).total) }}</span
         >
       </div>
-      <div class="tabs">
+      <div v-if="!end" class="tabs">
         <button class="btn btn-ghost" :aria-pressed="!ordered" @click="ordered = false">
           {{ $msg('Standings') }}
         </button>
@@ -348,7 +348,7 @@ async function skip() {
           <ListOrdered :size="16" />{{ $msg('Start order') }}
         </button>
       </div>
-      <div class="board" :key="meet.stage + ordered" tabindex="0">
+      <div v-if="!end" class="board" :key="meet.stage + ordered" tabindex="0">
         <div class="line labels">
           <span>#</span><span>{{ $msg('Diver') }}</span
           ><span>{{ $msg('Dive') }}</span

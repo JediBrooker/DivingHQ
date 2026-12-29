@@ -6,14 +6,7 @@ import { uiText } from '@/lib/copy.js'
 import { diveDescription } from '@/composables/useDiveLabel.js'
 import { events, validateList } from '@/game/lists.js'
 import { catalogue, lookupDive } from '@/game/catalogue.js'
-import {
-  createCompetition,
-  currentTurn,
-  skipRival,
-  table,
-  restoreCompetition,
-  saveCompetition,
-} from '@/game/competition.js'
+import { arcadeKey, createCompetition, restoreCompetition, saveCompetition } from '@/game/competition.js'
 import { finalEntry } from '@/game/highScores.js'
 import GameArena from '@/game/ui/GameArena.vue'
 import HighScores from '@/game/ui/HighScores.vue'
@@ -23,8 +16,7 @@ import tower from '@/game/art/10m.svg'
 
 const { t } = useI18n()
 // A quick final must never replace a full competition saved from practice.
-const slot = 'divinghq.game.arcade'
-const meet = ref(restoreCompetition(undefined, slot))
+const meet = ref(restoreCompetition(undefined, arcadeKey))
 const page = ref('home')
 const surface = ref()
 const id = ref(meet.value?.event ?? 'w3')
@@ -49,10 +41,8 @@ const sound = ref(true)
 const choice = ref(0)
 const high = ref(null)
 const noSave = ref(false)
-const boardFrom = ref('home')
 const entry = computed(() => meet.value && finalEntry(meet.value))
-const rows = computed(() => (meet.value ? table(meet.value) : []))
-const player = computed(() => rows.value.find((row) => row.id === 0))
+const total = computed(() => meet.value?.scores.reduce((sum, score) => sum + score, 0) ?? 0)
 const points = (n) => (n / 100).toFixed(2)
 const inArena = computed(() => ['play', 'practice'].includes(page.value))
 let audio
@@ -95,7 +85,6 @@ watch(
 )
 function go(screen, eventId = id.value) {
   id.value = eventId
-  if (screen === 'scores') boardFrom.value = page.value
   if (screen === 'watch') preview.value = 0
   if (screen === 'home') choice.value = 0
   page.value = screen
@@ -107,37 +96,25 @@ function go(screen, eventId = id.value) {
   })
 }
 function back() {
-  go(
-    { events: 'home', list: 'events', watch: 'list', scores: boardFrom.value, results: 'home' }[page.value] ??
-      'home',
-  )
+  go({ list: 'events', watch: 'list' }[page.value] ?? 'home')
 }
 function save() {
-  noSave.value = !saveCompetition(meet.value, undefined, slot)
+  noSave.value = !saveCompetition(meet.value, undefined, arcadeKey)
 }
 function posted(result) {
   meet.value.posted = result
   save()
 }
-// Finish the current round before showing the player's place. Simulate the
-// next round's earlier starters only when the player advances.
-function scored() {
-  const m = meet.value
-  while (currentTurn(m)?.id && m.scores.length % m.order.length) skipRival(m)
-  save()
-}
 function next() {
-  const m = meet.value
-  id.value = m.event
-  while (currentTurn(m)?.id) skipRival(m)
-  save()
-  if (m.closedAt != null) return go('results')
+  id.value = meet.value.event
+  if (meet.value.closedAt != null) return go('results')
   runNumber.value++
   go('play')
 }
 function start() {
   if (!valid.value.valid) return
-  meet.value = createCompetition(id.value, 'final', { final: codes.value })
+  meet.value = createCompetition(id.value, 'arcade', { final: codes.value })
+  save()
   next()
 }
 function keyboard(e) {
@@ -174,7 +151,7 @@ onUnmounted(() => {
     v-if="inArena"
     :key="runNumber"
     :arcade="page === 'play' ? meet : null"
-    @scored="scored"
+    @scored="save"
     @next="next"
     @menu="go('home')"
   />
@@ -182,7 +159,7 @@ onUnmounted(() => {
     <div id="surface" tabindex="-1" ref="surface">
       <template v-if="page === 'home'">
         <div class="hud" dir="ltr">
-          <span><b>1UP</b>{{ meet?.event === id ? points(player.total) : '000.00' }}</span>
+          <span><b>1UP</b>{{ meet?.event === id ? points(total) : '000.00' }}</span>
           <span
             ><b>{{ $t('game.hi') }}</b
             >{{ high === null ? '—' : points(high) }}</span
@@ -222,36 +199,34 @@ onUnmounted(() => {
         </div>
         <div class="foot">
           <button v-if="meet" class="saved" data-testid="arcade-resume" @click="next">
-            {{ meet.closedAt === null ? $msg('Resume') : $msg('Final standings') }}
+            {{ meet.closedAt === null ? $msg('Resume') : $t('game.highScores') }}
           </button>
           <span v-else><i class="coin"></i>{{ $t('game.free') }}</span>
           <RouterLink to="/">© <span>DivingHQ</span></RouterLink>
         </div>
       </template>
-      <section v-else-if="page === 'scores'" class="panel board">
+      <section v-else-if="page === 'scores' || page === 'results'" class="panel board">
         <HighScores
           :initial="id"
           :final-event="meet?.event"
           :entry="entry"
           :posted="meet?.posted"
+          :final-total="page === 'results' ? total : null"
           @posted="posted"
           @back="back"
           @close="go('home')"
           @select="id = $event"
         />
-        <button class="gold action" @click="go('events')">{{ $t('game.begin') }}</button>
+        <p v-if="noSave" role="alert">{{ $t('game.noSave') }}</p>
+        <button class="gold action" @click="go('events')">
+          {{ page === 'results' ? $t('game.newEvent') : $t('game.begin') }}
+        </button>
       </section>
       <section v-else class="panel" :class="page">
         <header>
           <button class="back" @click="back">‹ {{ $msg('Back') }}</button
           ><span class="arc-label">{{
-            page === 'results'
-              ? $msg('Final standings')
-              : page === 'watch'
-                ? $msg('Preview')
-                : page === 'events'
-                  ? '01 / 02'
-                  : '02 / 02'
+            page === 'watch' ? $msg('Preview') : page === 'events' ? '01 / 02' : '02 / 02'
           }}</span>
         </header>
         <template v-if="page === 'events'">
@@ -351,31 +326,6 @@ onUnmounted(() => {
             <button v-else class="action" @click="back">{{ $msg('Edit') }}</button>
             <button class="action gold" data-testid="start-game" @click="start">
               {{ $t('game.start') }}
-            </button>
-          </div>
-        </template>
-        <template v-else-if="page === 'results'">
-          <h1>{{ label(meet.event) }}</h1>
-          <div class="row info">
-            <b>{{ $msg('You') }} · #{{ player.rank }}</b
-            ><b class="px">{{ points(player.total) }}</b>
-          </div>
-          <div class="standing">
-            <div v-for="row in rows" :key="row.id" :class="{ player: !row.id }">
-              <span>{{ row.rank }}</span
-              ><span>{{ row.id ? meet.field[row.id].name : $msg('You') }}</span
-              ><b>{{ points(row.total) }}</b>
-            </div>
-          </div>
-          <p v-if="noSave" role="alert">{{ $t('game.noSave') }}</p>
-          <div class="controls launch">
-            <button class="action" @click="go('events')">{{ $t('game.newEvent') }}</button>
-            <button
-              class="action gold"
-              data-testid="arcade-post"
-              @click="go('scores', meet.event)"
-            >
-              {{ entry && !meet.posted ? $t('game.postScore') : $t('game.board') }}
             </button>
           </div>
         </template>

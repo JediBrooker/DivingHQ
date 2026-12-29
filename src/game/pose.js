@@ -48,7 +48,7 @@ export function flightPose(s) {
   let upperAngle = lift + overhead - lean - (s.scoop ?? 0)
   // Hands pass the hips in the free transition. In pike they come
   // around behind the legs.
-  const grasp = s.armstand ? 0 : s.grip
+  const grasp = s.armstand || s.dive?.position === 'D' ? 0 : s.grip
   let bend = grasp * 2.035 + wrap * 2.22 + (s.elbowFlex ?? 0)
   let handBend = grasp * 0.77
   // With the wider reverse pike the elbows need less flexion to
