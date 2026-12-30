@@ -14765,6 +14765,9 @@ test("directory: the nearest independent reviewer adds a club, then separately d
     const { club_id } = await membershipKit.affiliation(member.id);
     assert.ok(club_id);
     assert.equal((await approvalKit.club(club_id)).region_id, region);
+    assert.equal((await fetchJson("POST", `/api/orgs/${st.orgId}/clubs`, {
+      token: st.adminToken, body: { name: "New Divers" },
+    })).status, 409, "an organisation-wide create must also check regional directory clubs");
     assert.equal(await approvalKit.isAdmin(club_id, member.id), false);
     assert.equal((await directory.decide(reviewer.token, id)).status, 409);
     const claim = { kind: "club_claim", club_id, note: "I am the elected secretary" };
