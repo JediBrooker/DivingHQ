@@ -22,6 +22,7 @@ const { serviceText } = require('../lib/service-copy.js');
 
 const { assertEligible } = require("../lib/entry-eligibility");
 const express = require("express");
+const { PARTICIPATING_FEDERATIONS } = require("../lib/event-visibility");
 const { recordAudit, auditFromReq } = require("../lib/audit");
 const { legacyDdCapError } = require("../lib/dive-list-submit");
 const { customDivesOutOfRange } = require("../lib/custom-dive-dd");
@@ -70,7 +71,7 @@ module.exports = function createTeamsRouter({
   async function ensureTeamEligibleForEvent(client, event, teamOrgId, actor) {
     if (actor.is_system_admin || event.org_id === teamOrgId) return;
     const part = await client.query(
-      `SELECT 1 FROM event_participating_orgs
+      `SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo
         WHERE event_id = $1 AND org_id = $2`,
       [event.id, teamOrgId],
     );

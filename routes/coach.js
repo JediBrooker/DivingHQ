@@ -24,6 +24,7 @@ const { noticeText, serviceText } = require('../lib/service-copy.js');
 //   app.use(require('./routes/coach')({ … }))
 
 const express = require("express");
+const { PARTICIPATING_FEDERATIONS } = require("../lib/event-visibility");
 const { recordAudit } = require("../lib/audit");
 const submitDiveList = require("../lib/dive-list-submit");
 const { perDivePointsCte, standingsPerDiveForEventsCte } = require("../lib/scoring-sql");
@@ -85,7 +86,7 @@ module.exports = function createCoachRouter({
           AND (
             link.org_id = $3
             OR EXISTS (
-              SELECT 1 FROM event_participating_orgs epo
+              SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo
                WHERE epo.event_id = $4
                  AND epo.org_id   = u.org_id
                  AND link.org_id  = u.org_id
@@ -505,7 +506,7 @@ module.exports = function createCoachRouter({
            SELECT DISTINCT e.id AS event_id
              FROM events e
              JOIN my_links ml ON TRUE
-             LEFT JOIN event_participating_orgs epo
+             LEFT JOIN ${PARTICIPATING_FEDERATIONS} epo
                     ON epo.event_id = e.id
                    AND epo.org_id = ml.diver_org_id
             WHERE e.status = 'Upcoming'
@@ -553,7 +554,7 @@ module.exports = function createCoachRouter({
                   ) AS coach_has_withdrawable_entry
              FROM events e
              JOIN my_links ml ON TRUE
-             LEFT JOIN event_participating_orgs epo
+             LEFT JOIN ${PARTICIPATING_FEDERATIONS} epo
                     ON epo.event_id = e.id
                    AND epo.org_id = ml.diver_org_id
              LEFT JOIN competitor_dive_lists active_cdl
@@ -678,7 +679,7 @@ module.exports = function createCoachRouter({
                       link.org_id = u.org_id
                       AND u.org_id <> $3
                       AND EXISTS (
-                        SELECT 1 FROM event_participating_orgs epo
+                        SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo
                          WHERE epo.event_id = $2 AND epo.org_id = u.org_id
                       )
                     ) AS coach_invited_federation
@@ -691,7 +692,7 @@ module.exports = function createCoachRouter({
                   u.org_id = $3
                   OR link.org_id = $3
                   OR EXISTS (
-                    SELECT 1 FROM event_participating_orgs epo
+                    SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo
                      WHERE epo.event_id = $2 AND epo.org_id = u.org_id
                   )
                 )

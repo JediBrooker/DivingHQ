@@ -52,6 +52,7 @@ const { serviceText } = require('../lib/service-copy.js');
 // upstream endpoint already does so).
 
 const express = require("express");
+const { PARTICIPATING_FEDERATIONS } = require("../lib/event-visibility");
 const { buildReadinessFromRow } = require("../lib/workflow");
 const { pendingSignoffCte, liveSignoffRequest } = require("../lib/signoff-sql");
 const roleRequests = require("../lib/role-requests");
@@ -96,7 +97,7 @@ module.exports = function createDashboardRouter({ pool, verifyToken }) {
          WHERE $1::boolean
             OR e.org_id = $2
             OR EXISTS (
-                 SELECT 1 FROM event_participating_orgs epo
+                 SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo
                   WHERE epo.event_id = e.id AND epo.org_id = $2
                )
          ORDER BY e.created_at DESC

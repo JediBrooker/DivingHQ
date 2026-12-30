@@ -44,6 +44,7 @@ const { serviceText } = require('../lib/service-copy.js');
 //   app.use(require('./routes/users')({ … }))
 
 const express = require("express");
+const { cancelFormerClubClaims } = require("./club-changes");
 const { withTx } = require("../lib/club-approvals");
 const roleRequests = require("../lib/role-requests");
 const guardianRequests = require("../lib/guardian-requests");
@@ -602,6 +603,7 @@ module.exports = function createUsersRouter({
         }
         await db.query("UPDATE users SET club_id = $1 WHERE id = $2 AND org_id = $3",
           [club_id || null, targetId, target.org_id]);
+        await cancelFormerClubClaims(db, req, targetId, club_id || null);
         await recordAudit(db, {
           ...auditFromReq(req), org_id: target.org_id, entity_type: "user",
           entity_id: targetId, entity_name: target.full_name, action: "user.club_changed",
@@ -804,6 +806,9 @@ module.exports = function createUsersRouter({
           WHERE user_id = $1 AND status = 'pending'`,
         [req.user.id],
       );
+      // Keep the original decisions and audit trail, but remove free text
+      // from every application, including completed and declined ones.
+      await client.query("UPDATE club_change_requests SET note = NULL WHERE user_id = $1 AND note IS NOT NULL", [req.user.id]);
       await client.query("DELETE FROM directory_requests WHERE user_id=$1", [req.user.id]);
       // Guardian links (parent pays for a child) are a link to another
       // person as well. Revoked rather than deleted, the same way a club

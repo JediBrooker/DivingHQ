@@ -39,7 +39,7 @@ const {
   stampDiveListLock,
   refuseIfScoresExist,
 } = require("./stage-helpers");
-const { canSeeEvent } = require("../../lib/event-visibility");
+const { canSeeEvent, PARTICIPATING_FEDERATIONS } = require("../../lib/event-visibility");
 const { isUuid } = require("../../lib/uuid");
 const { scoreAuthoritySql } = require("../../lib/middleware");
 const { customDivesOutOfRange } = require("../../lib/custom-dive-dd");
@@ -339,7 +339,7 @@ module.exports = function createEventsRouter({
         SELECT e.*, o.name AS org_name, o.country_code, o.slug AS org_slug,
                m.name AS meet_name, m.start_date AS meet_start_date,
                COALESCE(
-                 (SELECT COUNT(*) FROM event_participating_orgs epo
+                 (SELECT COUNT(*) FROM ${PARTICIPATING_FEDERATIONS} epo
                    WHERE epo.event_id = e.id),
                  0
                )::int AS participating_orgs_count,
@@ -360,7 +360,7 @@ module.exports = function createEventsRouter({
         const p = `$${params.length}`;
         where.push(`(e.org_id = ${p}
                 OR EXISTS (
-                  SELECT 1 FROM event_participating_orgs epo
+                  SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo
                    WHERE epo.event_id = e.id AND epo.org_id = ${p}
                 ))`);
       } else {
@@ -1193,7 +1193,7 @@ module.exports = function createEventsRouter({
 
   async function notifyStatusFlip(event, from, to) {
     const guests = await pool.query(
-      "SELECT org_id FROM event_participating_orgs WHERE event_id = $1",
+      `SELECT org_id FROM ${PARTICIPATING_FEDERATIONS} epo WHERE event_id = $1`,
       [event.id],
     );
     const rooms = [

@@ -16,6 +16,7 @@ const { serviceText } = require('../lib/service-copy.js');
 //   app.use(require('./routes/event-staff')({ … }))
 
 const express = require("express");
+const { PARTICIPATING_FEDERATIONS } = require("../lib/event-visibility");
 const { isUuid } = require("../lib/uuid");
 const { storedDiveScores } = require("../lib/dive-scores");
 
@@ -128,7 +129,7 @@ module.exports = function createEventStaffRouter({
       // Cache the participating-orgs list once so we're not firing
       // a query per judge. Empty result means a domestic event.
       const partOrgs = await client.query(
-        "SELECT org_id FROM event_participating_orgs WHERE event_id = $1",
+        `SELECT org_id FROM ${PARTICIPATING_FEDERATIONS} epo WHERE event_id = $1`,
         [req.params.id],
       );
       const allowedOrgs = new Set([
@@ -257,7 +258,7 @@ module.exports = function createEventStaffRouter({
           WHERE u.org_id IN (
                   SELECT org_id FROM events WHERE id = $1
                   UNION
-                  SELECT org_id FROM event_participating_orgs WHERE event_id = $1
+                  SELECT org_id FROM ${PARTICIPATING_FEDERATIONS} epo WHERE event_id = $1
                 )
           ORDER BY o.name ASC, u.full_name ASC`,
         [req.params.id],

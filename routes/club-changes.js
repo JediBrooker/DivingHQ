@@ -9,7 +9,7 @@ const { isOrgAdminOf, liveAdminIds, liveOrgAdminIds, orgAdminHold, lastOrgAdminR
 const { isUuid, requireUuidParam } = require("../lib/uuid");
 
 const { ADMIN_ORG_ID } = require("../lib/admin-org");
-const { INDEPENDENT_ORG_ID, reviewers, queueClub, acceptInitial, notifyReviewers } = require("../lib/membership");
+const { INDEPENDENT_ORG_ID, membershipAdminIds, reviewers, queueClub, acceptInitial, notifyReviewers } = require("../lib/membership");
 
 // Best-effort inbox notification, never aborts the parent tx.
 // 'club_change' is the outcome (approved, declined, a link closed) and
@@ -112,10 +112,8 @@ function refusal(status, body) {
 // Apply a completed move between federations. The independent account
 // has no federation to leave and uses acceptInitial instead.
 async function transfer(client, r, req, fullName) {
-  if (!req.user.is_system_admin) {
-    const hold = await orgAdminHold(client, r.from_org_id, r.user_id);
-    if (hold) throw refusal(409, lastOrgAdminRefusal(hold, { self: r.user_id === req.user.id }));
-  }
+  const hold = await orgAdminHold(client, r.from_org_id, r.user_id);
+  if (hold) throw refusal(409, lastOrgAdminRefusal(hold, { self: r.user_id === req.user.id }));
   await client.query("UPDATE users SET org_id = $1, club_id = NULL WHERE id = $2", [r.to_org_id, r.user_id]);
   const seats = await dropSeatsLeftBehind(client, r.user_id, r.to_org_id);
   // A stale destination grant is not proof of a role. Rebuild only the
@@ -159,7 +157,7 @@ async function transfer(client, r, req, fullName) {
   );
   const revokedLinks = await revokeGuardianLinks(client, r.user_id, req.user.id);
 
-  await notify(client, await liveOrgAdminIds(client, r.from_org_id), {
+  await notify(client, await membershipAdminIds(client, r.from_org_id), {
     title: noticeText('Federation transfer completed'),
     body: noticeText('{0} transferred to another federation.', fullName),
     action_url: "/profile",
@@ -240,6 +238,29 @@ async function activeDestination(client, orgId, clubId) {
   }
 }
 
+// A pending claim requires current membership. Direct edits have no
+// membership request to link, but close the claim in the same transaction.
+async function cancelFormerClubClaims(client, req, userId, clubId, requestId = null) {
+  const cancelled = await client.query(
+    `UPDATE directory_requests SET status='cancelled', decided_at=now(), decided_by=NULL
+      WHERE user_id=$1 AND kind='club_claim' AND status='pending' AND club_id IS DISTINCT FROM $2::uuid
+      RETURNING id, org_id, club_id, name`,
+    [userId, clubId],
+  );
+  for (const claim of cancelled.rows) {
+    await recordAudit(client, {
+      ...auditFromReq(req), org_id: claim.org_id, entity_type: "directory_request", entity_id: claim.id,
+      action: "directory.club_claim.cancelled",
+      metadata: { automatic: true, user_id: userId, club_id: claim.club_id, membership_change: requestId },
+    });
+    await notify(client, [userId], {
+      title: noticeText('Your claim on {0} was withdrawn', claim.name),
+      body: noticeText('The change has been applied to your profile.'),
+      action_url: "/profile", data: { request_id: claim.id, membership_change: requestId },
+    });
+  }
+}
+
 // The member and request are both locked. The only callers are an
 // automatic decision, a destination review, and renewed member consent.
 async function approve(client, req, r, u, { bumpClaimsVersion }) {
@@ -259,24 +280,7 @@ async function approve(client, req, r, u, { bumpClaimsVersion }) {
       clubReviewers = await reviewers(client, { orgId: r.to_org_id, clubId: r.to_club_id, memberId: u.id });
     }
   }
-  const cancelled = await client.query(
-    `UPDATE directory_requests SET status='cancelled', decided_at=now(), decided_by=NULL
-      WHERE user_id=$1 AND kind='club_claim' AND status='pending' AND club_id IS DISTINCT FROM $2::uuid
-      RETURNING id, org_id, club_id, name`,
-    [u.id, clubReviewers.length ? null : r.to_club_id],
-  );
-  for (const claim of cancelled.rows) {
-    await recordAudit(client, {
-      ...auditFromReq(req), org_id: claim.org_id, entity_type: "directory_request", entity_id: claim.id,
-      action: "directory.club_claim.cancelled",
-      metadata: { automatic: true, user_id: u.id, club_id: claim.club_id, membership_change: r.id },
-    });
-    await notify(client, [u.id], {
-      title: noticeText('Your claim on {0} was withdrawn', claim.name),
-      body: noticeText('The change has been applied to your profile.'),
-      action_url: "/profile", data: { request_id: claim.id, membership_change: r.id },
-    });
-  }
+  await cancelFormerClubClaims(client, req, u.id, clubReviewers.length ? null : r.to_club_id, r.id);
   // Close the federation request before opening a separate club request.
   // idx_ccr_one_open only permits one pending decision per person.
   const { rows: [done] } = await client.query(
@@ -396,10 +400,10 @@ async function review(client, req, r, deps) {
   if (!["approved", "rejected"].includes(decision))
     throw refusal(400, { error: serviceText('decision must be \'approved\' or \'rejected\'') });
   const actor = req.user;
-  const allowed = actor.is_system_admin || (actor.org_id === r.to_org_id && (
+  const allowed = !actor.is_system_admin && actor.org_id === r.to_org_id && (
     r.kind === "org_transfer" ? isOrgAdminOf(actor, r.to_org_id)
       : r.to_club_id && (await liveAdminIds(client, "club", r.to_club_id)).includes(actor.id)
-  ));
+  );
   if (!allowed || actor.id === r.user_id || actor.id === r.requested_by)
     throw refusal(403, { error: serviceText('Not allowed to review this request') });
   const u = await member(client, r.user_id, r.from_org_id);
@@ -427,8 +431,7 @@ async function confirm(client, req, r, deps) {
      WHERE id=$1 RETURNING *`, [r.id],
   );
   if (!confirmed.target_approved_at) {
-    const ids = r.kind === "club_change" ? await liveAdminIds(client, "club", r.to_club_id)
-      : await liveOrgAdminIds(client, r.to_org_id);
+    const ids = await membershipAdminIds(client, r.to_org_id, r.kind === "club_change" ? r.to_club_id : null);
     if (ids.length) {
       await notifyReviewers(client, confirmed, ids);
       return { status: "pending", finalised: false };
@@ -503,7 +506,7 @@ module.exports = function createClubChangesRouter(deps) {
                     OR (cr.kind = 'club_change' AND tc.status = 'active' AND tc.org_id = cr.to_org_id
                         AND EXISTS (SELECT 1 FROM club_admins ca WHERE ca.club_id = tc.id AND ca.user_id = $1))))
         ORDER BY cr.created_at DESC`,
-      [id, org_id, org_roles.includes("org_admin")],
+      [id, req.user.is_system_admin ? null : org_id, org_roles.includes("org_admin")],
     );
     res.json(rows);
   });
@@ -512,3 +515,4 @@ module.exports = function createClubChangesRouter(deps) {
 
 module.exports.member = member;
 module.exports.startMove = startMove;
+module.exports.cancelFormerClubClaims = cancelFormerClubClaims;

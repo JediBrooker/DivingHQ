@@ -1235,6 +1235,13 @@ module.exports = function createAuthRouter({
     return opened;
   }
 
+  // All three forms of inbox proof retry the same idempotent decisions
+  // inside the transaction that stamps email_verified_at.
+  async function confirmPendingAccess(client, userId) {
+    await client.query("SELECT * FROM grant_pending_divers($1)", [userId]);
+    await membership.confirmRegistration(client, userId);
+  }
+
   // Verify email: clicked from the link sent at registration.
   // Single-use via the email_verified_at column, once stamped,
   // re-presenting the same token has no effect.
@@ -1260,10 +1267,7 @@ module.exports = function createAuthRouter({
                     (SELECT o.status FROM organisations o WHERE o.id = u.org_id) AS org_status`,
           [decoded.sub],
         );
-        if (verified.rowCount) {
-          await client.query("SELECT * FROM grant_pending_divers($1)", [decoded.sub]);
-          await membership.confirmRegistration(client, decoded.sub);
-        }
+        if (verified.rowCount) await confirmPendingAccess(client, decoded.sub);
         return verified;
       });
       invalidateTokenVersion?.(decoded.sub);
@@ -1977,6 +1981,7 @@ module.exports = function createAuthRouter({
          WHERE id = $2`,
         [newEmail, user.id],
       );
+      await confirmPendingAccess(client, user.id);
       // Force re-login on every device. Same posture as password
       // change / 2FA toggle: a session that's been resting on the
       // old email shouldn't keep going on the new one without an
@@ -2092,8 +2097,7 @@ module.exports = function createAuthRouter({
           "UPDATE users SET password = $1, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $2",
           [hash, user.id],
         );
-        await client.query("SELECT * FROM grant_pending_divers($1)", [user.id]);
-        await membership.confirmRegistration(client, user.id);
+        await confirmPendingAccess(client, user.id);
         await bumpTokenVersion(client, user.id);
       });
       sendPasswordChangedEmail(user.id).catch(() => {});
