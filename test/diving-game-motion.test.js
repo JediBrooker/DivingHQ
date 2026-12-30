@@ -139,7 +139,7 @@ const recordings = {
     '5154B': [480, 622, 630, 657],
     '5156B': [480, 631, 639, 661],
     '5337D': [480, 636, 644, 669],
-    '5353B': [480, 564, 572, 638],
+    '5353B': [480, 578, 586, 638],
   },
   10: {
     '107B': [273, 439],
@@ -151,7 +151,7 @@ const recordings = {
     '407C': [224, 359],
     '5237D': [220, 379, 387, 416],
     '5253B': [220, 310, 318, 383],
-    '5255B': [220, 336, 344, 382],
+    '5255B': [220, 336, 344, 390],
     '6243D': [243, 338, 346, 371],
     '6245D': [243, 359, 367, 402],
   },
@@ -676,5 +676,59 @@ test('Entry angle follows the arms at first contact, even when the torso is vert
     assert.ok(Math.abs(error(upright)) > 5, 'a vertical trunk with sloping arms is off line')
     const tilted = { ...hit, angle: hit.angle - Math.PI / 36 }
     assert.ok(Math.abs(error(tilted) - 5) < 0.01, 'five degrees off shows five degrees')
+  }
+})
+
+test('The twisting pikes separate the arms, finish the twist long, then catch the legs', () => {
+  const spring = demonstration(3, '5353B')
+  const platform = demonstration(10, '5255B')
+  const at = (run, tick) => run.frames[run.state.launchTick + tick]
+  const wrists = flightPose(at(spring, 24)).sides.map((arm) => arm.wrist[1] - arm.shoulder[1])
+  assert.ok(Math.min(...wrists) < -0.45 && Math.max(...wrists) > 0.45)
+  assert.equal(at(spring, 67).fold, 0)
+  assert.ok(at(spring, 96).fold > 0.3 && at(spring, 96).fold < 0.7)
+  assert.equal(at(spring, 120).grip, 1)
+  assert.ok(at(spring, 158).fold > 0.45 && at(spring, 158).fold < 0.65)
+  assert.ok(Math.abs(flightPose(at(platform, 0)).kneeBend) < 0.2)
+  assert.equal(at(platform, 96).fold, 0)
+  assert.equal(at(platform, 130).grip, 1)
+  assert.equal(at(platform, 145).fold, 1)
+  for (const { state, frames } of [spring, platform]) {
+    const hit = frames[state.contactTick]
+    assert.equal(hit.reach, 1)
+    assert.ok(hit.fold > 0.1 && hit.fold < 0.23)
+    assert.ok(frames[state.wetAt.hip].fold < 0.01)
+  }
+})
+
+test('Only small release errors settle to square, on every twister', () => {
+  for (const { height, code, halfTwists } of catalogue) {
+    if (!halfTwists) continue
+    const [drive, stop, grip, open] = recordings[height][code]
+    for (const delta of [-8, -2, 2, 8]) {
+      const run = play(height, code, [drive, stop + delta, grip + delta, open])
+      const { state: s, frames } = run
+      const release = frames[s.squareTick]
+      const sweep = frames.slice(s.squareTick + 1, s.squareTick + 13)
+      const near = Math.abs(delta) === 2
+      assert.equal(Boolean(sweep[0].twistAssist), near, code)
+      assert.equal(sweep.at(-1).twistAssist, null)
+      assert.equal(release.twistAssist, null)
+      if (!near) {
+        assert.ok(s.result.twistError * Math.sign(delta) > 35, code)
+        continue
+      }
+      let previous = release.twist
+      for (const f of sweep) {
+        assert.ok(f.twist >= previous && f.twist - previous < 0.32)
+        assert.ok(f.twist <= s.twistTarget)
+        previous = f.twist
+      }
+      assert.equal(s.result.twistError, 0)
+      assert.equal(s.pikeTick, grip + delta)
+      assert.equal(s.openTick, open)
+      assert.ok(s.peakFold > 0.9)
+      assert.equal(retryFlight(run).state.twistAssist, null)
+    }
   }
 })

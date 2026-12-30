@@ -55,6 +55,9 @@ export function progress(s, pose) {
 }
 
 const settle = 12
+// Measure misses in degrees, so a 3½ twist never forgives a bigger
+// fraction of the final turn than a single twist.
+export const twistTolerance = (35 * Math.PI) / 180
 // The first part of squaring brings the arms away from the chest. At
 // two-thirds of the sweep the tilt has fallen to a quarter of its peak
 // and the hands can start reaching for the legs.
@@ -72,10 +75,35 @@ function tiltAt(s, tick) {
 
 // Approximate a tilted spinning body. Drawing the arms in reduces axial
 // inertia. Squaring the arms takes time and does not undo excess turns.
+function twistStep(s, hz) {
+  const axial = (s.profile?.axial ?? 0.0115) + 0.012 * (1 - s.tilt / 0.26) + 0.04 * s.fold ** 2
+  return (Math.abs(s.momentum) * Math.sin(s.tilt)) / (axial * hz)
+}
+
+// Only on release, and only if the normal arm sweep would stop close
+// to square. Match the incoming speed, then ease to rest over the sweep.
+// A twist already past its target must never spin backwards.
+export function squareUp(s, hz) {
+  s.squareTick = Math.max(s.tick, s.launchTick)
+  s.twisting = false
+  if (s.phase !== 'flight' || s.twist >= s.twistTarget) return
+  const miss = (twistMeter(s, hz) - 1) * s.twistTarget
+  if (Math.abs(miss) > twistTolerance) return
+  const remaining = s.twistTarget - s.twist
+  const power = (settle * twistStep(s, hz)) / remaining
+  s.twistAssist = { remaining, power }
+}
+
 export function turn(s, tick, hz) {
   s.tilt = tiltAt(s, tick)
-  const axial = (s.profile?.axial ?? 0.0115) + 0.012 * (1 - s.tilt / 0.26) + 0.04 * s.fold ** 2
-  s.twist += (Math.abs(s.momentum) * Math.sin(s.tilt)) / (axial * hz)
+  if (s.twistAssist) {
+    const { remaining, power } = s.twistAssist
+    const left = Math.max(0, 1 - (tick - s.squareTick) / settle)
+    s.twist = s.twistTarget - remaining * left ** power
+    if (!left) s.twistAssist = null
+  } else {
+    s.twist += twistStep(s, hz)
+  }
 }
 
 export function twistMeter(s, hz) {
