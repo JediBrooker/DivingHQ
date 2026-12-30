@@ -374,8 +374,7 @@ answer 409 `club_pending`, and add a test. Deciding lives in
 `lib/juniors.js`, `routes/juniors.js`, guide topic `junior-divers`).
 Accounts are 13+ (`lib/direct-use-age.js`), so a younger diver is a
 `users` row with no password and no email plus a `junior_profiles` row.
-A parent, coach or club admin adds one; it's confirmed on the same ladder
-as a diver request (`nearestReviewers`: the federation's admins, else the
+A parent, coach or club admin adds one; it's confirmed on the reviewer ladder (`nearestReviewers`: the federation's admins, else the
 club's, its region's, then the sysadmin), and nobody confirms one they
 added as parent or coach. The diver role is only granted on confirmation,
 so a pending junior can't be entered anywhere. Three things lean on
@@ -411,6 +410,12 @@ region admins, and nobody up or down the chain sees the others'. A club or
 region row has `org_id` NULL, so `WHERE org_id = $1` on `event_templates`
 means the org's own. Seats go through `CLUB_SEAT_SQL` / `REGION_SEAT_SQL`
 (`lib/middleware.js`); an org role never opens a club's scope.
+
+### Automatic Diver access (migration 116)
+
+Diver requests bypass manual review. Email verification, password reset,
+and a signed-in request use `grant_pending_divers(userId)`. Only the migration
+passes NULL to process the backlog. Keep junior confirmation separate.
 
 ### Schema migrations
 

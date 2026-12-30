@@ -357,7 +357,7 @@ module.exports = function createUsersRouter({
         return res.status(404).json({ error: serviceText('Request not found') });
       }
       const rq = rqRes.rows[0];
-      if (rq.status !== "pending") {
+      if (rq.status !== "pending" || rq.requested_role === "diver") {
         await client.query("ROLLBACK");
         return res.status(409).json({ error: serviceText('This request has already been decided'), code: "already_decided" });
       }
@@ -387,10 +387,6 @@ module.exports = function createUsersRouter({
             error: serviceText('That person isn\'t a member of this organisation any more'),
             code: "not_a_member",
           });
-        }
-        if (rq.requested_role === "diver" && !who.date_of_birth) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({ code: "missing_dob", error: serviceText('Date of birth is required') });
         }
       }
 
@@ -469,6 +465,7 @@ module.exports = function createUsersRouter({
                 note, created_at, reviewed_at
            FROM role_requests
           WHERE user_id = $1 AND org_id = $2
+            AND NOT (requested_role = 'diver' AND status = 'pending')
           ORDER BY created_at DESC
           LIMIT 20`,
         [req.user.id, ctx.orgId],
@@ -498,6 +495,37 @@ module.exports = function createUsersRouter({
       }
       if (ctx.held.includes(role)) {
         return res.status(409).json({ error: serviceText('You already have that role'), code: "already_held" });
+      }
+      if (role === "diver") {
+        // Serialise retries with verification and transfers. Reuse an
+        // unfinished sign-up request instead of asking a human to decide.
+        const grant = await withTx(pool, async (db) => {
+          const locked = await db.query(
+            "SELECT id FROM users WHERE id = $1 AND org_id = $2 FOR UPDATE", [req.user.id, ctx.orgId],
+          );
+          if (!locked.rowCount) return null;
+          const held = await db.query(
+            "SELECT 1 FROM user_org_roles WHERE user_id = $1 AND org_id = $2 AND role = 'diver'",
+            [req.user.id, ctx.orgId],
+          );
+          if (held.rowCount) return null;
+          await db.query(
+            `INSERT INTO role_requests (user_id, org_id, requested_role, note)
+             VALUES ($1, $2, 'diver', $3) ON CONFLICT DO NOTHING`,
+            [req.user.id, ctx.orgId, cleanNote],
+          );
+          const { rows } = await db.query(
+            "SELECT id, requested_role, status, note, created_at, reviewed_at FROM grant_pending_divers($1)",
+            [req.user.id],
+          );
+          return rows[0];
+        });
+        if (!grant) return res.status(409).json({
+          code: "diver_unavailable",
+          error: serviceText('Check your date of birth and verify your email before adding Diver.'),
+        });
+        invalidateTokenVersion?.(req.user.id);
+        return res.status(201).json(grant);
       }
       // Someone told no yesterday gets a day before asking again, so a
       // club admin's inbox can't be flooded by one person re-asking.

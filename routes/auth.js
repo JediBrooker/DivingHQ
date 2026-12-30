@@ -1127,11 +1127,11 @@ module.exports = function createAuthRouter({
           "INSERT INTO role_requests (user_id, org_id, requested_role, note) VALUES ($1,$2,$3,$4)",
           [newUserId, orgId, requested_role, safeText(note, 500)],
         );
-        requestedRoleSaved = requested_role;
+        if (requested_role !== "diver") requestedRoleSaved = requested_role;
         // Real-time push for the dashboard pulse strip, lets any
         // connected org admin's dashboard tab refetch its pending
         // count immediately. Best-effort.
-        if (io && typeof io.emit === "function") {
+        if (requestedRoleSaved && io && typeof io.emit === "function") {
           try {
             io.emit("role_request_created", {
               org_id: orgId,
@@ -1225,14 +1225,19 @@ module.exports = function createAuthRouter({
       return res.status(400).json({ error: serviceText('Verification link is invalid') });
     }
     try {
-      const r = await pool.query(
-        `UPDATE users u SET email_verified_at = COALESCE(u.email_verified_at, now())
+      const r = await withTx(pool, async (client) => {
+        const verified = await client.query(
+          `UPDATE users u SET email_verified_at = COALESCE(u.email_verified_at, now())
            FROM users prev
           WHERE u.id = $1 AND prev.id = u.id AND u.deleted_at IS NULL
           RETURNING prev.email_verified_at IS NULL AS fresh,
                     (SELECT o.status FROM organisations o WHERE o.id = u.org_id) AS org_status`,
-        [decoded.sub],
-      );
+          [decoded.sub],
+        );
+        if (verified.rowCount) await client.query("SELECT * FROM grant_pending_divers($1)", [decoded.sub]);
+        return verified;
+      });
+      invalidateTokenVersion?.(decoded.sub);
       if (!r.rows.length) {
         return res.status(400).json({ error: serviceText('Verification link is invalid') });
       }
@@ -2051,6 +2056,7 @@ module.exports = function createAuthRouter({
           "UPDATE users SET password = $1, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $2",
           [hash, user.id],
         );
+        await client.query("SELECT * FROM grant_pending_divers($1)", [user.id]);
         await bumpTokenVersion(client, user.id);
       });
       sendPasswordChangedEmail(user.id).catch(() => {});
