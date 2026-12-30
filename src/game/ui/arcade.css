@@ -116,7 +116,22 @@ canvas{width:100%;height:min(40dvh,360px);display:block}
 
 #cabinet {--pool-panel:#202f79;--pool-light:#f1f6ff;--pool-cue:#ffdc44;--pool-ink:#10164d;--pool-action:#60eeff}
 #surface:focus{outline:none}
-.foot a{color:white;text-decoration:none}
+.foot{gap:12px}
+.foot > *{min-width:0;overflow-wrap:anywhere}
+.app-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:.8em;
+  min-height:44px;max-width:63%;padding:1em 1.3em;
+  font-size:clamp(10px,1vw,16px);line-height:1.45;text-align:center;
+  color:var(--ink);text-shadow:none;text-decoration:none;
+  background:var(--ice);border:2px solid white;
+  box-shadow:0 0 0 3px var(--ink),0 5px 0 3px #05062e,inset 0 -4px #1dacc7;
+}
+.app-link svg{flex:none;width:1.65em;height:1.65em}
+.app-link:hover,.app-link:focus-visible{background:white;border-color:var(--ice)}
+.app-link:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+.app-link:active{translate:0 3px}
+@media(max-width:600px){.app-link{font-size:clamp(8px,2.3vw,11px);padding:.75em 1em}}
+@media(max-aspect-ratio:11/10) and (max-height:720px){.hero{top:60%;width:min(90vw,59dvh)}}
 .saved{color:var(--gold);padding:8px;background:var(--ink)}
 .practice{display:block;color:var(--ice);font-weight:700;text-decoration:underline;margin:20px auto 0;padding:8px}
 .launch{margin:24px auto 6px}

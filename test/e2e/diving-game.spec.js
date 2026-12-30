@@ -209,7 +209,9 @@ for (const [height, code, launch, drive, twist, fold, open] of [
   [3, '5156B', 502, 480, 631, 639, 661],
   [3, '5337D', 502, 480, 636, 644, 669],
   [10, '5237D', 232, 220, 379, 387, 416],
-  [3, '5353B', 502, 480, 564, 572, 638],
+  // Exercise the actual keyboard release either side of the projected stop.
+  [3, '5353B', 502, 480, 576, 586, 638],
+  [10, '5255B', 232, 220, 338, 346, 390],
   [10, '6243D', 260, 243, 338, 346, 371],
   [10, '6245D', 260, 243, 359, 367, 402],
 ])
@@ -220,7 +222,7 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     const picker = page.getByLabel('Dive code', { exact: true })
     await expect(picker.locator('option')).toHaveCount(height === 3 ? 14 : 12)
     await picker.selectOption(code)
-    const fullSpeed = code === '205B' || code === '5237D'
+    const fullSpeed = ['205B', '5237D', '5255B'].includes(code)
     if (fullSpeed) await page.getByRole('button', { name: '1×', exact: true }).click()
     await expect(page.getByTestId('demo')).toHaveText('Watch ' + code)
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500))
@@ -251,6 +253,8 @@ for (const [height, code, launch, drive, twist, fold, open] of [
     await expect(result).toBeVisible()
     await expect(result).not.toContainText('Failed dive')
     if (twist) await expect(result).toContainText('Twist')
+    if (code === '5353B') await expect(result).toContainText('1.50 / 1.5')
+    if (code === '5255B') await expect(result).toContainText('2.50 / 2.5')
     await expect(picker).toHaveValue(code)
     await page.clock.runFor(32)
     await page.getByText('Same take-off').click()
@@ -855,13 +859,13 @@ test('Overlap Space, Z, and X on a twisting pike without releasing any of them e
   await elapse(page, 100)
   await page.keyboard.up('Space')
   await expect(page.getByTestId('twist')).toHaveClass(/held/)
-  await elapse(page, 2160)
+  await elapse(page, 2627)
   await page.keyboard.down('x')
   await elapse(page, 90)
   await expect(page.getByTestId('twist')).toHaveClass(/held/)
   await page.keyboard.up('z')
   await expect(page.getByTestId('pike')).toHaveClass(/held/)
-  await elapse(page, 2467)
+  await elapse(page, 2000)
   await page.keyboard.up('x')
   await elapse(page, 4100)
   await expect(page.getByTestId('result')).toContainText('94.05')
@@ -1187,6 +1191,16 @@ test.describe('Arcade', () => {
   test.use({ serviceWorkers: 'block' })
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/features', (r) => r.fulfill({ json: { diving_game: true } }))
+  })
+
+  test('The arcade links directly to the DivingHQ app on a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/game')
+    const link = page.getByRole('link', { name: /Open DivingHQ app/i })
+    await expect(link).toBeInViewport({ ratio: 1 })
+    await expect(link).toHaveAttribute('href', '/')
+    await link.click()
+    await expect(page.getByTestId('hero-start-club')).toBeVisible()
   })
 
   test('The title opens live boards and a valid list starts from the last preview', async ({ page }) => {

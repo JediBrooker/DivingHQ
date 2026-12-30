@@ -41,6 +41,26 @@ test('A complete final replays to the exact sum in each event after a refresh', 
     assert.equal(entry.field, undefined)
   }
 })
+test('The verifier reproduces early and late twist releases from player inputs alone', () => {
+  for (const [event, code, delta] of [['m3', '5353B', -2], ['m10', '5255B', 2]]) {
+    const entry = scores.finalEntry(play(event))
+    const dive = entry.dives.find((d) => d.code === code)
+    const height = Number(event.slice(1))
+    const run = replay.createRun(height, code)
+    for (const input of dive.inputs) {
+      if (input.action === 'square') input.tick += delta
+      replay.advance(run, (input.tick - run.state.tick) / 120)
+      replay.command(run, input.action)
+    }
+    replay.advance(run, 4)
+    assert.equal(run.state.result.twistError, 0)
+    entry.total += run.state.result.points100 - replay.demonstration(height, code).state.result.points100
+    assert.equal(scores.verifyFinal(event, entry), entry.total)
+    entry.total++
+    assert.equal(scores.verifyFinal(event, entry), null)
+  }
+})
+
 test('Incomplete rounds, simulated rivals and older saves cannot make a postable final', () => {
   const m = game.createCompetition('w3', 'final')
   assert.equal(scores.finalEntry(m), null)

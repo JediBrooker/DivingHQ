@@ -473,7 +473,25 @@ const profiles = {
       impulse: 14.46,
       axial: 0.0100984,
     },
-    '5353B': { ...reverse, plant: reverseBoard },
+    // Xie keeps one arm high as the other sweeps down. Stay long
+    // through the last half twist before taking the calves.
+    '5353B': {
+      ...reverse,
+      plant: reverseBoard,
+      swingDelay: 15,
+      split: 1.52,
+      twistDelay: 20,
+      kick: [
+        [0, 1],
+        [0.14, 0.96],
+        [0.52, 0.57],
+        [0.96, 0.3],
+        [1.31, 0.19],
+        [1.56, 0],
+      ],
+      handRelease: 0.5,
+      axial: 0.0149318,
+    },
     '207C': tuckProfile({
       plant: backBoard,
       press: backPress,
@@ -557,7 +575,22 @@ const profiles = {
       axial: 0.0100623,
     },
     '5253B': { ...backTwist, impulse: 3.669, twistDelay: 24, axial: 0.0111495 },
-    '5255B': { ...backTwist, impulse: 3.461, twistDelay: 15, axial: 0.0137101 },
+    // Cao in Paris is almost straight at toe-off. The extra twist
+    // leaves only a brief transition from crossed arms to full pike.
+    '5255B': {
+      ...backTwist,
+      plant: finish(
+        backTwist.plant,
+        [-4, -0.21, 0.36, 0.63, 8.84, 0.55, 0.24],
+        [0, -0.54, 0.27, 0.16, 9.82, 1, 0.06],
+      ),
+      impulse: 3.65,
+      twistDelay: 15,
+      swingDelay: 7,
+      swing: 22,
+      close: 17,
+      axial: 0.0125786,
+    },
     '6243D': {
       ...armstand,
       whip: shortWhip,

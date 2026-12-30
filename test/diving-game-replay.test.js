@@ -130,7 +130,7 @@ test('Holding a shape or twist through impact never inserts a release, even afte
       command(run, 'driveUp')
       if (state.twistTarget && action === 'pike') {
         command(run, 'twist')
-        advance(run, (564 - state.tick) / HZ)
+        advance(run, (578 - state.tick) / HZ)
         command(run, 'square')
       }
       command(run, action)

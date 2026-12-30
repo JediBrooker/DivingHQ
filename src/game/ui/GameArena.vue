@@ -28,7 +28,7 @@ import { uiText } from '@/lib/copy.js'
 import LogoMark from '@/components/LogoMark.vue'
 import { diveDescription } from '@/composables/useDiveLabel.js'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
-import { twistMeter } from '@/game/rotation.js'
+import { twistMeter, twistTolerance } from '@/game/rotation.js'
 import { catalogue, lookupDive } from '@/game/catalogue.js'
 import {
   advancePractice,
@@ -140,6 +140,11 @@ const hint = computed(() => {
   if (stage.value === 'twist')
     return gameText(f.twisting && !waiting.value ? 'openHint' : 'pikeHint', t('game.twist'))
   return gameText(f.pressed && !waiting.value ? 'openHint' : holdShape.value)
+})
+const twistZone = computed(() => {
+  if (stage.value !== 'twist') return
+  const halfWidth = (80 * twistTolerance) / frame.value.twistTarget
+  return { insetInline: `${80 - halfWidth}% ${20 - halfWidth}%` }
 })
 const progress = computed(() => {
   const s = frame.value
@@ -761,7 +766,7 @@ onBeforeUnmount(() => {
         </div>
         <div v-if="index < steps.length && !(standing && stage === 'drive')" class="meter" dir="ltr">
           <div class="fill" :style="{ width: progress * 100 + '%' }"></div>
-          <div class="target" :class="{ narrow: index > 0 }"></div>
+          <div class="target" :class="{ narrow: index > 0 }" :style="twistZone"></div>
           <i :style="{ left: progress * 100 + '%' }"></i>
         </div>
       </div>

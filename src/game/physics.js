@@ -1,5 +1,5 @@
 import { waterContact, flightPose, handSupport, rotationStep } from './pose.js'
-import { gripAfterTwist, technique, progress, turn } from './rotation.js'
+import { gripAfterTwist, technique, progress, squareUp, turn } from './rotation.js'
 import { recordEntry, contactTrace } from './entry.js'
 import { curve, supportPlan, balance, plantAngles, armstandDrive, motionProfile } from './support.js'
 import { lookupDive } from './catalogue.js'
@@ -47,6 +47,7 @@ export function start(height, code = '107B') {
     twisting: false,
     twistTick: null,
     squareTick: null,
+    twistAssist: null,
     steer: 0,
     sway: 0,
     swaySpeed: 0,
@@ -195,7 +196,7 @@ const levers = {
     '5154B': 0.078631,
     '5156B': 0.083373,
     '5337D': 0.05933,
-    '5353B': 0.0726,
+    '5353B': 0.083395,
   },
   10: {
     '107B': 0.16931,
@@ -207,7 +208,7 @@ const levers = {
     '407C': 0.248738,
     '5237D': 0.16345,
     '5253B': 0.211901,
-    '5255B': 0.262148,
+    '5255B': 0.2314,
     '6243D': 0.578386,
     '6245D': 0.557365,
   },
@@ -404,7 +405,9 @@ export function openingMeter(s) {
   if (s.phase !== 'flight' || s.pikeTick === null) return 0
   const projected = { ...s, openTick: s.tick }
   let pose = flightPose(s)
-  const complete = Math.ceil(openingTicks(s) * (s.profile?.kick ? 1 : 0.1 + openingSpan(s)))
+  // Project the full hip path, including any extension after the arm draw.
+  const kick = s.profile?.kick
+  const complete = Math.ceil(openingTicks(s) * (kick ? Math.max(1, kick.at(-1)[0]) : 0.1 + openingSpan(s)))
   const end = Math.min(s.tick + complete, s.entryTick)
   for (let i = s.tick + 1; i <= end; i++) pose = shape(projected, i, pose)
   return (
@@ -446,10 +449,7 @@ export function input(s, action) {
       s.twisting = true
       if (s.phase === 'flight') s.twistTick ??= s.tick
     }
-    if (action === 'square' && s.twisting) {
-      s.squareTick = Math.max(s.tick, s.launchTick)
-      s.twisting = false
-    }
+    if (action === 'square' && s.twisting) squareUp(s, HZ)
     return
   }
   if (action === 'pike' || action === 'tuck') {
