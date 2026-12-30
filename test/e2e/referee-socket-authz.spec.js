@@ -34,9 +34,7 @@
 //   4. rate limit: fire N+1 times rapidly, the (N+1)th must be
 //                  silently dropped (no further mutation).
 //
-// Serial, because the helpers create org + users via the public
-// API, which is rate-limited per-IP, so running these in parallel
-// would race the auth limiter even with RATE_LIMIT_DISABLED=true.
+// Tests within a block share a scenario and run in order.
 // Each describe block uses fresh users so the in-process socket
 // action rate-limiter (keyed by `${action}:${userId}`) doesn't
 // bleed between tests.

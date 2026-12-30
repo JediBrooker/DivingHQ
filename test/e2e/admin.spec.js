@@ -265,6 +265,30 @@ test("participating federation invite requires accept before entry opens", async
   await setup.deleteOrg(guest.orgId);
 });
 
+test("seeded and registered admins have separate organisations and the same sign-in rights", async ({ request }) => {
+  const admins = [];
+  try {
+    for (const viaRegistration of [true, false]) {
+      admins.push(await setup.createOrgAndAdmin(request, { viaRegistration }));
+      // A later request without a bearer token must still be anonymous.
+      expect((await request.get("/api/auth/me")).status()).toBe(401);
+    }
+    expect(admins[0].orgId).not.toBe(admins[1].orgId);
+    expect(admins[0].adminId).not.toBe(admins[1].adminId);
+    for (const { adminId, orgId, username, adminToken } of admins) {
+      const me = await request.get("/api/auth/me", {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      expect(me.status()).toBe(200);
+      expect((await me.json()).user).toMatchObject({
+        id: adminId, org_id: orgId, username, org_roles: ["org_admin"], is_system_admin: false,
+      });
+    }
+  } finally {
+    for (const { orgId } of admins) await setup.deleteOrg(orgId);
+  }
+});
+
 // pool teardown left to process exit (Playwright tears down the
 // worker process anyway). Calling pool.end() here was a foot-gun
 // when two specs landed in the same worker, the second one hit a

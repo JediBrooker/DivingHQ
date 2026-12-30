@@ -129,32 +129,51 @@ function rand() {
   return crypto.randomBytes(4).toString("hex");
 }
 
-// Register a fresh org via /api/auth/register-org, mark the org
-// active + the founding admin email-verified (both gates would
-// otherwise refuse login on a synthetic user with no real
-// inbox), then log in via /api/auth/login. Returns everything
-// the rest of a test needs to act as that org's admin.
+// Each test gets its own organisation, admin, and real login session. Only
+// flows that exercise registration need to submit a new application first.
 async function createOrgAndAdmin(request, opts = {}) {
   const slug = `e2e-${rand()}`;
   const username = `e2e-admin-${slug}`;
-  // Optional country override, defaults to "TST" so existing
-  // callers don't change. Specs that drive the watcher mode pass
-  // a real ISO-ish code (NZL / DEU / etc.) so the country chip
-  // on history cards reads like a live meet.
   const countryCode = (opts.countryCode || "TST").slice(0, 3).toUpperCase();
   const orgName = opts.orgName || `E2E Org ${slug}`;
+  const details = { slug, username, countryCode, orgName };
+  const { orgId, adminId } = opts.viaRegistration
+    ? await registerOrganisation(request, details)
+    : await seedOrganisation(details);
 
-  // 1. Create the org + founding admin via the public API.
-  // `email` is required by the validation hardening in
-  // routes/auth.js's register-org handler (commit 1169992).
-  // The synthetic mailbox doesn't exist, but step 2 below
-  // marks the admin email-verified directly via SQL so no
-  // verification email is actually needed.
-  //
-  // Always registered as "TST". A real country now opens a claim on
-  // that country's account instead of making a fresh federation, and
-  // every spec here wants an org of its own, so the real code goes
-  // on in step 2 along with the approval.
+  try {
+    const { token: adminToken } = await loginAs(request, username);
+    if (!adminToken) throw new Error(`No session token for ${username}`);
+    return { orgId, adminId, adminToken, slug, username, countryCode };
+  } catch (error) {
+    await deleteOrg(orgId);
+    throw error;
+  }
+}
+
+// One atomic insert, using the same test-only bcrypt cost as insertUser.
+async function seedOrganisation({ slug, username, countryCode, orgName }) {
+  const hash = await bcrypt.hash(TEST_PASSWORD, 4);
+  const { rows } = await pool.query(
+    `WITH org AS (
+       INSERT INTO organisations (name, country_code, slug, status)
+       VALUES ($1, $2, $3, 'active') RETURNING id
+     ), admin AS (
+       INSERT INTO users (username, password, full_name, email, org_id, email_verified_at)
+       SELECT $4, $5, 'E2E Test Admin', $6, id, now() FROM org
+       RETURNING id, org_id
+     )
+     INSERT INTO user_org_roles (user_id, org_id, role)
+     SELECT id, org_id, 'org_admin' FROM admin
+     RETURNING org_id AS "orgId", user_id AS "adminId"`,
+    [orgName, countryCode, slug, username, hash, `${username}@example.test`],
+  );
+  return rows[0];
+}
+
+// A real country opens a claim. Register as TST and set the requested
+// country when approving the application and verifying the test mailbox.
+async function registerOrganisation(request, { slug, username, countryCode, orgName }) {
   const reg = await request.post("/api/auth/register-org", {
     data: { age_13_or_older: true, date_of_birth: "1990-06-15", gender: "female",
       org_name:     orgName,
@@ -171,10 +190,6 @@ async function createOrgAndAdmin(request, opts = {}) {
   }
   const { org_id: orgId } = await reg.json();
 
-  // 2. Sysadmin bypass: mark the org active + admin verified
-  //    directly. The real flow needs a sysadmin to approve the
-  //    org and the admin to click an email link; both are
-  //    out-of-band for an e2e and would 10× the test runtime.
   await pool.query(
     "UPDATE organisations SET status = 'active', country_code = $2 WHERE id = $1",
     [orgId, countryCode],
@@ -184,19 +199,7 @@ async function createOrgAndAdmin(request, opts = {}) {
      WHERE org_id = $1 AND username = $2 RETURNING id`,
     [orgId, username],
   );
-  const adminId = u.rows[0].id;
-
-  // 3. Log in via the public API to get a real session JWT.
-  const login = await request.post("/api/auth/login", {
-    data: { username, password: TEST_PASSWORD },
-  });
-  if (login.status() !== 200) {
-    throw new Error(`login ${login.status()}: ${await login.text()}`);
-  }
-  const { token: adminToken } = await login.json();
-  await dropSessionCookie(request);
-
-  return { orgId, adminId, adminToken, slug, username, countryCode };
+  return { orgId, adminId: u.rows[0].id };
 }
 
 // Insert a user with a single org_role directly. Bypasses the

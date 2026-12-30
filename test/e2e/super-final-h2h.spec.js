@@ -32,9 +32,7 @@ const setup = require("./_setup");
 
 test.describe.configure({ mode: "serial" });
 
-// Helper: registers a fresh org via the public API and returns
-// adminToken/orgId. Mirrors createOrgAndAdmin, just returns enough
-// detail to spawn N divers under that org.
+// Give each federation its own organisation and admin session.
 async function makeFederation(request, label) {
   return await setup.createOrgAndAdmin(request, {
     orgName: `E2E Fed ${label} ${setup.rand()}`,

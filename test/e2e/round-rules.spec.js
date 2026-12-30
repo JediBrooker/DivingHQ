@@ -40,7 +40,7 @@ test("round-rules: 4 @ 7.6 + 4 unlimited blocks bad lists, accepts good ones", a
 }) => {
   test.setTimeout(60_000);
 
-  const { orgId, adminToken } = await setup.createOrgAndAdmin(request);
+  const { orgId, adminToken } = await setup.createOrgAndAdmin(request, { viaRegistration: true });
 
   // ---- Create event with round_rules --------------------------
   // Mirrors the shape from the Diving NSW bulletin: 8 rounds,
@@ -177,7 +177,7 @@ test("round-rules: rule-shape validation rejects bad structures up-front", async
   request,
 }) => {
   test.setTimeout(30_000);
-  const { orgId, adminToken } = await setup.createOrgAndAdmin(request);
+  const { orgId, adminToken } = await setup.createOrgAndAdmin(request, { viaRegistration: true });
 
   // Section round-counts don't sum to total_rounds.
   const mismatch = await request.post("/api/events", {
@@ -236,7 +236,7 @@ test("round-rules: section editor exposes the min-distinct-groups field", async 
 }) => {
   test.setTimeout(45_000);
 
-  const { orgId, adminToken, username } = await setup.createOrgAndAdmin(request);
+  const { orgId, adminToken, username } = await setup.createOrgAndAdmin(request, { viaRegistration: true });
   // heads up: adminToken is unused below, we just drive the SPA directly via login.
   void adminToken;
 
