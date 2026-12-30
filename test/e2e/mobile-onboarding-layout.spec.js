@@ -72,5 +72,13 @@ test('auth forms own their safe-area scroll layout without changing body', async
     expect(geometry.bottom).toBeGreaterThanOrEqual(34)
     expect(geometry.fits, path).toBe(true)
     expect(geometry.bodyDisplay, path).not.toBe('flex')
+    if (path === '/login') {
+      // At 320 px even the final web font used to push the language menu
+      // out of the scroll area. Keep the native control usable at both widths.
+      await page.setViewportSize({ width: 320, height: 640 })
+      await expect(layout.locator('.locale-select')).toBeInViewport({ ratio: 1 })
+      expect(await layout.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+      await page.setViewportSize({ width: 390, height: 640 })
+    }
   }
 })

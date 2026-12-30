@@ -319,6 +319,14 @@ async function handleTotpSubmit() {
   margin-bottom: 2.5rem;
 }
 .login-top-actions { display: flex; align-items: center; gap: 0.5rem; }
+@media (max-width: 440px) {
+  /* The native select sizes itself to the widest translation, even while
+     fallback fonts are loading. Keep the full menu behind the current flag. */
+  .login-top-actions :deep(.locale-select) {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+  }
+  .login-top-actions :deep(.locale-switcher:focus-within) { outline: 2px solid var(--border-focus); }
+}
 .login-help {
   width: 34px; height: 34px; display: inline-grid; place-items: center;
   border-radius: var(--radius); border: 1px solid var(--border);
