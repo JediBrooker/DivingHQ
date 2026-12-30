@@ -152,6 +152,11 @@ async function transfer(client, r, req, fullName) {
       [r.user_id, r.to_org_id, role, req.user.id],
     );
   }
+  // The link itself grants private profile access, even after the
+  // coaching role is gone. Neither side carries it to another country.
+  const coachLinks = await client.query(
+    "DELETE FROM coach_diver_links WHERE diver_id = $1 OR coach_id = $1", [r.user_id],
+  );
   const revokedLinks = await revokeGuardianLinks(client, r.user_id, req.user.id);
 
   await notify(client, await liveOrgAdminIds(client, r.from_org_id), {
@@ -190,6 +195,7 @@ async function transfer(client, r, req, fullName) {
   }
   return {
     revoked_guardian_links: revokedLinks.length,
+    revoked_coach_links: coachLinks.rowCount,
     removed: {
       roles: droppedRoles,
       role_requests: closedRoleRequests,

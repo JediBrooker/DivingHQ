@@ -1443,6 +1443,13 @@ module.exports = function createAuthRouter({
           if (rg.claim_state === "claimed" && (await liveAdminCount(client, "region", rg.id)) > 0) {
             return await refuse(409, { error: serviceText('That region already has its body on DivingHQ. If that\'s wrong, contact {0}.', supportContact()), code: "already_claimed" });
           }
+          // A body applying for a region must not gain membership by
+          // using the organisation registration form instead of sign-up.
+          if ((await membership.reviewers(client, { orgId: orgRow.id, initial: true })).length) {
+            return await refuse(409, {
+              error: serviceText('Contact {0} to claim your region.', supportContact()), code: "claim_needs_support",
+            });
+          }
           target = { kind: "region", id: rg.id, orgId: orgRow.id };
         } else {
           let orgId = unclaimedOrg?.id;

@@ -193,6 +193,9 @@ module.exports = function createUsersRouter({
         return res.status(404).json({ error: serviceText('User not found') });
       const targetOrgId = target.rows[0].org_id;
 
+      if (targetOrgId === INDEPENDENT_ORG_ID && roles.some((r) => !["diver", "spectator"].includes(r))) {
+        return res.status(409).json({ code: "membership_required", error: serviceText('Join a federation first.') });
+      }
       if (!req.user.is_system_admin && targetOrgId !== req.user.org_id) {
         return res
           .status(403)
@@ -572,87 +575,41 @@ module.exports = function createUsersRouter({
     }
   });
 
-  // Update a user's club. Two flows are allowed:
-  //   * Self-edit can ONLY clear the club. A club matters for
-  //     visibility scoping (rosters, coach links), so a malicious
-  //     diver self-assigning into a rival club would be a tenancy
-  //     gap. Joining one goes through /api/club-change-requests,
-  //     approved by the org admin or, with no federation, by the
-  //     club's own admins (routes/club-changes.js).
-  //   * Admin (org_admin in target's org / system_admin) can set or
-  //     clear any user's club to one in the target's own org.
+  // Self-service joins go through the membership application. A direct
+  // admin edit cannot waive a destination club's manual review either.
   router.put("/api/users/:id/club", verifyToken, async (req, res) => {
-    const targetId = req.params.id;
+    const targetId = req.params.id.toLowerCase();
     const { club_id } = req.body || {};
+    const self = req.user.id === targetId;
     try {
-      const target = await pool.query(
-        "SELECT org_id FROM users WHERE id = $1",
-        [targetId],
-      );
-      if (!target.rows.length)
-        return res.status(404).json({ error: serviceText('User not found') });
-      const targetOrgId = target.rows[0].org_id;
-
-      const isSelf = req.user.id === targetId.toLowerCase();
-      const isAdmin = isOrgAdminOf(req.user, targetOrgId);
-
-      if (!isSelf && !isAdmin) {
-        return res
-          .status(403)
-          .json({ error: serviceText('Cannot change another user\'s club') });
-      }
-      // Migration 021: tighten self-edit. Diver can drop their club
-      // (say they left it) but can't move into a different one
-      // without an admin signing off, otherwise a roster of "Club
-      // Foo divers" could get polluted by anyone in the org.
-      if (isSelf && club_id) {
-        return res.status(403).json({
-          error: serviceText('Joining or switching clubs needs approval: send a club change request (Change Club on your profile). You can clear your club yourself.'),
-        });
-      }
-
-      // Only allow assigning a club that belongs to the target's
-      // org, and that its federation has approved (a waiting one gets
-      // members by being approved, or reject-and-move); empty/null just
-      // clears it.
-      if (club_id) {
-        const club = await pool.query(
-          "SELECT id FROM clubs WHERE id = $1 AND org_id = $2 AND status = 'active'",
-          [club_id, targetOrgId],
+      const [status, body] = await withTx(pool, async (db) => {
+        const { rows: [target] } = await db.query(
+          "SELECT org_id, club_id, full_name FROM users WHERE id = $1 FOR NO KEY UPDATE", [targetId],
         );
-        if (!club.rows.length)
-          return res
-            .status(400)
-            .json({ error: serviceText('Club not in your organisation') });
-      }
-
-      if (club_id && (await require("../lib/membership").reviewers(pool, {
-        orgId: targetOrgId, clubId: club_id, memberId: targetId,
-      })).length) return res.status(409).json({ error: serviceText('Request membership from your profile.') });
-
-      // Grab the previous club for the audit trail.
-      const prev = await pool.query(
-        "SELECT u.full_name, u.club_id, c.name AS club_name FROM users u LEFT JOIN clubs c ON c.id = u.club_id WHERE u.id = $1",
-        [targetId],
-      );
-      await pool.query("UPDATE users SET club_id = $1 WHERE id = $2", [
-        club_id || null,
-        targetId,
-      ]);
-      // Only audit when an admin moves someone (not a self-clear),
-      // so the org Audit Log shows who reassigned which diver's club.
-      if (!isSelf || isAdmin) {
-        await recordAudit(pool, {
-          ...auditFromReq(req),
-          org_id: targetOrgId,
-          entity_type: "user",
-          entity_id: targetId,
-          entity_name: prev.rows[0]?.full_name || null,
-          action: "user.club_changed",
-          metadata: { from_club_id: prev.rows[0]?.club_id || null, to_club_id: club_id || null, direct: true },
+        if (!target) return [404, { error: serviceText('User not found') }];
+        if (!self && !isOrgAdminOf(req.user, target.org_id)) {
+          return [403, { error: serviceText("Cannot change another user's club") }];
+        }
+        if (self && club_id) return [403, { error: serviceText('Request membership from your profile.') }];
+        if (club_id) {
+          if (!isUuid(club_id) || !(await db.query(
+            "SELECT id FROM clubs WHERE id = $1 AND org_id = $2 AND status = 'active' FOR SHARE",
+            [club_id, target.org_id],
+          )).rowCount) return [400, { error: serviceText('Club not in your organisation') }];
+          if ((await require("../lib/membership").reviewers(db, {
+            orgId: target.org_id, clubId: club_id, memberId: targetId,
+          })).length) return [409, { error: serviceText('Request membership from your profile.') }];
+        }
+        await db.query("UPDATE users SET club_id = $1 WHERE id = $2 AND org_id = $3",
+          [club_id || null, targetId, target.org_id]);
+        await recordAudit(db, {
+          ...auditFromReq(req), org_id: target.org_id, entity_type: "user",
+          entity_id: targetId, entity_name: target.full_name, action: "user.club_changed",
+          metadata: { from_club_id: target.club_id, to_club_id: club_id || null, direct: true },
         });
-      }
-      res.json({ message: serviceText('Club updated') });
+        return [200, { message: serviceText('Club updated') }];
+      });
+      res.status(status).json(body);
     } catch (err) {
       if (err.refusal) return res.status(err.status).json(err.refusal);
       console.error("[Update Club Error]", err.message);

@@ -26,7 +26,7 @@ const {
   ownStageScores, carriedStageScores, standingsPerDiveCte,
 } = require("../lib/scoring-sql");
 const { eventRecordMarks } = require("../lib/records");
-const { PUBLIC_CLUB_JOIN } = require("../lib/club-approvals");
+const { entryClubJoin } = require("../lib/scoring-sql");
 const { ensureEventVisible } = require("../lib/event-visibility");
 const { uuidParams } = require("../lib/uuid-params");
 
@@ -157,7 +157,7 @@ module.exports = function createScoreboardRouter({
           extraJoins: [
             "JOIN users u ON s.competitor_id = u.id",
             "JOIN organisations o ON u.org_id = o.id",
-            PUBLIC_CLUB_JOIN,
+            entryClubJoin(),
             "LEFT JOIN users pu ON pu.id = cdl.partner_id",
             "LEFT JOIN organisations pl ON pl.id = pu.org_id",
             "LEFT JOIN teams t ON t.id = cdl.team_id",
@@ -219,7 +219,7 @@ module.exports = function createScoreboardRouter({
                 d.dive_code, d.position, d.description, d.dd
          FROM ordered
          JOIN users u ON u.id = ordered.competitor_id
-         ${PUBLIC_CLUB_JOIN}
+         ${entryClubJoin()}
          LEFT JOIN users pu ON pu.id = ordered.partner_id
          LEFT JOIN teams t ON t.id = ordered.team_id
          LEFT JOIN dive_directory d ON d.id = ordered.dive_id
@@ -373,7 +373,7 @@ module.exports = function createScoreboardRouter({
                    ELSE (wp.prev_rnk - wp.rnk) END AS movement
        FROM with_prev wp
        JOIN users u ON u.id = wp.competitor_id
-       ${PUBLIC_CLUB_JOIN}
+       ${entryClubJoin()}
        /* One row per diver per round, so rep codes come from reps,
           once per diver. Carried rounds only count divers who are in
           this stage (carriedStageScores) and a withdrawn diver keeps

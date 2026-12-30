@@ -1533,6 +1533,8 @@ test("representation: meet setting drives the label, entries keep their snapshot
     // Switching the meet re-labels straight away (cache dropped).
     assert.equal((await fetchJson("PUT", `/api/meets/${meet.body.id}`, { token: A.token, body: { represent_as: "club" } })).status, 200);
     assert.deepEqual(await labels(), { "Ottawa Divers Admin": "OTT", "Montreal Divers Admin": "MTL" });
+    const publicRows = (await fetchJson("GET", `/api/scoreboard/${ev.body.id}`, { token: A.token })).body.upcoming;
+    assert.equal(publicRows.find(row => row.full_name === "Montreal Divers Admin").club_name, "Montreal Divers");
     assert.equal((await fetchJson("PUT", `/api/meets/${meet.body.id}`, { token: A.token, body: { represent_as: "country" } })).status, 200);
     assert.deepEqual(await labels(), { "Ottawa Divers Admin": "CAN", "Montreal Divers Admin": "CAN" });
     assert.equal((await fetchJson("PUT", `/api/meets/${meet.body.id}`, { token: A.token, body: { represent_as: "nope" } })).status, 400);
@@ -2244,6 +2246,10 @@ test("claims: revoking a national claim takes back everything handed out under i
     assert.equal((await fetchJson("POST", `/api/clubs/${A.clubId}/admins`, { token: fedToken, body: { user_id: C.id } })).status, 201);
     assert.equal((await fetchJson("POST", `/api/regions/${north}/admins`, { token: fedToken, body: { user_id: B.id } })).status, 201);
     // ...and approves a state body.
+    await pool.query("UPDATE organisations SET auto_approve_registrations = false WHERE id = $1", [orgId]);
+    const blocked = await claimKit.claim({ org_name: "Plongeon du Nord", country_code: CODE, region_code: "NRD" });
+    assert.equal(blocked.res.status, 409);
+    await pool.query("UPDATE organisations SET auto_approve_registrations = true WHERE id = $1", [orgId]);
     const state = await claimKit.claim({ org_name: "Plongeon du Nord", country_code: CODE, region_code: "NRD" });
     assert.equal(state.res.body.approver, "parent");
     await claimKit.verify(state.id);
@@ -3518,8 +3524,15 @@ test("membership: a verified diver can prepare lists while federation and club d
     assert.ok(!(await inbox(sys.token)).some((r) => r.id === request.id));
     const me = async () => (await fetchJson("GET", "/api/auth/me", { token })).body.user;
     assert.equal((await me()).independent, true);
+    assert.equal((await fetchJson("PUT", `/api/users/${diver.id}/roles`, {
+      token: sys.token, body: { roles: ["org_admin"] },
+    })).status, 409);
     assert.deepEqual((await me()).org_roles.sort(), ["diver", "spectator"]);
     assert.deepEqual(await affiliation(diver.id), { org_id: INDEPENDENT_ORG_ID, club_id: null });
+    assert.ok(!(await fetchJson("GET", "/api/orgs/all", { token })).body.some(o => o.id === INDEPENDENT_ORG_ID));
+    const directory = await fetchJson("GET", `/api/divers?org_id=${INDEPENDENT_ORG_ID}`, { token });
+    assert.equal(directory.status, 200);
+    assert.equal(directory.body.total, 0);
     for (const org of [INDEPENDENT_ORG_ID, st.orgId]) {
       assert.equal((await fetchJson("GET", `/api/orgs/${org}/divers`, { token })).status, 403);
     }
@@ -3627,6 +3640,7 @@ test("membership: only the receiving federation decides a transfer and the old c
     const admin = await sweepKit.member(Y.orgId, "spectator");
     await manualClub(away, admin.id);
     await manualTransfers(Y.orgId);
+    await pool.query("INSERT INTO coach_diver_links (coach_id, diver_id, org_id) VALUES ($1,$2,$3)", [X.adminId, diver.id, X.orgId]);
     const ask = () => apply(diver.token, { to_org_id: Y.orgId, to_club_id: away });
     const first = await ask();
     assert.equal(first.status, 201, JSON.stringify(first.body));
@@ -3643,6 +3657,7 @@ test("membership: only the receiving federation decides a transfer and the old c
     assert.deepEqual(await affiliation(diver.id), { org_id: X.orgId, club_id: home });
     assert.equal((await review(Y.adminToken, again.body.id)).status, 200);
     assert.equal(await sent(), 1);
+    assert.equal((await pool.query("SELECT 1 FROM coach_diver_links WHERE diver_id=$1", [diver.id])).rowCount, 0);
     assert.deepEqual(await affiliation(diver.id), { org_id: Y.orgId, club_id: null });
     const join = await open(diver.id);
     assert.deepEqual(await tasks(join.id), [admin.id]);
