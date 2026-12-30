@@ -522,7 +522,7 @@ module.exports = function createUsersRouter({
         });
         if (!grant) return res.status(409).json({
           code: "diver_unavailable",
-          error: serviceText('Check your date of birth and verify your email before adding Diver.'),
+          error: serviceText('That role can\'t be requested here'),
         });
         invalidateTokenVersion?.(req.user.id);
         return res.status(201).json(grant);
