@@ -170,7 +170,11 @@ onMounted(load)
         <p>{{ [r.region_name, r.org_name, r.country_code].filter(Boolean).join(' · ') }}</p>
         <p v-if="group === 'review'">{{ r.full_name }}</p>
         <p v-if="r.note">{{ r.note }}</p>
-        <span>{{ r.status === 'cancelled' ? $msg('Cancelled') : r.status === 'pending' ? $msg('Pending') : $t('claims.status_' + r.status) }}</span>
+        <span v-if="r.status === 'pending'">{{ $msg('Pending') }}</span>
+        <span v-else-if="r.status === 'cancelled'">{{ $msg('Cancelled') }}</span>
+        <span v-else-if="r.status === 'approved'">{{ $t('claims.status_approved') }}</span>
+        <span v-else-if="r.status === 'rejected'">{{ $t('claims.status_rejected') }}</span>
+        <span v-else-if="r.status === 'revoked'">{{ $t('claims.status_revoked') }}</span>
         <div v-if="group === 'review'" class="buttons">
           <template v-if="r.status === 'pending'">
             <strong v-if="r.kind === 'club_claim'">{{ $msg('Check the request before granting club administration.') }}</strong>

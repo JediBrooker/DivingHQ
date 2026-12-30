@@ -5,18 +5,12 @@
 //      leaves email_verified_at = NULL on purpose.
 //   2. Login is REFUSED with code: "email_not_verified", this is
 //      the gate Migration 021 added.
-//   3. We "click the link" by stamping email_verified_at directly
-//      (the real link is signed with the same JWT_SECRET, but we
-//      don't ship that to the test process and don't want to peek
-//      at it via the mailer transport, easier to just bypass).
-//   4. Login now succeeds and returns a token.
-//   5. Diver approves themselves into a 'diver' role (real flow:
-//      role_request → admin reviews → role granted; bypass via
-//      direct SQL the same way _setup.insertUser does).
-//   6. Admin (separately) creates an event with entries_close_at
+//   3. Verify through the API with a signed test email link.
+//   4. Login now succeeds with the automatically granted Diver role.
+//   5. Admin (separately) creates an event with entries_close_at
 //      in the future so the diver can submit against it.
-//   7. Diver POSTs /api/competitor/submit-list with two rounds.
-//   8. Roster GET (as admin) shows the diver's two dives.
+//   6. Diver POSTs /api/competitor/submit-list with two rounds.
+//   7. Roster GET (as admin) shows the diver's two dives.
 //
 // Why API-driven: the registration form is just a normal HTML form
 // in the SPA, so testing it through Playwright would only exercise
@@ -59,29 +53,18 @@ test("diver registers, gates on email verification, then submits a dive list", a
   const blockedBody = await blocked.json();
   expect(blockedBody.code).toBe("email_not_verified");
 
-  // ---- 3. "Click the link" by stamping email_verified_at directly.
-  //         The real flow POSTs the JWT from the email back to
-  //         /api/auth/verify-email; we don't have access to the
-  //         mailer queue from the test, so we just bypass it.
+  // Use the verification endpoint so a missing automatic grant would
+  // fail the subsequent entry, just as it would for a new diver.
   const userIdRow = await setup.pool.query(
     "SELECT id FROM users WHERE org_id = $1 AND username = $2",
     [orgId, username],
   );
   const diverUserId = userIdRow.rows[0].id;
-  await setup.pool.query(
-    "UPDATE users SET email_verified_at = now() WHERE id = $1",
-    [diverUserId],
+  const link = require("jsonwebtoken").sign(
+    { sub: diverUserId, type: "email_verify" }, process.env.JWT_SECRET, { expiresIn: "1h" },
   );
-
-  // Self-register only grants the 'spectator' role and files a
-  // role_request, so bypass the admin review here by inserting the
-  // diver role directly (same trade-off _setup.insertUser makes).
-  await setup.pool.query(
-    `INSERT INTO user_org_roles (user_id, org_id, role)
-     VALUES ($1, $2, 'diver')
-     ON CONFLICT DO NOTHING`,
-    [diverUserId, orgId],
-  );
+  const verified = await request.post("/api/auth/verify-email", { data: { token: link } });
+  expect(verified.status(), await verified.text()).toBe(200);
 
   // ---- 4. Login now succeeds. ----
   const diverLogin = await setup.loginAs(request, username);
