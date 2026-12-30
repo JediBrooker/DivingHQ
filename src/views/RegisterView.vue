@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '@/lib/copy'
 import AuthLayout from '@/components/AuthLayout.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
@@ -301,6 +302,7 @@ async function handleSubmit() {
     registered.value = {
       email: email.value.trim(),
       username: username.value.trim(),
+      membership: data.membership_pending,
       clubPending: data.club_status === 'pending'
         ? { club: newClubName.value.trim(), org: data.org_name || selectedOrg.value?.name || '' }
         : null,
@@ -332,6 +334,11 @@ async function handleSubmit() {
 
     <template v-if="registered">
       <CheckInboxPanel :email="registered.email" :username="registered.username" />
+      <p v-if="registered.membership" class="note club-pending-note">
+        {{ registered.membership === 'federation'
+          ? uiText('After verification you can use your profile and prepare dive lists while the federation reviews your application.')
+          : uiText('After verification your club will review your membership. You can follow its progress on My Profile.') }}
+      </p>
       <p v-if="registered.clubPending" class="note club-pending-note" data-testid="club-pending-note">
         {{ $t('auth.register.success_club_pending', registered.clubPending) }}
       </p>
@@ -419,9 +426,15 @@ async function handleSubmit() {
           <option v-for="c in visibleClubs" :key="c.id" :value="c.id">
             {{ c.name }}<template v-if="c.short_code"> ({{ c.short_code }})</template>
           </option>
-          <option value="new">{{ $t('auth.register.club_new') }}</option>
+          <option v-if="selectedOrg?.auto_approve_registrations !== false" value="new">{{ $t('auth.register.club_new') }}</option>
         </select>
-        <p v-if="!visibleClubs.length && clubChoice !== 'new'" class="hint-line">
+        <p v-if="selectedOrg?.auto_approve_registrations === false" class="hint-line">
+          {{ uiText('This federation reviews new members. You can apply for a club separately after joining.') }}
+        </p>
+        <p v-else-if="visibleClubs.find(c => c.id === clubChoice)?.auto_approve_members === false" class="hint-line">
+          {{ uiText('This club reviews new members. You can still use DivingHQ while you wait.') }}
+        </p>
+        <p v-else-if="!visibleClubs.length && clubChoice !== 'new'" class="hint-line">
           {{ $t('auth.register.club_no_clubs') }}
         </p>
       </div>

@@ -60,7 +60,7 @@ When a chip's count is more than a glance can absorb, click the chip itself (rat
 
 Click any user's row to open the **edit drawer** on the right. The drawer shows:
 
-- **Club assignment** — pick from the org's existing clubs or create a new one inline; saving is immediate.
+- **Club assignment** — choose an existing club or create one. If the club reviews applications, ask the member to apply from My Profile.
 - **Personal & competition details** include your date of birth, gender, and nationality. We require a birth date for event entry. Contact your organiser to correct it.
 - **Account lifecycle** — four actions, each available to an org admin:
   - **Suspend account** — requires confirmation; the user is signed out on every device and blocked at login immediately. Suspended accounts show a badge and a **Reactivate** button instead.
@@ -84,23 +84,11 @@ A diver can have multiple coaches over time; a coach can mentor multiple divers.
 
 ### Club-change and cross-org transfer requests
 
-Divers initiate club changes from their own profile ("My club" card). Org admins action the resulting requests in **User Manager → Requests tab**.
+Open **My Profile → Membership settings**. Federation administrators can turn automatic approval on or off separately for registrations and incoming transfers. Club administrators can do the same for people joining their club. All three settings start on. Changing them affects future applications.
 
-The Requests tab shows these sections:
+Review requests on **My Profile**. Only the receiving organisation decides. The current federation hears when a transfer is complete. If the destination has no active administrators, membership is automatic. Applications to found a club are separate.
 
-- **Role requests** — pending role grant requests, approve or deny each.
-- **Club change requests** — pending club or org moves, with type badges (`club change` or `transfer`).
-- **Guardian link requests** — a parent asking to pay on a child's behalf, with the child's age. Only shown while payments is switched on. In a country whose federation isn't on DivingHQ yet these go to the child's club instead (see [Club admins](#club-admins)).
-- **Junior divers to confirm** — divers under 13 that a parent, coach or club admin added, and parents asking to be linked to one. Confirm only juniors you can vouch for through their club; confirming lets them be entered in meets. Always shown, payments or not. See [Junior Divers](/guide/junior-divers#for-federation-admins).
-
-For **same-org club changes** (diver moving from one club to another within your federation), a single org-admin approval completes the move.
-
-For **cross-org transfers** (diver moving to a different federation), a **three-way handshake** is required — each approval step is visible as a status chip on the request card:
-- **Source ✓** — the diver's current org admin has approved.
-- **Target ✓** — the receiving org admin has approved.
-- **Diver ✓** — the diver themselves has confirmed the transfer.
-
-The move only finalises once all three are in. Every approval and the final transfer are audit-logged.
+Role requests, guardian links, and junior confirmations still have their own review queues.
 
 ## Clubs
 

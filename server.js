@@ -725,6 +725,7 @@ async function buildTokenPayload(userId) {
     username: user.username,
     full_name: user.full_name,
     org_id: user.org_id,
+    ...(user.org_id === require("./lib/admin-org").INDEPENDENT_ORG_ID ? { independent: true } : {}),
     org_roles: r.rows.map((x) => x.role),
     is_system_admin: user.is_system_admin,
     // Stamped on every issued JWT. verifyToken (lib/middleware.js)
@@ -1070,6 +1071,8 @@ app.use(require("./routes/users")({
   push,
   sendNoticeEmail: email.sendNoticeEmail,
 }));
+
+app.use(require("./routes/membership")({ pool, verifyToken, requireTotpForPrivilegedRoles }));
 
 // Club-change requests + cross-org transfers (Migration 057).
 app.use(require("./routes/club-changes")({ pool, verifyToken, bumpClaimsVersion }));

@@ -38,7 +38,7 @@ DivingHQ's own operators, the only people who see across every country. On divin
 **Can:**
 - Approve or reject new federation registrations
 - Decide [claims](#claims) that go to DivingHQ, and revoke an approved one
-- Approve role requests and club changes that have nobody else to review them
+- Review escalated applications for official roles
 - Read the score audit log and role audit log across every organisation
 - See and edit every event in every organisation
 - Reset passwords and unlock accounts for any user
@@ -83,16 +83,14 @@ All role changes are written to the role audit log.
 
 ### Club-change and cross-org transfer requests
 
-A diver requests a club change from the "My club" card on their own profile. The request lands in **User Manager → Requests tab** for the org admin to action. In a country with no federation on DivingHQ yet, DivingHQ reviews it.
+Choose **Membership** on **My Profile**. Membership is automatic unless the destination requires review and has an active administrator.
 
-| Request type | Who must approve |
+| Request | Who reviews it when required |
 |---|---|
-| Same-org club change | The diver's current org admin. Where the country has no federation on DivingHQ yet, an admin of the club being joined (or of its region) on **My club** / **My region** |
-| Cross-org transfer | Source-org admin **+** target-org admin **+** the diver's own confirmation (3-way handshake) |
+| Registration or transfer | Receiving federation administrators |
+| Club membership | Destination club administrators |
 
-For cross-org transfers the Requests tab shows which of the three approvals have been received (Source / Target / Diver). The transfer only completes when all three are in. Everything is audit-logged.
-
-A completed transfer ends every role the person held in the federation they left, and any role request of theirs still waiting there is declined. They join the new one as a diver. Coming back later is a fresh start too: nothing they used to hold switches back on.
+You must consent to a transfer. Your old federation is notified after it completes. You keep personal roles, and official roles, administrator seats, and guardian links end when you transfer. You can join a federation while the club is still deciding.
 
 ## Club admin
 

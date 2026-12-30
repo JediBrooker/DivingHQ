@@ -189,11 +189,11 @@ Yes. The URL updates to `/judge-analysis?event=<id>` when you pick an event — 
 
 ### "How do I request a club change?"
 
-Open your **Dive Sheets** page (`/competitor`). The **My club** card at the top shows your current club. Click **Request club change**, pick the new club, add an optional note, and submit. (**Change Club** on **My Profile** does the same.) Your federation admin reviews and approves or rejects the request in **User Manager → Requests**. If your country has no federation on DivingHQ yet, the club you're joining decides: its admins approve it on **My club**.
+Open **My Profile → Membership**, select the new club, and submit. You can track the request there if the club requires approval.
 
 ### "I'm transferring to a club in a different federation — why does it say 'Pending' for so long?"
 
-Cross-federation transfers require three approvals: your current org's admin, the target org's admin, and finally **your own confirmation** (a **Confirm transfer** button appears on the My club card once both admins have signed off). Nothing moves until all three are recorded — that is by design to prevent accidental or unauthorised transfers.
+Check **My Profile → Membership** for a confirmation request. The receiving federation can require approval. Club membership is decided separately.
 
 ## Session scheduler
 

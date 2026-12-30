@@ -53,7 +53,7 @@ const createAuthLinks = require("../lib/auth-links");
 const { recordAudit, auditFromReq } = require("../lib/audit");
 const { supportContact } = require("../lib/support");
 const { dateOfBirthError, genderError } = require("../lib/account-rules");
-const { ADMIN_ORG_ID } = require("../lib/admin-org");
+const { ADMIN_ORG_ID, INDEPENDENT_ORG_ID } = require("../lib/admin-org");
 const { isOrgAdminOf, orgAdminHold, lastOrgAdminRefusal } = require("../lib/admin-rows");
 const { isUuid, requireUuidParam } = require("../lib/uuid");
 
@@ -357,7 +357,7 @@ module.exports = function createUsersRouter({
         return res.status(404).json({ error: serviceText('Request not found') });
       }
       const rq = rqRes.rows[0];
-      if (rq.status !== "pending" || rq.requested_role === "diver") {
+      if (rq.status !== "pending" || rq.requested_role === "diver" || rq.org_id === INDEPENDENT_ORG_ID) {
         await client.query("ROLLBACK");
         return res.status(409).json({ error: serviceText('This request has already been decided'), code: "already_decided" });
       }
@@ -452,7 +452,8 @@ module.exports = function createUsersRouter({
     const row = r.rows[0];
     if (!row) return null;
     // The Administration org is platform staff, nothing to ask for there.
-    const requestable = row.org_id === ADMIN_ORG_ID ? [] : roleRequests.requestableRoles(row.claim_state);
+    const requestable = row.org_id === ADMIN_ORG_ID ? []
+      : row.org_id === INDEPENDENT_ORG_ID ? ["diver"] : roleRequests.requestableRoles(row.claim_state);
     return { orgId: row.org_id, claimState: row.claim_state, held: row.held, requestable };
   }
 
@@ -592,7 +593,7 @@ module.exports = function createUsersRouter({
         return res.status(404).json({ error: serviceText('User not found') });
       const targetOrgId = target.rows[0].org_id;
 
-      const isSelf = req.user.id === targetId;
+      const isSelf = req.user.id === targetId.toLowerCase();
       const isAdmin = isOrgAdminOf(req.user, targetOrgId);
 
       if (!isSelf && !isAdmin) {
@@ -604,7 +605,7 @@ module.exports = function createUsersRouter({
       // (say they left it) but can't move into a different one
       // without an admin signing off, otherwise a roster of "Club
       // Foo divers" could get polluted by anyone in the org.
-      if (isSelf && !isAdmin && club_id) {
+      if (isSelf && club_id) {
         return res.status(403).json({
           error: serviceText('Joining or switching clubs needs approval: send a club change request (Change Club on your profile). You can clear your club yourself.'),
         });
@@ -624,6 +625,10 @@ module.exports = function createUsersRouter({
             .status(400)
             .json({ error: serviceText('Club not in your organisation') });
       }
+
+      if (club_id && (await require("../lib/membership").reviewers(pool, {
+        orgId: targetOrgId, clubId: club_id, memberId: targetId,
+      })).length) return res.status(409).json({ error: serviceText('Request membership from your profile.') });
 
       // Grab the previous club for the audit trail.
       const prev = await pool.query(
@@ -649,6 +654,7 @@ module.exports = function createUsersRouter({
       }
       res.json({ message: serviceText('Club updated') });
     } catch (err) {
+      if (err.refusal) return res.status(err.status).json(err.refusal);
       console.error("[Update Club Error]", err.message);
       res.status(500).json({ error: serviceText('Internal server error') });
     }

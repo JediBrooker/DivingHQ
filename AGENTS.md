@@ -417,6 +417,15 @@ Diver requests bypass manual review. Email verification, password reset,
 and a signed-in request use `grant_pending_divers(userId)`. Only the migration
 passes NULL to process the backlog. Keep junior confirmation separate.
 
+### Membership (migration 117)
+
+`lib/membership.js` checks the destination’s registration, transfer, or
+club policy. A verified applicant without federation membership keeps
+personal roles in `INDEPENDENT_ORG_ID`. Never offer that internal account
+as a destination or treat it as a shared directory. Club applications
+follow federation acceptance. `routes/club-changes.js` owns consent,
+transfer cleanup, and outgoing notification. Only the destination reviews.
+
 ### Schema migrations
 
 Every change goes in **two** places:

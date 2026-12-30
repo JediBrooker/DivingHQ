@@ -17,6 +17,9 @@
 // code that's running right now would break.
 
 const BREAKS_PREVIOUS_CODE = {
+  117:
+    "Introduces the independent membership scope. Older registration and transfer routes "
+    + "would offer it as a federation and could accept requests with obsolete consent rules.",
   94:
     "Replaces the records_* unique keys with ones that include gender. The previous "
     + "lib/records.js upserts with ON CONFLICT on the old four columns, so every record "
