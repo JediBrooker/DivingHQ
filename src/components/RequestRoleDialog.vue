@@ -102,10 +102,11 @@ onMounted(load)
         <div v-if="loading" class="hint">…</div>
         <template v-else>
           <p v-if="role === 'diver'" class="hint intro">{{ $t('auth.register.diver_auto') }}</p>
+          <p v-else-if="auth.user?.independent" class="hint intro">{{ $msg('You can add Diver now. Join a federation to request other roles.') }}</p>
           <p v-else class="hint intro">
             {{ unclaimed ? $t('request_role.intro_unclaimed') : $t('request_role.intro_claimed') }}
           </p>
-          <p v-if="role !== 'diver' && unclaimed && !props.hasClub" class="hint">{{ $t('request_role.no_club_hint') }}</p>
+          <p v-if="role !== 'diver' && !auth.user?.independent && unclaimed && !props.hasClub" class="hint">{{ $t('request_role.no_club_hint') }}</p>
           <p v-if="heldLabels" class="hint">{{ $t('request_role.you_have', { roles: heldLabels }) }}</p>
 
           <template v-if="options.length">

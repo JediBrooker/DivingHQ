@@ -10,6 +10,7 @@ import { useDiveDirectory } from '@/composables/useDiveDirectory'
 import { confirmAction } from '@/composables/useConfirm'
 import { showSuccess, showError } from '@/composables/useNotify'
 import { validateDiveList } from '@/lib/round-rules'
+import MembershipPanel from '@/components/MembershipPanel.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import OfflineBanner from '@/components/OfflineBanner.vue'
 import EntryCheckoutButton from '@/components/payments/EntryCheckoutButton.vue'
@@ -309,11 +310,21 @@ const saveTemplateOpen = ref(false)
 const saveTemplateBusy = ref(false)
 const templateError = ref('')
 
+// A personal draft has no event id, entry rules, payment, or submit
+// action. Its saved template can be loaded into an event after joining.
+const independent = computed(() => !!auth.user?.independent)
+const draftHeight = ref('3m')
+const listHeight = computed(() => independent.value ? draftHeight.value : currentEvent.value?.height)
+function resetDraft() {
+  selectedDives.value = Array(6).fill(null)
+  templateError.value = ''
+}
+
 const matchingTemplates = computed(() => {
   if (!templates.value.length) return []
-  if (!currentEvent.value?.height) return templates.value
+  if (!listHeight.value) return templates.value
   return templates.value.filter(
-    t => !t.height || t.height === currentEvent.value.height,
+    t => !t.height || t.height === listHeight.value,
   )
 })
 
@@ -332,7 +343,8 @@ function applyTemplate(t) {
   // partly populates.
   templateError.value = ''
   const eventHeight = activeEventHeight.value
-  const newSelection = Array(selectedDives.value.length).fill(null)
+  const draftRounds = (t.dives || []).reduce((n, row) => Math.max(n, Number(row.round_number) || 0), 1)
+  const newSelection = Array(independent.value ? Math.min(100, Math.floor(draftRounds)) : selectedDives.value.length).fill(null)
   let missing = 0
   for (const item of (t.dives || [])) {
     const round = item.round_number
@@ -367,11 +379,15 @@ async function saveAsTemplate() {
         position:  d.position,
       } : null)
       .filter(Boolean)
+    if (!dives.length) {
+      templateError.value = uiText('Select at least one dive first.')
+      return
+    }
     const saved = await auth.apiFetch('/api/templates', {
       method: 'POST',
       body: JSON.stringify({
         name,
-        height: currentEvent.value?.height || null,
+        height: listHeight.value || null,
         dives,
       }),
     })
@@ -406,8 +422,8 @@ async function deleteTemplate(t) {
 }
 
 const activeEventHeight = computed(() => {
-  if (!currentEvent.value?.height) return null
-  return parseFloat(currentEvent.value.height)
+  if (!listHeight.value) return null
+  return parseFloat(listHeight.value)
 })
 
 const allHeights = computed(() =>
@@ -721,166 +737,22 @@ async function declinePairing(p) {
   }
 }
 
-// =========================================================
-// My club: current club + request-a-change flow.
-// The diver can request to move clubs within their org (or, if
-// the backend resolves a different to_org_id, an org transfer).
-// Current club comes off the session body (auth.memberClub, from
-// users.club_id): that's what the server writes when a change is
-// approved. A pending request's `from_club_name` is the same club
-// as of filing, and a move finalised on this page is read off the
-// request until the session is re-fetched. Before the session
-// carried the club, this card derived it from the diver's
-// club-change requests alone and told everyone who'd never filed
-// one that they had no club.
-// =========================================================
-const isDiver = computed(() => auth.user?.org_roles?.includes('diver') ?? false)
-const orgClubs = ref([])               // clubs in the diver's org
-const clubRequests = ref([])           // this diver's club-change requests
-const showClubForm = ref(false)
-const clubChoice = ref('')             // selected to_club_id ('' = no club)
-const clubNote = ref('')
-const clubSubmitting = ref(false)
-const clubError = ref('')
-
-// The diver's own pending request, if any.
-const myPendingClubRequest = computed(() =>
-  clubRequests.value.find(
-    r => r.status === 'pending' && r.user_id === auth.user?.id,
-  ) || null,
-)
-
-// An org transfer awaiting THIS diver's confirmation.
-const needsMyConfirm = computed(() => {
-  const r = myPendingClubRequest.value
-  return !!(r && r.kind === 'org_transfer' && !r.diver_confirmed_at)
-})
-
-// A request this page saw finalise (approved, or a leave, which applies
-// straight away). It wins over the session's club until fetchMe has
-// caught up; cleared once it has.
-const clubMovedHere = ref(null)
-
-// Current club name. A pending request's source first, then a move
-// finalised on this page (the session still says the old club until
-// fetchMe lands), then the session's club. Null when the diver is in
-// no club, which is the only time the card says so.
-const currentClubName = computed(() => {
-  if (myPendingClubRequest.value) return myPendingClubRequest.value.from_club_name || null
-  if (clubMovedHere.value) return clubMovedHere.value.to_club_name || null
-  const club = auth.memberClub
-  if (club !== undefined) return club?.name || null
-  // A session body from before the club rode on it: the request
-  // history is all there is to go on.
-  const mine = clubRequests.value
-    .filter(r => r.user_id === auth.user?.id)
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-  const finalised = mine.find(r => r.status === 'approved')
-  if (finalised) return finalised.to_club_name || null
-  return mine[0]?.from_club_name || null
-})
-
-// The club is waiting for its federation (clubs.status, migration 096):
-// the diver isn't in it yet in any sense a meet can use, so say so.
-const currentClubPending = computed(() =>
-  !myPendingClubRequest.value && !clubMovedHere.value && auth.memberClub?.status === 'pending',
-)
-
-async function noteClubMoved(requestId) {
-  await loadMyClubRequests()
-  clubMovedHere.value = clubRequests.value.find(r => r.id === requestId) || null
-  await auth.fetchMe()
-  clubMovedHere.value = null
-}
-
-const myRequestTargetClub = computed(() => {
-  const r = myPendingClubRequest.value
-  if (!r) return ''
-  if (r.kind === 'org_transfer') {
-    const club = r.to_club_name ? ` · ${r.to_club_name}` : ''
-    return `${r.to_org_name || '—'}${club}`
-  }
-  return r.to_club_name || uiText("No club")
-})
-
-async function loadOrgClubs() {
-  if (!auth.user?.org_id) { orgClubs.value = []; return }
-  try {
-    const rows = await auth.apiFetch(`/api/orgs/${auth.user.org_id}/clubs`)
-    orgClubs.value = Array.isArray(rows) ? rows : []
-  } catch { orgClubs.value = [] }
-}
-
-async function loadMyClubRequests() {
-  try {
-    const rows = await auth.apiFetch('/api/club-change-requests')
-    clubRequests.value = Array.isArray(rows) ? rows : []
-  } catch { clubRequests.value = [] }
-}
-
-async function submitClubChange() {
-  clubError.value = ''
-  clubSubmitting.value = true
-  try {
-    const made = await auth.apiFetch('/api/club-change-requests', {
-      method: 'POST',
-      body: JSON.stringify({
-        to_club_id: clubChoice.value || null,
-        note: clubNote.value.trim() || null,
-      }),
-    })
-    showClubForm.value = false
-    clubChoice.value = ''
-    clubNote.value = ''
-    // Leaving a club ("No club") applies straight away, joining one waits.
-    if (made?.finalised) await noteClubMoved(made.id)
-    else await loadMyClubRequests()
-    showSuccess(made?.finalised ? uiText('Club updated') : uiText('Club change requested'))
-  } catch (err) {
-    clubError.value = err.message || uiText('Failed to submit request')
-  } finally {
-    clubSubmitting.value = false
-  }
-}
-
-async function cancelClubRequest() {
-  const r = myPendingClubRequest.value
-  if (!r) return
-  try {
-    await auth.apiFetch(`/api/club-change-requests/${r.id}/cancel`, { method: 'POST' })
-    await loadMyClubRequests()
-    showSuccess(uiText('Request withdrawn'))
-  } catch (err) {
-    showError(err.message || uiText('Failed to cancel request'))
-  }
-}
-
-async function confirmClubTransfer() {
-  const r = myPendingClubRequest.value
-  if (!r) return
-  try {
-    const out = await auth.apiFetch(`/api/club-change-requests/${r.id}/confirm`, { method: 'POST' })
-    if (out?.finalised) await noteClubMoved(r.id)
-    else await loadMyClubRequests()
-    showSuccess(uiText('Transfer confirmed'))
-  } catch (err) {
-    showError(err.message || uiText('Failed to confirm transfer'))
-  }
-}
-
+// A transfer can change which events and partners are available.
 async function loadEntryData() {
+  selectedEventId.value = ''
+  await onEventChange()
+  pendingPairings.value = []
   eventLoading.value = true
   eventLoadError.value = ''
   try {
     const [evs] = await Promise.all([
-      auth.apiFetch('/api/events'),
+      independent.value ? [] : auth.apiFetch('/api/events'),
       loadDiveDirectory(),
       loadTemplates(),
-      loadPendingPairings(),
-      loadOrgClubs(),
-      loadMyClubRequests(),
+      independent.value ? null : loadPendingPairings(),
     ])
     events.value = Array.isArray(evs) ? evs : []
+    if (independent.value) resetDraft()
   } catch (err) {
     eventLoadError.value = err.message || uiText('Could not load events for entries.')
     events.value = []
@@ -958,72 +830,7 @@ watch(currentEvent, async (ev) => {
       </ul>
     </div>
 
-    <!-- My club: current club + request-a-change flow. Divers
-         can move clubs within their org; the org admin reviews
-         the request. Shown only to users holding the diver role. -->
-    <div v-if="isDiver" class="card my-club-card">
-      <div class="my-club-head">
-        <div>
-          <label class="label" style="margin:0">{{ $msg('My club') }}</label>
-          <div class="my-club-current" data-test-id="my-club-current">
-            <template v-if="currentClubName">{{ currentClubName }}<span v-if="currentClubPending" class="my-club-awaiting"> {{ $msg('· awaiting approval') }}</span></template>
-            <template v-else>{{ $msg('No club set') }}</template>
-          </div>
-        </div>
-        <button v-if="!myPendingClubRequest && !showClubForm"
-                type="button" class="btn btn-ghost btn-sm"
-                @click="showClubForm = true">
-          {{ $msg('Request club change') }}
-        </button>
-      </div>
-
-      <!-- Pending request status, replaces the form while a
-           request is open. -->
-      <div v-if="myPendingClubRequest" class="my-club-pending">
-        <div class="my-club-pending-head">
-          <span class="badge badge-amber">{{ $msg('Pending') }}</span>
-          <span class="my-club-pending-text">
-            {{ $msg('Requested move to') }} <strong>{{ myRequestTargetClub }}</strong>
-          </span>
-        </div>
-        <div class="my-club-actions">
-          <button v-if="needsMyConfirm" type="button"
-                  class="btn btn-primary btn-sm" @click="confirmClubTransfer">
-            {{ $msg('Confirm transfer') }}
-          </button>
-          <button type="button" class="btn btn-danger btn-sm" @click="cancelClubRequest">
-            {{ $msg('Cancel request') }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Inline request form. -->
-      <div v-else-if="showClubForm" class="my-club-form">
-        <div class="field">
-          <label class="label">{{ $msg('New club') }}</label>
-          <select class="select" v-model="clubChoice">
-            <option value="">{{ $msg('— No club —') }}</option>
-            <option v-for="c in orgClubs" :key="c.id" :value="c.id">
-              {{ c.name }}<template v-if="c.short_code"> ({{ c.short_code }})</template>
-            </option>
-          </select>
-        </div>
-        <div class="field">
-          <label class="label">{{ $msg('Note (optional)') }}</label>
-          <input class="input" type="text" v-model="clubNote"
-                 :placeholder="$msg('Reason for the change…')" maxlength="280">
-        </div>
-        <div v-if="clubError" class="msg msg-error">{{ clubError }}</div>
-        <div class="my-club-actions">
-          <button type="button" class="btn btn-ghost btn-sm"
-                  @click="showClubForm = false">{{ $msg('Cancel') }}</button>
-          <button type="button" class="btn btn-primary btn-sm"
-                  :disabled="clubSubmitting" @click="submitClubChange">
-            {{ clubSubmitting ? $msg('Submitting…') : $msg('Submit request') }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <MembershipPanel v-if="auth.user?.org_roles?.includes('diver')" @changed="orgChanged => orgChanged && loadEntryData()" />
 
     <!-- Empty state: diver landed here but their federation
          doesn't have any events open for entries (or any events
@@ -1039,6 +846,13 @@ watch(currentEvent, async (ev) => {
       :action-label="$msg('Retry')"
       :on-action="loadEntryData"
     />
+    <div v-else-if="independent" class="card">
+      <label class="label" for="draft-height">{{ $msg('Board height') }}</label>
+      <select id="draft-height" v-model="draftHeight" class="select" @change="resetDraft">
+        <option v-for="h in allHeights" :key="h" :value="h + 'm'">{{ h }}m</option>
+      </select>
+      <p class="hint-line">{{ $msg('Save a template to use when you join a federation. Changing height clears unsaved dives.') }}</p>
+    </div>
     <EmptyState
       v-else-if="!eventOptions.open.length && !eventOptions.closed.length && eventOptions.ineligible.length"
       icon="🪪"
@@ -1220,12 +1034,9 @@ watch(currentEvent, async (ev) => {
       </p>
     </div>
 
-    <div v-if="currentEvent">
-      <!-- Templates strip, shows only when at least one saved
-           template matches the active event's height. Tapping
-           a template fills the dive slots; the diver can then
-           tweak before submitting. -->
-      <div v-if="matchingTemplates.length || templates.length" class="card template-card">
+    <div v-if="currentEvent || (independent && !eventLoading && !eventLoadError)">
+      <!-- Keep Save available before the diver has any templates. -->
+      <div class="card template-card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;gap:0.5rem;flex-wrap:wrap">
           <label class="label" style="margin:0">{{ $msg('Saved templates') }}</label>
           <button class="btn btn-ghost btn-sm" @click="saveTemplateOpen = !saveTemplateOpen">
@@ -1269,7 +1080,7 @@ watch(currentEvent, async (ev) => {
 
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
-          <h2 style="font-size:18px;font-weight:600">{{ $msg('Step 2 — Your Dive List') }}</h2>
+          <h2 style="font-size:18px;font-weight:600">{{ independent ? $msg('Personal dive list') : $msg('Step 2 — Your Dive List') }}</h2>
           <div class="total-bar" style="padding:0.5rem 1rem;background:transparent;border:none">
             <div>
               <div class="total-value">{{ totalDD }}</div>
@@ -1356,7 +1167,11 @@ watch(currentEvent, async (ev) => {
             <li v-for="v in submitViolations" :key="v">{{ v }}</li>
           </ul>
         </div>
-        <button class="btn btn-primary-lg" style="margin-top:1.5rem"
+        <div v-if="independent" class="draft-actions">
+          <button class="btn btn-ghost btn-sm" @click="selectedDives.push(null)" :disabled="selectedDives.length >= 100">{{ $msg('Add dive') }}</button>
+          <button class="btn btn-ghost btn-sm" @click="selectedDives.pop()" :disabled="selectedDives.length <= 1">{{ $msg('Remove last dive') }}</button>
+        </div>
+        <button v-else class="btn btn-primary-lg" style="margin-top:1.5rem"
                 @click="submitList"
                 :disabled="loading || !isCurrentEventOpen
                            || (roundRulesValidation && !roundRulesValidation.valid)"
@@ -1675,33 +1490,7 @@ watch(currentEvent, async (ev) => {
 
 .hint-line { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
 
-/* My club card: current club + request-a-change flow. */
-.my-club-card { padding: 1rem 1.25rem; }
-.my-club-head {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  gap: 1rem; flex-wrap: wrap;
-}
-.my-club-current {
-  font-family: var(--font-display); font-size: 16px; font-weight: 700;
-  color: var(--text); margin-top: 0.3rem;
-}
-/* The diver's club is still waiting for its federation (clubs.status). */
-.my-club-awaiting { color: var(--fg-3); font-weight: 400; }
-.my-club-pending {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem; flex-wrap: wrap;
-  margin-top: 0.85rem; padding: 0.7rem 0.85rem;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-.my-club-pending-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.my-club-pending-text { font-size: 13px; color: var(--text-2); }
-.my-club-pending-text strong { color: var(--text); }
-.my-club-form {
-  display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.85rem;
-}
-.my-club-form .field { display: flex; flex-direction: column; gap: 0.35rem; }
-.my-club-actions { display: flex; gap: 0.5rem; flex-shrink: 0; flex-wrap: wrap; }
+.draft-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .lock-badge{
   display:inline-flex;align-items:center;gap:0.4rem;
   font-family:var(--font-display);font-size:10px;font-weight:700;
