@@ -121,8 +121,13 @@ const shortcuts = {
   KeyD: 'drive', KeyP: 'pike', KeyT: 'tuck', ShiftLeft: 'twist', ShiftRight: 'twist',
 }
 const icons = { drive: ChevronsUp, twist: Orbit, pike: FoldVertical, tuck: FoldVertical }
-const holdShape = computed(() => (dive.value.halfTwists ? 'holdHint' : 'pikeHint'))
 const result = computed(() => frame.value.result)
+const resultHint = computed(() => {
+  const key = result.value?.hint
+  if (!key) return ''
+  if (dive.value.halfTwists && ['openHint', 'pikeHint'].includes(key)) return gameText('tapOpen')
+  return gameText(key)
+})
 const stage = computed(() => {
   const f = frame.value
   if (f.contactTick !== null || f.openTick !== null) return 'entry'
@@ -131,6 +136,8 @@ const stage = computed(() => {
   }
   return 'drive'
 })
+// After Twist, the simulation holds Pike. Only a new press can open it.
+const autoPike = computed(() => !!dive.value.halfTwists && stage.value === 'pike')
 const standing = computed(() => frame.value.plan.dipTick != null)
 const driveHint = computed(() => (standing.value ? t('game.standingHint') : t('game.driveHint')))
 const hint = computed(() => {
@@ -139,7 +146,8 @@ const hint = computed(() => {
   if (stage.value === 'drive') return driveHint.value
   if (stage.value === 'twist')
     return gameText(f.twisting && !waiting.value ? 'openHint' : 'pikeHint', t('game.twist'))
-  return gameText(f.pressed && !waiting.value ? 'openHint' : holdShape.value)
+  if (autoPike.value) return gameText('tapOpen')
+  return gameText(f.pressed && !waiting.value ? 'openHint' : 'pikeHint')
 })
 const twistZone = computed(() => {
   if (stage.value !== 'twist') return
@@ -164,8 +172,7 @@ const index = computed(() =>
 const prepared = ref('')
 const nextPad = computed(() => {
   if (mode.value !== 'live' || paused.value || waiting.value) return
-  if (stage.value === 'drive' || (stage.value === 'twist' && frame.value.twisting))
-    return steps.value[index.value + 1]
+  if (stage.value === 'drive') return steps.value[index.value + 1]
 })
 const pad = controls(press, release, interrupt, (action) => (prepared.value = action))
 let lastTime = 0,
@@ -304,6 +311,11 @@ function press(action) {
     return true
   }
   if (mode.value !== 'live' || run.state.contactTick !== null) return false
+  if (autoPike.value && action === 'pike') {
+    if (run.state.phase !== 'flight') return false
+    sendInput('open')
+    return true
+  }
   if (action === stage.value && ['pike', 'tuck', 'twist'].includes(action)) {
     sendInput(action)
     return true
@@ -312,8 +324,14 @@ function press(action) {
 }
 function release(action) {
   if (action === 'drive') steer('centre')
-  if (mode.value === 'live' && !paused.value)
-    sendInput(action === 'drive' ? 'driveUp' : action === 'twist' ? 'square' : 'open')
+  if (mode.value !== 'live' || paused.value) return
+  if (action === 'twist') {
+    // The existing arm sweep delays the grip. Log both commands together
+    // so the leaderboard replays the same transition without a new format.
+    sendInput('square')
+    sendInput('pike')
+  } else if (action === 'drive') sendInput('driveUp')
+  else if (!dive.value.halfTwists) sendInput('open')
 }
 let originX = 0
 function steer(direction) {
@@ -366,6 +384,7 @@ function interrupt() {
   if (
     mode.value === 'live' &&
     stage.value !== 'entry' &&
+    !autoPike.value &&
     (stage.value === 'drive' || frame.value.pressed || frame.value.twisting)
   )
     waiting.value = true
@@ -738,7 +757,7 @@ onBeforeUnmount(() => {
         :result="result"
         :dive="dive"
         :best="best[bestKey] || 0"
-        :tip="result.hint ? gameText(result.hint) : ''"
+        :tip="resultHint"
         :demo="demo || !!turn"
         :competition="!!turn"
         @inspect="inspect"
@@ -799,7 +818,7 @@ onBeforeUnmount(() => {
         <button v-if="!footage.state.stopped" class="seek-entry" @click="scrub(footage.state.contactTick)">
           {{ $t('game.entry') }}
         </button>
-        <span v-if="result?.hint">{{ gameText(result.hint) }}</span>
+        <span v-if="result?.hint">{{ resultHint }}</span>
         <span v-else-if="dive.halfTwists && !footage.state.stopped" class="turns"
           ><Orbit :size="15" /> {{ (frame.twist / (Math.PI * 2)).toFixed(2) }} /
           {{ dive.halfTwists / 2 }}</span
@@ -831,7 +850,7 @@ onBeforeUnmount(() => {
               stage === action &&
               ((action === 'drive' && mode === 'live') ||
                 (action === 'twist' && frame.twisting) ||
-                (action === shape && frame.pressed)),
+                (action === shape && frame.pressed && !autoPike)),
           }"
           :disabled="
             paused || (action !== stage && action !== nextPad) || (!!turn && mode === 'ready' && !signal)
@@ -932,11 +951,14 @@ onBeforeUnmount(() => {
       <div v-if="popup === 'help'" class="help">
         <h2>{{ $t('game.help') }}</h2>
         <p>{{ code }} · {{ diveDescription(dive) }}</p>
-        <p>{{ $t('game.handoverHint') }}</p>
+        <p>{{ $t(dive.halfTwists ? 'game.autoPike' : 'game.handoverHint') }}</p>
         <div v-if="frame.armstand"><ChevronRight :size="18" />{{ $t('game.balance') }}<kbd>← →</kbd></div>
         <div><ChevronRight :size="18" />{{ driveHint }}<kbd>Space</kbd></div>
         <template v-for="action in steps.slice(1)" :key="action">
-          <div v-for="key in [action === 'twist' ? 'pikeHint' : holdShape, 'openHint']" :key="key">
+          <div
+            v-for="key in dive.halfTwists && action === 'pike' ? ['tapOpen'] : ['pikeHint', 'openHint']"
+            :key="key"
+          >
             <ChevronRight :size="18" /><span>{{ gameText(key, labels[action]) }}</span
             ><kbd dir="ltr">{{ keys[action] }}</kbd>
           </div>
