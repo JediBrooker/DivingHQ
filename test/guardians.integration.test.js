@@ -693,9 +693,9 @@ test("an approved org transfer revokes the guardian links the mover leaves behin
 
   // A second minor, linked to our guardian, in our own federation.
   const dob = new Date();
-  dob.setFullYear(dob.getFullYear() - 11);
+  dob.setFullYear(dob.getFullYear() - 15);
   const mover = (await pool.query(
-    "INSERT INTO users (username, full_name, org_id, date_of_birth) VALUES ($1, $2, $3, $4) RETURNING id",
+    "INSERT INTO users (username, full_name, org_id, date_of_birth, email_verified_at) VALUES ($1, $2, $3, $4, now()) RETURNING id",
     [`mover-${suffix}`, "Mover Minor", orgId, dob.toISOString().slice(0, 10)],
   )).rows[0].id;
   const linkId = (await pool.query(
@@ -705,12 +705,23 @@ test("an approved org transfer revokes the guardian links the mover leaves behin
   )).rows[0].id;
 
   const targetOrgId = (await pool.query(
-    "INSERT INTO organisations (name, slug, default_currency) VALUES ($1, $2, 'GBP') RETURNING id",
+    "INSERT INTO organisations (name, slug, default_currency, status, auto_approve_transfers) VALUES ($1, $2, 'GBP', 'active', false) RETURNING id",
     [`Target Fed ${suffix}`, `target-fed-${suffix}`],
   )).rows[0].id;
 
   const previous = actingUser;
   try {
+    const admin = (await pool.query(
+      "INSERT INTO users (username, full_name, org_id, email_verified_at) VALUES ($1, 'Receiving Admin', $2, now()) RETURNING id",
+      [`receiver-${suffix}`, targetOrgId],
+    )).rows[0].id;
+    await pool.query("INSERT INTO user_org_roles (user_id, org_id, role) VALUES ($1, $2, 'org_admin')", [admin, targetOrgId]);
+    // Keep the control link even when this test runs without the earlier approval test.
+    await pool.query(
+      `INSERT INTO guardians (org_id, guardian_user_id, dependent_user_id, status, reviewed_at)
+       VALUES ($1, $2, $3, 'approved', now()) ON CONFLICT DO NOTHING`,
+      [orgId, guardianUserId, minorUserId],
+    );
     // The picker sees them before the move.
     const before = await (await api("GET", "/api/guardians/my-dependents")).json();
     assert.ok(before.some((d) => d.id === mover), "linked before the transfer");
@@ -721,13 +732,14 @@ test("an approved org transfer revokes the guardian links the mover leaves behin
     assert.equal(create.status, 201, JSON.stringify(await create.clone().json()));
     const requestId = (await create.json()).id;
 
-    // Source federation releases them.
+    // The old federation has no veto and the guardian link is still live.
     actingUser = { ...previous, id: guardianUserId, org_id: orgId, org_roles: ["org_admin"] };
     const src = await api("POST", `/api/club-change-requests/${requestId}/review`, { decision: "approved" });
-    assert.equal(src.status, 200);
+    assert.equal(src.status, 403);
+    assert.equal((await pool.query("SELECT status FROM guardians WHERE id = $1", [linkId])).rows[0].status, "approved");
 
-    // Receiving federation accepts them; that completes the handshake.
-    actingUser = { ...previous, id: guardianUserId, org_id: targetOrgId, org_roles: ["org_admin"] };
+    // The receiving federation accepts them.
+    actingUser = { ...previous, id: admin, org_id: targetOrgId, org_roles: ["org_admin"] };
     const tgt = await api("POST", `/api/club-change-requests/${requestId}/review`, { decision: "approved" });
     assert.equal(tgt.status, 200);
     assert.equal((await tgt.json()).finalised, true, "the transfer should have finalised");
@@ -762,6 +774,7 @@ test("an approved org transfer revokes the guardian links the mover leaves behin
     await pool.query("DELETE FROM guardians WHERE dependent_user_id = $1", [mover]).catch(() => {});
     await pool.query("DELETE FROM user_org_roles WHERE user_id = $1", [mover]).catch(() => {});
     await pool.query("DELETE FROM users WHERE id = $1", [mover]).catch(() => {});
+    await pool.query("DELETE FROM users WHERE org_id = $1", [targetOrgId]);
     await pool.query("DELETE FROM organisations WHERE id = $1", [targetOrgId]).catch(() => {});
   }
 });
