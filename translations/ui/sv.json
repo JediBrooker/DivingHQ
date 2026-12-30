@@ -2415,5 +2415,13 @@
   "Waiting for the new club. Your membership stays as it is until the club accepts.": "Väntar på den nya klubben. Ditt medlemskap ändras först när klubben godkänner dig.",
   "Waiting for the receiving federation. It decides first, then any club request goes to the club.": "Väntar på det nya förbundet. Förbundet beslutar först, sedan skickas en eventuell klubbansökan till klubben.",
   "You can add Diver now. Join a federation to request other roles.": "Du kan lägga till rollen som simhoppare nu. Gå med i ett förbund för att begära andra roller.",
-  "You will leave your current club immediately.": "Du lämnar din nuvarande klubb direkt."
+  "You will leave your current club immediately.": "Du lämnar din nuvarande klubb direkt.",
+  "Can't find your club or federation?": "Hittar du inte din klubb eller ditt förbund?",
+  "Claim this club": "Begär att få administrera klubben",
+  "Explain your role and how it can be verified.": "Beskriv din roll och hur den kan verifieras.",
+  "If approved, apply to join this destination. This does not give you administrative access.": "Om begäran godkänns kan du ansöka om medlemskap här. Det ger dig inga administratörsrättigheter.",
+  "Check the request before granting club administration.": "Granska begäran innan du ger någon rätt att administrera klubben.",
+  "Missing club": "Klubb som saknas",
+  "Missing federation": "Förbund som saknas",
+  "Club claim": "Begäran om klubbadministration"
 }

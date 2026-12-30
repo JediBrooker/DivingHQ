@@ -1469,5 +1469,9 @@
   "Your federation membership was approved": "Ditt medlemskap i förbundet har godkänts",
   "Your federation membership was declined": "Din ansökan om medlemskap i förbundet har avslagits",
   "{0} transferred to another federation.": "{0} har bytt till ett annat förbund.",
-  "{0} wants to join your federation": "{0} vill gå med i ditt förbund"
+  "{0} wants to join your federation": "{0} vill gå med i ditt förbund",
+  "Check the destination and your membership before trying again.": "Kontrollera mottagaren och ditt medlemskap innan du försöker igen.",
+  "This club already has an administrator.": "Klubben har redan en administratör.",
+  "A matching club is awaiting approval.": "En motsvarande klubb väntar på godkännande.",
+  "Review the request on My Profile.": "Granska begäran på Min profil."
 }

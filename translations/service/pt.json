@@ -1469,5 +1469,9 @@
   "Your federation membership was approved": "O seu pedido de filiação na federação foi aprovado",
   "Your federation membership was declined": "O seu pedido de filiação na federação foi recusado",
   "{0} transferred to another federation.": "{0} mudou para outra federação.",
-  "{0} wants to join your federation": "{0} quer filiar-se na sua federação"
+  "{0} wants to join your federation": "{0} quer filiar-se na sua federação",
+  "Check the destination and your membership before trying again.": "Verifique a entidade de destino e a sua filiação antes de tentar novamente.",
+  "This club already has an administrator.": "Este clube já tem um administrador.",
+  "A matching club is awaiting approval.": "Um clube com os mesmos dados aguarda aprovação.",
+  "Review the request on My Profile.": "Analise o pedido em O meu perfil."
 }

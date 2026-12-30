@@ -2415,5 +2415,13 @@
   "Waiting for the new club. Your membership stays as it is until the club accepts.": "Venter på den nye klubben. Medlemskapet ditt endres først når klubben godkjenner søknaden.",
   "Waiting for the receiving federation. It decides first, then any club request goes to the club.": "Venter på det nye forbundet. Forbundet avgjør først, deretter sendes en eventuell klubbsøknad til klubben.",
   "You can add Diver now. Join a federation to request other roles.": "Du kan legge til rollen som stuper nå. Meld deg inn i et forbund for å be om andre roller.",
-  "You will leave your current club immediately.": "Du meldes straks ut av din nåværende klubb."
+  "You will leave your current club immediately.": "Du meldes straks ut av din nåværende klubb.",
+  "Can't find your club or federation?": "Finner du ikke klubben eller forbundet ditt?",
+  "Claim this club": "Be om å administrere denne klubben",
+  "Explain your role and how it can be verified.": "Forklar rollen din og hvordan den kan bekreftes.",
+  "If approved, apply to join this destination. This does not give you administrative access.": "Hvis forespørselen godkjennes, kan du søke om medlemskap her. Dette gir deg ikke administratortilgang.",
+  "Check the request before granting club administration.": "Vurder forespørselen før du gir tilgang til å administrere klubben.",
+  "Missing club": "Manglende klubb",
+  "Missing federation": "Manglende forbund",
+  "Club claim": "Forespørsel om klubbadministrasjon"
 }

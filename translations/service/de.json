@@ -1469,5 +1469,9 @@
   "Your federation membership was approved": "Ihre Verbandsmitgliedschaft wurde genehmigt",
   "Your federation membership was declined": "Ihre Verbandsmitgliedschaft wurde abgelehnt",
   "{0} transferred to another federation.": "{0} ist zu einem anderen Verband gewechselt.",
-  "{0} wants to join your federation": "{0} möchte Ihrem Verband beitreten"
+  "{0} wants to join your federation": "{0} möchte Ihrem Verband beitreten",
+  "Check the destination and your membership before trying again.": "Prüfen Sie die aufnehmende Organisation und Ihre Mitgliedschaft, bevor Sie es erneut versuchen.",
+  "This club already has an administrator.": "Dieser Verein hat bereits einen Administrator.",
+  "A matching club is awaiting approval.": "Ein passender Verein wartet auf Genehmigung.",
+  "Review the request on My Profile.": "Prüfen Sie den Antrag unter Mein Profil."
 }

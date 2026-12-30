@@ -2415,5 +2415,13 @@
   "Waiting for the new club. Your membership stays as it is until the club accepts.": "Die Entscheidung des neuen Vereins steht aus. Bis zur Annahme bleibt Ihre Mitgliedschaft unverändert.",
   "Waiting for the receiving federation. It decides first, then any club request goes to the club.": "Die Entscheidung des neuen Verbands steht aus. Erst danach wird ein etwaiger Vereinsantrag an den Verein weitergeleitet.",
   "You can add Diver now. Join a federation to request other roles.": "Sie können die Rolle Springer jetzt hinzufügen. Für weitere Rollen müssen Sie einem Verband beitreten.",
-  "You will leave your current club immediately.": "Sie verlassen Ihren jetzigen Verein sofort."
+  "You will leave your current club immediately.": "Sie verlassen Ihren jetzigen Verein sofort.",
+  "Can't find your club or federation?": "Sie finden Ihren Verein oder Verband nicht?",
+  "Claim this club": "Verwaltung dieses Vereins beantragen",
+  "Explain your role and how it can be verified.": "Erläutern Sie Ihre Funktion und wie sie überprüft werden kann.",
+  "If approved, apply to join this destination. This does not give you administrative access.": "Beantragen Sie nach der Genehmigung die Aufnahme bei dieser Organisation. Sie erhalten dadurch keine Verwaltungsrechte.",
+  "Check the request before granting club administration.": "Prüfen Sie den Antrag, bevor Sie Verwaltungsrechte für den Verein erteilen.",
+  "Missing club": "Fehlender Verein",
+  "Missing federation": "Fehlender Verband",
+  "Club claim": "Antrag auf Vereinsverwaltung"
 }

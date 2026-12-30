@@ -1469,5 +1469,9 @@
   "Your federation membership was approved": "Liiton jäsenhakemuksesi hyväksyttiin",
   "Your federation membership was declined": "Liiton jäsenhakemuksesi hylättiin",
   "{0} transferred to another federation.": "{0} siirtyi toiseen liittoon.",
-  "{0} wants to join your federation": "{0} haluaa liittyä liittoosi"
+  "{0} wants to join your federation": "{0} haluaa liittyä liittoosi",
+  "Check the destination and your membership before trying again.": "Tarkista vastaanottaja ja jäsenyytesi ennen kuin yrität uudelleen.",
+  "This club already has an administrator.": "Tällä seuralla on jo ylläpitäjä.",
+  "A matching club is awaiting approval.": "Vastaava seura odottaa hyväksyntää.",
+  "Review the request on My Profile.": "Tarkista pyyntö kohdassa Oma profiili."
 }
