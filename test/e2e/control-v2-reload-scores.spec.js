@@ -16,19 +16,19 @@ const { test, expect } = require("@playwright/test");
 const setup = require("./_setup");
 const { signIn, liveEvent } = require("./_meetday");
 
-test.describe.configure({ mode: "serial" });
+// Keep earlier Live events off the next reload. Extra pool cards shift
+// the controls as their rosters and panels arrive.
+let world;
 
-const world = {};
-
-test.beforeAll(async ({ request }) => {
-  const { orgId, username, adminToken } = await setup.createOrgAndAdmin(request, {
+test.beforeEach(async ({ request }) => {
+  world = await setup.createOrgAndAdmin(request, {
     countryCode: "AUS", orgName: "Reload Scores Diving",
   });
-  Object.assign(world, { orgId, username, adminToken });
 });
 
-test.afterAll(async () => {
-  if (world.orgId) await setup.deleteOrg(world.orgId);
+test.afterEach(async () => {
+  if (world) await setup.deleteOrg(world.orgId);
+  world = undefined;
 });
 
 // Two divers, one round, AAA first.
@@ -72,6 +72,13 @@ async function serverDiver(eventId) {
 
 async function openControl(page, eventId) {
   await page.goto(`/control?event=${eventId}`);
+  return takeControl(page, eventId);
+}
+
+// A reload already navigates. A second goto would discard that page
+// and set up a second socket while the first one is disconnecting.
+async function takeControl(page, eventId) {
+  await expect(page.getByRole("status", { name: "Connected", exact: true })).toBeVisible();
   const card = page.locator(`.cv2-pool[data-event-id="${eventId}"]`);
   await expect(card.locator(".cv2-live-diver")).toBeVisible({ timeout: 10_000 });
   await card.getByRole("button", { name: "Take control", exact: true }).click();
@@ -98,7 +105,7 @@ test("a reload with the whole panel in comes back armed, and doesn't start the a
   // itself: nobody has seen this dive finish on this screen yet.
   await page.evaluate((key) => localStorage.setItem(key, "5"), `dr_control_auto_advance_seconds:${w.event.id}`);
   await page.reload();
-  card = await openControl(page, w.event.id);
+  card = await takeControl(page, w.event.id);
   await expect(card.locator(".cv2-live-diver")).toContainText("AAA Full Reload");
   await expect(tiles(card)).toHaveText(["7.0", "7.5", "8.0", "8.5", "9.0"], { timeout: 8_000 });
   const primary = card.locator(".cv2-primary");
@@ -125,7 +132,7 @@ test("a reload part way through a dive keeps the scores in, and the rest arm Nex
   await expect(tiles(card).nth(1)).toHaveText("7.0", { timeout: 8_000 });
 
   await page.reload();
-  card = await openControl(page, w.event.id);
+  card = await takeControl(page, w.event.id);
   await expect(tiles(card)).toHaveText(["9.0", "7.0", "—", "—", "—"], { timeout: 8_000 });
   await expect(card.locator(".cv2-blockers")).toContainText("Waiting for 3 more judge scores");
 
@@ -277,7 +284,7 @@ test("a reload keeps a Failed call's zeros, and leaves a re-dive's old panel out
   await expect(tiles(card)).toHaveText(["0.0", "0.0", "0.0", "0.0", "0.0"], { timeout: 6_000 });
 
   await page.reload();
-  card = await openControl(page, w.event.id);
+  card = await takeControl(page, w.event.id);
   await expect(tiles(card)).toHaveText(["0.0", "0.0", "0.0", "0.0", "0.0"], { timeout: 8_000 });
   await expect(card.locator(".cv2-primary")).toBeEnabled();
 
@@ -288,7 +295,7 @@ test("a reload keeps a Failed call's zeros, and leaves a re-dive's old panel out
   await expect(card.locator(".cv2-tile.scored")).toHaveCount(2, { timeout: 6_000 });
 
   await page.reload();
-  card = await openControl(page, w.event.id);
+  card = await takeControl(page, w.event.id);
   await expect(tiles(card)).toHaveText(["5.0", "5.5", "—", "—", "—"], { timeout: 8_000 });
   await expect(card.locator(".cv2-primary")).toBeDisabled();
 });
@@ -313,7 +320,7 @@ test("a synchro panel comes back seat by seat", async ({ page, request, baseURL 
     });
   }
   await page.reload();
-  card = await openControl(page, made.event.id);
+  card = await takeControl(page, made.event.id);
   await expect(tiles(card)).toHaveText(["5.0", "—", "6.0", "—", "—", "7.5", "—", "—", "9.0"], { timeout: 8_000 });
   await expect(card.locator(".cv2-blockers")).toContainText("Waiting for 5 more judge scores");
 });
