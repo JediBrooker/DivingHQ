@@ -1027,7 +1027,6 @@ test("club admins review their own members' role requests", async (t) => {
     const mine = aList.body.filter((r) => r.user_id === member.id);
     assert.equal(mine.length, 1, "A sees their member's request");
     assert.equal(mine[0].club_name, "Koror Divers");
-    // Founders asked for 'diver' by default at signup, so filter to the member.
     const bList = await fetchJson("GET", "/api/role-requests", { token: B.token });
     assert.ok(!bList.body.some((r) => r.user_id === member.id), "B doesn't see A's member");
 
@@ -3365,8 +3364,8 @@ test("unclaimed country: people ask to join a club and its admins say yes", asyn
   try {
     const A = await delegateSignUp({ country_code: CODE, new_club_name: "Castries Divers" });
     const B = await delegateSignUp({ country_code: CODE, new_club_name: "Soufriere Divers" });
-    // Signed up Independent, and asked to dive.
-    const D = await delegateSignUp({ country_code: CODE, requested_role: "diver" });
+    // A judge request follows the member to their new club.
+    const D = await delegateSignUp({ country_code: CODE, requested_role: "judge" });
     const clubOf = async (id) => (await pool.query("SELECT club_id FROM users WHERE id = $1", [id])).rows[0].club_id;
 
     // Setting a club directly is still not theirs (or a club admin's) to do.
@@ -3403,7 +3402,7 @@ test("unclaimed country: people ask to join a club and its admins say yes", asyn
     const dNotes = await pool.query("SELECT category FROM notifications WHERE user_id = $1", [D.id]);
     assert.deepEqual(dNotes.rows.map((r) => r.category), ["club_change"]);
 
-    // Now a member: their diver request is A's to review, and A can make
+    // Now a member: their judge request is A's to review, and A can make
     // them a co-admin.
     assert.ok((await fetchJson("GET", "/api/role-requests", { token: A.token })).body.some((r) => r.user_id === D.id));
     assert.equal((await fetchJson("POST", `/api/clubs/${A.clubId}/admins`, { token: A.token, body: { user_id: D.id } })).status, 201);
@@ -3473,6 +3472,163 @@ test("coach: requestable at signup, a club grants it, a founder can't grant it t
     assert.equal(held.rows.length, 1);
   } finally {
     await claimKit.wipe(CODE);
+  }
+});
+
+test("automatic Diver: verification grants once and an unfinished signup never goes to a reviewer", async (t) => {
+  if (!dbReachable) return t.skip("DB not reachable");
+  if (!serverReady) return t.skip("server didn't boot — see warning above");
+  const st = await setupFixture({ withEvent: false });
+  try {
+    const username = `dive-${st.slug}`;
+    const reg = await fetchJson("POST", "/api/auth/register", {
+      body: { username, password: TEST_PASSWORD, full_name: username, email: `${username}@example.test`,
+        org_id: st.orgId, age_13_or_older: true, date_of_birth: "1995-06-15", gender: "female", requested_role: "diver" },
+    });
+    assert.equal(reg.status, 201, JSON.stringify(reg.body));
+    const { rows: [rq] } = await pool.query(
+      `SELECT rr.id, rr.user_id, rr.status FROM role_requests rr JOIN users u ON u.id = rr.user_id
+        WHERE u.username = $1 AND rr.requested_role = 'diver'`, [username],
+    );
+    assert.equal(rq.status, "pending");
+    const roles = async () => (await pool.query(
+      "SELECT role FROM user_org_roles WHERE user_id = $1 AND org_id = $2 ORDER BY role::text", [rq.user_id, st.orgId],
+    )).rows.map((r) => r.role);
+    assert.deepEqual(await roles(), ["spectator"]);
+    const { reviewersFor } = require("../lib/role-requests");
+    assert.deepEqual((await reviewersFor(pool, rq.user_id, st.orgId, "diver")).recipients, []);
+    const sys = await claimKit.login("admin", "admin");
+    for (const token of [st.adminToken, sys.token]) {
+      const queue = await fetchJson("GET", "/api/role-requests", { token });
+      const dashboard = await fetchJson("GET", "/api/dashboard", { token });
+      assert.equal(queue.status, 200);
+      assert.equal(dashboard.status, 200);
+      assert.ok(!queue.body.some((r) => r.id === rq.id));
+      assert.ok(!dashboard.body.role_requests.some((r) => r.id === rq.id));
+      const review = await fetchJson("POST", `/api/role-requests/${rq.id}/review`, { token, body: { decision: "approved" } });
+      assert.ok([403, 409].includes(review.status), JSON.stringify(review.body));
+    }
+    const token = claimKit.jwt.sign({ sub: rq.user_id, type: "email_verify" }, process.env.JWT_SECRET, { expiresIn: "1h" });
+    for (let click = 0; click < 2; click++) {
+      const verify = await fetchJson("POST", "/api/auth/verify-email", { body: { token } });
+      assert.equal(verify.status, 200, JSON.stringify(verify.body));
+      assert.deepEqual(await roles(), ["diver", "spectator"]);
+    }
+    const decision = (await pool.query("SELECT status, reviewed_at FROM role_requests WHERE id = $1", [rq.id])).rows[0];
+    assert.equal(decision.status, "approved");
+    assert.ok(decision.reviewed_at);
+    assert.equal((await pool.query(
+      "SELECT 1 FROM role_audit_log WHERE user_id = $1 AND role = 'diver' AND action = 'granted'", [rq.user_id],
+    )).rowCount, 1);
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("automatic Diver: a verified spectator can add Diver immediately on the same session", async (t) => {
+  if (!dbReachable) return t.skip("DB not reachable");
+  if (!serverReady) return t.skip("server didn't boot — see warning above");
+  const st = await setupFixture({ withEvent: false });
+  try {
+    const { token } = await delegateSignUp({ org_id: st.orgId, requested_role: "spectator" });
+    const mine = await fetchJson("GET", "/api/role-requests/mine", { token });
+    assert.deepEqual(mine.body.held, ["spectator"]);
+    assert.deepEqual(mine.body.requests, []);
+    const ask = () => fetchJson("POST", "/api/role-requests", { token, body: { role: "diver" } });
+    const grant = await ask();
+    assert.equal(grant.status, 201, JSON.stringify(grant.body));
+    assert.equal(grant.body.status, "approved");
+    const me = await fetchJson("GET", "/api/auth/me", { token });
+    assert.deepEqual(me.body.user.org_roles.sort(), ["diver", "spectator"]);
+    assert.equal((await ask()).body.code, "already_held");
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("automatic Diver: retry after adding a missing birth date completes the same request", async (t) => {
+  if (!dbReachable) return t.skip("DB not reachable");
+  if (!serverReady) return t.skip("server didn't boot — see warning above");
+  const st = await setupFixture({ withEvent: false });
+  try {
+    const { id, token } = await delegateSignUp({ org_id: st.orgId });
+    await pool.query("UPDATE users SET date_of_birth = NULL WHERE id = $1", [id]);
+    const ask = () => fetchJson("POST", "/api/role-requests", { token, body: { role: "diver" } });
+    const blocked = await ask();
+    assert.equal(blocked.status, 409);
+    assert.equal(blocked.body.code, "diver_unavailable");
+    const requests = async () => (await pool.query(
+      "SELECT id, status FROM role_requests WHERE user_id = $1 AND requested_role = 'diver'", [id],
+    )).rows;
+    const [pending] = await requests();
+    assert.equal(pending.status, "pending");
+    assert.deepEqual((await fetchJson("GET", "/api/role-requests/mine", { token })).body.requests, []);
+    await pool.query("UPDATE users SET date_of_birth = '1995-06-15' WHERE id = $1", [id]);
+    const retry = await ask();
+    assert.equal(retry.status, 201, JSON.stringify(retry.body));
+    assert.deepEqual(await requests(), [{ id: pending.id, status: "approved" }]);
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("automatic Diver: the backfill grants only eligible pending requests and can safely run twice", async (t) => {
+  if (!dbReachable) return t.skip("DB not reachable");
+  if (!serverReady) return t.skip("server didn't boot — see warning above");
+  const st = await setupFixture({ withEvent: false });
+  const db = await pool.connect();
+  try {
+    // The migration scans every organisation. Roll it back so a local run
+    // leaves any unrelated pending requests in the test database untouched.
+    await db.query("BEGIN");
+    const seed = async (tag, status = "pending", role = "diver") => {
+      const { rows: [user] } = await db.query(
+        `INSERT INTO users (username, full_name, org_id, email, email_verified_at, date_of_birth)
+         VALUES ($1, $1, $2, $3, now(), '1995-06-15') RETURNING id, claims_version`,
+        [`${tag}-${st.slug}`, st.orgId, `${tag}-${st.slug}@example.test`],
+      );
+      await db.query(
+        "INSERT INTO role_requests (user_id, org_id, requested_role, status) VALUES ($1, $2, $3, $4)",
+        [user.id, st.orgId, role, status],
+      );
+      return user;
+    };
+    const eligible = await seed("eligible");
+    const suspended = await seed("suspended");
+    const missing = await seed("missing");
+    const child = await seed("child");
+    const unverified = await seed("unverified");
+    const staff = await seed("staff");
+    const rejected = await seed("rejected", "rejected");
+    const judge = await seed("judge", "pending", "judge");
+    await db.query("UPDATE users SET suspended_at = now() WHERE id = $1", [suspended.id]);
+    await db.query("UPDATE users SET date_of_birth = NULL WHERE id = $1", [missing.id]);
+    await db.query("UPDATE users SET date_of_birth = current_date - interval '12 years' WHERE id = $1", [child.id]);
+    await db.query("UPDATE users SET email_verified_at = NULL WHERE id = $1", [unverified.id]);
+    await db.query("UPDATE users SET is_system_admin = true WHERE id = $1", [staff.id]);
+    const run = async () => (await db.query(
+      "SELECT * FROM grant_pending_divers(NULL) WHERE org_id = $1", [st.orgId],
+    )).rows.map((r) => r.user_id);
+    assert.deepEqual(await run(), [eligible.id]);
+    assert.deepEqual(await run(), []);
+    const { rows } = await db.query(
+      `SELECT rr.user_id, rr.status, u.claims_version,
+              EXISTS (SELECT 1 FROM user_org_roles r WHERE r.user_id = u.id AND r.role = 'diver') AS granted
+         FROM role_requests rr JOIN users u ON u.id = rr.user_id WHERE rr.org_id = $1`, [st.orgId],
+    );
+    for (const user of [eligible, suspended, missing, child, unverified, staff, rejected, judge]) {
+      const row = rows.find((r) => r.user_id === user.id);
+      assert.equal(row.granted, user === eligible);
+      assert.equal(row.status, user === eligible ? "approved" : user === rejected ? "rejected" : "pending");
+      assert.equal(row.claims_version, user.claims_version + Number(user === eligible));
+    }
+    assert.deepEqual((await db.query(
+      "SELECT user_id FROM role_audit_log WHERE org_id = $1 AND role = 'diver' AND action = 'granted'", [st.orgId],
+    )).rows, [{ user_id: eligible.id }]);
+  } finally {
+    await db.query("ROLLBACK");
+    db.release();
+    await teardownFixture(st);
   }
 });
 
