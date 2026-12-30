@@ -24,7 +24,7 @@ Confirm your email address first. As soon as you sign up we send a "confirm your
 
 Nothing arrived? Give it a few minutes and check your spam or junk folder. Then try to sign in anyway: the sign-in page tells you the address isn't confirmed yet and offers **Send a new verification link**.
 
-Roles don't hold up signing in. Everyone starts as a spectator, and the role you asked for (diver, judge, coach, referee) arrives once whoever reviews it approves it: your club admin, your federation, or DivingHQ. Until then you can sign in and look around.
+If you chose **Diver**, confirming your email gives you access automatically. You can sign in while other role requests are reviewed.
 
 ### "How old do I have to be to have an account?"
 
@@ -78,12 +78,14 @@ Your country's federation is on DivingHQ, and it approves new clubs before they 
 
 ### "Who approves my role request?"
 
-It depends on who runs your country on DivingHQ:
+**Diver** needs no approval. You can add it straight away from **My Profile → Request a role** once your email is verified and you have a valid date of birth. Children under 13 still need a confirmed [junior profile](/guide/junior-divers).
 
-- **No federation yet:** your club's admins, on **My club**, or the admins of your club's region. They can approve divers, judges and coaches; referee requests go to DivingHQ. Nobody can approve themselves for anything but diver, so a club admin's own judge or coach request goes to another admin, the region, or DivingHQ. If your club has no admin at all, DivingHQ reviews it.
+For other roles, the reviewer depends on who runs your country on DivingHQ.
+
+- **No federation yet:** your club's admins, on **My club**, or the admins of your club's region. They can approve judges and coaches. Referee requests go to DivingHQ. Nobody can approve themselves, so a club admin's own judge or coach request goes to another admin, the region, or DivingHQ. If your club has no admin at all, DivingHQ reviews it.
 - **Under a federation:** the federation's admins, in **User Manager**.
 
-Either way you can sign in while you wait. You're a spectator until it's approved.
+You keep your existing roles while you wait.
 
 ### "Our federation (or state body) wants to take over. How does that work?"
 

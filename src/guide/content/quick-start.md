@@ -12,8 +12,8 @@ Go to [Create an account](/register) and fill in your name, a username, your ema
 
 - **Country.** Pick your country. The page tells you whether anyone from it is already on DivingHQ.
 - **State or region.** Countries with states, provinces or home nations (Australia, Canada and the UK so far) ask which one you're in.
-- **Club.** If your club is already listed, pick it. You join it straight away, and the role you ask for is approved by its club admin (or your federation's admins, if your country has a federation on DivingHQ). If it isn't, choose **+ Create a new club** and give it a name and an optional short code (up to 8 letters, numbers or dashes, e.g. `SYD`). The short code is the chip shown next to your divers on the scoreboard.
-- **I want to register as.** Diver is the default. Pick what you'll actually do; everyone starts as a spectator and gets more once approved.
+- **Club.** If your club is already listed, pick it. Your club selection is separate from your role. If it isn't, choose **+ Create a new club** and give it a name and an optional short code (up to 8 letters, numbers or dashes, e.g. `SYD`). The short code is the chip shown next to your divers on the scoreboard.
+- **I want to register as.** **Diver** is the default. You get it automatically when you confirm your email. Choose **Spectator only** to watch, or request another role for review.
 - **Date of birth** and **gender.** Meets use them to decide which events you can be entered in (a women's event, Junior Group B, Masters), so a missing one blocks an entry later. You can change both under **Competition details** on your profile.
 - **I am 13 years old or older.** Tick it to confirm. Accounts are for people 13 and up; younger divers get a junior profile instead (see [Junior Divers](/guide/junior-divers)).
 
@@ -31,7 +31,7 @@ Copy your club's **invite link** from **My club** (`/club`, in the sidebar, or u
 
 Members can also get the DivingHQ app on their phone, from [Google Play](https://play.google.com/store/apps/details?id=app.divinghq.mobile) or the [App Store](https://apps.apple.com/app/id6820469893). It's the same account, so they can sign up from your link and then sign in to the app.
 
-Their requests land on My club too. Approve or reject each one there. A referee request is the exception: in a country with no federation on DivingHQ yet it goes to DivingHQ, because a referee can act at any club's meet in the country.
+Divers need no role approval. Where there’s no federation yet, review judge and coach requests on **My club**. DivingHQ reviews referee requests. Where there’s a federation, its admins review those roles.
 
 Members under 13 can't sign up themselves. Their parents add them from **Junior divers** and you confirm them on My club, or you add them yourself from the same page as the club's admin. Point parents at [Junior Divers](/guide/junior-divers), which walks them through it.
 

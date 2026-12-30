@@ -101,7 +101,7 @@ Runs one club. In a country whose federation isn't on DivingHQ yet, a club admin
 **Can:**
 - Create meets hosted by their club and run them end to end: events, entries, judging panels, the schedule and the Control Room, correcting scores included
 - Save event templates for the club. They're the club's own: its other admins see them, the region and the federation don't (see [Event templates](/guide/setting-up-a-meet#event-templates))
-- Where there's no federation yet, approve their members' requests to dive, judge or coach on **My club** (under a federation, its admins review them). Referee requests go to DivingHQ where the country has no federation yet, since a referee can act at any club's meet in the country. Nobody approves their own request for anything but diver: that goes to another admin, the region, or DivingHQ
+- Where there's no federation yet, approve their members' requests to judge or coach on **My club** (under a federation, its admins review them). Referee requests go to DivingHQ where the country has no federation yet, since a referee can act at any club's meet in the country. An admin's own request goes to another admin, the region, or DivingHQ
 - Add and remove co-admins, and say which region the club is in (while the country has no federation; under one, the federation does both)
 - Where there's no federation yet, approve a parent's request to pay on behalf of a child in the club (**Guardian link requests** on **My club**, while payments is switched on). Nobody decides a request they're part of
 - Add [junior divers](/guide/junior-divers) (under 13) for the club, look after every junior in it, and, where there's no federation yet, confirm the ones parents and coaches add (**Junior divers to confirm** on **My club**)
@@ -267,7 +267,7 @@ Friends, family, sponsors. Often anonymous — no account, no token. Frequently 
 
 In a country whose federation isn't on DivingHQ yet, the clubs run themselves. Whoever founds a club is its first **club admin**; a state, province or home nation can have **region admins** above its clubs (appointed by DivingHQ, or a state body whose claim on the region passed). Both run the meets their club or region hosts from Meet Manager and the Control Room. On **My club** and **My region** they:
 
-- Approve their members' role requests for **diver, judge and coach**. Referee requests go to DivingHQ instead: a referee can act at any club's meet in the country, so no single club hands that out. Nobody approves their own request for anything but diver.
+- Approve their members' role requests for **judge and coach**. Referee requests go to DivingHQ instead: a referee can act at any club's meet in the country, so no single club hands that out. Nobody approves their own request.
 - Approve **guardian link requests**, a parent asking to pay on behalf of a child in the club (while payments is switched on). The child's club admins are asked first, the region if the club has nobody live, then DivingHQ. Nobody decides one they're part of.
 - Approve **join requests**. People who pick your club when they sign up (or use your invite link) join it straight away, and their role requests come to you as usual. Anyone already on DivingHQ who wants to move in asks with **Change Club** on their profile, and the club's admins (or its region's) say yes or no. Nobody approves their own.
 - Add and remove **co-admins** from their own members. A club or region always keeps at least one live admin: deleted or suspended accounts don't count, and two admins removing each other at the same moment can't leave it with none. A region whose admins have all gone can be claimed again.
@@ -281,15 +281,15 @@ A user can hold more than one role at the same time, e.g. a person who's a `meet
 
 ## Asking for a role
 
-Everyone starts as a spectator. You can ask for a role when you sign up (diver, coach, judge, referee, or meet manager under a federation), and any time after that from your own profile: open **My Profile** and press **Request a role**. The dialog lists what you can still ask for, what you already hold, and how your earlier requests went.
+Choose **Diver** at sign-up and you get it automatically when you verify your email. You can also choose **Spectator only** and add Diver later. Open **My Profile → Request a role**, choose **Diver**, and press **Add role**. You keep your existing roles. You need a verified email and a valid date of birth. Children under 13 still need a confirmed [junior profile](/guide/junior-divers).
 
-Who says yes depends on where you are:
+Request other roles at sign-up or from the same dialog. Here’s who reviews each request.
 
-| Your country | Diver, judge, coach | Referee | Meet manager |
+| Your country | Judge or coach | Referee | Meet manager |
 |---|---|---|---|
 | Has a federation on DivingHQ | The org admins | The org admins | The org admins |
 | No federation yet (clubs run themselves) | Your club's admins, or its region's if the club has none | DivingHQ | Not requestable: clubs appoint a manager per meet |
 
-A referee can act at any club's meet in the country, which is why a club can't hand it out. Nobody approves their own request for anything but diver, so a club founder asking to coach goes to the region or to DivingHQ. If you're not in a club yet, DivingHQ reviews it; ask to join a club first (Change Club on your profile) if you'd rather your club decided.
+A referee can act at any club's meet in the country, which is why a club can't hand it out. Nobody approves their own request, so a club founder asking to coach goes to the region or to DivingHQ. If you're not in a club yet, DivingHQ reviews it; ask to join a club first (Change Club on your profile) if you'd rather your club decided.
 
 You get an email when it's decided. One open request per role at a time, and if a request is turned down you can ask again the next day.

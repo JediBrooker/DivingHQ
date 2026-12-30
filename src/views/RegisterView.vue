@@ -270,7 +270,7 @@ async function handleSubmit() {
     if (orgId.value) body.org_id = orgId.value
     else body.country_code = countryCode.value
     if (requestedRole.value) body.requested_role = requestedRole.value
-    if (note.value) body.note = note.value
+    if (requestedRole.value && requestedRole.value !== 'diver' && note.value) body.note = note.value
     if (clubChoice.value === 'new' && regionList.value.regions.length && !regionCode.value) {
       throw new Error(t('regions.required', { label: regionLabel.value }))
     }
@@ -469,20 +469,21 @@ async function handleSubmit() {
           {{ $t('auth.register.referee_note_unclaimed') }}
         </p>
         <!-- A founder is their club's only admin, and nobody approves their
-             own request for anything but diver (lib/role-requests.js), so
+             own request (lib/role-requests.js), so
              the default coach request goes up a level. -->
         <p v-else-if="founderAsksUp" class="hint-line" data-testid="founder-role-note">
           {{ $t('auth.register.founder_role_note') }}
         </p>
       </div>
-      <div class="field" v-if="requestedRole">
+      <div class="field" v-if="requestedRole && requestedRole !== 'diver'">
         <label class="label">{{ $t('auth.register.note_label') }}</label>
         <input class="input" type="text" v-model="note" :placeholder="$t('auth.register.note_placeholder')">
       </div>
       <!-- Where a note under the role already says who reviews it (referee,
            a founder's own coach or judge request), don't contradict it. -->
       <p class="note" data-testid="spectator-note">{{
-        !noFederation ? $t('auth.register.spectator_note')
+        requestedRole === 'diver' ? $t('auth.register.diver_auto')
+          : !noFederation ? $t('auth.register.spectator_note')
           : founderAsksUp || requestedRole === 'referee' ? $t('auth.register.spectator_note_see_above')
             : $t('auth.register.spectator_note_club') }}</p>
       <!-- After the country / club / role selects on purpose: the e2e

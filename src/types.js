@@ -219,7 +219,8 @@
  * @typedef {Object} MyRoleRequests
  * GET /api/role-requests/mine, for the "Request a role" dialog on your
  * own profile. POST /api/role-requests answers 201 with one `requests`
- * row, or 400 role_not_requestable / 409 already_held, already_pending,
+ * row (approved immediately for Diver, pending for reviewed roles),
+ * or 400 role_not_requestable / 409 already_held, already_pending,
  * recently_declined.
  *
  * @property {?('claimed'|'unclaimed')} claim_state  your org's

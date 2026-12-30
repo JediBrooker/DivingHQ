@@ -4,8 +4,8 @@
 // The routing rules (who reviews what, one pending per role, the day's
 // wait after a decline) are pinned in test/integration.test.js. This
 // covers the part only a browser can: the button is on your own
-// profile, the dialog offers what you don't already hold, sending it
-// lands a pending request and the history shows it.
+// profile, the dialog offers what you don't already hold, and the
+// session reflects automatic grants while reviewed roles stay pending.
 
 const { test, expect } = require("@playwright/test");
 const setup = require("./_setup");
@@ -29,6 +29,28 @@ test.beforeAll(async ({ request }) => {
 
 test.afterAll(async () => {
   if (world.orgId) await setup.deleteOrg(world.orgId);
+});
+
+test("a verified spectator adds Diver and gets Dive Sheets in the same session", async ({ page }) => {
+  const spectator = await setup.insertUser({ orgId: world.orgId, role: "spectator" });
+  await setup.pool.query("UPDATE users SET email = $2 WHERE id = $1", [
+    spectator.userId, `${spectator.username}@example.test`,
+  ]);
+  await signIn(page, spectator.username);
+  await page.goto("/profile");
+  await page.locator("[data-test-id=request-role-button]").click();
+
+  const dialog = page.locator("[data-test-id=request-role-dialog]");
+  const sheets = page.locator('a[href="/competitor"]');
+  await expect(sheets).toHaveCount(0);
+  await dialog.locator("#request-role-select").selectOption("diver");
+  await expect(dialog.locator("#request-role-note")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Add role" }).click();
+
+  await expect(dialog.getByText("Your roles: Diver")).toBeVisible();
+  await expect(dialog.getByText("Waiting")).toHaveCount(0);
+  await expect(dialog.locator('option[value="diver"]')).toHaveCount(0);
+  await expect(sheets.first()).toBeAttached();
 });
 
 test("a diver asks to judge from their own profile", async ({ page }) => {
@@ -66,6 +88,7 @@ test("founding a club on signup defaults the requested role to coach", async ({ 
   await page.locator("select").first().selectOption("ATG");
   const role = page.locator("select").filter({ has: page.locator('option[value="coach"]') });
   await expect(role).toHaveValue("diver");
+  await expect(page.getByTestId("spectator-note")).toContainText("automatically");
 
   const club = page.locator("select").filter({ has: page.locator('option[value="new"]') });
   await club.selectOption("new");

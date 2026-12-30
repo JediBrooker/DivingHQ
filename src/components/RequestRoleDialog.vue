@@ -36,8 +36,11 @@ function roleLabel(r) {
   return ROLE_KEYS.includes(r) ? t(`user_manager.role_${r}`) : r
 }
 
+// A legacy pending Diver request is retried here, never by a reviewer.
+const history = computed(() => info.value.requests.filter(r =>
+  r.requested_role !== 'diver' || r.status !== 'pending'))
 const pendingRoles = computed(() =>
-  new Set(info.value.requests.filter(r => r.status === 'pending').map(r => r.requested_role)))
+  new Set(history.value.filter(r => r.status === 'pending').map(r => r.requested_role)))
 const options = computed(() => info.value.requestable.filter(r =>
   !info.value.held.includes(r) && !pendingRoles.value.has(r)))
 const heldLabels = computed(() => info.value.held
@@ -64,11 +67,16 @@ async function send() {
   sending.value = true
   error.value = ''
   try {
-    await auth.apiFetch('/api/role-requests', {
+    const result = await auth.apiFetch('/api/role-requests', {
       method: 'POST',
-      body: JSON.stringify({ role: role.value, note: note.value.trim() || null }),
+      body: JSON.stringify({ role: role.value, note: role.value === 'diver' ? undefined : note.value.trim() || null }),
     })
-    showSuccess(t('request_role.sent'))
+    if (result.status === 'approved') {
+      await auth.fetchMe()
+      showSuccess(t('request_role.status_approved'))
+    } else {
+      showSuccess(t('request_role.sent'))
+    }
     note.value = ''
     role.value = ''
     await load()
@@ -93,10 +101,11 @@ onMounted(load)
       <div class="lb-body" data-test-id="request-role-dialog">
         <div v-if="loading" class="hint">…</div>
         <template v-else>
-          <p class="hint intro">
+          <p v-if="role === 'diver'" class="hint intro">{{ $t('auth.register.diver_auto') }}</p>
+          <p v-else class="hint intro">
             {{ unclaimed ? $t('request_role.intro_unclaimed') : $t('request_role.intro_claimed') }}
           </p>
-          <p v-if="unclaimed && !props.hasClub" class="hint">{{ $t('request_role.no_club_hint') }}</p>
+          <p v-if="role !== 'diver' && unclaimed && !props.hasClub" class="hint">{{ $t('request_role.no_club_hint') }}</p>
           <p v-if="heldLabels" class="hint">{{ $t('request_role.you_have', { roles: heldLabels }) }}</p>
 
           <template v-if="options.length">
@@ -108,7 +117,7 @@ onMounted(load)
               </select>
               <p v-if="unclaimed && role === 'referee'" class="hint">{{ $t('auth.register.referee_note_unclaimed') }}</p>
             </div>
-            <div class="field">
+            <div v-if="role !== 'diver'" class="field">
               <label class="label" for="request-role-note">{{ $t('request_role.note_label') }}</label>
               <input id="request-role-note" class="input" type="text" maxlength="500" v-model="note"
                      :placeholder="$t('auth.register.note_placeholder')">
@@ -118,10 +127,10 @@ onMounted(load)
 
           <div v-if="error" class="msg msg-error">{{ error }}</div>
 
-          <div v-if="info.requests.length" class="history">
+          <div v-if="history.length" class="history">
             <div class="section-label">{{ $t('request_role.your_requests') }}</div>
             <ul class="history-list">
-              <li v-for="rq in info.requests" :key="rq.id" class="history-row">
+              <li v-for="rq in history" :key="rq.id" class="history-row">
                 <span>{{ roleLabel(rq.requested_role) }}</span>
                 <span :class="['badge', rq.status === 'approved' ? 'badge-green' : rq.status === 'rejected' ? 'badge-red' : 'badge-amber']">
                   {{ statusLabel(rq.status) }}
@@ -134,7 +143,8 @@ onMounted(load)
             <button class="btn btn-ghost btn-sm" type="button" @click="emit('close')">{{ $t('profile.cancel') }}</button>
             <button v-if="options.length" class="btn btn-primary btn-sm" type="button"
                     :disabled="!role || sending" @click="send">
-              {{ sending ? $t('request_role.sending') : $t('request_role.submit') }}
+              {{ sending ? $t('request_role.sending')
+                : role === 'diver' ? $t('user_manager.bulk_add_role') : $t('request_role.submit') }}
             </button>
           </div>
         </template>
