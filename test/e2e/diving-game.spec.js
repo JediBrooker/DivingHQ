@@ -1189,6 +1189,16 @@ test.describe('Arcade', () => {
     await page.route('**/api/features', (r) => r.fulfill({ json: { diving_game: true } }))
   })
 
+  test('The arcade links directly to the DivingHQ app on a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/game')
+    const link = page.getByRole('link', { name: /Open DivingHQ app/i })
+    await expect(link).toBeInViewport({ ratio: 1 })
+    await expect(link).toHaveAttribute('href', '/')
+    await link.click()
+    await expect(page.getByTestId('hero-start-club')).toBeVisible()
+  })
+
   test('The title opens live boards and a valid list starts from the last preview', async ({ page }) => {
     await page.route('**/api/game/high-scores/**', (route) =>
       route.fulfill({ json: { scores: [{ id: 'one', initials: 'ACE', total: 39225 }] } }),

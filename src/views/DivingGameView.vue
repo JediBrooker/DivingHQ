@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Volume2, VolumeX } from '@lucide/vue'
+import { ArrowUpRight, Volume2, VolumeX } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { uiText } from '@/lib/copy.js'
 import { diveDescription } from '@/composables/useDiveLabel.js'
@@ -202,7 +202,10 @@ onUnmounted(() => {
             {{ meet.closedAt === null ? $msg('Resume') : $t('game.highScores') }}
           </button>
           <span v-else><i class="coin"></i>{{ $t('game.free') }}</span>
-          <RouterLink to="/">© <span>DivingHQ</span></RouterLink>
+          <RouterLink to="/" class="app-link">
+            <span>{{ $t('game.openApp') }}</span>
+            <ArrowUpRight aria-hidden="true" :stroke-width="3" />
+          </RouterLink>
         </div>
       </template>
       <section v-else-if="page === 'scores' || page === 'results'" class="panel board">
