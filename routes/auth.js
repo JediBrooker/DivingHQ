@@ -1071,6 +1071,7 @@ module.exports = function createAuthRouter({
         // check happens now. A waiting one gets checked when it's approved.
         let newClubCode;
         try {
+          await clubApprovals.checkDirectoryClub(client, orgId, cleanClubName, regionId || askRegionId);
           newClubCode = clubApprovals.normaliseClubCode(new_club_short_code);
           if (clubStatus === "active") await clubApprovals.assertCodeFree(client, orgId, newClubCode);
         } catch (err) {

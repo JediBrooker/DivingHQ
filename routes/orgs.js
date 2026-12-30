@@ -619,6 +619,7 @@ module.exports = function createOrgsRouter({
     try {
       const code = clubApprovals.normaliseClubCode(short_code);
       await client.query("BEGIN");
+      await clubApprovals.checkDirectoryClub(client, req.params.id, name.trim());
       await clubApprovals.assertCodeFree(client, req.params.id, code);
       const r = await client.query(
         `INSERT INTO clubs (org_id, name, short_code)

@@ -131,3 +131,33 @@ test("reporting a club and claiming it need two separate decisions", async ({ pa
     await setup.deleteOrg(home.orgId);
   }
 });
+
+test("a suggested spelling match waits for the diver to confirm the existing club", async ({ page, request }) => {
+  const home = await setup.createOrgAndAdmin(request);
+  const box = page.getByTestId("directory");
+  const panel = page.getByTestId("membership");
+  try {
+    await setup.bypassRoleTour(page);
+    const diver = await setup.insertUser({ orgId: home.orgId, role: "diver" });
+    const club = await setup.insertClub({ orgId: home.orgId, name: "Springboard Divers" });
+    await signIn(page, diver.username);
+    await box.locator("summary").click();
+    await box.getByRole("button", { name: "Missing club" }).click();
+    await box.getByLabel("Club name").fill("Spring Board Divers");
+    await box.getByRole("checkbox").check();
+    await box.getByRole("button", { name: "Submit request" }).click();
+    await expect(box).toContainText("Pending");
+    await signIn(page, home.username);
+    await box.getByRole("button", { name: /Destination club/ }).click();
+    await box.getByLabel("Destination club").selectOption(club.clubId);
+    await box.getByRole("button", { name: "Approve" }).click();
+    await expect(box).not.toContainText("Spring Board Divers");
+    await signIn(page, diver.username);
+    const current = panel.locator('[data-test-id="my-club-current"]');
+    await expect(current).toHaveText("No club set");
+    await panel.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(current).toHaveText("Springboard Divers");
+  } finally {
+    await setup.deleteOrg(home.orgId);
+  }
+});

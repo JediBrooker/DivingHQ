@@ -259,11 +259,24 @@ async function approve(client, req, r, u, { bumpClaimsVersion }) {
       clubReviewers = await reviewers(client, { orgId: r.to_org_id, clubId: r.to_club_id, memberId: u.id });
     }
   }
-  await client.query(
-    `UPDATE directory_requests SET status='cancelled', decided_at=now(), decided_by=$1
-      WHERE user_id=$1 AND kind='club_claim' AND status='pending' AND club_id IS DISTINCT FROM $2::uuid`,
+  const cancelled = await client.query(
+    `UPDATE directory_requests SET status='cancelled', decided_at=now(), decided_by=NULL
+      WHERE user_id=$1 AND kind='club_claim' AND status='pending' AND club_id IS DISTINCT FROM $2::uuid
+      RETURNING id, org_id, club_id, name`,
     [u.id, clubReviewers.length ? null : r.to_club_id],
   );
+  for (const claim of cancelled.rows) {
+    await recordAudit(client, {
+      ...auditFromReq(req), org_id: claim.org_id, entity_type: "directory_request", entity_id: claim.id,
+      action: "directory.club_claim.cancelled",
+      metadata: { automatic: true, user_id: u.id, club_id: claim.club_id, membership_change: r.id },
+    });
+    await notify(client, [u.id], {
+      title: noticeText('Your claim on {0} was withdrawn', claim.name),
+      body: noticeText('The change has been applied to your profile.'),
+      action_url: "/profile", data: { request_id: claim.id, membership_change: r.id },
+    });
+  }
   // Close the federation request before opening a separate club request.
   // idx_ccr_one_open only permits one pending decision per person.
   const { rows: [done] } = await client.query(
@@ -309,6 +322,9 @@ async function startMove(client, req, { user_id, to_org_id, to_club_id, note }, 
   const clubId = to_club_id ? to_club_id.toLowerCase() : null;
   const moving = orgId !== u.org_id;
   const self = u.id === req.user.id;
+  // A directory reviewer may identify a differently named existing club.
+  // The member has not consented to that specific destination yet.
+  const confirmed = self && !deps.renewConsent;
   if (!self && (!moving || !isOrgAdminOf(req.user, u.org_id)))
     throw refusal(403, { error: serviceText('Not allowed to request a change for this diver') });
   if (!moving && clubId === u.club_id)
@@ -327,12 +343,13 @@ async function startMove(client, req, { user_id, to_org_id, to_club_id, note }, 
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $9 THEN now() END,CASE WHEN $10 THEN now() END)
      ON CONFLICT (user_id) WHERE status = 'pending' DO NOTHING RETURNING *`,
     [u.id, moving ? "org_transfer" : "club_change", u.org_id, u.club_id, orgId,
-      clubId, req.user.id, note || null, self, !ids.length],
+      clubId, req.user.id, note || null, confirmed, !ids.length],
   );
   if (!r) throw refusal(409, { error: serviceText('This diver already has an open request') });
-  if (!self) {
+  if (!confirmed) {
     await notify(client, [u.id], {
-      category: "club_join_request", title: noticeText('Confirm your federation transfer'),
+      category: "club_join_request", title: moving ? noticeText('Confirm your federation transfer')
+        : noticeText('Review the request on My Profile.'),
       body: noticeText('Review the membership request on your profile.'),
       action_url: "/profile", data: { request_id: r.id, kind: r.kind },
     });
@@ -395,7 +412,7 @@ async function review(client, req, r, deps) {
 }
 
 async function confirm(client, req, r, deps) {
-  if (r.user_id !== req.user.id || r.kind !== "org_transfer")
+  if (r.user_id !== req.user.id || (r.kind === "club_change" && (!r.to_club_id || r.initial_registration)))
     throw refusal(403, { error: serviceText('Only the diver can confirm their own transfer') });
   if (r.diver_confirmed_at) throw refusal(409, { error: serviceText('This request has already been confirmed.') });
   const u = await member(client, r.user_id, r.from_org_id);
@@ -410,7 +427,8 @@ async function confirm(client, req, r, deps) {
      WHERE id=$1 RETURNING *`, [r.id],
   );
   if (!confirmed.target_approved_at) {
-    const ids = await liveOrgAdminIds(client, r.to_org_id);
+    const ids = r.kind === "club_change" ? await liveAdminIds(client, "club", r.to_club_id)
+      : await liveOrgAdminIds(client, r.to_org_id);
     if (ids.length) {
       await notifyReviewers(client, confirmed, ids);
       return { status: "pending", finalised: false };

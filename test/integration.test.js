@@ -14857,6 +14857,50 @@ test("directory: duplicate clubs respect pending activation, cancellation, and t
     assert.equal(await approvalKit.isAdmin(active.id, applicant.id), false);
     assert.equal((await membershipKit.apply(token, { to_club_id: null })).status, 201);
     assert.equal((await directory.list(token)).mine.find(r => r.id === claim.body.id).status, "cancelled");
+    const audit = await pool.query(
+      "SELECT metadata FROM audit_log WHERE entity_id=$1 AND action='directory.club_claim.cancelled'", [claim.body.id],
+    );
+    assert.equal(audit.rows[0].metadata.automatic, true);
+    const notice = await pool.query(
+      "SELECT 1 FROM notifications WHERE user_id=$1 AND data->>'request_id'=$2 AND data ? 'membership_change'",
+      [applicant.id, claim.body.id],
+    );
+    assert.equal(notice.rowCount, 1);
+  } finally {
+    await teardownFixture(home);
+    await teardownFixture(away);
+  }
+});
+
+test("directory: matching an existing club by another name requires fresh consent, then club review", async t => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const home = await setupFixture({ withEvent: false });
+  const away = await setupFixture({ withEvent: false });
+  try {
+    const applicant = await membershipKit.signup(t, home.orgId, "diver");
+    const token = await applicant.verify();
+    const match = await recordKit.club(home.orgId, "High Water Diving", "HWD");
+    const other = await recordKit.club(away.orgId, "Elsewhere", "AWY");
+    const admin = await sweepKit.member(home.orgId, "spectator");
+    await manualClub(match, admin.id);
+    const report = await directory.submit(token, { kind: "club", name: "Highwater", org_id: home.orgId, consent: true });
+    const resolve = match_id => fetchJson("POST", `/api/directory-requests/${report.body.id}/decision`, {
+      token: home.adminToken, body: { decision: "approve", match_id },
+    });
+    assert.equal((await resolve(other)).status, 409);
+    assert.equal((await resolve(match)).status, 200);
+    const pending = await membershipKit.open(applicant.id);
+    assert.equal(pending.diver_confirmed_at, null);
+    assert.equal(pending.to_club_id, match);
+    assert.deepEqual(await membershipKit.tasks(pending.id), [applicant.id]);
+    assert.equal((await membershipKit.review(admin.token, pending.id)).status, 409);
+    assert.equal((await fetchJson("POST", `/api/club-change-requests/${pending.id}/confirm`, { token })).status, 200);
+    assert.equal((await membershipKit.affiliation(applicant.id)).club_id, null);
+    assert.equal((await membershipKit.review(admin.token, pending.id)).status, 200);
+    assert.equal((await membershipKit.affiliation(applicant.id)).club_id, match);
+    assert.equal((await fetchJson("POST", `/api/orgs/${home.orgId}/clubs`, {
+      token: home.adminToken, body: { name: "High Water Diving" },
+    })).status, 409);
   } finally {
     await teardownFixture(home);
     await teardownFixture(away);

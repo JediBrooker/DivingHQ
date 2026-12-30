@@ -21,7 +21,7 @@ const rows = ref([])
 const mine = computed(() => rows.value.filter(r => r.user_id === auth.user?.id))
 const pending = computed(() => mine.value.find(r => r.status === 'pending'))
 const declined = computed(() => mine.value[0]?.status === 'rejected' && mine.value[0].reviewed_by !== auth.user?.id)
-const needsConsent = computed(() => pending.value?.kind === 'org_transfer' && !pending.value.diver_confirmed_at)
+const needsConsent = computed(() => pending.value && !pending.value.diver_confirmed_at)
 const busy = ref(false)
 const loading = ref(true)
 const loadError = ref('')
@@ -147,13 +147,14 @@ onMounted(load)
     <LoadError v-if="loadError" :message="loadError" @retry="load" />
     <template v-else-if="pending">
       <strong>{{ $msg('Pending') }} · {{ destination(pending) }}</strong>
-      <p v-if="needsConsent">{{ warning }}</p>
+      <p v-if="needsConsent">{{ pending.kind === 'org_transfer' && !independent ? warning
+        : $msg('A request may be accepted immediately. Your membership stays the same while you wait. The federation and club decide separately.') }}</p>
       <p v-else-if="pending.kind === 'org_transfer'">
         {{ $msg('Waiting for the receiving federation. It decides first, then any club request goes to the club.') }}
       </p>
       <p v-else>{{ $msg('Waiting for the new club. Your membership stays as it is until the club accepts.') }}</p>
       <div class="line">
-        <button v-if="needsConsent" class="btn btn-primary btn-sm" :disabled="busy" @click="act('confirm')">{{ $msg('Confirm transfer') }}</button>
+        <button v-if="needsConsent" class="btn btn-primary btn-sm" :disabled="busy" @click="act('confirm')">{{ pending.kind === 'org_transfer' ? $msg('Confirm transfer') : $msg('Confirm') }}</button>
         <button class="btn btn-ghost btn-sm" :disabled="busy" @click="act('cancel')">{{ $msg('Cancel request') }}</button>
       </div>
     </template>

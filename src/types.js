@@ -1333,6 +1333,9 @@ export {}
 
 /**
  * @typedef {Object} DirectoryRequest
+ * @property {string|null} org_id
+ * @property {string|null} region_id
+ * @property {string|null} club_name
  * @property {string} id
  * @property {'club'|'federation'|'club_claim'} kind
  * @property {string} name

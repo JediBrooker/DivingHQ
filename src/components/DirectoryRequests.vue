@@ -22,6 +22,8 @@ const organisations = ref([])
 const regions = ref([])
 const note = ref('')
 const consent = ref(false)
+const matches = ref({})
+const choices = ref({})
 const busy = ref(false)
 const error = ref('')
 const loadError = ref('')
@@ -78,12 +80,26 @@ async function open(type) {
   }
 }
 
+async function showClubs(request) {
+  if (choices.value[request.id]) return
+  busy.value = true
+  try {
+    const clubs = await auth.apiFetch(`/api/orgs/${request.org_id}/clubs`)
+    choices.value[request.id] = clubs.filter(c => c.region_id === request.region_id)
+    matches.value[request.id] = ''
+  } catch (err) {
+    error.value = err.message
+  } finally {
+    busy.value = false
+  }
+}
+
 async function send(decision, id) {
   if (busy.value) return
   error.value = ''
   busy.value = true
   try {
-    const body = id ? { decision } : kind.value === 'club_claim'
+    const body = id ? { decision, match_id: decision === 'approve' ? matches.value[id] || null : null } : kind.value === 'club_claim'
       ? { kind: kind.value, club_id: inbox.value.claimable.id, note: note.value }
       : { kind: kind.value, name: name.value, note: note.value, consent: consent.value,
         ...(kind.value === 'club' ? { org_id: org.value, region_id: region.value || null } : { country_code: country.value }) }
@@ -168,6 +184,7 @@ onMounted(load)
       <article v-for="r in inbox[group]" :key="r.id">
         <strong>{{ title(r.kind) }} · {{ r.name }}</strong>
         <p>{{ [r.region_name, r.org_name, r.country_code].filter(Boolean).join(' · ') }}</p>
+        <p v-if="r.club_name && r.club_name !== r.name">{{ $msg('Destination club') }} · {{ r.club_name }}</p>
         <p v-if="group === 'review'">{{ r.full_name }}</p>
         <p v-if="r.note">{{ r.note }}</p>
         <span v-if="r.status === 'pending'">{{ $msg('Pending') }}</span>
@@ -177,8 +194,19 @@ onMounted(load)
         <span v-else-if="r.status === 'revoked'">{{ $t('claims.status_revoked') }}</span>
         <div v-if="group === 'review'" class="buttons">
           <template v-if="r.status === 'pending'">
+            <template v-if="r.kind === 'club'">
+              <button v-if="!choices[r.id]" class="btn btn-ghost btn-sm" :disabled="busy" @click="showClubs(r)">
+                {{ $msg('Destination club') }} · {{ $msg('Review') }}
+              </button>
+              <label v-else>{{ $msg('Destination club') }}
+                <select class="select" v-model="matches[r.id]" :disabled="busy">
+                  <option value="">{{ $msg('Create a new club') }} · {{ r.name }}</option>
+                  <option v-for="c in choices[r.id]" :key="c.id" :value="c.id">{{ c.name }} {{ c.short_code }}</option>
+                </select>
+              </label>
+            </template>
             <strong v-if="r.kind === 'club_claim'">{{ $msg('Check the request before granting club administration.') }}</strong>
-            <button class="btn btn-primary btn-sm" :disabled="busy" @click="send('approve', r.id)">{{ $t('claims.approve') }}</button>
+            <button class="btn btn-primary btn-sm" :disabled="busy" @click="send('approve', r.id)">{{ $t('claims.approve') }}<template v-if="r.kind === 'club' && !matches[r.id]"> · {{ r.name }}</template></button>
             <button class="btn btn-ghost btn-sm" :disabled="busy" @click="send('reject', r.id)">{{ $t('claims.reject') }}</button>
           </template>
           <button v-else class="btn btn-ghost btn-sm" :disabled="busy" @click="send('revoke', r.id)">{{ $t('claims.revoke') }}</button>

@@ -35,7 +35,7 @@ async function claimTarget(db, user, id) {
   return club;
 }
 
-async function clubTarget(db, orgId, regionId, name, create) {
+async function clubTarget(db, orgId, regionId, name, create, matchId) {
   // Serialise approvals for the same organisation, including when two
   // members independently report the same missing club.
   const { rows: [org] } = await db.query(
@@ -45,6 +45,15 @@ async function clubTarget(db, orgId, regionId, name, create) {
   if (!org) refuse(400);
   const regions = await db.query("SELECT id FROM regions WHERE org_id=$1 FOR SHARE", [orgId]);
   if ((regionId || regions.rowCount) && !regions.rows.some(r => r.id === regionId)) refuse(400);
+  if (matchId != null) {
+    if (!isUuid(matchId)) refuse(400);
+    const { rows: [existing] } = await db.query(
+      `SELECT id FROM clubs WHERE id=$1 AND org_id=$2 AND region_id IS NOT DISTINCT FROM $3::uuid
+         AND status='active' FOR SHARE`, [matchId, orgId, regionId],
+    );
+    if (!existing) refuse(409);
+    return existing;
+  }
   const match = await db.query(
     `SELECT id, region_id, status FROM clubs WHERE org_id=$1 AND lower(trim(name))=lower($2) FOR SHARE`,
     [orgId, name],
@@ -160,7 +169,7 @@ async function decide(db, req, deps) {
       r.seat_id = seat.rows[0].id;
       await deps.bumpClaimsVersion(db, r.user_id);
     } else if (r.kind === "club") {
-      r.club_id = (await clubTarget(db, r.org_id, r.region_id, r.name, true)).id;
+      r.club_id = (await clubTarget(db, r.org_id, r.region_id, r.name, true, req.body.match_id)).id;
     } else {
       const org = await resolveCountryOrg(db, countryByCode(r.country_code));
       if (!org.id) refuse(409);
@@ -179,7 +188,8 @@ async function decide(db, req, deps) {
   if (applicant && !claim) {
     // The reviewer approves the directory record only. Apply the original
     // member's consent without the reviewer's administrative privileges.
-    await startMove(db, { user: applicant }, { to_org_id: r.org_id, to_club_id: r.club_id }, deps);
+    await startMove(db, { user: applicant }, { to_org_id: r.org_id, to_club_id: r.club_id },
+      { ...deps, renewConsent: r.kind === "club" && !!req.body.match_id });
   }
   await log(db, req, saved);
   if (decision !== "cancel") await notify(db, [r.user_id], saved, decision === "approve"
@@ -196,7 +206,7 @@ module.exports = function directoryRouter(deps) {
   router.get(path, verifyToken, requireTotpForPrivilegedRoles, async (req, res) => {
     const id = req.user.id;
     const { rows } = await pool.query(
-      `SELECT r.id,r.kind,r.name,r.country_code,r.status,r.note,r.user_id,u.full_name,o.name AS org_name,
+      `SELECT r.id,r.kind,r.name,r.country_code,r.org_id,r.region_id,c.name AS club_name,r.status,r.note,r.user_id,u.full_name,o.name AS org_name,
               rg.name AS region_name, r.created_at
          FROM directory_requests r JOIN users u ON u.id=r.user_id
          LEFT JOIN organisations o ON o.id=r.org_id LEFT JOIN clubs c ON c.id=r.club_id
