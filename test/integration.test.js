@@ -14727,3 +14727,138 @@ test("13+ direct use: DOB edits revoke sessions and retain junior competition re
     await teardownFixture(st);
   }
 });
+
+// Directory approvals never double as a grant of club administration.
+const directory = {
+  submit: (token, body) => fetchJson("POST", "/api/directory-requests", { token, body }),
+  list: async token => (await fetchJson("GET", "/api/directory-requests", { token })).body,
+  decide: (token, id, decision = "approve") => fetchJson("POST", `/api/directory-requests/${id}/decision`, { token, body: { decision } }),
+};
+
+test("directory: the nearest independent reviewer adds a club, then separately decides its claim", async t => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  const outsider = await setupFixture({ withEvent: false });
+  try {
+    const member = await membershipKit.signup(t, st.orgId, "diver");
+    const token = await member.verify();
+    const sys = await claimKit.login("admin", "admin");
+    const region = (await pool.query(
+      "INSERT INTO regions (org_id, name, short_code) VALUES ($1,'North','N') RETURNING id", [st.orgId],
+    )).rows[0].id;
+    const reviewer = await sweepKit.member(st.orgId, "spectator");
+    await pool.query("INSERT INTO region_admins (user_id,org_id,region_id) VALUES ($1,$2,$3)", [reviewer.id, st.orgId, region]);
+    const club = { kind: "club", name: "New Divers", org_id: st.orgId, region_id: region, consent: true };
+    assert.equal((await directory.submit(token, { ...club, org_id: outsider.orgId })).status, 400);
+    const made = await directory.submit(token, club);
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    assert.equal((await directory.submit(token, club)).status, 409);
+    const id = made.body.id;
+    const sees = async key => (await directory.list(key)).review.some(r => r.id === id);
+    assert.equal(await sees(reviewer.token), true);
+    for (const key of [st.adminToken, sys.token, outsider.adminToken, token]) {
+      assert.equal(await sees(key), false);
+      assert.equal((await directory.decide(key, id)).status, 403);
+    }
+    const approved = await directory.decide(reviewer.token, id);
+    assert.equal(approved.status, 200, JSON.stringify(approved.body));
+    const { club_id } = await membershipKit.affiliation(member.id);
+    assert.ok(club_id);
+    assert.equal((await approvalKit.club(club_id)).region_id, region);
+    assert.equal(await approvalKit.isAdmin(club_id, member.id), false);
+    assert.equal((await directory.decide(reviewer.token, id)).status, 409);
+    const claim = { kind: "club_claim", club_id, note: "I am the elected secretary" };
+    assert.equal((await directory.submit(outsider.adminToken, claim)).status, 403);
+    assert.equal((await directory.submit(token, { ...claim, note: "" })).status, 400);
+    const filed = await directory.submit(token, claim);
+    assert.equal(filed.status, 201);
+    assert.equal((await directory.submit(token, claim)).status, 409);
+    assert.equal((await directory.decide(token, filed.body.id)).status, 403);
+    await pool.query("UPDATE users SET suspended_at=now() WHERE id=$1", [reviewer.id]);
+    assert.ok((await directory.list(st.adminToken)).review.some(r => r.id === filed.body.id));
+    const decisions = await Promise.all([1,2].map(() => directory.decide(st.adminToken, filed.body.id)));
+    assert.deepEqual(decisions.map(r => r.status).sort(), [200,409]);
+    assert.equal(await approvalKit.isAdmin(club_id, member.id), true);
+    assert.equal((await directory.submit(token, claim)).status, 409);
+    assert.equal((await directory.decide(st.adminToken, filed.body.id, "revoke")).status, 200);
+    assert.equal(await approvalKit.isAdmin(club_id, member.id), false);
+    assert.equal((await directory.list(token)).mine.find(r => r.id === filed.body.id).status, "revoked");
+  } finally {
+    await teardownFixture(st);
+    await teardownFixture(outsider);
+  }
+});
+
+test("directory: a missing federation needs consent and creates a single unclaimed country", async t => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  const code = "SHN";
+  const found = async () => (await pool.query("SELECT id,claim_state FROM organisations WHERE country_code=$1", [code])).rows;
+  if ((await found()).length) { await teardownFixture(st); return t.skip("Test country already used"); }
+  try {
+    const member = await membershipKit.signup(t, st.orgId, "diver");
+    const token = await member.verify();
+    const sys = await claimKit.login("admin", "admin");
+    const form = { kind: "federation", name: "Saint Helena Diving", country_code: code };
+    assert.equal((await directory.submit(token, form)).status, 400);
+    const request = await directory.submit(token, { ...form, consent: true });
+    assert.equal(request.status, 201, JSON.stringify(request.body));
+    assert.equal((await directory.decide(st.adminToken, request.body.id)).status, 403);
+    assert.equal((await directory.decide(sys.token, request.body.id)).status, 200);
+    const rows = await found();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].claim_state, "unclaimed");
+    assert.equal((await membershipKit.affiliation(member.id)).org_id, rows[0].id);
+    const me = (await fetchJson("GET", "/api/auth/me", { token })).body.user;
+    assert.deepEqual(me.org_roles.sort(), ["diver","spectator"]);
+  } finally {
+    await teardownFixture(st);
+    for (const row of await found()) await teardownFixture({ orgId: row.id });
+  }
+});
+
+test("directory: duplicate clubs respect pending activation, cancellation, and the receiving federation's policy", async t => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const home = await setupFixture({ withEvent: false });
+  const away = await setupFixture({ withEvent: false });
+  try {
+    const applicant = await membershipKit.signup(t, home.orgId, "diver");
+    const token = await applicant.verify();
+    const form = { kind: "club", name: "High Water", org_id: away.orgId, consent: true };
+    const first = await directory.submit(token, form);
+    assert.equal(first.status, 201);
+    assert.deepEqual(await membershipKit.tasks(first.body.id), [away.adminId]);
+    assert.equal((await membershipKit.apply(token, { to_org_id: away.orgId })).status, 409);
+    assert.equal((await directory.decide(away.adminToken, first.body.id, "cancel")).status, 403);
+    assert.equal((await directory.decide(token, first.body.id, "cancel")).status, 200);
+    assert.equal((await directory.decide(away.adminToken, first.body.id)).status, 409);
+    const second = await directory.submit(token, form);
+    const { rows: [club] } = await pool.query(
+      "INSERT INTO clubs (org_id,name,status) VALUES ($1,'HIGH water','pending') RETURNING id", [away.orgId],
+    );
+    assert.equal((await directory.decide(away.adminToken, second.body.id)).status, 409);
+    assert.equal((await approvalKit.club(club.id)).status, "pending");
+    assert.equal((await directory.decide(away.adminToken, second.body.id, "reject")).status, 200);
+    await pool.query("DELETE FROM clubs WHERE id=$1", [club.id]);
+    await pool.query("UPDATE organisations SET auto_approve_transfers=false WHERE id=$1", [away.orgId]);
+    const third = await directory.submit(token, form);
+    const { rows: [active] } = await pool.query(
+      "INSERT INTO clubs (org_id,name) VALUES ($1,'High WATER') RETURNING id", [away.orgId],
+    );
+    assert.equal((await directory.decide(away.adminToken, third.body.id)).status, 200);
+    const pending = await membershipKit.open(applicant.id);
+    assert.equal(pending.to_club_id, active.id);
+    assert.equal((await membershipKit.affiliation(applicant.id)).org_id, home.orgId);
+    assert.equal((await membershipKit.review(away.adminToken, pending.id)).status, 200);
+    assert.deepEqual(await membershipKit.affiliation(applicant.id), { org_id: away.orgId, club_id: active.id });
+    const claim = await directory.submit(token, { kind: "club_claim", club_id: active.id, note: "Secretary" });
+    await pool.query("INSERT INTO club_admins (org_id, club_id, user_id) VALUES ($1,$2,$3)", [away.orgId, active.id, away.adminId]);
+    assert.equal((await directory.decide(away.adminToken, claim.body.id)).status, 409);
+    assert.equal(await approvalKit.isAdmin(active.id, applicant.id), false);
+    assert.equal((await membershipKit.apply(token, { to_club_id: null })).status, 201);
+    assert.equal((await directory.list(token)).mine.find(r => r.id === claim.body.id).status, "cancelled");
+  } finally {
+    await teardownFixture(home);
+    await teardownFixture(away);
+  }
+});

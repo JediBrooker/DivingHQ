@@ -94,3 +94,40 @@ test("an independent diver saves a personal list and can apply to a federation w
     await setup.deleteOrg(next.orgId);
   }
 });
+
+test("reporting a club and claiming it need two separate decisions", async ({ page, request }) => {
+  await setup.bypassRoleTour(page);
+  const home = await setup.createOrgAndAdmin(request);
+  const box = page.getByTestId("directory");
+  try {
+    const diver = await setup.insertUser({ orgId: home.orgId, role: "diver" });
+    await signIn(page, diver.username);
+    await box.locator("summary").click();
+    await box.getByRole("button", { name: "Missing club" }).click();
+    await box.getByLabel("Club name").fill("High Water");
+    const submit = box.getByRole("button", { name: "Submit request" });
+    await expect(submit).toBeDisabled();
+    await box.getByRole("checkbox").check();
+    await submit.click();
+    await expect(box).toContainText("Pending");
+    await signIn(page, home.username);
+    await expect(box).toContainText("High Water");
+    const approve = box.getByRole("button", { name: "Approve" });
+    await approve.click();
+    await expect(box).not.toContainText("High Water");
+    await signIn(page, diver.username);
+    await box.getByRole("button", { name: /Claim this club/ }).click();
+    await box.getByLabel(/Explain your role/).fill("Club secretary");
+    await submit.click();
+    await expect(box).toContainText("Pending");
+    await signIn(page, home.username);
+    await expect(box).toContainText("Club secretary");
+    await approve.click();
+    await box.getByRole("button", { name: "Revoke" }).click();
+    await expect(box).not.toContainText("Club secretary");
+    await signIn(page, diver.username);
+    await expect(box).toContainText("Revoked");
+  } finally {
+    await setup.deleteOrg(home.orgId);
+  }
+});

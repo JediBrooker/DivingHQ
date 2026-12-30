@@ -619,6 +619,9 @@ async function collect(db, org) {
      SELECT 'events from another org in the rehearsal meet', count(*)::int FROM events
       WHERE meet_id = ANY($4::uuid[]) AND org_id <> $1
      UNION ALL
+     SELECT 'directory applications by someone else', count(*)::int FROM directory_requests
+      WHERE (org_id=$1 OR from_org_id=$1) AND NOT user_id=ANY($2::uuid[])
+     UNION ALL
      SELECT 'open claims on the org by someone else', count(*)::int FROM claims
       WHERE (org_id = $1 OR target_id = $1) AND status IN ('open', 'escalated')
         AND NOT claimant_id = ANY($2::uuid[])`,
@@ -726,6 +729,7 @@ const CLEANUP_STEPS = [
   ["event_managers", "DELETE FROM event_managers WHERE event_id = ANY(@events) OR user_id = ANY(@users)"],
   ["events", "DELETE FROM events WHERE id = ANY(@events)"],
   ["meets", "DELETE FROM meets WHERE id = ANY(@meets)"],
+  ["directory_requests", "DELETE FROM directory_requests WHERE user_id = ANY(@users)"],
   ["club_admins", "DELETE FROM club_admins WHERE org_id = @org OR user_id = ANY(@users)"],
   // Junior profiles cascade off users anyway; listed so the counts say so.
   // A junior added in the rehearsal org is somebody collect() didn't seed,

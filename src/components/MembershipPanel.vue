@@ -8,6 +8,7 @@ import { uiText } from '@/lib/copy'
 import { showSuccess } from '@/composables/useNotify'
 import LoadError from './LoadError.vue'
 import JoinRequestQueue from './JoinRequestQueue.vue'
+import DirectoryRequests from './DirectoryRequests.vue'
 import MembershipSettings from './MembershipSettings.vue'
 
 defineProps({ profile: Boolean })
@@ -25,6 +26,7 @@ const busy = ref(false)
 const loading = ref(true)
 const loadError = ref('')
 const error = ref('')
+const waiting = ref(false)
 const editing = ref(false)
 const organisations = ref([])
 const clubs = ref([])
@@ -133,7 +135,7 @@ onMounted(load)
           <template v-if="auth.memberClub?.status === 'pending'">{{ $msg('· awaiting approval') }}</template>
         </span>
       </div>
-      <button v-if="!loading && !loadError && !pending && !editing && !auth.user?.is_system_admin"
+      <button v-if="!loading && !loadError && !waiting && !pending && !editing && !auth.user?.is_system_admin"
               class="btn btn-ghost btn-sm" :disabled="busy" @click="open">
         {{ independent ? $msg('Join a federation') : profile ? $msg('Change club or federation') : $msg('Request club change') }}
       </button>
@@ -191,6 +193,9 @@ onMounted(load)
     </form>
     <p v-else-if="declined">{{ $msg('Request declined') }} · {{ destination(mine[0]) }}</p>
     <p v-if="error" class="msg msg-error" role="alert">{{ error }}</p>
+    <DirectoryRequests v-if="profile" :key="auth.memberClub?.id || auth.user.org_id" :warning="warning"
+      :pending="!!pending || editing" @waiting="waiting = $event" />
+    <RouterLink v-else-if="editing" to="/profile">{{ $msg("Can't find your club or federation?") }}</RouterLink>
     <template v-if="profile && reviews">
       <JoinRequestQueue v-if="!loadError" :rows="rows" @decided="load" />
       <MembershipSettings />

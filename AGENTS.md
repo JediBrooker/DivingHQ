@@ -426,6 +426,14 @@ as a destination or treat it as a shared directory. Club applications
 follow federation acceptance. `routes/club-changes.js` owns consent,
 transfer cleanup, and outgoing notification. Only the destination reviews.
 
+### Missing destinations and club claims (migration 118)
+
+`routes/directory-requests.js` resolves independent reviewers through
+`directory_reviewers` in region, federation, and platform order. Creating
+a missing destination calls `startMove` as the applicant. Only a separate
+club claim can create a seat here. Revoke by the recorded seat ID so an
+administrator appointed later keeps their access.
+
 ### Schema migrations
 
 Every change goes in **two** places:

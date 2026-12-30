@@ -1330,3 +1330,24 @@ export {}
  * @property {Array<{id: string, initials?: string, nickname?: string, total: number}>} scores
  * @property {boolean} [posted] Whether the submission set a new personal best for this tag in any period.
  */
+
+/**
+ * @typedef {Object} DirectoryRequest
+ * @property {string} id
+ * @property {'club'|'federation'|'club_claim'} kind
+ * @property {string} name
+ * @property {string|null} country_code
+ * @property {string|null} region_name
+ * @property {string|null} org_name
+ * @property {string} user_id
+ * @property {string} full_name
+ * @property {string|null} note
+ * @property {string} created_at
+ * @property {'pending'|'approved'|'rejected'|'revoked'|'cancelled'} status
+ */
+/**
+ * @typedef {Object} DirectoryInbox
+ * @property {DirectoryRequest[]} mine
+ * @property {DirectoryRequest[]} review
+ * @property {{id: string, name: string}|null} claimable
+ */

@@ -259,6 +259,11 @@ async function approve(client, req, r, u, { bumpClaimsVersion }) {
       clubReviewers = await reviewers(client, { orgId: r.to_org_id, clubId: r.to_club_id, memberId: u.id });
     }
   }
+  await client.query(
+    `UPDATE directory_requests SET status='cancelled', decided_at=now(), decided_by=$1
+      WHERE user_id=$1 AND kind='club_claim' AND status='pending' AND club_id IS DISTINCT FROM $2::uuid`,
+    [u.id, clubReviewers.length ? null : r.to_club_id],
+  );
   // Close the federation request before opening a separate club request.
   // idx_ccr_one_open only permits one pending decision per person.
   const { rows: [done] } = await client.query(
@@ -309,6 +314,8 @@ async function startMove(client, req, { user_id, to_org_id, to_club_id, note }, 
   if (!moving && clubId === u.club_id)
     throw refusal(400, { error: serviceText('That is already the diver\'s club') });
 
+  if ((await client.query("SELECT 1 FROM directory_requests WHERE user_id=$1 AND status='pending' AND kind<>'club_claim'", [u.id])).rowCount)
+    throw refusal(409, { error: serviceText('This diver already has an open request') });
   await activeDestination(client, orgId, clubId);
   const ids = moving || clubId ? await reviewers(client, {
     orgId, clubId: moving ? null : clubId, initial: u.org_id === INDEPENDENT_ORG_ID, memberId: u.id,
@@ -485,4 +492,5 @@ module.exports = function createClubChangesRouter(deps) {
   return router;
 };
 
+module.exports.member = member;
 module.exports.startMove = startMove;

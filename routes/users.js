@@ -804,6 +804,7 @@ module.exports = function createUsersRouter({
           WHERE user_id = $1 AND status = 'pending'`,
         [req.user.id],
       );
+      await client.query("DELETE FROM directory_requests WHERE user_id=$1", [req.user.id]);
       // Guardian links (parent pays for a child) are a link to another
       // person as well. Revoked rather than deleted, the same way a club
       // transfer ends them (routes/club-changes.js), so payment history

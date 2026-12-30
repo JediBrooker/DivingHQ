@@ -2109,6 +2109,7 @@ module.exports = function createAuthRouter({
 
 // Exposed for unit testing the response-token content-negotiation
 // (same pattern as lib/idempotency.js's helper export).
+module.exports.resolveCountryOrg = resolveCountryOrg;
 module.exports.includeBodyToken = includeBodyToken;
 module.exports.resetAccountsFor = resetAccountsFor;
 module.exports.slugFromName = slugFromName;

@@ -1075,6 +1075,7 @@ app.use(require("./routes/users")({
 app.use(require("./routes/membership")({ pool, verifyToken, requireTotpForPrivilegedRoles }));
 
 // Club-change requests + cross-org transfers (Migration 057).
+app.use(require("./routes/directory-requests")({ pool, verifyToken, requireTotpForPrivilegedRoles, bumpClaimsVersion }));
 app.use(require("./routes/club-changes")({ pool, verifyToken, bumpClaimsVersion }));
 
 // Junior profiles (migration 107): under-13 divers that parents, coaches

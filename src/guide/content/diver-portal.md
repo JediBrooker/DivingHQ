@@ -234,6 +234,10 @@ You keep personal access. Official roles, administrative seats, guardian links, 
 
 While waiting for your first federation, you can edit your profile and prepare personal dive lists. You need membership before you can represent that federation or its clubs.
 
+## Missing destinations and club claims
+
+Report a missing club or federation on My Profile. Approval starts a membership application. To run an unmanaged club, join it and submit a separate claim with evidence. An independent regional, federation, or platform administrator reviews it, in that order.
+
 ## Cross-org browse
 
 Sign in to search for public diver profiles across federations.
