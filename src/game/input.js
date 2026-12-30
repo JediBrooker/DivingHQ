@@ -7,20 +7,19 @@ export function controls(onDown, onUp, interrupt, onPrepare = () => {}) {
     pending = next
     onPrepare(next?.action ?? '')
   }
-  function activate(id, action, transferred) {
-    if (!onDown(action, transferred)) return false
-    held.set(id, action)
-    return true
-  }
   function down(id, action, after) {
     if (held.has(id) || pending?.id === id || pending?.action === action) return false
     if ([...held.values()].includes(action)) return false
-    if (!after) return activate(id, action, false)
-    if (pending || ![...held.values()].includes(after)) return false
-    prepare({ id, action, after })
+    if (after) {
+      if (pending || ![...held.values()].includes(after)) return false
+      prepare({ id, action, after })
+    } else {
+      if (!onDown(action)) return false
+      held.set(id, action)
+    }
     return true
   }
-  function up(id, slideTo) {
+  function up(id) {
     if (pending?.id === id) return prepare()
     const action = held.get(id)
     if (!action) return
@@ -29,8 +28,8 @@ export function controls(onDown, onUp, interrupt, onPrepare = () => {}) {
     if (pending?.after === action) {
       const next = pending
       prepare()
-      activate(next.id, next.action, true)
-    } else if (slideTo) activate(id, slideTo, true)
+      down(next.id, next.action)
+    }
   }
   function clear() {
     held.clear()

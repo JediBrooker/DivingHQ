@@ -242,20 +242,22 @@ for (const [height, code, launch, drive, twist, open] of [
     const key = code.endsWith('C') ? 't' : 'p'
     if (twist) {
       await page.keyboard.down('Shift')
+      await expect(page.getByTestId('pike')).toBeDisabled()
       await until(twist)
       await expect(page.getByText('Release Twist in green.')).toBeVisible()
       await page.keyboard.up('Shift')
-      await expect(page.getByTestId('open')).toBeEnabled()
-      await expect(page.getByText('Tap Open in green.')).toBeVisible()
+      await expect(page.getByTestId('pike')).toBeEnabled()
+      await expect(page.getByTestId('pike')).toContainText('Pike')
+      await expect(page.getByText('Tap Pike in green to open.')).toBeVisible()
       await until(open)
       if (code === '5152B') {
-        const button = page.getByTestId('open')
+        const button = page.getByTestId('pike')
         if (test.info().project.use.hasTouch) await button.tap()
         else await button.click()
       } else {
         const openKey = code === '5353B' ? 'Space' : height === 3 ? 'x' : 'k'
         await page.keyboard.down(openKey)
-        await expect(page.getByTestId('open')).toBeDisabled()
+        await expect(page.getByTestId('pike')).toBeDisabled()
         await page.keyboard.up(openKey)
       }
     } else {
@@ -607,7 +609,7 @@ test('A short landscape phone keeps all four controls and the draw button on scr
   await preview(page)
   await page.locator('.picker select').selectOption('5353B')
   await page.setViewportSize({ width: 568, height: 320 })
-  for (const action of ['drive', 'twist', 'open', 'demo'])
+  for (const action of ['drive', 'twist', 'pike', 'demo'])
     await expect(page.getByTestId(action)).toBeInViewport({ ratio: 1 })
   await page.getByTestId('competition').click()
   await page.getByTestId('full').click()
@@ -870,7 +872,7 @@ test('Hold Pike before releasing Drive without losing the handover', async ({ pa
   await elapse(page, 4150)
   await expect(page.getByTestId('result')).toContainText('Vertical entry!')
 })
-test('Pausing in automatic pike resumes without a hold and missing Open keeps the pike', async ({ page }) => {
+test('Pausing in automatic pike resumes without a hold and missing the Pike tap keeps the pike', async ({ page }) => {
   await startDive(page, 3, '5353B')
   await page.keyboard.down('Space')
   await elapse(page, 4000)
@@ -881,12 +883,12 @@ test('Pausing in automatic pike resumes without a hold and missing Open keeps th
   await elapse(page, 1000)
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
-  await expect(page.getByText('Tap Open in green.')).toBeVisible()
+  await expect(page.getByText('Tap Pike in green to open.')).toBeVisible()
   await elapse(page, 6500)
-  await expect(page.getByTestId('result')).toContainText('Tap Open in green.')
+  await expect(page.getByTestId('result')).toContainText('Tap Pike in green to open.')
 })
 
-test('Overlap Space, Z, and X on a twisting pike without releasing any of them early', async ({ page }) => {
+test('Overlapping Drive and Twist works but a pre-held X cannot open a twisting dive', async ({ page }) => {
   await startDive(page, 3, '5353B')
   await page.keyboard.down('Space')
   await elapse(page, 3900)
@@ -899,13 +901,15 @@ test('Overlap Space, Z, and X on a twisting pike without releasing any of them e
   await elapse(page, 90)
   await expect(page.getByTestId('twist')).toHaveClass(/held/)
   await page.keyboard.up('z')
-  await expect(page.getByTestId('open')).toHaveClass(/held/)
-  await elapse(page, 2000)
+  await expect(page.getByTestId('pike')).not.toHaveClass(/held/)
   await page.keyboard.up('x')
+  await expect(page.getByText('Tap Pike in green to open.')).toBeVisible()
+  await elapse(page, 2000)
+  await page.keyboard.press('x')
   await elapse(page, 4100)
   await expect(page.getByTestId('result')).toContainText('94.05')
 })
-test('One continuous drag takes a twisting dive from Drive through Twist into Pike', async ({ page }) => {
+test('Sliding from Drive to Twist still requires a fresh Pike press to open', async ({ page }) => {
   await startDive(page, 10, '6245D')
   async function over(id) {
     const box = await page.getByTestId(id).boundingBox()
@@ -917,10 +921,12 @@ test('One continuous drag takes a twisting dive from Drive through Twist into Pi
   await over('twist')
   await expect(page.getByTestId('twist')).toHaveClass(/held/)
   await elapse(page, 3442)
-  await over('open')
-  await expect(page.getByTestId('open')).toHaveClass(/held/)
-  await elapse(page, 1433)
+  await over('pike')
+  await expect(page.getByTestId('twist')).toHaveClass(/held/)
   await page.mouse.up()
+  await expect(page.getByText('Tap Pike in green to open.')).toBeVisible()
+  await elapse(page, 1433)
+  await page.getByTestId('pike').click()
   await elapse(page, 4200)
   await expect(page.getByTestId('result')).toContainText('102.60')
 })
@@ -1001,20 +1007,21 @@ test('Space on Try again resets once and waits for a fresh Drive press', async (
   await page.keyboard.up('Space')
 })
 
-test('The right-hand J and K keys twist and hold the listed shape', async ({ page }) => {
+test('The right-hand K key opens a twisting pike and still holds a plain tuck', async ({ page }) => {
   await startDive(page, 3, '5353B')
   const twist = page.getByTestId('twist')
   await expect(twist).toContainText('J')
-  await expect(page.getByTestId('open')).toContainText('K')
+  await expect(page.getByTestId('pike')).toContainText('K')
   await page.keyboard.down('Space')
   await elapse(page, 3900)
   await page.keyboard.down('j')
   await page.keyboard.up('Space')
   await expect(twist).toHaveClass(/held/)
   await elapse(page, 2200)
-  await page.keyboard.down('k')
   await page.keyboard.up('j')
-  await expect(page.getByTestId('open')).toHaveClass(/held/)
+  await expect(page.getByTestId('pike')).toBeEnabled()
+  await page.keyboard.down('k')
+  await expect(page.getByTestId('pike')).toBeDisabled()
   await page.keyboard.up('k')
   await page.clock.runFor(32)
   await page.getByTestId('reset').click()
