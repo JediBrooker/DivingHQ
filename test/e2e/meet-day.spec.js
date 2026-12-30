@@ -96,7 +96,7 @@ test("diver meet-day view: 3-round walkthrough end-to-end", async ({
   test.setTimeout(120_000);
 
   // ---- Org + event + roster ---------------------------------
-  const { orgId, adminToken } = await setup.createOrgAndAdmin(request);
+  const { orgId, adminToken } = await setup.createOrgAndAdmin(request, { viaRegistration: true });
 
   const event = await setup.createEvent(request, {
     adminToken,
@@ -336,7 +336,7 @@ test("diver meet-day view: pre-event renders without scores", async ({
 }) => {
   test.setTimeout(45_000);
 
-  const { orgId, adminToken } = await setup.createOrgAndAdmin(request);
+  const { orgId, adminToken } = await setup.createOrgAndAdmin(request, { viaRegistration: true });
   const event = await setup.createEvent(request, {
     adminToken,
     name: "E2E Meet Day Pre",

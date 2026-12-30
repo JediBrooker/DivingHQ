@@ -31,7 +31,7 @@ test("five judges submit scores → scoreboard shows the diver's total", async (
   test.setTimeout(60_000);
 
   // ---- Set up: org, admin, event, judges, diver, dive list ----
-  const { orgId, adminToken } = await setup.createOrgAndAdmin(request);
+  const { orgId, adminToken } = await setup.createOrgAndAdmin(request, { viaRegistration: true });
 
   const event = await setup.createEvent(request, {
     adminToken,

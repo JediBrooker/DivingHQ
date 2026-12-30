@@ -77,7 +77,9 @@ module.exports = defineConfig({
     baseURL: process.env.E2E_BASE_URL || `http://127.0.0.1:${E2E_PORT}`,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    // Recording even successful attempts costs CPU on the shared CI runner.
+    // Keep the initial screenshot and capture video with the first retry trace.
+    video: process.env.CI ? "on-first-retry" : "retain-on-failure",
   },
   projects: [
     // Mobile-Safari project, runs the mobile-safari.spec.js file
@@ -133,9 +135,6 @@ module.exports = defineConfig({
       workers: process.env.CI ? 1 : undefined,
       use: {
         ...devices["iPhone 13"],
-        // Avoid encoding every frame on Linux. Keep the original failure
-        // screenshot and record video alongside the trace on the first retry.
-        video: process.env.CI ? "on-first-retry" : "retain-on-failure",
         // Newer WebKit features (dvh, safe-area-inset, :has()) all
         // landed before iOS 16, which the iPhone 13 profile maps
         // to, so no additional flags required.
