@@ -139,6 +139,7 @@ function featureOn(entry) {
   return !entry.feature || features.enabled(entry.feature)
 }
 function allowedBy(entry) {
+  if (auth.user?.independent && ['/juniors', '/guardians', '/membership'].includes(entry.to)) return false
   if (entry.sysadminOnly) return Boolean(auth.user?.is_system_admin)
   if (entry.clubAdminOnly) return Boolean(auth.isClubAdmin)
   if (entry.regionAdminOnly) return Boolean(auth.isRegionAdmin)

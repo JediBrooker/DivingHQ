@@ -22,6 +22,7 @@
  * @property {string}   username
  * @property {string}   full_name
  * @property {string}   org_id          Primary org of the user.
+ * @property {boolean} [independent]    Personal account awaiting membership or without a federation.
  * @property {string[]} org_roles       e.g. ['org_admin', 'meet_manager', 'judge', 'coach', 'diver', 'spectator']
  * @property {boolean}  is_system_admin
  * @property {?string}  [locale]        users.locale (migration 052), null until set. The
@@ -138,6 +139,7 @@
  * @property {?('pending'|'active')} club_status  the club they joined or started;
  *   'pending' = a new club waiting for the federation (null when no club)
  * @property {?string} org_name  the org they joined, for "waiting for {org}"
+ * @property {?('federation'|'club')} membership_pending  the first destination still to decide
  */
 
 /**
@@ -219,7 +221,8 @@
  * @typedef {Object} MyRoleRequests
  * GET /api/role-requests/mine, for the "Request a role" dialog on your
  * own profile. POST /api/role-requests answers 201 with one `requests`
- * row, or 400 role_not_requestable / 409 already_held, already_pending,
+ * row (approved immediately for Diver, pending for reviewed roles),
+ * or 400 role_not_requestable / 409 already_held, already_pending,
  * recently_declined.
  *
  * @property {?('claimed'|'unclaimed')} claim_state  your org's
@@ -227,6 +230,37 @@
  * @property {string[]} held         roles you already have in your org, spectator included
  * @property {{id: string, requested_role: string, status: 'pending'|'approved'|'rejected', note: ?string, created_at: string, reviewed_at: ?string}[]} requests
  *   your 20 most recent, newest first
+ */
+
+/**
+ * @typedef {Object} MembershipSettings
+ * GET /api/membership/settings, only destinations the caller administers.
+ * @property {{id: string, name: string, auto_approve_registrations: boolean, auto_approve_transfers: boolean}[]} organisations
+ * @property {{id: string, name: string, auto_approve_members: boolean}[]} clubs
+ */
+
+/**
+ * @typedef {Object} ClubChangeRequest
+ * GET /api/club-change-requests, own history and incoming requests.
+ * @property {string} id
+ * @property {string} user_id
+ * @property {'club_change'|'org_transfer'} kind
+ * @property {'pending'|'approved'|'rejected'} status
+ * @property {boolean} initial_registration
+ * @property {?string} from_org_id
+ * @property {string} to_org_id
+ * @property {?string} from_club_id
+ * @property {?string} to_club_id
+ * @property {?string} from_org_name
+ * @property {string} to_org_name
+ * @property {?string} from_club_name
+ * @property {?string} to_club_name
+ * @property {string} diver_name
+ * @property {string} diver_username
+ * @property {?string} diver_confirmed_at
+ * @property {?string} target_approved_at
+ * @property {?string} reviewed_by
+ * @property {?string} note
  */
 
 /**
@@ -1295,4 +1329,28 @@ export {}
  * @typedef {Object} GameHighScores
  * @property {Array<{id: string, initials?: string, nickname?: string, total: number}>} scores
  * @property {boolean} [posted] Whether the submission set a new personal best for this tag in any period.
+ */
+
+/**
+ * @typedef {Object} DirectoryRequest
+ * @property {string|null} org_id
+ * @property {string|null} region_id
+ * @property {string|null} club_name
+ * @property {string} id
+ * @property {'club'|'federation'|'club_claim'} kind
+ * @property {string} name
+ * @property {string|null} country_code
+ * @property {string|null} region_name
+ * @property {string|null} org_name
+ * @property {string} user_id
+ * @property {string} full_name
+ * @property {string|null} note
+ * @property {string} created_at
+ * @property {'pending'|'approved'|'rejected'|'revoked'|'cancelled'} status
+ */
+/**
+ * @typedef {Object} DirectoryInbox
+ * @property {DirectoryRequest[]} mine
+ * @property {DirectoryRequest[]} review
+ * @property {{id: string, name: string}|null} claimable
  */

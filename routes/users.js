@@ -44,6 +44,7 @@ const { serviceText } = require('../lib/service-copy.js');
 //   app.use(require('./routes/users')({ … }))
 
 const express = require("express");
+const { cancelFormerClubClaims } = require("./club-changes");
 const { withTx } = require("../lib/club-approvals");
 const roleRequests = require("../lib/role-requests");
 const guardianRequests = require("../lib/guardian-requests");
@@ -53,7 +54,7 @@ const createAuthLinks = require("../lib/auth-links");
 const { recordAudit, auditFromReq } = require("../lib/audit");
 const { supportContact } = require("../lib/support");
 const { dateOfBirthError, genderError } = require("../lib/account-rules");
-const { ADMIN_ORG_ID } = require("../lib/admin-org");
+const { ADMIN_ORG_ID, INDEPENDENT_ORG_ID } = require("../lib/admin-org");
 const { isOrgAdminOf, orgAdminHold, lastOrgAdminRefusal } = require("../lib/admin-rows");
 const { isUuid, requireUuidParam } = require("../lib/uuid");
 
@@ -193,6 +194,9 @@ module.exports = function createUsersRouter({
         return res.status(404).json({ error: serviceText('User not found') });
       const targetOrgId = target.rows[0].org_id;
 
+      if (targetOrgId === INDEPENDENT_ORG_ID && roles.some((r) => !["diver", "spectator"].includes(r))) {
+        return res.status(409).json({ code: "membership_required", error: serviceText('Join a federation first.') });
+      }
       if (!req.user.is_system_admin && targetOrgId !== req.user.org_id) {
         return res
           .status(403)
@@ -357,7 +361,7 @@ module.exports = function createUsersRouter({
         return res.status(404).json({ error: serviceText('Request not found') });
       }
       const rq = rqRes.rows[0];
-      if (rq.status !== "pending") {
+      if (rq.status !== "pending" || rq.requested_role === "diver" || rq.org_id === INDEPENDENT_ORG_ID) {
         await client.query("ROLLBACK");
         return res.status(409).json({ error: serviceText('This request has already been decided'), code: "already_decided" });
       }
@@ -387,10 +391,6 @@ module.exports = function createUsersRouter({
             error: serviceText('That person isn\'t a member of this organisation any more'),
             code: "not_a_member",
           });
-        }
-        if (rq.requested_role === "diver" && !who.date_of_birth) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({ code: "missing_dob", error: serviceText('Date of birth is required') });
         }
       }
 
@@ -456,7 +456,8 @@ module.exports = function createUsersRouter({
     const row = r.rows[0];
     if (!row) return null;
     // The Administration org is platform staff, nothing to ask for there.
-    const requestable = row.org_id === ADMIN_ORG_ID ? [] : roleRequests.requestableRoles(row.claim_state);
+    const requestable = row.org_id === ADMIN_ORG_ID ? []
+      : row.org_id === INDEPENDENT_ORG_ID ? ["diver"] : roleRequests.requestableRoles(row.claim_state);
     return { orgId: row.org_id, claimState: row.claim_state, held: row.held, requestable };
   }
 
@@ -469,6 +470,7 @@ module.exports = function createUsersRouter({
                 note, created_at, reviewed_at
            FROM role_requests
           WHERE user_id = $1 AND org_id = $2
+            AND NOT (requested_role = 'diver' AND status = 'pending')
           ORDER BY created_at DESC
           LIMIT 20`,
         [req.user.id, ctx.orgId],
@@ -498,6 +500,37 @@ module.exports = function createUsersRouter({
       }
       if (ctx.held.includes(role)) {
         return res.status(409).json({ error: serviceText('You already have that role'), code: "already_held" });
+      }
+      if (role === "diver") {
+        // Serialise retries with verification and transfers. Reuse an
+        // unfinished sign-up request instead of asking a human to decide.
+        const grant = await withTx(pool, async (db) => {
+          const locked = await db.query(
+            "SELECT id FROM users WHERE id = $1 AND org_id = $2 FOR UPDATE", [req.user.id, ctx.orgId],
+          );
+          if (!locked.rowCount) return null;
+          const held = await db.query(
+            "SELECT 1 FROM user_org_roles WHERE user_id = $1 AND org_id = $2 AND role = 'diver'",
+            [req.user.id, ctx.orgId],
+          );
+          if (held.rowCount) return null;
+          await db.query(
+            `INSERT INTO role_requests (user_id, org_id, requested_role, note)
+             VALUES ($1, $2, 'diver', $3) ON CONFLICT DO NOTHING`,
+            [req.user.id, ctx.orgId, cleanNote],
+          );
+          const { rows } = await db.query(
+            "SELECT id, requested_role, status, note, created_at, reviewed_at FROM grant_pending_divers($1)",
+            [req.user.id],
+          );
+          return rows[0];
+        });
+        if (!grant) return res.status(409).json({
+          code: "diver_unavailable",
+          error: serviceText('That role can\'t be requested here'),
+        });
+        invalidateTokenVersion?.(req.user.id);
+        return res.status(201).json(grant);
       }
       // Someone told no yesterday gets a day before asking again, so a
       // club admin's inbox can't be flooded by one person re-asking.
@@ -543,84 +576,44 @@ module.exports = function createUsersRouter({
     }
   });
 
-  // Update a user's club. Two flows are allowed:
-  //   * Self-edit can ONLY clear the club. A club matters for
-  //     visibility scoping (rosters, coach links), so a malicious
-  //     diver self-assigning into a rival club would be a tenancy
-  //     gap. Joining one goes through /api/club-change-requests,
-  //     approved by the org admin or, with no federation, by the
-  //     club's own admins (routes/club-changes.js).
-  //   * Admin (org_admin in target's org / system_admin) can set or
-  //     clear any user's club to one in the target's own org.
+  // Self-service joins go through the membership application. A direct
+  // admin edit cannot waive a destination club's manual review either.
   router.put("/api/users/:id/club", verifyToken, async (req, res) => {
-    const targetId = req.params.id;
+    const targetId = req.params.id.toLowerCase();
     const { club_id } = req.body || {};
+    const self = req.user.id === targetId;
     try {
-      const target = await pool.query(
-        "SELECT org_id FROM users WHERE id = $1",
-        [targetId],
-      );
-      if (!target.rows.length)
-        return res.status(404).json({ error: serviceText('User not found') });
-      const targetOrgId = target.rows[0].org_id;
-
-      const isSelf = req.user.id === targetId;
-      const isAdmin = isOrgAdminOf(req.user, targetOrgId);
-
-      if (!isSelf && !isAdmin) {
-        return res
-          .status(403)
-          .json({ error: serviceText('Cannot change another user\'s club') });
-      }
-      // Migration 021: tighten self-edit. Diver can drop their club
-      // (say they left it) but can't move into a different one
-      // without an admin signing off, otherwise a roster of "Club
-      // Foo divers" could get polluted by anyone in the org.
-      if (isSelf && !isAdmin && club_id) {
-        return res.status(403).json({
-          error: serviceText('Joining or switching clubs needs approval: send a club change request (Change Club on your profile). You can clear your club yourself.'),
-        });
-      }
-
-      // Only allow assigning a club that belongs to the target's
-      // org, and that its federation has approved (a waiting one gets
-      // members by being approved, or reject-and-move); empty/null just
-      // clears it.
-      if (club_id) {
-        const club = await pool.query(
-          "SELECT id FROM clubs WHERE id = $1 AND org_id = $2 AND status = 'active'",
-          [club_id, targetOrgId],
+      const [status, body] = await withTx(pool, async (db) => {
+        const { rows: [target] } = await db.query(
+          "SELECT org_id, club_id, full_name FROM users WHERE id = $1 FOR NO KEY UPDATE", [targetId],
         );
-        if (!club.rows.length)
-          return res
-            .status(400)
-            .json({ error: serviceText('Club not in your organisation') });
-      }
-
-      // Grab the previous club for the audit trail.
-      const prev = await pool.query(
-        "SELECT u.full_name, u.club_id, c.name AS club_name FROM users u LEFT JOIN clubs c ON c.id = u.club_id WHERE u.id = $1",
-        [targetId],
-      );
-      await pool.query("UPDATE users SET club_id = $1 WHERE id = $2", [
-        club_id || null,
-        targetId,
-      ]);
-      // Only audit when an admin moves someone (not a self-clear),
-      // so the org Audit Log shows who reassigned which diver's club.
-      if (!isSelf || isAdmin) {
-        await recordAudit(pool, {
-          ...auditFromReq(req),
-          org_id: targetOrgId,
-          entity_type: "user",
-          entity_id: targetId,
-          entity_name: prev.rows[0]?.full_name || null,
-          action: "user.club_changed",
-          metadata: { from_club_id: prev.rows[0]?.club_id || null, to_club_id: club_id || null, direct: true },
+        if (!target) return [404, { error: serviceText('User not found') }];
+        if (!self && !isOrgAdminOf(req.user, target.org_id)) {
+          return [403, { error: serviceText("Cannot change another user's club") }];
+        }
+        if (self && club_id) return [403, { error: serviceText('Request membership from your profile.') }];
+        if (club_id) {
+          if (!isUuid(club_id) || !(await db.query(
+            "SELECT id FROM clubs WHERE id = $1 AND org_id = $2 AND status = 'active' FOR SHARE",
+            [club_id, target.org_id],
+          )).rowCount) return [400, { error: serviceText('Club not in your organisation') }];
+          if ((await require("../lib/membership").reviewers(db, {
+            orgId: target.org_id, clubId: club_id, memberId: targetId,
+          })).length) return [409, { error: serviceText('Request membership from your profile.') }];
+        }
+        await db.query("UPDATE users SET club_id = $1 WHERE id = $2 AND org_id = $3",
+          [club_id || null, targetId, target.org_id]);
+        await cancelFormerClubClaims(db, req, targetId, club_id || null);
+        await recordAudit(db, {
+          ...auditFromReq(req), org_id: target.org_id, entity_type: "user",
+          entity_id: targetId, entity_name: target.full_name, action: "user.club_changed",
+          metadata: { from_club_id: target.club_id, to_club_id: club_id || null, direct: true },
         });
-      }
-      res.json({ message: serviceText('Club updated') });
+        return [200, { message: serviceText('Club updated') }];
+      });
+      res.status(status).json(body);
     } catch (err) {
+      if (err.refusal) return res.status(err.status).json(err.refusal);
       console.error("[Update Club Error]", err.message);
       res.status(500).json({ error: serviceText('Internal server error') });
     }
@@ -813,6 +806,10 @@ module.exports = function createUsersRouter({
           WHERE user_id = $1 AND status = 'pending'`,
         [req.user.id],
       );
+      // Keep the original decisions and audit trail, but remove free text
+      // from every application, including completed and declined ones.
+      await client.query("UPDATE club_change_requests SET note = NULL WHERE user_id = $1 AND note IS NOT NULL", [req.user.id]);
+      await client.query("DELETE FROM directory_requests WHERE user_id=$1", [req.user.id]);
       // Guardian links (parent pays for a child) are a link to another
       // person as well. Revoked rather than deleted, the same way a club
       // transfer ends them (routes/club-changes.js), so payment history

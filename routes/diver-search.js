@@ -16,7 +16,7 @@
 // (full_name, club_code) as the human label.
 
 const express = require("express");
-const { ADMIN_ORG_ID } = require("../lib/admin-org");
+const { ADMIN_ORG_ID, INDEPENDENT_ORG_ID } = require("../lib/admin-org");
 const { rejectBadUuidQuery } = require("../lib/uuid-params");
 const { protectedSql } = require("../lib/result-privacy");
 
@@ -44,7 +44,7 @@ module.exports = function createDiverSearchRouter({ pool, verifyToken }) {
          JOIN user_org_roles r ON r.user_id = u.id AND r.org_id = u.org_id AND r.role = 'diver'
          JOIN organisations o  ON o.id = u.org_id
          LEFT JOIN clubs cl    ON cl.id = u.club_id AND cl.status = 'active'
-         WHERE u.full_name ILIKE $1
+         WHERE u.full_name ILIKE $1 AND u.org_id <> $3
            AND u.deleted_at IS NULL
            AND NOT ${protectedSql("u")}
          ORDER BY
@@ -52,7 +52,7 @@ module.exports = function createDiverSearchRouter({ pool, verifyToken }) {
            CASE WHEN u.full_name ILIKE $2 THEN 0 ELSE 1 END,
            u.full_name ASC
          LIMIT 20`,
-        [`%${q}%`, `${q}%`],
+        [`%${q}%`, `${q}%`, INDEPENDENT_ORG_ID],
       );
       res.json(r.rows);
     } catch (err) {
@@ -82,6 +82,7 @@ module.exports = function createDiverSearchRouter({ pool, verifyToken }) {
          JOIN organisations o  ON o.id = u.org_id
          LEFT JOIN clubs cl    ON cl.id = u.club_id AND cl.status = 'active'
          WHERE ($1::text IS NULL OR u.full_name ILIKE $1)
+           AND u.org_id <> $7
            AND ($2::uuid IS NULL OR u.org_id  = $2::uuid)
            AND ($3::uuid IS NULL OR u.club_id = $3::uuid)
            AND ($4::text IS NULL OR o.country_code = $4::text)
@@ -96,6 +97,7 @@ module.exports = function createDiverSearchRouter({ pool, verifyToken }) {
           countryCode,
           limit,
           offset,
+          INDEPENDENT_ORG_ID,
         ],
       );
       const total = r.rows[0]?.total_count ?? 0;
@@ -118,9 +120,9 @@ module.exports = function createDiverSearchRouter({ pool, verifyToken }) {
       const r = await pool.query(
         `SELECT id, name, country_code
          FROM organisations
-         WHERE status = 'active' AND id <> $1
+         WHERE status = 'active' AND id NOT IN ($1,$2)
          ORDER BY name ASC`,
-        [ADMIN_ORG_ID],
+        [ADMIN_ORG_ID, INDEPENDENT_ORG_ID],
       );
       res.json(r.rows);
     } catch (err) {

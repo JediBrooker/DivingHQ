@@ -14,6 +14,7 @@ const { serviceText } = require('../lib/service-copy.js');
 //   app.use(require('./routes/meets')({ … }))
 
 const express = require("express");
+const { PARTICIPATING_FEDERATIONS } = require("../lib/event-visibility");
 const { buildReadinessFromRow } = require("../lib/workflow");
 const { pendingSignoffCte } = require("../lib/signoff-sql");
 const { detectConflicts } = require("../lib/schedule-conflicts");
@@ -449,7 +450,7 @@ module.exports = function createMeetsRouter({
              AND (
                e.status IN ('Live','Completed')
                OR EXISTS (
-                 SELECT 1 FROM event_participating_orgs epo_vis
+                 SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo_vis
                   WHERE epo_vis.event_id = e.id AND epo_vis.org_id = $2
                )
              )`
@@ -485,7 +486,7 @@ module.exports = function createMeetsRouter({
       const partOrgsRes = await pool.query(
         `SELECT DISTINCT o.id AS org_id, o.name AS org_name,
                          o.country_code, o.slug AS org_slug
-           FROM event_participating_orgs epo
+           FROM ${PARTICIPATING_FEDERATIONS} epo
            JOIN events e        ON e.id = epo.event_id
            JOIN organisations o ON o.id = epo.org_id
           WHERE ${visibleSql}

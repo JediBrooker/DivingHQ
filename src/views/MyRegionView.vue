@@ -17,7 +17,6 @@ import { showError, showInfo } from '@/composables/useNotify'
 import { confirmAction } from '@/composables/useConfirm'
 import EmptyState from '@/components/EmptyState.vue'
 import RoleRequestQueue from '@/components/RoleRequestQueue.vue'
-import JoinRequestQueue from '@/components/JoinRequestQueue.vue'
 import GuardianRequestQueue from '@/components/GuardianRequestQueue.vue'
 import JuniorQueue from '@/components/JuniorQueue.vue'
 import LoadError from '@/components/LoadError.vue'
@@ -185,9 +184,6 @@ const reviewsRequests = computed(() => regions.value.some(r => r.org_claim_state
 // My club: no federation, and payments switched on.
 const reviewsGuardians = computed(() => features.payments && reviewsRequests.value)
 
-// can_manage from the admins endpoint means "no federation here".
-const selfRun = computed(() => regions.value.some(r => detail.value[r.id]?.canManage))
-
 function reloadAll() {
   for (const r of regions.value) load(r)
 }
@@ -209,13 +205,6 @@ onMounted(reloadAll)
       <h2 class="block-title">{{ $t('my_club.requests') }}</h2>
       <RoleRequestQueue v-if="reviewsRequests" :key="`rq-${queueKey}`" show-club />
       <p v-else class="meta" data-testid="requests-federation">{{ $t('my_region.requests_federation') }}</p>
-    </section>
-
-    <!-- Only where there's no federation: that's when a region admin can
-         approve someone into one of its clubs. -->
-    <section v-if="selfRun" class="block">
-      <h2 class="block-title">{{ $t('my_club.join_requests') }}</h2>
-      <JoinRequestQueue :key="`jq-${queueKey}`" show-club @decided="reloadAll" />
     </section>
 
     <section v-if="reviewsRequests" class="block" data-testid="region-junior-requests">

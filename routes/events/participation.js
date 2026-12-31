@@ -21,7 +21,7 @@ const { noticeText, serviceText } = require('../../lib/service-copy.js');
 
 const express = require("express");
 const { recordAudit, auditFromReq } = require("../../lib/audit");
-const { canSeeEvent } = require("../../lib/event-visibility");
+const { canSeeEvent, PARTICIPATING_FEDERATIONS, federationSql } = require("../../lib/event-visibility");
 
 module.exports = function createParticipationRoutes({
   pool,
@@ -106,7 +106,7 @@ module.exports = function createParticipationRoutes({
     }
     // Active orgs only: pending/rejected/suspended can't participate.
     const targetRes = await pool.query(
-      "SELECT id, name, status FROM organisations WHERE id = $1",
+      `SELECT id, name, status FROM organisations WHERE id = $1 AND ${federationSql("id")}`,
       [orgId],
     );
     const target = targetRes.rows[0];
@@ -165,7 +165,7 @@ module.exports = function createParticipationRoutes({
       const r = await pool.query(
         `SELECT epo.org_id, epo.added_at,
                 o.name AS org_name, o.country_code, o.slug AS org_slug
-           FROM event_participating_orgs epo
+           FROM ${PARTICIPATING_FEDERATIONS} epo
            JOIN organisations o ON o.id = epo.org_id
           WHERE epo.event_id = $1
           ORDER BY o.name ASC`,
@@ -206,7 +206,7 @@ module.exports = function createParticipationRoutes({
            JOIN organisations o ON o.id = r.org_id
            LEFT JOIN users req ON req.id = r.requested_by
            LEFT JOIN users resp ON resp.id = r.responded_by
-          WHERE ${visibleSql}
+          WHERE ${visibleSql} AND ${federationSql("r.org_id")}
           ORDER BY r.requested_at DESC`,
         params,
       );
@@ -225,7 +225,7 @@ module.exports = function createParticipationRoutes({
       if (!ctx) return;
       const { ev, target } = ctx;
       const accepted = await pool.query(
-        "SELECT 1 FROM event_participating_orgs WHERE event_id = $1 AND org_id = $2",
+        `SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo WHERE event_id = $1 AND org_id = $2`,
         [req.params.id, org_id],
       );
       if (accepted.rows.length) {
@@ -298,7 +298,7 @@ module.exports = function createParticipationRoutes({
            FROM event_participation_requests r
            JOIN events e ON e.id = r.event_id
            JOIN organisations o ON o.id = r.org_id
-          WHERE r.id = $1 AND r.event_id = $2
+          WHERE r.id = $1 AND r.event_id = $2 AND ${federationSql("r.org_id")}
           FOR UPDATE`,
         [req.params.request_id, req.params.id],
       );
@@ -534,7 +534,7 @@ module.exports = function createParticipationRoutes({
     try {
       // Org-eligibility check first (cheap). Sysadmins bypass.
       const evRow = await pool.query(
-        "SELECT org_id FROM events WHERE id = $1",
+        `SELECT org_id FROM events WHERE id = $1 AND ${federationSql("org_id")}`,
         [req.params.id],
       );
       if (!evRow.rows.length) {
@@ -546,7 +546,7 @@ module.exports = function createParticipationRoutes({
       let isEligibleOrg  = isHostOrg;
       if (!isSysAdmin && !isEligibleOrg) {
         const part = await pool.query(
-          "SELECT 1 FROM event_participating_orgs WHERE event_id = $1 AND org_id = $2",
+          `SELECT 1 FROM ${PARTICIPATING_FEDERATIONS} epo WHERE event_id = $1 AND org_id = $2`,
           [req.params.id, req.user.org_id],
         );
         isEligibleOrg = part.rows.length > 0;
@@ -564,10 +564,10 @@ module.exports = function createParticipationRoutes({
            JOIN user_org_roles r ON r.user_id = u.id AND r.org_id = u.org_id AND r.role = 'diver'
            JOIN organisations o  ON o.id = u.org_id
            LEFT JOIN clubs cl    ON cl.id = u.club_id
-          WHERE u.org_id IN (
+          WHERE ${federationSql("u.org_id")} AND u.org_id IN (
                   SELECT org_id FROM events WHERE id = $1
                   UNION
-                  SELECT org_id FROM event_participating_orgs WHERE event_id = $1
+                  SELECT org_id FROM ${PARTICIPATING_FEDERATIONS} epo WHERE event_id = $1
                 )
           ORDER BY o.name ASC, u.full_name ASC`,
         [req.params.id],

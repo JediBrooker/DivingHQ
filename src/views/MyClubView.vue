@@ -154,11 +154,6 @@ const reviewsRequests = computed(() => clubs.value.some(c => c.org_claim_state =
 // guardian link is for, and the Dependents page is dark without it.
 const reviewsGuardians = computed(() => features.payments && reviewsRequests.value)
 
-// Join requests are only this page's business where the club runs
-// itself; under a federation the federation approves them. The admins
-// endpoint answering is how we know (403 under a federation).
-const selfRun = computed(() => clubs.value.some(c => clubState.value[c.id]?.canManage))
-
 function onJoinDecided({ request, decision }) {
   if (decision !== 'approved') return
   const club = clubs.value.find(c => c.id === request.to_club_id)
@@ -255,9 +250,9 @@ onMounted(() => {
       <p v-else class="muted" data-testid="requests-federation">{{ $t('my_club.requests_federation') }}</p>
     </section>
 
-    <section v-if="selfRun" class="block">
+    <section v-if="clubs.length" class="block">
       <h2 class="block-title">{{ $t('my_club.join_requests') }}</h2>
-      <JoinRequestQueue :show-club="clubs.length > 1" @decided="onJoinDecided" />
+      <JoinRequestQueue @decided="onJoinDecided" />
     </section>
 
     <!-- Junior divers (lib/juniors.js) are confirmed on the same terms as

@@ -1,6 +1,6 @@
 # DivingHQ Terms of Service
 
-Last updated 26 December 2026
+Last updated 31 December 2026
 
 These terms cover your use of DivingHQ, the diving competition service at [divinghq.app](https://divinghq.app), operated by **DivingHQ (divinghq.app)**. They sit alongside our [Privacy Policy](/privacy), which explains what we do with your data.
 
@@ -18,6 +18,8 @@ By creating an account you agree to these terms. If you don't agree, please don'
 - Tell us at [support@divinghq.app](mailto:support@divinghq.app) straight away if you think someone else has used your account.
 
 ## 2. Acting for a club, region or federation
+
+Only claim a club you are authorised to represent.
 
 If you create a club, run a meet, or apply for a federation or state body, you're confirming that you're allowed to act for that organisation.
 

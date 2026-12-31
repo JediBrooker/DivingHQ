@@ -12,6 +12,7 @@ import { useWidgetDashboard } from '@/composables/useWidgetDashboard'
 // Migration 053 surfaces: self-delete + reunite-on-return.
 import DeleteAccountDialog   from '@/components/DeleteAccountDialog.vue'
 import ClaimCandidatesModal  from '@/components/ClaimCandidatesModal.vue'
+import MembershipPanel from '@/components/MembershipPanel.vue'
 import RequestRoleDialog     from '@/components/RequestRoleDialog.vue'
 // Preferences (own profile): appearance + language, per the redesign.
 import ResultPrivacy from '@/components/ResultPrivacy.vue'
@@ -137,13 +138,6 @@ const {
   reload: () => load(),
 })
 
-// Inline club edit state
-const editing = ref(false)
-const clubs = ref([])
-const clubChoice = ref('')           // selected club_id or ''
-const savingClub = ref(false)
-const saveError = ref('')
-const clubRequestSent = ref(false)    // a join / switch went off as a request
 // Asking for a role after signup (RequestRoleDialog).
 const requestRoleOpen = ref(false)
 
@@ -233,7 +227,7 @@ const tfaOpen   = ref(false)
 // their own useBodyScrollLock calls, the composable's reference
 // counter means double-locking is safe.
 useBodyScrollLock().lockWhile(computed(() =>
-  customizing.value || editing.value ||
+  customizing.value ||
   pwEditing.value || emEditing.value || tfaOpen.value ||
   requestRoleOpen.value
 ))
@@ -318,75 +312,6 @@ async function loadAnalytics() {
     if (result.data) analytics.value = result.data
   } finally {
     analyticsLoading.value = false
-  }
-}
-
-async function openClubEditor() {
-  saveError.value = ''
-  clubRequestSent.value = false
-  editing.value = true
-  clubChoice.value = profile.value?.diver?.club_id ?? ''
-  // Lazy-load clubs only when the editor opens
-  try {
-    const orgId = profile.value?.diver?.org_id
-    if (!orgId) { clubs.value = []; return }
-    const body = await auth.apiFetch(`/api/orgs/${orgId}/clubs`)
-    clubs.value = Array.isArray(body) ? body : []
-  } catch {
-    clubs.value = []
-  }
-}
-
-function closeClubEditor() {
-  editing.value = false
-  saveError.value = ''
-}
-
-// Leaving a club is yours to do. Joining or switching one needs whoever
-// runs it to say yes (the federation, or where there's none yet the
-// club's own admins), so that files a club change request instead of
-// trying the direct PUT, which would only answer 403. An org admin (or
-// the sysadmin) is the one who'd approve it anyway, so they still set
-// their own club in one go.
-async function saveClub() {
-  savingClub.value = true
-  saveError.value = ''
-  clubRequestSent.value = false
-  const current = profile.value?.diver?.club_id || ''
-  const setsDirectly = auth.hasRole('org_admin')
-  try {
-    if (clubChoice.value && clubChoice.value !== current && !setsDirectly) {
-      await auth.apiFetch('/api/club-change-requests', {
-        method: 'POST',
-        body: JSON.stringify({ to_club_id: clubChoice.value }),
-      })
-      clubRequestSent.value = true
-      return
-    }
-    if (clubChoice.value === current) {
-      editing.value = false
-      return
-    }
-    await auth.apiFetch(`/api/users/${targetId.value}/club`, {
-      method: 'PUT',
-      body: JSON.stringify({ club_id: clubChoice.value || null }),
-    })
-    // Reflect new club in the local profile so the header updates
-    if (clubChoice.value) {
-      const c = clubs.value.find(c => c.id === clubChoice.value)
-      profile.value.diver.club_id   = clubChoice.value
-      profile.value.diver.club_name = c?.name ?? null
-      profile.value.diver.club_code = c?.short_code ?? null
-    } else {
-      profile.value.diver.club_id   = null
-      profile.value.diver.club_name = null
-      profile.value.diver.club_code = null
-    }
-    editing.value = false
-  } catch (err) {
-    saveError.value = err.message
-  } finally {
-    savingClub.value = false
   }
 }
 
@@ -506,7 +431,7 @@ function onClaimed() {
       <div>
         <div class="page-label">{{ $msg('Diver Profile') }}</div>
         <h1 class="page-title">{{ profile?.diver?.full_name || $msg('Loading…') }}</h1>
-        <div v-if="profile?.diver" class="page-sub">
+        <div v-if="profile?.diver && !(isSelf && auth.user.independent)" class="page-sub">
           {{ profile.diver.org_name }}
           <span v-if="profile.diver.country_code"> · {{ profile.diver.country_code }}</span>
           <span v-if="profile.diver.club_name" class="page-sub-club">
@@ -520,9 +445,6 @@ function onClaimed() {
         </button>
         <button v-if="profile" class="btn btn-ghost btn-sm" @click="exportPDF" v-tip="$msg('Open print dialog — choose \'Save as PDF\' to export.')">
           {{ $msg('📄 Export PDF') }}
-        </button>
-        <button v-if="profile && isSelf" class="btn btn-ghost btn-sm" @click="openClubEditor">
-          {{ $msg('Change Club') }}
         </button>
         <button v-if="profile && isSelf" class="btn btn-ghost btn-sm" data-test-id="request-role-button"
                 @click="requestRoleOpen = true">
@@ -545,6 +467,8 @@ function onClaimed() {
         <RouterLink v-if="!auth.isLoggedIn" to="/login" class="btn btn-primary btn-sm">{{ $msg('Sign in') }}</RouterLink>
       </div>
     </div>
+
+    <MembershipPanel v-if="isSelf" :key="targetId" profile class="no-print" @changed="load" />
 
     <!-- Date-range filter strip. Applies to every aggregate widget;
          empty fields = no filter on that side. The Apply button
@@ -704,7 +628,7 @@ function onClaimed() {
       data-test-id="profile-danger-zone"
     >
       <h2 class="danger-title">{{ $t('profile.section_danger') }}</h2>
-      <div class="danger-row">
+      <div v-if="!auth.user?.independent" class="danger-row">
         <div class="danger-text">
           <div class="danger-row-title">{{ $t('profile.claim.title') }}</div>
           <p class="danger-body">
@@ -796,40 +720,6 @@ function onClaimed() {
           </div>
         </div>
         <div v-if="customizeErr" class="msg msg-error">{{ customizeErr }}</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Club edit modal -->
-  <div v-if="editing" class="modal-backdrop" @click.self="closeClubEditor">
-    <div class="modal">
-      <div class="modal-head">
-        <div class="modal-title">{{ $msg('Change Club') }}</div>
-        <button class="btn btn-ghost btn-sm" @click="closeClubEditor">{{ $msg('Close ✕') }}</button>
-      </div>
-      <div class="modal-body">
-        <div class="field">
-          <label class="label">{{ $msg('Club (') }}{{ profile?.diver?.org_name || $msg('your organisation') }})</label>
-          <select class="select" v-model="clubChoice">
-            <option value="">{{ $msg('— No club / independent —') }}</option>
-            <option v-for="c in clubs" :key="c.id" :value="c.id">
-              {{ c.name }}<template v-if="c.short_code"> ({{ c.short_code }})</template>
-            </option>
-          </select>
-          <p v-if="!clubs.length" class="modal-hint">
-            {{ $msg('No clubs are registered for your organisation yet. Ask your org admin to create one, or') }} <RouterLink to="/users">{{ $msg('manage clubs from the User Manager') }}</RouterLink> {{ $msg('if you have access.') }}
-          </p>
-        </div>
-        <div v-if="saveError" class="msg msg-error">{{ saveError }}</div>
-        <div v-if="clubRequestSent" class="msg msg-success" data-test-id="club-request-sent">
-          {{ $t('profile.club_request_sent') }}
-        </div>
-        <div class="modal-actions">
-          <button class="btn btn-ghost btn-sm" @click="closeClubEditor">{{ $msg('Cancel') }}</button>
-          <button v-if="!clubRequestSent" class="btn btn-primary btn-sm" :disabled="savingClub" @click="saveClub">
-            {{ savingClub ? $msg('Saving…') : $msg('Save') }}
-          </button>
-        </div>
       </div>
     </div>
   </div>

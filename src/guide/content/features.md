@@ -72,7 +72,7 @@ The first section groups features **by persona** — pick your role to see what 
 | Profile | Cross-org browse — view any public profile across all federations | [Diver Portal → Cross-org browse](/guide/diver-portal#cross-org-browse) |
 | Profile | Public sharing — `/profile/<id>` | [Diver Portal → Public sharing](/guide/diver-portal#public-sharing) |
 | Profile | Grant a coach read-only access | [Diver Portal → Coach access](/guide/diver-portal#coach-access) |
-| Profile | Request a club change from the "My club" card (same-org changes need admin approval; cross-org transfers are a 3-way handshake: source-org admin + target-org admin + diver confirmation) | [Diver Portal → Diver Profile](/guide/diver-portal#diver-profile) |
+| Profile | Apply to join a federation or club and track membership decisions | [Diver Portal](/guide/diver-portal#changing-clubs) |
 | Notifications | In-app inbox + push notifications (meet starting, results posted, reserve promoted, etc.) | [Admin Tasks → Notifications](/guide/admin-tasks#notifications) |
 | Schedule | Subscribe to the meet schedule in Apple / Google / Outlook calendar | [Session Scheduler → iCal export](/guide/session-scheduler#ical-export) |
 | Auth | Sign in, forgot password, email verification | [FAQ → Authentication](/guide/faq#authentication) |

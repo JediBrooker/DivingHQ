@@ -31,7 +31,7 @@ const { noticeText, serviceText } = require('../lib/service-copy.js');
 
 const express = require("express");
 const { recordAudit, auditFromReq } = require("../lib/audit");
-const { ADMIN_ORG_ID } = require("../lib/admin-org");
+const { ADMIN_ORG_ID, INDEPENDENT_ORG_ID } = require("../lib/admin-org");
 const { countryByCode, countryFromStored } = require("../lib/countries");
 const { removeAdmin, isOrgAdminOf } = require("../lib/admin-rows");
 const clubApprovals = require("../lib/club-approvals");
@@ -58,12 +58,16 @@ module.exports = function createOrgsRouter({
   const router = express.Router();
   // Every :id in here is an organisations or clubs row.
   router.param("id", requireUuidParam);
+  router.param("id", (req, res, next, id) => {
+    if (id === INDEPENDENT_ORG_ID) return res.status(403).json({ error: serviceText('Forbidden') });
+    next();
+  });
 
   // -------- Orgs --------
   router.get("/api/orgs", requireSystemAdmin, async (req, res) => {
     try {
       const r = await pool.query(
-        "SELECT * FROM organisations ORDER BY created_at DESC",
+        "SELECT * FROM organisations WHERE id <> $1 ORDER BY created_at DESC", [INDEPENDENT_ORG_ID],
       );
       res.json(r.rows);
     } catch (err) {
@@ -81,8 +85,8 @@ module.exports = function createOrgsRouter({
   router.get("/api/orgs/active", async (req, res) => {
     try {
       const r = await pool.query(
-        "SELECT id, name, country_code, slug, continent, claim_state FROM organisations WHERE status = 'active' AND id <> $1 ORDER BY name ASC",
-        [ADMIN_ORG_ID],
+        "SELECT id, name, country_code, slug, continent, claim_state FROM organisations WHERE status = 'active' AND id NOT IN ($1,$2) ORDER BY name ASC",
+        [ADMIN_ORG_ID, INDEPENDENT_ORG_ID],
       );
       res.json(r.rows);
     } catch (err) {
@@ -107,7 +111,7 @@ module.exports = function createOrgsRouter({
     if (!country) return res.json([]);
     try {
       const r = await pool.query(
-        `SELECT id, name, country_code, claim_state, auto_approve_clubs
+        `SELECT id, name, country_code, claim_state, auto_approve_clubs, auto_approve_registrations
            FROM organisations
           WHERE country_code IN ($1, $2) AND status = 'active' AND id <> $3
           ORDER BY claim_state = 'unclaimed', name ASC`,
@@ -130,9 +134,9 @@ module.exports = function createOrgsRouter({
       const r = await pool.query(
         `SELECT id, name, country_code, status, claim_state, created_at
            FROM organisations
-          WHERE id <> $1 AND status <> 'pending'
+          WHERE id NOT IN ($1,$2) AND status <> 'pending'
           ORDER BY lower(name)`,
-        [ADMIN_ORG_ID],
+        [ADMIN_ORG_ID, INDEPENDENT_ORG_ID],
       );
       // country_code is char(3), so a 2-letter code comes back padded.
       const rows = r.rows
@@ -396,7 +400,7 @@ module.exports = function createOrgsRouter({
   router.get("/api/orgs/:id/clubs", async (req, res) => {
     try {
       const r = await pool.query(
-        `SELECT id, name, short_code, region_id
+        `SELECT id, name, short_code, region_id, auto_approve_members
          FROM clubs WHERE org_id = $1 AND status = 'active'
          ORDER BY name ASC`,
         [req.params.id],
@@ -548,7 +552,7 @@ module.exports = function createOrgsRouter({
         // they were in. Close them first, in the same transaction.
         const closed = (await client.query(
           `UPDATE club_change_requests SET status = 'rejected', reviewed_by = $2, reviewed_at = now()
-            WHERE to_club_id = $1 AND status = 'pending'
+            WHERE to_club_id = $1 AND status = 'pending' AND kind = 'club_change'
             RETURNING user_id`,
           [club.id, req.user.id],
         )).rows;
@@ -615,6 +619,7 @@ module.exports = function createOrgsRouter({
     try {
       const code = clubApprovals.normaliseClubCode(short_code);
       await client.query("BEGIN");
+      await clubApprovals.checkDirectoryClub(client, req.params.id, name.trim());
       await clubApprovals.assertCodeFree(client, req.params.id, code);
       const r = await client.query(
         `INSERT INTO clubs (org_id, name, short_code)

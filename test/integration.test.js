@@ -1027,7 +1027,6 @@ test("club admins review their own members' role requests", async (t) => {
     const mine = aList.body.filter((r) => r.user_id === member.id);
     assert.equal(mine.length, 1, "A sees their member's request");
     assert.equal(mine[0].club_name, "Koror Divers");
-    // Founders asked for 'diver' by default at signup, so filter to the member.
     const bList = await fetchJson("GET", "/api/role-requests", { token: B.token });
     assert.ok(!bList.body.some((r) => r.user_id === member.id), "B doesn't see A's member");
 
@@ -1534,6 +1533,8 @@ test("representation: meet setting drives the label, entries keep their snapshot
     // Switching the meet re-labels straight away (cache dropped).
     assert.equal((await fetchJson("PUT", `/api/meets/${meet.body.id}`, { token: A.token, body: { represent_as: "club" } })).status, 200);
     assert.deepEqual(await labels(), { "Ottawa Divers Admin": "OTT", "Montreal Divers Admin": "MTL" });
+    const publicRows = (await fetchJson("GET", `/api/scoreboard/${ev.body.id}`, { token: A.token })).body.upcoming;
+    assert.equal(publicRows.find(row => row.full_name === "Montreal Divers Admin").club_name, "Montreal Divers");
     assert.equal((await fetchJson("PUT", `/api/meets/${meet.body.id}`, { token: A.token, body: { represent_as: "country" } })).status, 200);
     assert.deepEqual(await labels(), { "Ottawa Divers Admin": "CAN", "Montreal Divers Admin": "CAN" });
     assert.equal((await fetchJson("PUT", `/api/meets/${meet.body.id}`, { token: A.token, body: { represent_as: "nope" } })).status, 400);
@@ -2245,6 +2246,10 @@ test("claims: revoking a national claim takes back everything handed out under i
     assert.equal((await fetchJson("POST", `/api/clubs/${A.clubId}/admins`, { token: fedToken, body: { user_id: C.id } })).status, 201);
     assert.equal((await fetchJson("POST", `/api/regions/${north}/admins`, { token: fedToken, body: { user_id: B.id } })).status, 201);
     // ...and approves a state body.
+    await pool.query("UPDATE organisations SET auto_approve_registrations = false WHERE id = $1", [orgId]);
+    const blocked = await claimKit.claim({ org_name: "Plongeon du Nord", country_code: CODE, region_code: "NRD" });
+    assert.equal(blocked.res.status, 409);
+    await pool.query("UPDATE organisations SET auto_approve_registrations = true WHERE id = $1", [orgId]);
     const state = await claimKit.claim({ org_name: "Plongeon du Nord", country_code: CODE, region_code: "NRD" });
     assert.equal(state.res.body.approver, "parent");
     await claimKit.verify(state.id);
@@ -3357,6 +3362,349 @@ test("club region moves: self-serve between unclaimed regions, both sides agree 
   }
 });
 
+// Tests that exercise a decision need a destination with live reviewers.
+// Membership is automatic by default, including when no one can review.
+async function manualClub(clubId, ...admins) {
+  await pool.query("UPDATE clubs SET auto_approve_members = false WHERE id = $1", [clubId]);
+  for (const id of admins) {
+    await pool.query(
+      "INSERT INTO club_admins (club_id, user_id, org_id) SELECT id, $2, org_id FROM clubs WHERE id = $1",
+      [clubId, id],
+    );
+  }
+}
+
+async function manualTransfers(orgId) {
+  await pool.query("UPDATE organisations SET auto_approve_transfers = false WHERE id = $1", [orgId]);
+}
+
+const membershipKit = {
+  async signup(t, orgId, requestedRole, clubId = null) {
+    const username = `member-${crypto.randomBytes(5).toString("hex")}`;
+    const reg = await fetchJson("POST", "/api/auth/register", {
+      body: { username, full_name: username, email: `${username}@example.test`, password: TEST_PASSWORD,
+        age_13_or_older: true, date_of_birth: "1995-06-15", gender: "female",
+        org_id: orgId, requested_role: requestedRole, club_id: clubId },
+    });
+    assert.equal(reg.status, 201, JSON.stringify(reg.body));
+    const { rows: [{ id }] } = await pool.query("SELECT id FROM users WHERE username = $1", [username]);
+    // Rejected applicants remain in the shared independent scope.
+    t.after(async () => { await pool.query("DELETE FROM users WHERE id = $1", [id]); });
+    const token = claimKit.jwt.sign({ sub: id, type: "email_verify" }, process.env.JWT_SECRET, { expiresIn: "1h" });
+    return { id, async verify() {
+      const result = await fetchJson("POST", "/api/auth/verify-email", { body: { token } });
+      assert.equal(result.status, 200, JSON.stringify(result.body));
+      return (await claimKit.login(username)).token;
+    } };
+  },
+  async open(userId) {
+    return (await pool.query(
+      "SELECT * FROM club_change_requests WHERE user_id = $1 AND status = 'pending'", [userId],
+    )).rows[0];
+  },
+  async affiliation(userId) {
+    return (await pool.query("SELECT org_id, club_id FROM users WHERE id = $1", [userId])).rows[0];
+  },
+  async tasks(id) {
+    return (await pool.query(
+      "SELECT user_id FROM notifications WHERE category = 'club_join_request' AND data->>'request_id' = $1", [id],
+    )).rows.map((r) => r.user_id);
+  },
+  async inbox(token) {
+    const result = await fetchJson("GET", "/api/club-change-requests", { token });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    return result.body;
+  },
+  settings(token, body) {
+    return fetchJson("PUT", "/api/membership/settings", { token, body });
+  },
+  review(token, id, decision = "approved") {
+    return fetchJson("POST", `/api/club-change-requests/${id}/review`, { token, body: { decision } });
+  },
+  apply(token, body) {
+    return fetchJson("POST", "/api/club-change-requests", { token, body });
+  },
+};
+
+test("membership: administrators control only their own settings and changes leave pending requests open", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  const other = await setupFixture({ withEvent: false });
+  const { settings, apply, review, open } = membershipKit;
+  try {
+    const club = await recordKit.club(st.orgId, "Local Divers", "LOC");
+    const admin = await sweepKit.member(st.orgId, "spectator");
+    await pool.query("INSERT INTO club_admins (club_id, user_id, org_id) VALUES ($1,$2,$3)", [club, admin.id, st.orgId]);
+    const get = async (token) => (await fetchJson("GET", "/api/membership/settings", { token })).body;
+    const fed = await get(st.adminToken);
+    assert.deepEqual(fed.organisations.map((o) => o.id), [st.orgId]);
+    assert.equal(fed.organisations[0].auto_approve_registrations, true);
+    assert.equal(fed.organisations[0].auto_approve_transfers, true);
+    assert.deepEqual(fed.clubs, []);
+    const local = await get(admin.token);
+    assert.deepEqual(local.organisations, []);
+    assert.deepEqual(local.clubs.map((c) => c.id), [club]);
+    assert.equal(local.clubs[0].auto_approve_members, true);
+
+    const orgPolicy = { org_id: st.orgId, auto_approve_registrations: false, auto_approve_transfers: true };
+    const clubPolicy = { club_id: club, auto_approve_members: false };
+    assert.equal((await settings(other.adminToken, orgPolicy)).status, 403);
+    assert.equal((await settings(admin.token, orgPolicy)).status, 403);
+    assert.equal((await settings(st.adminToken, clubPolicy)).status, 403);
+    assert.equal((await settings(admin.token, { ...clubPolicy, auto_approve_members: "false" })).status, 400);
+    assert.equal((await settings(st.adminToken, orgPolicy)).status, 200);
+    assert.equal((await settings(admin.token, clubPolicy)).status, 200);
+    const diver = await sweepKit.member(st.orgId, "diver");
+    // A club seat survives a switch within a federation. A returning
+    // administrator still needs someone else to approve their membership.
+    await pool.query("INSERT INTO club_admins (club_id, user_id, org_id) VALUES ($1,$2,$3)", [club, diver.id, st.orgId]);
+    const staff = await sweepKit.member(st.orgId, "spectator");
+    await pool.query("UPDATE users SET is_system_admin=true WHERE id=$1", [staff.id]);
+    await pool.query("INSERT INTO club_admins (club_id, user_id, org_id) VALUES ($1,$2,$3)", [club, staff.id, st.orgId]);
+    const ask = await apply(diver.token, { to_club_id: club });
+    assert.equal(ask.status, 201, JSON.stringify(ask.body));
+    assert.equal((await settings(admin.token, { club_id: club, auto_approve_members: true })).status, 200);
+    assert.equal((await open(diver.id)).id, ask.body.id);
+    assert.deepEqual(await membershipKit.tasks(ask.body.id), [admin.id]);
+    assert.equal((await review(diver.token, ask.body.id)).status, 403);
+    assert.equal((await review(st.adminToken, ask.body.id)).status, 403);
+    assert.equal((await review(admin.token, ask.body.id)).status, 200);
+    assert.equal((await review(admin.token, ask.body.id)).status, 409);
+    const next = await sweepKit.member(st.orgId, "diver");
+    assert.equal((await apply(next.token, { to_club_id: club })).body.status, "approved");
+  } finally {
+    await teardownFixture(other);
+    await teardownFixture(st);
+  }
+});
+
+test("membership: a club can require review at signup even when federation admission is automatic", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  const { signup, open, tasks, review, affiliation } = membershipKit;
+  try {
+    const club = await recordKit.club(st.orgId, "Local Divers", "LOC");
+    const admin = await sweepKit.member(st.orgId, "spectator");
+    await manualClub(club, admin.id);
+    const member = await signup(t, st.orgId, "spectator", club);
+    const request = await open(member.id);
+    assert.equal(request.kind, "club_change");
+    assert.deepEqual(await tasks(request.id), []);
+    await member.verify();
+    assert.deepEqual(await affiliation(member.id), { org_id: st.orgId, club_id: null });
+    assert.deepEqual(await tasks(request.id), [admin.id]);
+    assert.equal((await review(st.adminToken, request.id)).status, 403);
+    assert.equal((await review(admin.token, request.id)).status, 200);
+    assert.deepEqual(await affiliation(member.id), { org_id: st.orgId, club_id: club });
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("membership: a verified diver can prepare lists while federation and club decide separately", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const { INDEPENDENT_ORG_ID } = require("../lib/membership");
+  const st = await setupFixture({ withEvent: false });
+  const { settings, signup, open, tasks, inbox, review, affiliation } = membershipKit;
+  try {
+    const club = await recordKit.club(st.orgId, "Local Divers", "LOC");
+    const admin = await sweepKit.member(st.orgId, "spectator");
+    await manualClub(club, admin.id);
+    assert.equal((await settings(st.adminToken, {
+      org_id: st.orgId, auto_approve_registrations: false, auto_approve_transfers: true,
+    })).status, 200);
+    const diver = await signup(t, st.orgId, "diver", club);
+    const request = await open(diver.id);
+    assert.equal(request.initial_registration, true);
+    assert.equal(request.diver_confirmed_at, null);
+    assert.deepEqual(await tasks(request.id), []);
+    assert.ok(!(await inbox(st.adminToken)).some((r) => r.id === request.id));
+    assert.equal((await review(st.adminToken, request.id)).status, 409);
+    const token = await diver.verify();
+    await diver.verify();
+    assert.deepEqual(await tasks(request.id), [st.adminId]);
+    const sys = await claimKit.login("admin", "admin");
+    assert.ok(!(await inbox(sys.token)).some((r) => r.id === request.id));
+    assert.equal((await review(sys.token, request.id)).status, 403);
+    assert.equal((await review(sys.token, request.id, "rejected")).status, 403);
+    const me = async () => (await fetchJson("GET", "/api/auth/me", { token })).body.user;
+    assert.equal((await me()).independent, true);
+    assert.equal((await fetchJson("PUT", `/api/users/${diver.id}/roles`, {
+      token: sys.token, body: { roles: ["org_admin"] },
+    })).status, 409);
+    assert.deepEqual((await me()).org_roles.sort(), ["diver", "spectator"]);
+    assert.deepEqual(await affiliation(diver.id), { org_id: INDEPENDENT_ORG_ID, club_id: null });
+    assert.ok(!(await fetchJson("GET", "/api/orgs/all", { token })).body.some(o => o.id === INDEPENDENT_ORG_ID));
+    const directory = await fetchJson("GET", `/api/divers?org_id=${INDEPENDENT_ORG_ID}`, { token });
+    assert.equal(directory.status, 200);
+    assert.equal(directory.body.total, 0);
+    for (const org of [INDEPENDENT_ORG_ID, st.orgId]) {
+      assert.equal((await fetchJson("GET", `/api/orgs/${org}/divers`, { token })).status, 403);
+    }
+    const event_id = await compKit.event(st.orgId, { total_rounds: 1 });
+    const dives = [{ round_number: 1, dive_id: await recordKit.threeMetreDive() }];
+    const saved = await fetchJson("POST", "/api/templates", { token, body: { name: "Practice", height: "3m", dives } });
+    assert.equal(saved.status, 201);
+    const submit = () => fetchJson("POST", "/api/competitor/submit-list", { token, body: { event_id, dives } });
+    assert.equal((await submit()).status, 403);
+    assert.equal((await review(st.adminToken, request.id)).status, 200);
+    assert.equal((await me()).org_id, st.orgId);
+    assert.deepEqual(await affiliation(diver.id), { org_id: st.orgId, club_id: null });
+    assert.equal((await submit()).status, 200);
+    const join = await open(diver.id);
+    assert.equal(join.kind, "club_change");
+    assert.deepEqual(await tasks(join.id), [admin.id]);
+    assert.equal((await review(sys.token, join.id)).status, 403);
+    assert.equal((await review(sys.token, join.id, "rejected")).status, 403);
+    assert.equal((await review(admin.token, join.id, "rejected")).status, 200);
+    assert.deepEqual(await affiliation(diver.id), { org_id: st.orgId, club_id: null });
+    assert.equal((await fetchJson("GET", "/api/templates", { token })).body[0].id, saved.body.id);
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("membership: a spectator adding Diver still needs registration approval after a refusal", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const X = await setupFixture({ withEvent: false });
+  const Y = await setupFixture({ withEvent: false });
+  const { signup, open, review, apply, tasks } = membershipKit;
+  try {
+    await pool.query("UPDATE organisations SET auto_approve_registrations = false WHERE id = ANY($1::uuid[])", [[X.orgId, Y.orgId]]);
+    const member = await signup(t, X.orgId, "spectator");
+    const token = await member.verify();
+    const grant = await fetchJson("POST", "/api/role-requests", { token, body: { role: "diver" } });
+    assert.equal(grant.body.status, "approved", JSON.stringify(grant.body));
+    assert.equal((await review(X.adminToken, (await open(member.id)).id, "rejected")).status, 200);
+    assert.equal((await fetchJson("GET", "/api/auth/me", { token })).body.user.independent, true);
+    const next = await apply(token, { to_org_id: Y.orgId });
+    assert.equal(next.status, 201, JSON.stringify(next.body));
+    assert.equal(next.body.status, "pending");
+    assert.deepEqual(await tasks(next.body.id), [Y.adminId]);
+    assert.equal((await fetchJson("POST", `/api/club-change-requests/${next.body.id}/cancel`, { token })).status, 200);
+    assert.equal(await open(member.id), undefined);
+    assert.equal((await fetchJson("GET", "/api/auth/me", { token })).body.user.independent, true);
+  } finally {
+    await teardownFixture(X);
+    await teardownFixture(Y);
+  }
+});
+
+test("membership: registration defers the judge queue until admission", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  const { signup, open, review } = membershipKit;
+  try {
+    await pool.query("UPDATE organisations SET auto_approve_registrations = false WHERE id = $1", [st.orgId]);
+    const judge = await signup(t, st.orgId, "judge");
+    await judge.verify();
+    const visible = async () => (await fetchJson("GET", "/api/role-requests", { token: st.adminToken })).body
+      .some((r) => r.user_id === judge.id && r.requested_role === "judge");
+    assert.equal(await visible(), false);
+    assert.equal((await review(st.adminToken, (await open(judge.id)).id)).status, 200);
+    assert.equal(await visible(), true);
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("membership: legacy transfers need fresh consent even if the receiving federation already agreed", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const X = await setupFixture({ withEvent: false });
+  const Y = await setupFixture({ withEvent: false });
+  const { review, affiliation } = membershipKit;
+  try {
+    await manualTransfers(Y.orgId);
+    const diver = await sweepKit.member(X.orgId, "diver");
+    const { rows: [{ id }] } = await pool.query(
+      `INSERT INTO club_change_requests (user_id, kind, from_org_id, to_org_id, requested_by, target_approved_by, target_approved_at)
+       VALUES ($1, 'org_transfer', $2, $3, $1, $4, now()) RETURNING id`,
+      [diver.id, X.orgId, Y.orgId, Y.adminId],
+    );
+    assert.equal((await review(Y.adminToken, id)).status, 409);
+    const confirm = (token) => fetchJson("POST", `/api/club-change-requests/${id}/confirm`, { token });
+    assert.equal((await confirm(Y.adminToken)).status, 403);
+    assert.equal((await affiliation(diver.id)).org_id, X.orgId);
+    const done = await confirm(diver.token);
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    assert.equal((await affiliation(diver.id)).org_id, Y.orgId);
+    assert.equal((await confirm(diver.token)).status, 409);
+  } finally {
+    await teardownFixture(X);
+    await teardownFixture(Y);
+  }
+});
+
+test("membership: only the receiving federation decides a transfer and the old club stays until acceptance", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const X = await setupFixture({ withEvent: false });
+  const Y = await setupFixture({ withEvent: false });
+  const { apply, review, inbox, tasks, affiliation, open } = membershipKit;
+  try {
+    const home = await recordKit.club(X.orgId, "Home Divers", "HOM");
+    const away = await recordKit.club(Y.orgId, "Away Divers", "AWY");
+    const diver = await approvalKit.member(X.orgId, "diver", home);
+    const admin = await sweepKit.member(Y.orgId, "spectator");
+    await manualClub(away, admin.id);
+    await manualTransfers(Y.orgId);
+    await pool.query("INSERT INTO coach_diver_links (coach_id, diver_id, org_id) VALUES ($1,$2,$3)", [X.adminId, diver.id, X.orgId]);
+    const ask = () => apply(diver.token, { to_org_id: Y.orgId, to_club_id: away });
+    const first = await ask();
+    assert.equal(first.status, 201, JSON.stringify(first.body));
+    assert.deepEqual(await tasks(first.body.id), [Y.adminId]);
+    assert.ok(!(await inbox(X.adminToken)).some((r) => r.id === first.body.id));
+    assert.equal((await review(X.adminToken, first.body.id, "rejected")).status, 403);
+    assert.equal((await review(Y.adminToken, first.body.id, "rejected")).status, 200);
+    assert.deepEqual(await affiliation(diver.id), { org_id: X.orgId, club_id: home });
+    const again = await ask();
+    const sent = async () => (await pool.query(
+      "SELECT 1 FROM notifications WHERE user_id = $1 AND category = 'club_change'", [X.adminId],
+    )).rowCount;
+    assert.equal(await sent(), 0);
+    assert.deepEqual(await affiliation(diver.id), { org_id: X.orgId, club_id: home });
+    assert.equal((await review(Y.adminToken, again.body.id)).status, 200);
+    assert.equal(await sent(), 1);
+    assert.equal((await pool.query("SELECT 1 FROM coach_diver_links WHERE diver_id=$1", [diver.id])).rowCount, 0);
+    assert.deepEqual(await affiliation(diver.id), { org_id: Y.orgId, club_id: null });
+    const join = await open(diver.id);
+    assert.deepEqual(await tasks(join.id), [admin.id]);
+    assert.equal((await review(admin.token, join.id)).status, 200);
+    assert.deepEqual(await affiliation(diver.id), { org_id: Y.orgId, club_id: away });
+  } finally {
+    await teardownFixture(X);
+    await teardownFixture(Y);
+  }
+});
+
+test("membership: inactive reviewers do not stall a transfer or club join", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const X = await setupFixture({ withEvent: false });
+  const Y = await setupFixture({ withEvent: false });
+  const { apply, tasks, affiliation } = membershipKit;
+  try {
+    await manualTransfers(Y.orgId);
+    const club = await recordKit.club(Y.orgId, "Local Divers", "LOC");
+    await manualClub(club, Y.adminId);
+    await pool.query("UPDATE users SET suspended_at = now() WHERE id = $1", [Y.adminId]);
+    const diver = await sweepKit.member(X.orgId, "diver");
+    const made = await apply(diver.token, { to_org_id: Y.orgId, to_club_id: club });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    assert.equal(made.body.status, "approved");
+    assert.deepEqual(await tasks(made.body.id), []);
+    assert.deepEqual(await affiliation(diver.id), { org_id: Y.orgId, club_id: club });
+    assert.equal((await pool.query(
+      "SELECT 1 FROM notifications WHERE user_id = $1 AND category = 'club_change' AND data->>'request_id' = $2",
+      [X.adminId, made.body.id],
+    )).rowCount, 1);
+    assert.equal((await pool.query(
+      "SELECT 1 FROM audit_log WHERE entity_id = $1 AND action = 'user.org_transferred'", [diver.id],
+    )).rowCount, 1);
+  } finally {
+    await teardownFixture(X);
+    await teardownFixture(Y);
+  }
+});
+
 test("unclaimed country: people ask to join a club and its admins say yes", async (t) => {
   if (!dbReachable) return t.skip("DB not reachable");
   if (!serverReady) return t.skip("server didn't boot — see warning above");
@@ -3365,8 +3713,10 @@ test("unclaimed country: people ask to join a club and its admins say yes", asyn
   try {
     const A = await delegateSignUp({ country_code: CODE, new_club_name: "Castries Divers" });
     const B = await delegateSignUp({ country_code: CODE, new_club_name: "Soufriere Divers" });
-    // Signed up Independent, and asked to dive.
-    const D = await delegateSignUp({ country_code: CODE, requested_role: "diver" });
+    await manualClub(A.clubId);
+    await manualClub(B.clubId);
+    // A judge request follows the member to their new club.
+    const D = await delegateSignUp({ country_code: CODE, requested_role: "judge" });
     const clubOf = async (id) => (await pool.query("SELECT club_id FROM users WHERE id = $1", [id])).rows[0].club_id;
 
     // Setting a club directly is still not theirs (or a club admin's) to do.
@@ -3381,7 +3731,7 @@ test("unclaimed country: people ask to join a club and its admins say yes", asyn
     assert.equal(ask.body.finalised, false);
     const note = await pool.query(
       "SELECT action_url FROM notifications WHERE user_id = $1 AND category = 'club_join_request'", [A.id]);
-    assert.equal(note.rows[0]?.action_url, "/club", "A is told");
+    assert.equal(note.rows[0]?.action_url, "/profile", "A is told");
 
     // A sees it, B doesn't and can't decide it.
     const aInbox = (await fetchJson("GET", "/api/club-change-requests", { token: A.token })).body;
@@ -3403,7 +3753,7 @@ test("unclaimed country: people ask to join a club and its admins say yes", asyn
     const dNotes = await pool.query("SELECT category FROM notifications WHERE user_id = $1", [D.id]);
     assert.deepEqual(dNotes.rows.map((r) => r.category), ["club_change"]);
 
-    // Now a member: their diver request is A's to review, and A can make
+    // Now a member: their judge request is A's to review, and A can make
     // them a co-admin.
     assert.ok((await fetchJson("GET", "/api/role-requests", { token: A.token })).body.some((r) => r.user_id === D.id));
     assert.equal((await fetchJson("POST", `/api/clubs/${A.clubId}/admins`, { token: A.token, body: { user_id: D.id } })).status, 201);
@@ -3419,12 +3769,13 @@ test("unclaimed country: people ask to join a club and its admins say yes", asyn
       token: B.token, body: { decision: "rejected" } })).status, 200);
     assert.equal(await clubOf(D.id), A.clubId);
 
-    // Under a real federation this stays the org admin's call.
+    // A federation claim leaves the destination club in charge.
     await pool.query("UPDATE organisations SET claim_state = 'claimed' WHERE id = $1", [A.orgId]);
     const fed = await fetchJson("POST", "/api/club-change-requests", { token: D.token, body: { to_club_id: B.clubId } });
     assert.equal(fed.status, 201);
     assert.equal((await fetchJson("POST", `/api/club-change-requests/${fed.body.id}/review`, {
-      token: B.token, body: { decision: "approved" } })).status, 403);
+      token: B.token, body: { decision: "approved" } })).status, 200);
+    assert.equal(await clubOf(D.id), B.clubId);
   } finally {
     await pool.query(
       "DELETE FROM club_change_requests WHERE from_org_id IN (SELECT id FROM organisations WHERE country_code = $1)", [CODE],
@@ -3473,6 +3824,190 @@ test("coach: requestable at signup, a club grants it, a founder can't grant it t
     assert.equal(held.rows.length, 1);
   } finally {
     await claimKit.wipe(CODE);
+  }
+});
+
+test("membership: a confirmed email change retries Diver and registration once", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  try {
+    await pool.query("UPDATE organisations SET auto_approve_registrations=false WHERE id=$1", [st.orgId]);
+    const applicant = await membershipKit.signup(t, st.orgId, "diver");
+    const request = await membershipKit.open(applicant.id);
+    const token = crypto.randomBytes(32).toString("hex");
+    await pool.query(
+      `UPDATE users SET pending_email=$2, pending_email_token_hash=$3, pending_email_expires_at=now()+interval '1 hour'
+       WHERE id=$1`, [applicant.id, `${applicant.id}@example.test`, crypto.createHash("sha256").update(token).digest("hex")],
+    );
+    const confirm = await fetchJson("POST", "/api/auth/confirm-email-change", { body: { token } });
+    assert.equal(confirm.status, 200, JSON.stringify(confirm.body));
+    assert.ok((await membershipKit.open(applicant.id)).diver_confirmed_at);
+    const grants = async () => (await pool.query(
+      "SELECT 1 FROM role_audit_log WHERE user_id=$1 AND role='diver' AND action='granted'", [applicant.id],
+    )).rowCount;
+    assert.equal(await grants(), 1);
+    await applicant.verify();
+    assert.equal(await grants(), 1);
+    assert.deepEqual(await membershipKit.tasks(request.id), [st.adminId]);
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("automatic Diver: verification grants once and an unfinished signup never goes to a reviewer", async (t) => {
+  if (!dbReachable) return t.skip("DB not reachable");
+  if (!serverReady) return t.skip("server didn't boot — see warning above");
+  const st = await setupFixture({ withEvent: false });
+  try {
+    const username = `dive-${st.slug}`;
+    const reg = await fetchJson("POST", "/api/auth/register", {
+      body: { username, password: TEST_PASSWORD, full_name: username, email: `${username}@example.test`,
+        org_id: st.orgId, age_13_or_older: true, date_of_birth: "1995-06-15", gender: "female", requested_role: "diver" },
+    });
+    assert.equal(reg.status, 201, JSON.stringify(reg.body));
+    const { rows: [rq] } = await pool.query(
+      `SELECT rr.id, rr.user_id, rr.status FROM role_requests rr JOIN users u ON u.id = rr.user_id
+        WHERE u.username = $1 AND rr.requested_role = 'diver'`, [username],
+    );
+    assert.equal(rq.status, "pending");
+    const roles = async () => (await pool.query(
+      "SELECT role FROM user_org_roles WHERE user_id = $1 AND org_id = $2 ORDER BY role::text", [rq.user_id, st.orgId],
+    )).rows.map((r) => r.role);
+    assert.deepEqual(await roles(), ["spectator"]);
+    const { reviewersFor } = require("../lib/role-requests");
+    assert.deepEqual((await reviewersFor(pool, rq.user_id, st.orgId, "diver")).recipients, []);
+    const sys = await claimKit.login("admin", "admin");
+    for (const token of [st.adminToken, sys.token]) {
+      const queue = await fetchJson("GET", "/api/role-requests", { token });
+      const dashboard = await fetchJson("GET", "/api/dashboard", { token });
+      assert.equal(queue.status, 200);
+      assert.equal(dashboard.status, 200);
+      assert.ok(!queue.body.some((r) => r.id === rq.id));
+      assert.ok(!dashboard.body.role_requests.some((r) => r.id === rq.id));
+      const review = await fetchJson("POST", `/api/role-requests/${rq.id}/review`, { token, body: { decision: "approved" } });
+      assert.ok([403, 409].includes(review.status), JSON.stringify(review.body));
+    }
+    const token = claimKit.jwt.sign({ sub: rq.user_id, type: "email_verify" }, process.env.JWT_SECRET, { expiresIn: "1h" });
+    for (let click = 0; click < 2; click++) {
+      const verify = await fetchJson("POST", "/api/auth/verify-email", { body: { token } });
+      assert.equal(verify.status, 200, JSON.stringify(verify.body));
+      assert.deepEqual(await roles(), ["diver", "spectator"]);
+    }
+    const decision = (await pool.query("SELECT status, reviewed_at FROM role_requests WHERE id = $1", [rq.id])).rows[0];
+    assert.equal(decision.status, "approved");
+    assert.ok(decision.reviewed_at);
+    assert.equal((await pool.query(
+      "SELECT 1 FROM role_audit_log WHERE user_id = $1 AND role = 'diver' AND action = 'granted'", [rq.user_id],
+    )).rowCount, 1);
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("automatic Diver: a verified spectator can add Diver immediately on the same session", async (t) => {
+  if (!dbReachable) return t.skip("DB not reachable");
+  if (!serverReady) return t.skip("server didn't boot — see warning above");
+  const st = await setupFixture({ withEvent: false });
+  try {
+    const { token } = await delegateSignUp({ org_id: st.orgId, requested_role: "spectator" });
+    const mine = await fetchJson("GET", "/api/role-requests/mine", { token });
+    assert.deepEqual(mine.body.held, ["spectator"]);
+    assert.deepEqual(mine.body.requests, []);
+    const ask = () => fetchJson("POST", "/api/role-requests", { token, body: { role: "diver" } });
+    const grant = await ask();
+    assert.equal(grant.status, 201, JSON.stringify(grant.body));
+    assert.equal(grant.body.status, "approved");
+    const me = await fetchJson("GET", "/api/auth/me", { token });
+    assert.deepEqual(me.body.user.org_roles.sort(), ["diver", "spectator"]);
+    assert.equal((await ask()).body.code, "already_held");
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("automatic Diver: retry after adding a missing birth date completes the same request", async (t) => {
+  if (!dbReachable) return t.skip("DB not reachable");
+  if (!serverReady) return t.skip("server didn't boot — see warning above");
+  const st = await setupFixture({ withEvent: false });
+  try {
+    const { id, token } = await delegateSignUp({ org_id: st.orgId });
+    await pool.query("UPDATE users SET date_of_birth = NULL WHERE id = $1", [id]);
+    const ask = () => fetchJson("POST", "/api/role-requests", { token, body: { role: "diver" } });
+    const blocked = await ask();
+    assert.equal(blocked.status, 409);
+    assert.equal(blocked.body.code, "diver_unavailable");
+    const requests = async () => (await pool.query(
+      "SELECT id, status FROM role_requests WHERE user_id = $1 AND requested_role = 'diver'", [id],
+    )).rows;
+    const [pending] = await requests();
+    assert.equal(pending.status, "pending");
+    assert.deepEqual((await fetchJson("GET", "/api/role-requests/mine", { token })).body.requests, []);
+    await pool.query("UPDATE users SET date_of_birth = '1995-06-15' WHERE id = $1", [id]);
+    const retry = await ask();
+    assert.equal(retry.status, 201, JSON.stringify(retry.body));
+    assert.deepEqual(await requests(), [{ id: pending.id, status: "approved" }]);
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("automatic Diver: the backfill grants only eligible pending requests and can safely run twice", async (t) => {
+  if (!dbReachable) return t.skip("DB not reachable");
+  if (!serverReady) return t.skip("server didn't boot — see warning above");
+  const st = await setupFixture({ withEvent: false });
+  const db = await pool.connect();
+  try {
+    // The migration scans every organisation. Roll it back so a local run
+    // leaves any unrelated pending requests in the test database untouched.
+    await db.query("BEGIN");
+    const seed = async (tag, status = "pending", role = "diver") => {
+      const { rows: [user] } = await db.query(
+        `INSERT INTO users (username, full_name, org_id, email, email_verified_at, date_of_birth)
+         VALUES ($1, $1, $2, $3, now(), '1995-06-15') RETURNING id, claims_version`,
+        [`${tag}-${st.slug}`, st.orgId, `${tag}-${st.slug}@example.test`],
+      );
+      await db.query(
+        "INSERT INTO role_requests (user_id, org_id, requested_role, status) VALUES ($1, $2, $3, $4)",
+        [user.id, st.orgId, role, status],
+      );
+      return user;
+    };
+    const eligible = await seed("eligible");
+    const suspended = await seed("suspended");
+    const missing = await seed("missing");
+    const child = await seed("child");
+    const unverified = await seed("unverified");
+    const staff = await seed("staff");
+    const rejected = await seed("rejected", "rejected");
+    const judge = await seed("judge", "pending", "judge");
+    await db.query("UPDATE users SET suspended_at = now() WHERE id = $1", [suspended.id]);
+    await db.query("UPDATE users SET date_of_birth = NULL WHERE id = $1", [missing.id]);
+    await db.query("UPDATE users SET date_of_birth = current_date - interval '12 years' WHERE id = $1", [child.id]);
+    await db.query("UPDATE users SET email_verified_at = NULL WHERE id = $1", [unverified.id]);
+    await db.query("UPDATE users SET is_system_admin = true WHERE id = $1", [staff.id]);
+    const run = async () => (await db.query(
+      "SELECT * FROM grant_pending_divers(NULL) WHERE org_id = $1", [st.orgId],
+    )).rows.map((r) => r.user_id);
+    assert.deepEqual(await run(), [eligible.id]);
+    assert.deepEqual(await run(), []);
+    const { rows } = await db.query(
+      `SELECT rr.user_id, rr.status, u.claims_version,
+              EXISTS (SELECT 1 FROM user_org_roles r WHERE r.user_id = u.id AND r.role = 'diver') AS granted
+         FROM role_requests rr JOIN users u ON u.id = rr.user_id WHERE rr.org_id = $1`, [st.orgId],
+    );
+    for (const user of [eligible, suspended, missing, child, unverified, staff, rejected, judge]) {
+      const row = rows.find((r) => r.user_id === user.id);
+      assert.equal(row.granted, user === eligible);
+      assert.equal(row.status, user === eligible ? "approved" : user === rejected ? "rejected" : "pending");
+      assert.equal(row.claims_version, user.claims_version + Number(user === eligible));
+    }
+    assert.deepEqual((await db.query(
+      "SELECT user_id FROM role_audit_log WHERE org_id = $1 AND role = 'diver' AND action = 'granted'", [st.orgId],
+    )).rows, [{ user_id: eligible.id }]);
+  } finally {
+    await db.query("ROLLBACK");
+    db.release();
+    await teardownFixture(st);
   }
 });
 
@@ -3646,6 +4181,7 @@ test("unclaimed country: a region admin can't approve their own request to join 
     await pool.query("UPDATE clubs SET region_id = $1 WHERE id = ANY($2::uuid[])", [region, [X.clubId, Y.clubId]]);
     await pool.query("INSERT INTO region_admins (region_id, user_id, org_id) VALUES ($1, $2, $3)", [region, R.id, X.orgId]);
 
+    await manualClub(Y.clubId);
     const ask = await fetchJson("POST", "/api/club-change-requests", { token: R.token, body: { to_club_id: Y.clubId } });
     assert.equal(ask.status, 201, JSON.stringify(ask.body));
     const review = (tok, decision) => fetchJson("POST", `/api/club-change-requests/${ask.body.id}/review`, {
@@ -6646,11 +7182,12 @@ test("org transfer: the mover's admin seats in the old federation go with the mo
     const cv = async () => (await pool.query("SELECT claims_version FROM users WHERE id = $1", [mover])).rows[0].claims_version;
     const before = await cv();
 
+    await manualTransfers(Y.orgId);
     const ask = await fetchJson("POST", "/api/club-change-requests", { token, body: { to_org_id: Y.orgId } });
     assert.equal(ask.status, 201, JSON.stringify(ask.body));
     assert.equal(ask.body.kind, "org_transfer");
     const review = (tok) => fetchJson("POST", `/api/club-change-requests/${ask.body.id}/review`, { token: tok, body: { decision: "approved" } });
-    assert.equal((await review(X.adminToken)).body.status, "pending");
+    assert.equal((await review(X.adminToken)).status, 403);
     assert.equal((await review(Y.adminToken)).body.status, "approved");
 
     const count = async (sql) => (await pool.query(sql, [mover])).rows[0].n;
@@ -6707,10 +7244,11 @@ test("org transfer: a long club name can't sink the move with its notice", async
       body: { username: `int-lm-${X.slug}`, password: "not-used-here" },
     })).body.token;
 
+    await manualTransfers(Y.orgId);
     const ask = await fetchJson("POST", "/api/club-change-requests", { token, body: { to_org_id: Y.orgId } });
     assert.equal(ask.status, 201, JSON.stringify(ask.body));
     const review = (tok) => fetchJson("POST", `/api/club-change-requests/${ask.body.id}/review`, { token: tok, body: { decision: "approved" } });
-    assert.equal((await review(X.adminToken)).body.status, "pending");
+    assert.equal((await review(X.adminToken)).status, 403);
     const done = await review(Y.adminToken);
     assert.equal(done.status, 200, JSON.stringify(done.body));
     assert.equal(done.body.status, "approved");
@@ -9032,6 +9570,45 @@ test("advance carries a synchro pair's partner, and won't split up a team event"
   }
 });
 
+test("membership: internal accounts cannot participate or give access to private events and rosters", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const { ADMIN_ORG_ID, INDEPENDENT_ORG_ID } = require("../lib/admin-org");
+  const st = await setupFixture();
+  try {
+    await pool.query("UPDATE organisations SET auto_approve_registrations=false WHERE id=$1", [st.orgId]);
+    const applicant = await membershipKit.signup(t, st.orgId, "diver");
+    const token = await applicant.verify();
+    const sys = await claimKit.login("admin", "admin");
+    const base = `/api/events/${st.eventId}`;
+    for (const org_id of [ADMIN_ORG_ID, INDEPENDENT_ORG_ID]) {
+      for (const path of ["participating-orgs", "participation-requests"]) {
+        const add = await fetchJson("POST", `${base}/${path}`, { token: st.adminToken, body: { org_id } });
+        assert.equal(add.status, 404, JSON.stringify(add.body));
+      }
+      // Even historic rows must not grant a right to participate.
+      const { rows: [invite] } = await pool.query(
+        "INSERT INTO event_participation_requests (event_id, org_id) VALUES ($1,$2) RETURNING id", [st.eventId, org_id],
+      );
+      const accept = await fetchJson("POST", `${base}/participation-requests/${invite.id}/respond`, {
+        token: sys.token, body: { decision: "accepted" },
+      });
+      assert.equal(accept.status, 404, JSON.stringify(accept.body));
+      await pool.query("INSERT INTO event_participating_orgs (event_id, org_id) VALUES ($1,$2)", [st.eventId, org_id]);
+    }
+    assert.equal((await fetchJson("GET", `${base}/round-dives`, { token })).status, 404);
+    assert.equal((await fetchJson("GET", `${base}/eligible-divers`, { token })).status, 403);
+    assert.ok(!(await fetchJson("GET", "/api/events", { token })).body.some(e => e.id === st.eventId));
+    assert.ok(!(await fetchJson("GET", "/api/dashboard", { token })).body.events.some(e => e.id === st.eventId));
+    for (const path of ["participating-orgs", "participation-requests", "eligible-divers"]) {
+      const result = await fetchJson("GET", `${base}/${path}`, { token: st.adminToken });
+      assert.equal(result.status, 200);
+      assert.deepEqual(result.body, []);
+    }
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
 test("a visiting federation's divers see an Upcoming event's prescribed dives", async (t) => {
   if (!dbReachable) return t.skip("DB not reachable");
   if (!serverReady) return t.skip("server didn't boot — see warning above");
@@ -9641,7 +10218,7 @@ test("a club change decided twice at once is applied once and reads the way it w
   if (!serverReady) return t.skip("server didn't boot — see warning above");
   const st = await setupFixture({ withEvent: false });
   try {
-    await insertUser({ orgId: st.orgId, role: "org_admin", username: `int-b3c2-${st.slug}`, fullName: "Second Admin" });
+    const otherId = await insertUser({ orgId: st.orgId, role: "org_admin", username: `int-b3c2-${st.slug}`, fullName: "Second Admin" });
     const other = await b3Login(`int-b3c2-${st.slug}`);
     const club = async (name) => (await pool.query(
       "INSERT INTO clubs (org_id, name) VALUES ($1, $2) RETURNING id", [st.orgId, name],
@@ -9649,6 +10226,7 @@ test("a club change decided twice at once is applied once and reads the way it w
     for (let i = 0; i < 6; i++) {
       const from = await club(`From ${i}`);
       const to = await club(`To ${i}`);
+      await manualClub(to, st.adminId, otherId);
       const uname = `int-b3cc${i}-${st.slug}`;
       const diver = await insertUser({ orgId: st.orgId, role: "diver", username: uname, fullName: `Mover ${i}` });
       await pool.query("UPDATE users SET club_id = $1 WHERE id = $2", [from, diver]);
@@ -9709,21 +10287,22 @@ test("transferring away drops the old org's roles, so coming back doesn't restor
   const X = await setupFixture({ withEvent: false });
   const Y = await setupFixture({ withEvent: false });
   try {
-    const sys = await claimKit.login("admin", "admin");
     const uname = `int-b3tr-${X.slug}`;
     const mover = await insertUser({ orgId: X.orgId, role: "org_admin", username: uname, fullName: "Travelling Admin" });
     await pool.query("INSERT INTO user_org_roles (user_id, org_id, role) VALUES ($1, $2, 'meet_manager')", [mover, X.orgId]);
-    const move = async (toOrg) => {
+    await manualTransfers(X.orgId);
+    await manualTransfers(Y.orgId);
+    const move = async (destination) => {
       const tok = await b3Login(uname);
-      const made = await fetchJson("POST", "/api/club-change-requests", { token: tok, body: { to_org_id: toOrg } });
+      const made = await fetchJson("POST", "/api/club-change-requests", { token: tok, body: { to_org_id: destination.orgId } });
       assert.equal(made.status, 201, JSON.stringify(made.body));
-      const ok = await fetchJson("POST", `/api/club-change-requests/${made.body.id}/review`, { token: sys.token, body: { decision: "approved" } });
+      const ok = await fetchJson("POST", `/api/club-change-requests/${made.body.id}/review`, { token: destination.adminToken, body: { decision: "approved" } });
       assert.equal(ok.body.status, "approved", JSON.stringify(ok.body));
     };
     const rolesNow = async () => (await fetchJson("GET", "/api/auth/me", { token: await b3Login(uname) })).body.user.org_roles.slice().sort();
 
-    await move(Y.orgId);
-    assert.deepEqual(await rolesNow(), ["diver"]);
+    await move(Y);
+    assert.deepEqual(await rolesNow(), ["spectator"]);
     const left = (await pool.query(
       "SELECT role::text FROM user_org_roles WHERE user_id = $1 AND org_id = $2", [mover, X.orgId],
     )).rows;
@@ -9734,15 +10313,15 @@ test("transferring away drops the old org's roles, so coming back doesn't restor
     )).rows.map((r) => r.role);
     assert.deepEqual(revoked, ["meet_manager", "org_admin"]);
 
-    // Coming home is joining as a diver, nothing more.
-    await move(X.orgId);
-    assert.deepEqual(await rolesNow(), ["diver"]);
+    // Returning grants neither an old admin seat nor an unrequested Diver role.
+    await move(X);
+    assert.deepEqual(await rolesNow(), ["spectator"]);
 
     // Rows a transfer from before this fix left behind don't come back
     // to life either.
     await pool.query("INSERT INTO user_org_roles (user_id, org_id, role) VALUES ($1, $2, 'org_admin')", [mover, Y.orgId]);
-    await move(Y.orgId);
-    assert.deepEqual(await rolesNow(), ["diver"]);
+    await move(Y);
+    assert.deepEqual(await rolesNow(), ["spectator"]);
   } finally {
     await pool.query("DELETE FROM users WHERE username = $1", [`int-b3tr-${X.slug}`]);
     await teardownFixture(X);
@@ -9833,6 +10412,7 @@ test("deleting a club closes requests to join it instead of turning them into 'l
     )).rows[0].id;
     const home = await club("Home Divers");
     const doomed = await club("Doomed Divers");
+    await manualClub(doomed, st.adminId);
     const uname = `int-b3dc-${st.slug}`;
     const diver = await insertUser({ orgId: st.orgId, role: "diver", username: uname, fullName: "Hopeful Diver" });
     await pool.query("UPDATE users SET club_id = $1 WHERE id = $2", [home, diver]);
@@ -10286,7 +10866,8 @@ test("asking for 'no club' just clears it, rather than a request nobody in the c
 
     const join = await fetchJson("POST", "/api/club-change-requests", { token: tok, body: { to_club_id: b } });
     assert.equal(join.status, 201, `nothing stuck in the way: ${JSON.stringify(join.body)}`);
-    assert.equal(join.body.status, "pending");
+    assert.equal(join.body.status, "approved");
+    assert.equal((await pool.query("SELECT club_id FROM users WHERE id = $1", [diver])).rows[0].club_id, b);
   } finally {
     await pool.query("DELETE FROM clubs WHERE org_id = $1", [st.orgId]);
     await teardownFixture(st);
@@ -10299,16 +10880,28 @@ test("deleting your account closes your pending club requests, and a tombstone c
   const X = await setupFixture({ withEvent: false });
   const Y = await setupFixture({ withEvent: false });
   try {
-    const sys = await claimKit.login("admin", "admin");
     const uname = `int-b3sd-${X.slug}`;
     const diver = await insertUser({ orgId: X.orgId, role: "diver", username: uname, fullName: "Leaving For Good" });
     const tok = await b3Login(uname);
-    const made = await fetchJson("POST", "/api/club-change-requests", { token: tok, body: { to_org_id: Y.orgId } });
+    await manualTransfers(Y.orgId);
+    const { rows: history } = await pool.query(
+      `INSERT INTO club_change_requests (user_id, from_org_id, to_org_id, status, reviewed_by, reviewed_at, note)
+       VALUES ($1,$2,$2,'approved',$3,now(),'Old approval'), ($1,$2,$2,'rejected',$3,now(),'Old refusal')
+       RETURNING id, status, reviewed_by, reviewed_at`, [diver, X.orgId, X.adminId],
+    );
+    const made = await membershipKit.apply(tok, { to_org_id: Y.orgId, note: "Personal details" });
     assert.equal(made.status, 201, JSON.stringify(made.body));
     assert.equal((await fetchJson("POST", "/api/users/me/delete", { token: tok, body: { password: "not-used-here" } })).status, 200);
 
-    assert.equal((await pool.query("SELECT status::text FROM club_change_requests WHERE id = $1", [made.body.id])).rows[0].status, "rejected");
-    const late = await fetchJson("POST", `/api/club-change-requests/${made.body.id}/review`, { token: sys.token, body: { decision: "approved" } });
+    const { rows: applications } = await pool.query(
+      "SELECT id, status, reviewed_by, reviewed_at, note FROM club_change_requests WHERE user_id=$1", [diver],
+    );
+    assert.equal(applications.length, 3);
+    for (const row of history) assert.deepEqual(applications.find(r => r.id === row.id), { ...row, note: null });
+    const closed = applications.find(r => r.id === made.body.id);
+    assert.equal(closed.status, "rejected");
+    assert.equal(closed.note, null);
+    const late = await fetchJson("POST", `/api/club-change-requests/${made.body.id}/review`, { token: Y.adminToken, body: { decision: "approved" } });
     assert.equal(late.status, 409, JSON.stringify(late.body));
 
     // One left open from before this fix: approving it still doesn't move
@@ -10318,7 +10911,7 @@ test("deleting your account closes your pending club requests, and a tombstone c
        VALUES ($1, 'org_transfer', $2, $3, now(), $1) RETURNING id`,
       [diver, X.orgId, Y.orgId],
     )).rows[0].id;
-    const refused = await fetchJson("POST", `/api/club-change-requests/${legacy}/review`, { token: sys.token, body: { decision: "approved" } });
+    const refused = await fetchJson("POST", `/api/club-change-requests/${legacy}/review`, { token: Y.adminToken, body: { decision: "approved" } });
     assert.equal(refused.status, 409, JSON.stringify(refused.body));
     assert.equal((await pool.query("SELECT org_id FROM users WHERE id = $1", [diver])).rows[0].org_id, X.orgId);
   } finally {
@@ -10452,7 +11045,6 @@ test("a role request left waiting in the federation someone moved out of can't g
   const Y = await setupFixture({ withEvent: false });
   const uname = `int-b3rq-${X.slug}`;
   try {
-    const sys = await claimKit.login("admin", "admin");
     const mover = await insertUser({ orgId: X.orgId, role: "diver", username: uname, fullName: "Moving Judge" });
     const ask = async (role) => (await pool.query(
       "INSERT INTO role_requests (user_id, org_id, requested_role) VALUES ($1, $2, $3) RETURNING id", [mover, X.orgId, role],
@@ -10461,9 +11053,10 @@ test("a role request left waiting in the federation someone moved out of can't g
 
     // A finished transfer closes what they left waiting behind.
     const tok = await b3Login(uname);
+    await manualTransfers(Y.orgId);
     const made = await fetchJson("POST", "/api/club-change-requests", { token: tok, body: { to_org_id: Y.orgId } });
     assert.equal(made.status, 201, JSON.stringify(made.body));
-    const moved = await fetchJson("POST", `/api/club-change-requests/${made.body.id}/review`, { token: sys.token, body: { decision: "approved" } });
+    const moved = await fetchJson("POST", `/api/club-change-requests/${made.body.id}/review`, { token: Y.adminToken, body: { decision: "approved" } });
     assert.equal(moved.body.status, "approved", JSON.stringify(moved.body));
     const st = (await pool.query("SELECT status::text FROM role_requests WHERE id = $1", [judgeRq])).rows[0].status;
     assert.equal(st, "rejected", "closed with the move");
@@ -11992,6 +12585,7 @@ test("overlapping decisions on one request: exactly one lands", async (t) => {
     // A club change: the admin approves (which finalises it) while the
     // diver cancels.
     const [from, to] = [await recordKit.club(st.orgId, "Race From", "RFR"), await recordKit.club(st.orgId, "Race To", "RTO")];
+    await manualClub(to, st.adminId);
     for (let i = 0; i < 4; i++) {
       const diver = await sweepKit.member(st.orgId, "diver", "Racing Mover");
       await pool.query("UPDATE users SET club_id = $2 WHERE id = $1", [diver.id, from]);
@@ -12620,7 +13214,7 @@ test("the last live org admin can't delete their account or drop the role, and t
   }
 });
 
-test("an org transfer can't take a federation's last live org admin, unless the sysadmin moves them", async (t) => {
+test("an org transfer can't take a federation's last live org admin until a successor is appointed", async (t) => {
   if (!dbReachable) return t.skip("DB not reachable");
   if (!serverReady) return t.skip("server didn't boot — see warning above");
   const tag = crypto.randomBytes(3).toString("hex");
@@ -12632,12 +13226,12 @@ test("an org transfer can't take a federation's last live org admin, unless the 
     const moverTok = await b3Login(`int-la-mv-${tag}`);
     const toTok = await b3Login(`int-la-to-${tag}`);
 
+    await manualTransfers(to);
     const made = await fetchJson("POST", "/api/club-change-requests", { token: moverTok, body: { to_org_id: to } });
     assert.equal(made.status, 201, JSON.stringify(made.body));
     const review = (token) => fetchJson("POST", `/api/club-change-requests/${made.body.id}/review`, { token, body: { decision: "approved" } });
-    // Their own federation's side, which they can sign as its admin.
-    assert.equal((await review(moverTok)).body.status, "pending");
-    // The receiving side is the last one in, and that's refused.
+    assert.equal((await review(moverTok)).status, 403);
+    // Destination approval still cannot leave the old federation without an admin.
     const r = await review(toTok);
     assert.equal(r.status, 409, JSON.stringify(r.body));
     assert.equal(r.body.code, "last_org_admin");
@@ -12646,8 +13240,10 @@ test("an org transfer can't take a federation's last live org admin, unless the 
     assert.deepEqual(await lastAdminKit.admins(from), [mover]);
 
     const sys = await claimKit.login("admin", "admin");
-    if (!sys?.token) return t.skip("no sysadmin login in this DB");
-    const ok = await review(sys.token);
+    assert.equal((await review(sys.token)).status, 403);
+    const successor = await insertUser({ orgId: from, role: "org_admin", username: `int-la-next-${tag}`, fullName: "Next Admin" });
+    const ok = await review(toTok);
+    assert.deepEqual(await lastAdminKit.admins(from), [successor]);
     assert.equal(ok.body.status, "approved", JSON.stringify(ok.body));
     assert.equal((await pool.query("SELECT org_id FROM users WHERE id = $1", [mover])).rows[0].org_id, to);
   } finally {
@@ -14213,5 +14809,216 @@ test("13+ direct use: DOB edits revoke sessions and retain junior competition re
     assert.equal((await fetchJson("POST", "/api/auth/login", { body: { username: `int-age-${st.slug}`, password: "not-used-here" } })).status, 200);
   } finally {
     await teardownFixture(st);
+  }
+});
+
+// Directory approvals never double as a grant of club administration.
+const directory = {
+  submit: (token, body) => fetchJson("POST", "/api/directory-requests", { token, body }),
+  list: async token => (await fetchJson("GET", "/api/directory-requests", { token })).body,
+  decide: (token, id, decision = "approve") => fetchJson("POST", `/api/directory-requests/${id}/decision`, { token, body: { decision } }),
+};
+
+test("directory: direct club changes cancel a pending claim only when the member leaves", async (t) => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  try {
+    const home = await recordKit.club(st.orgId, "Home Divers", "HOM");
+    const away = await recordKit.club(st.orgId, "Away Divers", "AWY");
+    const member = await approvalKit.member(st.orgId, "diver", home);
+    const change = (token, club_id) => fetchJson("PUT", `/api/users/${member.id}/club`, { token, body: { club_id } });
+    for (const [club_id, actor, destination] of [[home, st.adminToken, away], [away, member.token, null]]) {
+      const filed = await directory.submit(member.token, { kind: "club_claim", club_id, note: "Secretary" });
+      assert.equal(filed.status, 201, JSON.stringify(filed.body));
+      const id = filed.body.id;
+      const state = async () => (await directory.list(member.token)).mine.find(r => r.id === id).status;
+      assert.equal((await change(st.adminToken, club_id)).status, 200);
+      assert.equal(await state(), "pending");
+      assert.equal((await change(actor, destination)).status, 200);
+      assert.equal(await state(), "cancelled");
+      assert.equal((await pool.query(
+        "SELECT 1 FROM audit_log WHERE entity_id=$1 AND action='directory.club_claim.cancelled' AND metadata->>'automatic'='true'", [id],
+      )).rowCount, 1);
+      assert.equal((await pool.query(
+        "SELECT 1 FROM notifications WHERE user_id=$1 AND category='club_change' AND data->>'request_id'=$2", [member.id, id],
+      )).rowCount, 1);
+    }
+  } finally {
+    await teardownFixture(st);
+  }
+});
+
+test("directory: the nearest independent reviewer adds a club, then separately decides its claim", async t => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  const outsider = await setupFixture({ withEvent: false });
+  try {
+    const member = await membershipKit.signup(t, st.orgId, "diver");
+    const token = await member.verify();
+    const sys = await claimKit.login("admin", "admin");
+    const region = (await pool.query(
+      "INSERT INTO regions (org_id, name, short_code) VALUES ($1,'North','N') RETURNING id", [st.orgId],
+    )).rows[0].id;
+    const reviewer = await sweepKit.member(st.orgId, "spectator");
+    await pool.query("INSERT INTO region_admins (user_id,org_id,region_id) VALUES ($1,$2,$3)", [reviewer.id, st.orgId, region]);
+    const club = { kind: "club", name: "New Divers", org_id: st.orgId, region_id: region, consent: true };
+    assert.equal((await directory.submit(token, { ...club, org_id: outsider.orgId })).status, 400);
+    const made = await directory.submit(token, club);
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    assert.equal((await directory.submit(token, club)).status, 409);
+    const id = made.body.id;
+    const sees = async key => (await directory.list(key)).review.some(r => r.id === id);
+    assert.equal(await sees(reviewer.token), true);
+    for (const key of [st.adminToken, sys.token, outsider.adminToken, token]) {
+      assert.equal(await sees(key), false);
+      assert.equal((await directory.decide(key, id)).status, 403);
+    }
+    const approved = await directory.decide(reviewer.token, id);
+    assert.equal(approved.status, 200, JSON.stringify(approved.body));
+    const { club_id } = await membershipKit.affiliation(member.id);
+    assert.ok(club_id);
+    assert.equal((await approvalKit.club(club_id)).region_id, region);
+    assert.equal((await fetchJson("POST", `/api/orgs/${st.orgId}/clubs`, {
+      token: st.adminToken, body: { name: "New Divers" },
+    })).status, 409, "an organisation-wide create must also check regional directory clubs");
+    assert.equal(await approvalKit.isAdmin(club_id, member.id), false);
+    assert.equal((await directory.decide(reviewer.token, id)).status, 409);
+    const claim = { kind: "club_claim", club_id, note: "I am the elected secretary" };
+    assert.equal((await directory.submit(outsider.adminToken, claim)).status, 403);
+    assert.equal((await directory.submit(token, { ...claim, note: "" })).status, 400);
+    const filed = await directory.submit(token, claim);
+    assert.equal(filed.status, 201);
+    assert.equal((await directory.submit(token, claim)).status, 409);
+    assert.equal((await directory.decide(token, filed.body.id)).status, 403);
+    await pool.query("UPDATE users SET suspended_at=now() WHERE id=$1", [reviewer.id]);
+    assert.ok((await directory.list(st.adminToken)).review.some(r => r.id === filed.body.id));
+    const decisions = await Promise.all([1,2].map(() => directory.decide(st.adminToken, filed.body.id)));
+    assert.deepEqual(decisions.map(r => r.status).sort(), [200,409]);
+    assert.equal(await approvalKit.isAdmin(club_id, member.id), true);
+    assert.equal((await directory.submit(token, claim)).status, 409);
+    assert.equal((await directory.decide(st.adminToken, filed.body.id, "revoke")).status, 200);
+    assert.equal(await approvalKit.isAdmin(club_id, member.id), false);
+    assert.equal((await directory.list(token)).mine.find(r => r.id === filed.body.id).status, "revoked");
+  } finally {
+    await teardownFixture(st);
+    await teardownFixture(outsider);
+  }
+});
+
+test("directory: a missing federation needs consent and creates a single unclaimed country", async t => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const st = await setupFixture({ withEvent: false });
+  const code = "SHN";
+  const found = async () => (await pool.query("SELECT id,claim_state FROM organisations WHERE country_code=$1", [code])).rows;
+  if ((await found()).length) { await teardownFixture(st); return t.skip("Test country already used"); }
+  try {
+    const member = await membershipKit.signup(t, st.orgId, "diver");
+    const token = await member.verify();
+    const sys = await claimKit.login("admin", "admin");
+    const form = { kind: "federation", name: "Saint Helena Diving", country_code: code };
+    assert.equal((await directory.submit(token, form)).status, 400);
+    const request = await directory.submit(token, { ...form, consent: true });
+    assert.equal(request.status, 201, JSON.stringify(request.body));
+    assert.equal((await directory.decide(st.adminToken, request.body.id)).status, 403);
+    assert.equal((await directory.decide(sys.token, request.body.id)).status, 200);
+    const rows = await found();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].claim_state, "unclaimed");
+    assert.equal((await membershipKit.affiliation(member.id)).org_id, rows[0].id);
+    const me = (await fetchJson("GET", "/api/auth/me", { token })).body.user;
+    assert.deepEqual(me.org_roles.sort(), ["diver","spectator"]);
+  } finally {
+    await teardownFixture(st);
+    for (const row of await found()) await teardownFixture({ orgId: row.id });
+  }
+});
+
+test("directory: duplicate clubs respect pending activation, cancellation, and the receiving federation's policy", async t => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const home = await setupFixture({ withEvent: false });
+  const away = await setupFixture({ withEvent: false });
+  try {
+    const applicant = await membershipKit.signup(t, home.orgId, "diver");
+    const token = await applicant.verify();
+    const form = { kind: "club", name: "High Water", org_id: away.orgId, consent: true };
+    const first = await directory.submit(token, form);
+    assert.equal(first.status, 201);
+    assert.deepEqual(await membershipKit.tasks(first.body.id), [away.adminId]);
+    assert.equal((await membershipKit.apply(token, { to_org_id: away.orgId })).status, 409);
+    assert.equal((await directory.decide(away.adminToken, first.body.id, "cancel")).status, 403);
+    assert.equal((await directory.decide(token, first.body.id, "cancel")).status, 200);
+    assert.equal((await directory.decide(away.adminToken, first.body.id)).status, 409);
+    const second = await directory.submit(token, form);
+    const { rows: [club] } = await pool.query(
+      "INSERT INTO clubs (org_id,name,status) VALUES ($1,'HIGH water','pending') RETURNING id", [away.orgId],
+    );
+    assert.equal((await directory.decide(away.adminToken, second.body.id)).status, 409);
+    assert.equal((await approvalKit.club(club.id)).status, "pending");
+    assert.equal((await directory.decide(away.adminToken, second.body.id, "reject")).status, 200);
+    await pool.query("DELETE FROM clubs WHERE id=$1", [club.id]);
+    await pool.query("UPDATE organisations SET auto_approve_transfers=false WHERE id=$1", [away.orgId]);
+    const third = await directory.submit(token, form);
+    const { rows: [active] } = await pool.query(
+      "INSERT INTO clubs (org_id,name) VALUES ($1,'High WATER') RETURNING id", [away.orgId],
+    );
+    assert.equal((await directory.decide(away.adminToken, third.body.id)).status, 200);
+    const pending = await membershipKit.open(applicant.id);
+    assert.equal(pending.to_club_id, active.id);
+    assert.equal((await membershipKit.affiliation(applicant.id)).org_id, home.orgId);
+    assert.equal((await membershipKit.review(away.adminToken, pending.id)).status, 200);
+    assert.deepEqual(await membershipKit.affiliation(applicant.id), { org_id: away.orgId, club_id: active.id });
+    const claim = await directory.submit(token, { kind: "club_claim", club_id: active.id, note: "Secretary" });
+    await pool.query("INSERT INTO club_admins (org_id, club_id, user_id) VALUES ($1,$2,$3)", [away.orgId, active.id, away.adminId]);
+    assert.equal((await directory.decide(away.adminToken, claim.body.id)).status, 409);
+    assert.equal(await approvalKit.isAdmin(active.id, applicant.id), false);
+    assert.equal((await membershipKit.apply(token, { to_club_id: null })).status, 201);
+    assert.equal((await directory.list(token)).mine.find(r => r.id === claim.body.id).status, "cancelled");
+    const audit = await pool.query(
+      "SELECT metadata FROM audit_log WHERE entity_id=$1 AND action='directory.club_claim.cancelled'", [claim.body.id],
+    );
+    assert.equal(audit.rows[0].metadata.automatic, true);
+    const notice = await pool.query(
+      "SELECT 1 FROM notifications WHERE user_id=$1 AND data->>'request_id'=$2 AND data ? 'membership_change'",
+      [applicant.id, claim.body.id],
+    );
+    assert.equal(notice.rowCount, 1);
+  } finally {
+    await teardownFixture(home);
+    await teardownFixture(away);
+  }
+});
+
+test("directory: matching an existing club by another name requires fresh consent, then club review", async t => {
+  if (!dbReachable || !serverReady) return t.skip("DB or server unavailable");
+  const home = await setupFixture({ withEvent: false });
+  const away = await setupFixture({ withEvent: false });
+  try {
+    const applicant = await membershipKit.signup(t, home.orgId, "diver");
+    const token = await applicant.verify();
+    const match = await recordKit.club(home.orgId, "High Water Diving", "HWD");
+    const other = await recordKit.club(away.orgId, "Elsewhere", "AWY");
+    const admin = await sweepKit.member(home.orgId, "spectator");
+    await manualClub(match, admin.id);
+    const report = await directory.submit(token, { kind: "club", name: "Highwater", org_id: home.orgId, consent: true });
+    const resolve = match_id => fetchJson("POST", `/api/directory-requests/${report.body.id}/decision`, {
+      token: home.adminToken, body: { decision: "approve", match_id },
+    });
+    assert.equal((await resolve(other)).status, 409);
+    assert.equal((await resolve(match)).status, 200);
+    const pending = await membershipKit.open(applicant.id);
+    assert.equal(pending.diver_confirmed_at, null);
+    assert.equal(pending.to_club_id, match);
+    assert.deepEqual(await membershipKit.tasks(pending.id), [applicant.id]);
+    assert.equal((await membershipKit.review(admin.token, pending.id)).status, 409);
+    assert.equal((await fetchJson("POST", `/api/club-change-requests/${pending.id}/confirm`, { token })).status, 200);
+    assert.equal((await membershipKit.affiliation(applicant.id)).club_id, null);
+    assert.equal((await membershipKit.review(admin.token, pending.id)).status, 200);
+    assert.equal((await membershipKit.affiliation(applicant.id)).club_id, match);
+    assert.equal((await fetchJson("POST", `/api/orgs/${home.orgId}/clubs`, {
+      token: home.adminToken, body: { name: "High Water Diving" },
+    })).status, 409);
+  } finally {
+    await teardownFixture(home);
+    await teardownFixture(away);
   }
 });

@@ -26,6 +26,7 @@ const { materializeRegions } = require("../lib/regions");
 const claims = require("../lib/claims");
 const { supportContact, suspendedAccountMessage } = require("../lib/support");
 const { liveAdminCount, sysadminIds } = require("../lib/admin-rows");
+const membership = require("../lib/membership");
 const roleRequests = require("../lib/role-requests");
 const clubApprovals = require("../lib/club-approvals");
 const { withTx } = clubApprovals;
@@ -998,6 +999,10 @@ module.exports = function createAuthRouter({
         });
       }
 
+      const registrationReview = await membership.reviewers(client, { orgId, initial: true });
+      const independent = registrationReview.length > 0;
+      const personalOrg = independent ? membership.INDEPENDENT_ORG_ID : orgId;
+      let clubReview = [];
       let resolvedClubId = null;
       let createdClubId = null;
       let clubStatus = null;
@@ -1014,9 +1019,14 @@ module.exports = function createAuthRouter({
             .status(400)
             .json({ error: serviceText('Selected club doesn\'t belong to that organisation') });
         }
-        resolvedClubId = club_id;
+        if (!independent) clubReview = await membership.reviewers(client, { orgId, clubId: club_id });
+        if (!independent && !clubReview.length) resolvedClubId = club_id;
         clubStatus = "active";
       } else if (cleanClubName) {
+        if (independent) {
+          await client.query("ROLLBACK");
+          return res.status(409).json({ error: serviceText('Join the federation before starting a club.') });
+        }
         // Regions (migration 088). A country the clubs started gets its
         // built-in list the first time anyone founds a club there, which
         // also catches accounts started before regions existed. Where the
@@ -1061,6 +1071,7 @@ module.exports = function createAuthRouter({
         // check happens now. A waiting one gets checked when it's approved.
         let newClubCode;
         try {
+          await clubApprovals.checkDirectoryClub(client, orgId, cleanClubName, regionId || askRegionId);
           newClubCode = clubApprovals.normaliseClubCode(new_club_short_code);
           if (clubStatus === "active") await clubApprovals.assertCodeFree(client, orgId, newClubCode);
         } catch (err) {
@@ -1084,9 +1095,22 @@ module.exports = function createAuthRouter({
       const uRes = await client.query(
         `INSERT INTO users (username, password, full_name, email, org_id, club_id, date_of_birth, gender)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-        [cleanUsername, hash, fullName, email, orgId, resolvedClubId, date_of_birth, cleanGender],
+        [cleanUsername, hash, fullName, email, personalOrg, resolvedClubId, date_of_birth, cleanGender],
       );
       newUserId = uRes.rows[0].id;
+      if (independent || clubReview.length) {
+        await client.query(
+          `INSERT INTO club_change_requests
+             (user_id, kind, from_org_id, to_org_id, to_club_id, requested_by, initial_registration)
+           VALUES ($1,$2,$3,$4,$5,$1,true)`,
+          [newUserId, independent ? "org_transfer" : "club_change", personalOrg, orgId, club_id || null],
+        );
+      }
+      if (!independent) {
+        await recordAudit(client, { actor_id: newUserId, entity_type: "user", entity_id: newUserId,
+          org_id: orgId, action: "user.membership_accepted",
+          metadata: { automatic: true, registration: true, club_id: resolvedClubId } });
+      }
 
       if (createdClubId) {
         await client.query("UPDATE clubs SET created_by = $1 WHERE id = $2", [newUserId, createdClubId]);
@@ -1118,20 +1142,20 @@ module.exports = function createAuthRouter({
 
       await client.query(
         "INSERT INTO user_org_roles (user_id, org_id, role) VALUES ($1,$2,'spectator')",
-        [newUserId, orgId],
+        [newUserId, personalOrg],
       );
 
       // Same list the signed-in request path uses (lib/role-requests.js).
       if (requested_role && roleRequests.REQUESTABLE_ROLES.includes(requested_role)) {
         await client.query(
           "INSERT INTO role_requests (user_id, org_id, requested_role, note) VALUES ($1,$2,$3,$4)",
-          [newUserId, orgId, requested_role, safeText(note, 500)],
+          [newUserId, personalOrg, requested_role, safeText(note, 500)],
         );
-        requestedRoleSaved = requested_role;
+        if (!independent && requested_role !== "diver") requestedRoleSaved = requested_role;
         // Real-time push for the dashboard pulse strip, lets any
         // connected org admin's dashboard tab refetch its pending
         // count immediately. Best-effort.
-        if (io && typeof io.emit === "function") {
+        if (requestedRoleSaved && io && typeof io.emit === "function") {
           try {
             io.emit("role_request_created", {
               org_id: orgId,
@@ -1178,11 +1202,13 @@ module.exports = function createAuthRouter({
         message:
           serviceText('Registration successful. Check your email for a verification link before signing in.'),
         // Lets the page say "your club is waiting for {org}" straight away.
+        membership_pending: independent ? "federation" : clubReview.length ? "club" : null,
         club_status: clubStatus,
         org_name: orgName,
       });
     } catch (err) {
       await client.query("ROLLBACK");
+      if (err.refusal) return res.status(err.status).json(err.refusal);
       if (isUsernameClash(err)) return res.status(409).json(USERNAME_TAKEN);
       console.error("[Register Error]", err.message);
       res.status(500).json({ error: serviceText('Registration failed') });
@@ -1209,6 +1235,13 @@ module.exports = function createAuthRouter({
     return opened;
   }
 
+  // All three forms of inbox proof retry the same idempotent decisions
+  // inside the transaction that stamps email_verified_at.
+  async function confirmPendingAccess(client, userId) {
+    await client.query("SELECT * FROM grant_pending_divers($1)", [userId]);
+    await membership.confirmRegistration(client, userId);
+  }
+
   // Verify email: clicked from the link sent at registration.
   // Single-use via the email_verified_at column, once stamped,
   // re-presenting the same token has no effect.
@@ -1225,14 +1258,19 @@ module.exports = function createAuthRouter({
       return res.status(400).json({ error: serviceText('Verification link is invalid') });
     }
     try {
-      const r = await pool.query(
-        `UPDATE users u SET email_verified_at = COALESCE(u.email_verified_at, now())
+      const r = await withTx(pool, async (client) => {
+        const verified = await client.query(
+          `UPDATE users u SET email_verified_at = COALESCE(u.email_verified_at, now())
            FROM users prev
           WHERE u.id = $1 AND prev.id = u.id AND u.deleted_at IS NULL
           RETURNING prev.email_verified_at IS NULL AS fresh,
                     (SELECT o.status FROM organisations o WHERE o.id = u.org_id) AS org_status`,
-        [decoded.sub],
-      );
+          [decoded.sub],
+        );
+        if (verified.rowCount) await confirmPendingAccess(client, decoded.sub);
+        return verified;
+      });
+      invalidateTokenVersion?.(decoded.sub);
       if (!r.rows.length) {
         return res.status(400).json({ error: serviceText('Verification link is invalid') });
       }
@@ -1409,6 +1447,13 @@ module.exports = function createAuthRouter({
           // just stamps claimed_name again and adds the new admin.
           if (rg.claim_state === "claimed" && (await liveAdminCount(client, "region", rg.id)) > 0) {
             return await refuse(409, { error: serviceText('That region already has its body on DivingHQ. If that\'s wrong, contact {0}.', supportContact()), code: "already_claimed" });
+          }
+          // A body applying for a region must not gain membership by
+          // using the organisation registration form instead of sign-up.
+          if ((await membership.reviewers(client, { orgId: orgRow.id, initial: true })).length) {
+            return await refuse(409, {
+              error: serviceText('Contact {0} to claim your region.', supportContact()), code: "claim_needs_support",
+            });
           }
           target = { kind: "region", id: rg.id, orgId: orgRow.id };
         } else {
@@ -1936,6 +1981,7 @@ module.exports = function createAuthRouter({
          WHERE id = $2`,
         [newEmail, user.id],
       );
+      await confirmPendingAccess(client, user.id);
       // Force re-login on every device. Same posture as password
       // change / 2FA toggle: a session that's been resting on the
       // old email shouldn't keep going on the new one without an
@@ -2051,6 +2097,7 @@ module.exports = function createAuthRouter({
           "UPDATE users SET password = $1, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $2",
           [hash, user.id],
         );
+        await confirmPendingAccess(client, user.id);
         await bumpTokenVersion(client, user.id);
       });
       sendPasswordChangedEmail(user.id).catch(() => {});
@@ -2067,6 +2114,7 @@ module.exports = function createAuthRouter({
 
 // Exposed for unit testing the response-token content-negotiation
 // (same pattern as lib/idempotency.js's helper export).
+module.exports.resolveCountryOrg = resolveCountryOrg;
 module.exports.includeBodyToken = includeBodyToken;
 module.exports.resetAccountsFor = resetAccountsFor;
 module.exports.slugFromName = slugFromName;

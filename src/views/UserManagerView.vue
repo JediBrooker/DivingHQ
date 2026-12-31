@@ -7,6 +7,8 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
+import JoinRequestQueue from '@/components/JoinRequestQueue.vue'
+import { membershipInbox } from '@/lib/membership'
 import JuniorQueue from '@/components/JuniorQueue.vue'
 import { confirmAction } from '@/composables/useConfirm'
 import { showSuccess, showError } from '@/composables/useNotify'
@@ -112,7 +114,7 @@ const orgs = computed(() => {
 // Pending club-change / org-transfer requests, used by both the
 // Requests tab list and folded into the pending badge count.
 const pendingClubRequests = computed(() =>
-  clubRequests.value.filter(r => r.status === 'pending'),
+  membershipInbox(clubRequests.value, auth.user),
 )
 
 const stats = computed(() => {
@@ -476,7 +478,9 @@ async function saveDrawerClub() {
     drawerClubStatus.value = 'saved'
     setTimeout(() => { drawerClubStatus.value = '' }, 1500)
   } catch (err) {
+    drawerClubChoice.value = drawerUser.value?.club_id || ''
     drawerClubStatus.value = 'error'
+    showError(err.status === 409 ? uiText('Ask the member to join through Membership on My Profile.') : err.message)
   } finally {
     drawerClubSaving.value = false
   }
@@ -617,30 +621,6 @@ function guardianAge(dob) {
   const m = now.getMonth() - birth.getMonth()
   if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--
   return age
-}
-
-// Human-readable summary of where a club/org request is moving the
-// diver. Org transfers read org→org; within-org changes read
-// club→club. "No club" stands in for a null source/target club.
-function clubRequestSummary(rq) {
-  if (rq.kind === 'org_transfer') {
-    const club = rq.to_club_name ? ` · ${rq.to_club_name}` : ''
-    return `${rq.from_org_name || '—'} → ${rq.to_org_name || '—'}${club}`
-  }
-  return `${rq.from_club_name || 'No club'} → ${rq.to_club_name || 'No club'}`
-}
-
-async function reviewClubRequest(id, decision) {
-  try {
-    await auth.apiFetch(`/api/club-change-requests/${id}/review`, {
-      method: 'POST',
-      body: JSON.stringify({ decision }),
-    })
-    // A club move can change the affected user's row, so refresh both.
-    await Promise.all([loadClubRequests(), loadUsers()])
-  } catch (err) {
-    showError(isLastAdminRefusal(err) ? lastAdminMessage() : err.message)
-  }
 }
 
 // Federations awaiting approval. System admin only — /api/orgs 403s
@@ -1147,38 +1127,8 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Club change requests -->
-      <div v-if="pendingClubRequests.length" class="club-requests-block">
-        <div class="club-requests-head">{{ $msg('Club change requests') }}</div>
-        <div class="requests-grid">
-          <div v-for="rq in pendingClubRequests" :key="rq.id" class="request-card">
-            <div style="flex:1;min-width:0">
-              <div class="request-name">{{ rq.diver_name }}</div>
-              <div class="request-meta">
-                @{{ rq.diver_username }} ·
-                <span class="badge">{{ rq.kind === 'org_transfer' ? $msg('transfer') : $msg('club change') }}</span>
-                {{ clubRequestSummary(rq) }}
-              </div>
-              <!-- Org transfers need three approvals, this shows which are in. -->
-              <div v-if="rq.kind === 'org_transfer'" class="club-approvals">
-                <span :class="['approval-chip', rq.source_approved_at ? 'approval-on' : 'approval-off']">
-                  {{ $msg('Source') }} {{ rq.source_approved_at ? '✓' : '–' }}
-                </span>
-                <span :class="['approval-chip', rq.target_approved_at ? 'approval-on' : 'approval-off']">
-                  {{ $msg('Target') }} {{ rq.target_approved_at ? '✓' : '–' }}
-                </span>
-                <span :class="['approval-chip', rq.diver_confirmed_at ? 'approval-on' : 'approval-off']">
-                  {{ $msg('Diver') }} {{ rq.diver_confirmed_at ? '✓' : '–' }}
-                </span>
-              </div>
-            </div>
-            <div class="request-actions">
-              <button class="btn btn-sm btn-approve" @click="reviewClubRequest(rq.id, 'approved')">{{ $t('user_manager.approve') }}</button>
-              <button class="btn btn-danger btn-sm" @click="reviewClubRequest(rq.id, 'rejected')">{{ $t('user_manager.deny') }}</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <JoinRequestQueue v-if="pendingClubRequests.length" :rows="pendingClubRequests"
+                        @decided="loadClubRequests(); loadUsers()" />
       <!-- Guardian link requests (payments on) -->
       <div v-if="guardianRequests.length" class="club-requests-block" data-testid="guardian-requests">
         <div class="club-requests-head">{{ $t('user_manager.guardian_requests_title') }}</div>
@@ -1451,10 +1401,11 @@ onUnmounted(() => {
              target user's org. Only orgs they belong to are
              selectable, cross-org assignment isn't a real flow. -->
         <div class="drawer-section-label">{{ $t('user_manager.drawer_section_club') }}</div>
-        <div class="club-editor">
+        <RouterLink v-if="drawerUser.id === auth.user?.id" to="/profile" class="btn btn-ghost btn-sm">{{ $msg('Manage my membership') }}</RouterLink>
+        <div v-else class="club-editor">
           <select v-if="!drawerCreatingClub"
                   class="select"
-                  v-model="drawerClubChoice"
+                  v-model="drawerClubChoice" :disabled="drawerClubSaving"
                   @change="saveDrawerClub">
             <option value="">{{ $t('user_manager.drawer_no_club_option') }}</option>
             <option v-for="c in drawerClubs" :key="c.id" :value="c.id">
@@ -1765,16 +1716,6 @@ onUnmounted(() => {
   letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-3);
   padding: 0 0.5rem 0.5rem;
 }
-.club-approvals { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
-.approval-chip {
-  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
-  letter-spacing: 0.05em; text-transform: uppercase;
-  padding: 0.1rem 0.45rem; border-radius: var(--radius-pill);
-  border: 1px solid var(--border); white-space: nowrap;
-}
-.approval-on  { color: var(--ok-fg); background: var(--ok-bg); border-color: var(--ok-solid); }
-.approval-off { color: var(--text-3); background: var(--surface-2); }
-
 /* Members table */
 .user-row { transition: background 0.15s; }
 .user-row.dirty  { background: rgba(245,158,11,0.06); }

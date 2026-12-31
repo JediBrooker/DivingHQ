@@ -220,27 +220,23 @@ The coach link is bidirectional and visible in your account settings. You can re
 
 ## Changing clubs
 
-The **My club** card appears at the top of your Dive Sheets page (`/competitor`). It shows your current club and lets you request a move.
+Open **Membership** on **My Profile** or **Dive Sheets** to select a federation and an optional club. You can cancel a pending request.
 
 ### Within the same federation
 
-Click **Request club change**, pick the destination club from the dropdown, add an optional note, and click **Submit request**. (**Change Club** on **My Profile** files the same request.) Your federation admin reviews and approves or rejects the request in **User Manager → Requests**. Where your country has no federation on DivingHQ yet, the admins of the club you're joining decide instead, from their **My club** page. While your request is pending, the card shows a "Pending" badge with the target club; you can cancel it at any time.
-
-Leaving a club doesn't need anyone's approval: pick **No club** and it applies straight away.
+Leaving is immediate. If the new club requires approval, you stay in your current club until accepted. Clubs without active administrators accept members automatically.
 
 ### Cross-organisation transfer
 
-If you are transferring to a club in a different federation, the request becomes a **3-way handshake**:
+Your current federation receives a notification when you move. The receiving federation may review your application. If you filed a transfer before these rules changed, confirm it again to continue.
 
-1. Your current org's admin approves the outgoing transfer.
-2. The target org's admin approves the incoming transfer.
-3. You confirm the transfer on your end — the card shows a **Confirm transfer** button when both admins have approved and your confirmation is still outstanding.
+You keep personal access. Official roles, administrative seats, guardian links, and outstanding requests for roles in the old federation end. Your past results keep their original representation. If the new club declines or is still deciding, you remain a member of the new federation without a club.
 
-Every step is audit-logged. The transfer is only applied once all three confirmations are recorded.
+While waiting for your first federation, you can edit your profile and prepare personal dive lists. You need membership before you can represent that federation or its clubs.
 
-You arrive in the new federation as a diver. Any roles you held in the old one (judge, meet manager, admin and so on) end with the move, along with any club or region you ran there and any role request still waiting there, so ask the new federation for the roles you need.
+## Missing destinations and club claims
 
-If you admin a club or region in your old federation, or manage any of its events, those seats end with the move: they belong to the federation that gave them. The club's other admins are told, or its federation if nobody else runs it. You stay signed in: the next page you open is already in the new federation.
+Report a missing club or federation on My Profile. Approval starts a membership application. To run an unmanaged club, join it and submit a separate claim with evidence. An independent regional, federation, or platform administrator reviews it, in that order.
 
 ## Cross-org browse
 

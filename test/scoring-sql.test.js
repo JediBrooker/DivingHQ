@@ -858,7 +858,7 @@ SELECT u.id AS competitor_id,
 FROM per_dive pd
 JOIN users u ON u.id = pd.competitor_id
 JOIN organisations o ON o.id = u.org_id
-LEFT JOIN clubs cl ON cl.id = u.club_id AND cl.status = 'active'
+LEFT JOIN clubs cl ON cl.id = (SELECT club_id FROM event_rep_ids($1, u.id)) AND cl.status = 'active'
 LEFT JOIN LATERAL (
   SELECT DISTINCT cdl.partner_id FROM competitor_dive_lists cdl
   WHERE cdl.event_id = $1 AND cdl.competitor_id = pd.competitor_id

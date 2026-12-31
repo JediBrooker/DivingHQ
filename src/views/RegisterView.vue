@@ -1,4 +1,5 @@
 <script setup>
+import { uiText } from '@/lib/copy'
 import AuthLayout from '@/components/AuthLayout.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
@@ -270,7 +271,7 @@ async function handleSubmit() {
     if (orgId.value) body.org_id = orgId.value
     else body.country_code = countryCode.value
     if (requestedRole.value) body.requested_role = requestedRole.value
-    if (note.value) body.note = note.value
+    if (requestedRole.value && requestedRole.value !== 'diver' && note.value) body.note = note.value
     if (clubChoice.value === 'new' && regionList.value.regions.length && !regionCode.value) {
       throw new Error(t('regions.required', { label: regionLabel.value }))
     }
@@ -301,6 +302,7 @@ async function handleSubmit() {
     registered.value = {
       email: email.value.trim(),
       username: username.value.trim(),
+      membership: data.membership_pending,
       clubPending: data.club_status === 'pending'
         ? { club: newClubName.value.trim(), org: data.org_name || selectedOrg.value?.name || '' }
         : null,
@@ -332,6 +334,11 @@ async function handleSubmit() {
 
     <template v-if="registered">
       <CheckInboxPanel :email="registered.email" :username="registered.username" />
+      <p v-if="registered.membership" class="note club-pending-note">
+        {{ registered.membership === 'federation'
+          ? uiText('After verification you can use your profile and prepare dive lists while the federation reviews your application.')
+          : uiText('After verification your club will review your membership. You can follow its progress on My Profile.') }}
+      </p>
       <p v-if="registered.clubPending" class="note club-pending-note" data-testid="club-pending-note">
         {{ $t('auth.register.success_club_pending', registered.clubPending) }}
       </p>
@@ -419,9 +426,15 @@ async function handleSubmit() {
           <option v-for="c in visibleClubs" :key="c.id" :value="c.id">
             {{ c.name }}<template v-if="c.short_code"> ({{ c.short_code }})</template>
           </option>
-          <option value="new">{{ $t('auth.register.club_new') }}</option>
+          <option v-if="selectedOrg?.auto_approve_registrations !== false" value="new">{{ $t('auth.register.club_new') }}</option>
         </select>
-        <p v-if="!visibleClubs.length && clubChoice !== 'new'" class="hint-line">
+        <p v-if="selectedOrg?.auto_approve_registrations === false" class="hint-line">
+          {{ uiText('This federation reviews new members. You can apply for a club separately after joining.') }}
+        </p>
+        <p v-else-if="visibleClubs.find(c => c.id === clubChoice)?.auto_approve_members === false" class="hint-line">
+          {{ uiText('This club reviews new members. You can still use DivingHQ while you wait.') }}
+        </p>
+        <p v-else-if="!visibleClubs.length && clubChoice !== 'new'" class="hint-line">
           {{ $t('auth.register.club_no_clubs') }}
         </p>
       </div>
@@ -469,20 +482,21 @@ async function handleSubmit() {
           {{ $t('auth.register.referee_note_unclaimed') }}
         </p>
         <!-- A founder is their club's only admin, and nobody approves their
-             own request for anything but diver (lib/role-requests.js), so
+             own request (lib/role-requests.js), so
              the default coach request goes up a level. -->
         <p v-else-if="founderAsksUp" class="hint-line" data-testid="founder-role-note">
           {{ $t('auth.register.founder_role_note') }}
         </p>
       </div>
-      <div class="field" v-if="requestedRole">
+      <div class="field" v-if="requestedRole && requestedRole !== 'diver'">
         <label class="label">{{ $t('auth.register.note_label') }}</label>
         <input class="input" type="text" v-model="note" :placeholder="$t('auth.register.note_placeholder')">
       </div>
       <!-- Where a note under the role already says who reviews it (referee,
            a founder's own coach or judge request), don't contradict it. -->
       <p class="note" data-testid="spectator-note">{{
-        !noFederation ? $t('auth.register.spectator_note')
+        requestedRole === 'diver' ? $t('auth.register.diver_auto')
+          : !noFederation ? $t('auth.register.spectator_note')
           : founderAsksUp || requestedRole === 'referee' ? $t('auth.register.spectator_note_see_above')
             : $t('auth.register.spectator_note_club') }}</p>
       <!-- After the country / club / role selects on purpose: the e2e
