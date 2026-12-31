@@ -7,6 +7,31 @@ patterns and bugs that already cost previous sessions real cycles.
 If anything in this file looks wrong vs. the code, **the code is the source
 of truth** — fix this file as part of the same commit.
 
+## Production deployments
+
+Use the existing SSH key on the Mac to connect directly to `root@192.168.0.2`
+over the local network. Do not use Tailscale SSH. Keep the private key on
+the Mac. Run deployment commands inside Proxmox container `120` (`divinghq`)
+from `~/DiveRecorder`.
+
+Verify the target, branch, working tree, and current commit first.
+
+```sh
+ssh -o BatchMode=yes -o PreferredAuthentications=publickey root@192.168.0.2 \
+  "pct exec 120 -- bash -lc 'cd ~/DiveRecorder && hostname && git status -sb && git rev-parse HEAD'"
+```
+
+When a production deployment is requested, confirm the intended `main`
+commit passed CI, check for live events, and verify the latest backup.
+Preserve the server's untracked `ops/observability/docker-compose.override.yml`.
+If it blocks `deploy.sh`, temporarily exclude only that path in the server's
+`.git/info/exclude` and restore the original exclusions afterwards.
+
+Use the same SSH command with `cd ~/DiveRecorder && ./deploy.sh` inside
+`bash -lc`. For breaking migrations, follow the maintenance procedure under
+[Schema migrations](#schema-migrations). Verify [production health](https://divinghq.app/api/health)
+and the [deployed commit](https://divinghq.app/api/ops/status) afterwards.
+
 ---
 
 ## ⚠️ World Aquatics rules — required reading before diving-rules work
